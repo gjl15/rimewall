@@ -83,6 +83,88 @@ test('all inline scripts parse and the actual application boots in dev mode', ()
   assert.equal(run('SITE_DEV_BUILD && profile.devUnlockAll && races.every(r => raceUnlocked(r.id))'), true);
 });
 
+function bootPhoneControls() {
+  const app=boot();
+  app.run(`innerWidth=390;document.body.classList.add('arena');
+    ['command-sheet','wisp-panel','wisp-radial','settings-modal','card-info'].forEach(id=>$(id).classList.add('hidden'));
+    document.querySelector('.map-toggles').classList.add('collapsed');
+    boardPointFromEvent=e=>({x:e.clientX,y:e.clientY,mine:true});
+    const mapHandlers={};$('map-viewport').addEventListener=(kind,fn)=>{mapHandlers[kind]=fn;};setupMapZoom();
+    function mapPointer(type,x,y){return {type,pointerId:7,pointerType:'touch',button:0,
+      clientX:x,clientY:y,preventDefault(){},target:{closest:()=>null}};}`);
+  return app;
+}
+
+test('a phone map tap dismisses every open panel without placing a tower or spending gold',()=>{
+  const {value}=bootPhoneControls();
+  assert.deepEqual(value(`(()=>{
+    player.races=['ninja'];selectedTowerTier=0;player.gold=100;profile.buildMode='quick';
+    let cell;for(let r=SOUTH_TOP+5;r<SOUTH_BOT&&!cell;r++)for(let c=2;c<COLS-2;c++)
+      if(terrainAt(r,c)===T.FLOOR&&!protectedCells.has(idx(r,c))){cell={r,c};break;}
+    const tap=mapPointer('pointerup',cell.c+.5,cell.r+.5);
+    setMobileTacticalPanel('sends',true);
+    const ids=['command-sheet','wisp-panel','wisp-radial','settings-modal','card-info'];
+    ids.forEach(id=>$(id).classList.remove('hidden'));railTab='tower';
+    handleBoardTap(tap);
+    const closed=[mobileTacticalPanel,railTab,ids.every(id=>$(id).classList.contains('hidden')),towers.size,player.gold];
+    handleBoardTap(tap);
+    return {closed,placed:towers.size,gold:player.gold};
+  })()`),{closed:['map',null,true,0,100],placed:1,gold:95});
+});
+
+for(const mode of ['box','lasso']) test(`phone ${mode} drag selects owned towers and opens their batch controls`,()=>{
+  const {value}=bootPhoneControls();
+  assert.deepEqual(value(`(()=>{
+    const r=SOUTH_TOP+6,group=[];
+    for(const c of [12,13,14]){const t=makeTower(r,c,'ninja',0,'player');if(c===13)t.allySeat=1;towers.set(t.key,t);group.push(t);}
+    player.gold=100;toggleMobileSelection('${mode}');
+    mapHandlers.pointerdown(mapPointer('pointerdown',10,r-1));
+    for(const [x,y] of ${mode==='box'?'[[16,r+2]]':'[[16,r-1],[16,r+2],[10,r+2],[10,r-1]]'})
+      mapHandlers.pointermove(mapPointer('pointermove',x,y));
+    mapHandlers.pointerup(mapPointer('pointerup',16,r+2));
+    return {selected:selectedGroupKeys.map(k=>towers.get(k).c).sort((a,b)=>a-b),mode:selectMode,
+      panel:mobileTacticalPanel,gold:player.gold,sheetHidden:$('command-sheet').classList.contains('hidden')};
+  })()`),{selected:[12,14],mode:null,panel:'tower',gold:100,sheetHidden:true});
+});
+
+test('Roster Wars phone navigation separates manual and timed sends and cycles the single selection control',()=>{
+  const {value}=bootPhoneControls();
+  assert.deepEqual(value(`(()=>{
+    matchMode='roster';setMobileTacticalPanel('roster',true);
+    const rosterOpen=mobileTacticalPanel==='roster'&&desktopSendTab==='roster'&&document.body.classList.contains('mobile-panel-sends');
+    setMobileTacticalPanel('sends',true);
+    const manualOpen=mobileTacticalPanel==='sends'&&desktopSendTab==='sends';
+    const modes=[];for(let i=0;i<3;i++){toggleMobileSelection('cycle');modes.push(selectMode);}
+    return [rosterOpen,manualOpen,modes,mobileTacticalPanel];
+  })()`),[true,true,['box','lasso',null],'map']);
+});
+
+test('a cancelled phone selection drag keeps the previous selection and cannot buy a tower',()=>{
+  const {value}=bootPhoneControls();
+  assert.deepEqual(value(`(()=>{
+    const t=testTower('ninja','Initiate'),r=t.r;player.gold=100;
+    selectedTowerKey=t.key;selectedGroupKeys=[t.key];toggleMobileSelection('box');
+    mapHandlers.pointerdown(mapPointer('pointerdown',10,r-1));
+    mapHandlers.pointermove(mapPointer('pointermove',16,r+2));
+    mapHandlers.pointercancel(mapPointer('pointercancel',16,r+2));
+    return [selectedGroupKeys.length,selectedTowerKey===t.key,selectMode,marquee,towers.size,player.gold,mobileTacticalPanel];
+  })()`),[1,true,'box',null,1,100,'map']);
+});
+
+test('direct phone taps still open tower and enemy details without the old navigation tabs',()=>{
+  const {value}=bootPhoneControls();
+  assert.deepEqual(value(`(()=>{
+    const t=testTower('ninja','Initiate');player.gold=100;
+    handleBoardTap(mapPointer('pointerup',t.c+.5,t.r+.5));
+    const own=[mobileTacticalPanel,selectedTowerKey===t.key,$('wisp-panel').classList.contains('hidden')];
+    handleBoardTap(mapPointer('pointerup',t.c+4,t.r+.5));
+    const closed=[mobileTacticalPanel,towers.size,player.gold];
+    const c=testCreep(t.c+4,t.r+.5);
+    handleBoardTap(mapPointer('pointerup',c.x,c.y));
+    return {own,closed,enemy:[mobileTacticalPanel,inspectEntity.kind,$('wisp-panel').classList.contains('hidden')]};
+  })()`),{own:['tower',true,true],closed:['map',1,100],enemy:['enemy','creep',true]});
+});
+
 test('Bulwarks cannot be imbued, show no imbuement rack, and reject purchase', () => {
   const { run, value } = boot();
   assert.equal(run(`races.every(r => { const t = testTower(r.id, 'Bulwark Stake'); return !boltEligible(t) && boltPanelHtml([t]) === ''; })`), true);
@@ -91,12 +173,13 @@ test('Bulwarks cannot be imbued, show no imbuement rack, and reject purchase', (
     towerAction('bolt:fire'); return {gold:player.gold, bolt:t.bolt || null}; })()`), { gold:999, bolt:null });
 });
 
-test('all three send pools sort by shrine then ROI without mutating stable IDs', () => {
+test('all three send pools sort by shrine then price without mutating stable IDs', () => {
   const { run, value } = boot();
   assert.equal(run(`(() => { const ids = SENDS.map(s => s.id).join(',');
     for (const tab of ['sends', 'flying', 'attackers']) { desktopSendTab = tab; const list = desktopSendPool();
       for (let i=1;i<list.length;i++) { const a=list[i-1], b=list[i];
-        if (a.shrine > b.shrine || (a.shrine === b.shrine && sendRoi(a) > sendRoi(b))) return false; }
+        if (a.shrine > b.shrine || (a.shrine === b.shrine
+          && (a.cost+(a.lumber||0)*500) > (b.cost+(b.lumber||0)*500))) return false; }
     } return ids === SENDS.map(s => s.id).join(','); })()`), true);
   assert.deepEqual(value(`SENDS.filter(s => s.attacker).map(s => [s.id, s.cost, s.lumber, s.woodIncome])`),
     [['sapper',0,10,.2], ['breacher',0,20,.35], ['breaker',0,30,.6], ['ruiner',0,50,1.6]]);
@@ -135,15 +218,58 @@ test('Ninja range hierarchy and distinct weapon definitions', () => {
       && i.chassis && f.weapon && TOWERS.ninja.filter(w=>w.weapon).length===7 && new Set(TOWERS.ninja.filter(w=>w.weapon).map(w=>w.weaponKind)).size===7 && d.armorPierce===8; })()`), true);
 });
 
-test('Fist double hit includes a second imbuement proc at exactly the 50% threshold', () => {
+test('Fist has exclusive 50% double and 25% triple outcomes, with imbuement and hit credit per strike', () => {
   const { value } = boot();
-  assert.deepEqual(value(`(() => { const t=testTower('ninja','Fist Master'); t.bolt='fire';
-    const c=testCreep(t.c+1,t.r+.5); let effects=0; const original=applyHitEffects;
-    applyHitEffects=(...args)=>{effects++;original(...args);}; rng=()=>.499;
-    testHit(t,c); const a={damage:1e6-c.hp,effects,burn:c.dots.reduce((s,d)=>s+d.dps,0)};
-    c.hp=1e6;c.dots=[];effects=0;rng=()=>.5;testHit(t,c);
-    return [a,{damage:1e6-c.hp,effects,burn:c.dots.reduce((s,d)=>s+d.dps,0)}]; })()`),
-    [{ damage:40, effects:2, burn:20*.2/3*2 }, { damage:20, effects:1, burn:20*.2/3 }]);
+  const out=value(`(() => {
+    let procs=0;const original=applyHitEffects;
+    applyHitEffects=(...args)=>{procs++;original(...args);};
+    return [0,.499999,.5,.749999,.75,.999999].map(roll=>{
+      const t=testTower('ninja','Fist Master');t.bolt='fire';
+      const c=testCreep(t.c+1,t.r+.5);let rolls=0;procs=0;
+      rng=()=>{rolls++;return roll;};effects.length=0;testHit(t,c);
+      return {damage:1e6-c.hp,procs,hits:t.landedHits,bank:t.rankBank,rolls,
+        burn:c.dots.reduce((s,d)=>s+d.dps,0),combo:effects.filter(e=>e.text==='×2'||e.text==='×3').at(-1)?.text};
+    });
+  })()`);
+  [2,2,3,3,1,1].forEach((hits,i)=>{
+    assert.deepEqual([out[i].damage,out[i].procs,out[i].hits,out[i].bank,out[i].rolls], [hits*20,hits,hits,hits,1]);
+    assert.ok(Math.abs(out[i].burn-hits*20*.2/3)<1e-9);
+    assert.equal(out[i].combo,hits>1?`×${hits}`:undefined);
+  });
+});
+
+test('Initiate retains its 50% double hit and never rolls a third strike', () => {
+  const { value } = boot();
+  assert.deepEqual(value(`[0,.499999,.5,.749999,.75,.999999].map(roll=>{
+    const t=testTower('ninja','Initiate'),c=testCreep(t.c+1,t.r+.5);rng=()=>roll;testHit(t,c);
+    return [1e6-c.hp,t.landedHits];
+  })`), [[16,2],[16,2],[8,1],[8,1],[8,1],[8,1]]);
+});
+
+test('Fist stops a triple combo on a first or second strike kill without phantom hits', () => {
+  const { value } = boot();
+  assert.deepEqual(value(`(() => {
+    let procs=0;const original=applyHitEffects;applyHitEffects=(...args)=>{procs++;original(...args);};
+    return [10,30].map(hp=>{
+      const t=testTower('ninja','Fist Master'),c=testCreep(t.c+1,t.r+.5,{hp,maxHp:hp});
+      rng=()=>.5;procs=0;effects.length=0;testHit(t,c);
+      return {dead:c.hp<=0,hits:t.landedHits,bank:t.rankBank,kills:t.kills,procs,
+        combo:effects.filter(e=>e.text==='×2'||e.text==='×3').map(e=>e.text)};
+    });
+  })()`), [
+    {dead:true,hits:1,bank:1,kills:1,procs:1,combo:[]},
+    {dead:true,hits:2,bank:2,kills:1,procs:2,combo:['×2']}
+  ]);
+});
+
+test('Fist triple strikes cross a rank threshold once despite shield and imbuement damage', () => {
+  const { value } = boot();
+  assert.deepEqual(value(`(() => {
+    const t=testTower('ninja','Fist Master');t.bolt='pierce';grantTowerXp(t,2);
+    const c=testCreep(t.c+1,t.r+.5,{shield:30,shieldMax:30});
+    player.gold=0;player.lumber=0;rng=()=>.5;testHit(t,c);
+    return {shield:c.shield,hits:t.landedHits,rank:towerTotalRank(t),bank:t.rankBank,gold:player.gold,lumber:player.lumber};
+  })()`), {shield:0,hits:5,rank:1,bank:0,gold:0,lumber:0});
 });
 
 test('Sword crit is 30% at 2.5x damage', () => {
@@ -237,7 +363,7 @@ test('all new code-native tower and projectile draw branches execute', () => {
   // A recording-less canvas checks draw API compatibility, not visual quality.
   run('globalThis.testCanvas = null');
   // Pass a host object directly; no browser evaluation or screenshot is involved.
-  const draw = run('(ctx) => { for(const def of TOWERS.ninja) drawNinjaWeaponStructure(ctx,def); drawTechBolaStructure(ctx); for(const raceId of ["ninja","tech"]) for(const def of TOWERS[raceId]) { const t=testTower(raceId,def.name); drawTowerStructure(ctx,t,towerLiveStats(t),false,"#ffffff"); drawProjectile(ctx,{tower:t,stats:towerLiveStats(t),style:def.special,x:13,y:SOUTH_TOP+6,sx:12.5,sy:SOUTH_TOP+6.5,tx:14,ty:SOUTH_TOP+6.5,t:.1,dur:.45}); } return true; }');
+  const draw = run('(ctx) => { for(const def of TOWERS.ninja) drawNinjaWeaponStructure(ctx,def); drawTechBolaStructure(ctx); for(const raceId of ["ninja","tech","wind"]) for(const def of TOWERS[raceId]) { const t=testTower(raceId,def.name); drawTowerStructure(ctx,t,towerLiveStats(t),false,"#ffffff"); drawProjectile(ctx,{tower:t,stats:towerLiveStats(t),style:def.special,x:13,y:SOUTH_TOP+6,sx:12.5,sy:SOUTH_TOP+6.5,tx:14,ty:SOUTH_TOP+6.5,t:.1,dur:.45}); } return true; }');
   assert.equal(draw(canvas),true);
 });
 
@@ -455,7 +581,7 @@ test('rendered mixed send panel never restarts lower shrine tiers at the attacke
     assert.ok(a.shrine<=b.shrine,`${a.name} (L${a.shrine}) before ${b.name} (L${b.shrine})`);
   }
   assert.deepEqual([...markup.matchAll(/data-send-shrine="(\d+)"/g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8]);
-  assert.equal(ids[0],'miner');
+  assert.equal(ids[0],'scout');
 });
 
 test('rendered Sends, Attackers and Flying tabs have matching ordered shrine dividers', () => {
@@ -478,19 +604,19 @@ test('numeric send shortcut selects the first displayed quick-send card', () => 
   run(`player.shrine=1;player.gold=9999;player.lumber=10;quickSendKey='';renderQuickSend();
     globalThis.sentSelector='';document.querySelector=selector=>({click:()=>{sentSelector=selector;}});`);
   const first=/data-qsend="([^"]+)"/.exec(elements.get('quick-send').innerHTML)[1];
-  assert.equal(first,'miner');
+  assert.equal(first,'scout');
   for(const callback of documentEvents.get('keydown')||[])callback({key:'1',target:{tagName:'BODY'},preventDefault:()=>{},stopPropagation:()=>{}});
   assert.equal(run('sentSelector'),`[data-send="${first}"]`);
 });
 
-test('all send menus sort each Shrine by highest income return, including lumber ROI', () => {
+test('all send menus sort each Shrine by cost and retain income return information', () => {
   const {run,value,elements}=boot();
   const defs=new Map(value('SENDS').map(s=>[s.id,s]));
-  const roi=s=>s.cost ? s.income/(s.cost+(s.lumber || 0)*500) : s.woodIncome/s.lumber;
+  const cost=s=>(s.cost || 0)+(s.lumber || 0)*500;
   const verify=ids=>{
     for(let i=1;i<ids.length;i++){
       const a=defs.get(ids[i-1]),b=defs.get(ids[i]);
-      assert.ok(a.shrine<b.shrine || a.shrine===b.shrine && roi(a)+1e-12>=roi(b),`${a.name} before ${b.name}`);
+      assert.ok(a.shrine<b.shrine || a.shrine===b.shrine && cost(a)<=cost(b),`${a.name} before ${b.name}`);
     }
   };
   run('player.shrine=5;renderSendPanel();renderQuickSend();');
@@ -505,6 +631,48 @@ test('all send menus sort each Shrine by highest income return, including lumber
   }
   assert.equal(run("sendRoiLabel(SENDS.find(s=>s.id==='miner'))"),'25.00% / cycle');
   assert.equal(run("sendRoiLabel(SENDS.find(s=>s.id==='ruiner'))"),'3.20% / cycle');
+});
+
+test('price ordering uses the current trained gold price and the existing lumber value',()=>{
+  const {value}=boot();
+  assert.deepEqual(value(`(()=>{
+    const list=[
+      {id:'gold',name:'Gold',shrine:2,cost:900},
+      {id:'mixed',name:'Mixed',shrine:2,cost:600,lumber:1},
+      {id:'wood',name:'Wood',shrine:2,cost:0,lumber:2,attacker:true},
+      {id:'lower',name:'Lower',shrine:1,cost:9999}
+    ];
+    player.sendTraining=0;const before=orderedSends(list).map(s=>s.id);
+    player.sendTraining=10;const after=orderedSends(list).map(s=>s.id);
+    return [before,after,list.map(s=>s.id)];
+  })()`),[['lower','gold','wood','mixed'],['lower','wood','mixed','gold'],['gold','mixed','wood','lower']]);
+});
+
+test('the inspector stays opposite the viewed map side without changing the selection',()=>{
+  const {value}=bootPhoneControls();
+  assert.deepEqual(value(`(()=>{
+    const t=testTower('ninja','Initiate');selectedTowerKey=t.key;selectedGroupKeys=[t.key];
+    player.gold=100;setMobileTacticalPanel('tower',true);
+    frameBase={left:10,top:0,width:800,height:900};mapZoomScale=1;
+    $('map-viewport').clientWidth=390;$('map-viewport').clientHeight=844;
+    mapOffsetX=-200;applyMapTransform();const middle=document.body.classList.contains('inspector-on-right');
+    mapOffsetX=999;applyMapTransform();const left=[mapOffsetX,document.body.classList.contains('inspector-on-right')];
+    mapOffsetX=-30;applyMapTransform();const away=document.body.classList.contains('inspector-on-right');
+    mapOffsetX=-999;applyMapTransform();const right=document.body.classList.contains('inspector-on-left');
+    return {middle,left,away,right,selection:selectedTowerKey===t.key,panel:mobileTacticalPanel,gold:player.gold};
+  })()`),{middle:true,left:[-10,true],away:true,right:true,selection:true,panel:'tower',gold:100});
+});
+
+test('a fitted map places the inspector opposite the selected tower',()=>{
+  const {value}=bootPhoneControls();
+  assert.deepEqual(value(`(()=>{
+    const t=testTower('ninja','Initiate');selectedTowerKey=t.key;selectedGroupKeys=[t.key];
+    frameBase={left:0,top:0,width:300,height:900};mapZoomScale=1;mapOffsetX=100;
+    $('map-viewport').clientWidth=390;
+    applyMapTransform();const leftTower=document.body.classList.contains('inspector-on-right');
+    t.c=COLS-2;applyMapTransform();const rightTower=document.body.classList.contains('inspector-on-left');
+    return [leftTower,rightTower,selectedTowerKey===t.key];
+  })()`),[true,true,true]);
 });
 
 test('Shrine headings collapse only their own tab and preserve send command buttons', () => {
@@ -982,7 +1150,7 @@ test('new 2v2 room replaces stale roster and seats both humans together against 
     mpMakeMqttTransport=async()=>({send:()=>{},close:()=>{}});
     mpStatus=()=>{};mpStartHelloLoop=()=>{};mpMaybeStart=()=>{};renderLobby=()=>{};`);
   await run('mpOpenRoom(false)');
-  run(`mpOnMessage({t:'hello',sid:'brother',name:'Gene',race:selectedRace.id,arena:ARENA_PROTOCOL})`);
+  run(`mpOnMessage({t:'hello',sid:'brother',name:'Gene',race:selectedRace.id,arena:ARENA_PROTOCOL,build:RELEASE_TAG})`);
   assert.deepEqual(value(`({sizes:[roster.south,roster.north].map(a=>a.filter(s=>s.kind!=='closed').length),
     humans:roster.south.filter(s=>s.kind==='human').map(s=>s.sid),bots:roster.north.filter(s=>s.kind==='ai').length,
     host:[mp.team,mp.seat],guest:[mp.peers.brother.team,mp.peers.brother.seat],old:!!mp.peers.old})`),
@@ -1208,7 +1376,7 @@ async function runningMultiplayerRoom(teamSize=2,team='south',shared=false,oppon
     $('team-select').value='${teamSize}';$('mp-name').value=${JSON.stringify(name)};$('mp-code').value='ABCD';
     $('lives-select').value='100';$('lives-select').options=[{value:'100'}];$('mode-select').value=${JSON.stringify(mode)};
     battleRunning=false;lobbyPhase=false;roster=newRoster(1);globalThis.outbox=[];
-    mpMakeMqttTransport=async()=>({send:m=>outbox.push(m),close:()=>{}});mpStartHelloLoop=()=>{};mpStatus=()=>{};
+    mpMakeMqttTransport=async()=>({send:m=>outbox.push(JSON.parse(JSON.stringify(m))),close:()=>{}});mpStartHelloLoop=()=>{};mpStatus=()=>{};
     setupCanvasesOnce=()=>{};fitBoardToViewport=()=>{};resetMapZoom=()=>{};redrawBoard=()=>{};frameHomeGround=()=>{};
     globalThis.gameLog=[];log=text=>gameLog.push(text);
   `);
@@ -1515,7 +1683,13 @@ test('beam point rate counts attack cadence rather than simulation frame rate',(
 
 test('attackers spawn at listed durability and strike once per second',()=>{
   const {value}=boot();
-  assert.deepEqual(value(`(()=>{const defs=SENDS.filter(s=>s.attacker);const stats=defs.map(s=>{spawnSend(s,PLAYER_HALF,'west');const c=creeps.pop();return [c.hp,c.armor];});const t=testTower('ice',TOWERS.ice[0].name);t.blockHp=t.blockMaxHp=1e6;const c=testCreep(t.c+.5,t.r+.5,{state:'attack',blockTargetKey:t.key,attacker:true,breakPower:1});updateCreep(c,.01);const hp=t.blockHp;updateCreep(c,.5);return [stats,hp===t.blockHp,c.attackClock>.4];})()`),[[[1400,8],[2800,13],[5200,18],[13500,24]],true,true]);
+  const expected=[[1120,1120,8,1120,true],[2240,2240,13,2240,true],[4160,4160,18,4160,true],[10800,10800,24,10800,true]];
+  for(const mode of ['classic','skirmish','survival']) {
+    assert.deepEqual(value(`(()=>{matchMode=${JSON.stringify(mode)};simTime=3600;player.sendTraining=10;
+      return SENDS.filter(s=>s.attacker).map(s=>{const send=trainedSend(s);spawnSend(send,PLAYER_HALF,'west');const c=creeps.pop();
+        return [c.hp,c.maxHp,c.armor,sendShownHp(s),sendStatLine(s).includes(c.maxHp+'hp')];});})()`),expected);
+  }
+  assert.deepEqual(value(`(()=>{const t=testTower('ice',TOWERS.ice[0].name);t.blockHp=t.blockMaxHp=1e6;const c=testCreep(t.c+.5,t.r+.5,{state:'attack',blockTargetKey:t.key,attacker:true,breakPower:1});updateCreep(c,.01);const hp=t.blockHp;updateCreep(c,.5);return [hp===t.blockHp,c.attackClock>.4];})()`),[true,true]);
 });
 
 test('ordinary towers double health while Bulwark health and core caps stay intact',()=>{
@@ -1530,7 +1704,7 @@ test('Bulwark expertise credits actual reflected HP loss without overkill',()=>{
 
 test('Send Training spends escalating lumber once and only affects future regular sends',()=>{
   const {value}=boot();
-  assert.deepEqual(value(`(()=>{player.gold=1e6;player.lumber=300;player.income=100;const s=SENDS.find(s=>s.id==='titan');spawnSend(s,ENEMY_HALF,'west');const old=creeps[0].hp;buySendTraining();buySendTraining();const t=trainedSend(s);return [player.sendTraining,player.lumber,player.income,t.cost,t.income,Math.round(t.hp),t.armor,Number(t.spd.toFixed(3)),creeps[0].hp===old,s.cost,s.hp,trainedSend(SENDS.find(s=>s.id==='sapper')).hp,buySendTraining()];})()`),[2,0,100,18000,1632,13200,25,2.754,true,15000,12000,1400,false]);
+  assert.deepEqual(value(`(()=>{player.gold=1e6;player.lumber=300;player.income=100;const s=SENDS.find(s=>s.id==='titan');spawnSend(s,ENEMY_HALF,'west');const old=creeps[0].hp;buySendTraining();buySendTraining();const t=trainedSend(s);return [player.sendTraining,player.lumber,player.income,t.cost,t.income,Math.round(t.hp),t.armor,Number(t.spd.toFixed(3)),creeps[0].hp===old,s.cost,s.hp,trainedSend(SENDS.find(s=>s.id==='sapper')).hp,buySendTraining()];})()`),[2,0,100,18000,1632,13200,25,2.754,true,15000,12000,1120,false]);
 });
 
 test('mixed sends pay fractional lumber income without losing hundredths',()=>{
@@ -1596,6 +1770,97 @@ async function fundedArena(team='south',opponents=false) {
   room.host.run(`for(const p of Object.values(mp.arenaPlayers)){p.gold=100000;p.lumber=100;}arenaBroadcast(true);`);room.flush();
   return room;
 }
+
+test('guest placement and acknowledgment travel in one reliable host update',async()=>{
+  const {host,guest}=await fundedArena();const [cell]=arenaCells(guest);
+  guest.run('buildAt('+JSON.stringify(cell)+')');
+  for(const command of guest.value('outbox.splice(0)'))host.run('mpOnMessage('+JSON.stringify(command)+')');
+  const updates=host.value("outbox.splice(0).filter(m=>m.t==='arena-state')");
+  assert.equal(updates.length,1);
+  assert.equal(updates[0].reliable,true);
+  assert.equal(updates[0].acks['south:1'],1);
+  guest.run('mpOnMessage('+JSON.stringify(updates[0])+')');
+  assert.equal(guest.run('towers.size'),1);
+  assert.equal(guest.run('mp.arenaOutbox.length'),0);
+});
+
+test('retrying an acknowledged guest build repairs a lost reply without a second charge',async()=>{
+  const {host,guest,flush}=await fundedArena();const [cell]=arenaCells(guest);
+  guest.run('buildAt('+JSON.stringify(cell)+')');
+  const command=guest.value('outbox.splice(0)')[0];
+  host.run('mpOnMessage('+JSON.stringify(command)+');outbox.length=0;');
+  assert.equal(guest.run('towers.size'),0);
+  host.run('mpOnMessage('+JSON.stringify(command)+')');flush();
+  assert.equal(guest.run('towers.size'),1);
+  assert.equal(guest.run('player.gold'),99990);
+  assert.equal(guest.run('mp.arenaOutbox.length'),0);
+});
+
+test('a delta after a missing build cannot acknowledge it before the full board is recovered',async()=>{
+  const {host,guest,flush}=await fundedArena();const [cell]=arenaCells(guest);
+  guest.run('buildAt('+JSON.stringify(cell)+')');
+  for(const command of guest.value('outbox.splice(0)'))host.run('mpOnMessage('+JSON.stringify(command)+')');
+  host.run('outbox.length=0;arenaBroadcast(false);');
+  for(const packet of host.value('outbox.splice(0)'))guest.run('mpOnMessage('+JSON.stringify(packet)+')');
+  assert.equal(guest.run('mp.arenaOutbox.length'),1);
+  assert.equal(guest.run("outbox.some(m=>m.t==='arena-resync')"),true);
+  flush();
+  assert.equal(guest.run('towers.size'),1);
+  assert.equal(guest.run('player.gold'),99990);
+  assert.equal(guest.run('mp.arenaOutbox.length'),0);
+});
+
+test('Select All includes owned towers while the selected tower is under construction',async()=>{
+  const {host,guest,flush}=await fundedArena();const [a,b]=arenaCells(guest);
+  for(const cell of [a,b]){guest.run('buildAt('+JSON.stringify(cell)+')');flush();}
+  guest.run('selectedTowerKey=idx('+a.r+','+a.c+');selectedGroupKeys=[selectedTowerKey];towerAction("selectall");');
+  assert.equal(guest.run('selectedGroupKeys.length'),2);
+  host.run('simTime=3;arenaBroadcast(true);');flush();
+  guest.run('towerAction("level");');flush();
+  assert.deepEqual(guest.value('[...towers.values()].filter(isMine).map(t=>towerTotalRank(t))'),[1,1]);
+});
+
+test('more than 400 live sends cannot discard a guest build or its selected group',async()=>{
+  const {host,guest,flush}=await fundedArena();const [cell]=arenaCells(guest);
+  host.run('for(let i=0;i<401;i++)testCreep(2,2);arenaBroadcast(true);');flush();
+  assert.equal(guest.run('creeps.length'),401);
+  guest.run('buildAt('+JSON.stringify(cell)+')');flush();
+  assert.equal(guest.run('towers.size'),1);
+  guest.run('selectedTowerKey=[...towers.keys()][0];selectedGroupKeys=[selectedTowerKey];');
+  host.run('simTime=3;arenaBroadcast(true);');flush();
+  guest.run('towerAction("level");');flush();
+  assert.equal(guest.run('selectionTowers()[0].level'),1);
+  assert.equal(guest.run('player.gold'),99985);
+});
+
+for(const opponents of [false,true])test('a guest batch upgrades survivors when a selected tower dies in flight'+(opponents?' on the north team':''),async()=>{
+  const {host,guest,flush}=await fundedArena('south',opponents);const cells=arenaCells(guest).slice(0,3);
+  for(const cell of cells){guest.run('buildAt('+JSON.stringify(cell)+')');flush();}
+  host.run('simTime=3;for(const t of towers.values())t.buildUntil=0;arenaBroadcast(true);');flush();
+  const before=guest.run('player.gold');
+  guest.run('selectedGroupKeys=[...towers.values()].filter(isMine).map(t=>t.key);selectedTowerKey=selectedGroupKeys[0];towerAction("level");');
+  host.run('removeTower([...towers.keys()][0]);');flush();
+  for(const client of [host,guest])assert.deepEqual(client.value('[...towers.values()].map(t=>towerTotalRank(t))'),[1,1]);
+  assert.equal(guest.run('player.gold'),before-10);
+  assert.equal(guest.run('selectedGroupKeys.length'),2);
+});
+
+test('a cached older multiplayer build is rejected before it can join the shared match',()=>{
+  const {run}=boot();readyRoom(run);
+  run('mp.sharedRequested=true;mpStatus=text=>{globalThis.compatibilityNotice=text;};');
+  run('mpOnMessage({t:"hello",sid:"stale",name:"Old guest",race:"ice",arena:ARENA_PROTOCOL,build:"older-build"});');
+  assert.match(run('compatibilityNotice'),/refresh to ROSTER WARS/);
+  assert.equal(run('Object.hasOwn(mp.peers,"stale")'),false);
+});
+
+test('MQTT keeps action results and full board repairs reliable while streaming movement normally',()=>{
+  const {run,value}=boot();
+  run('globalThis.publishes=[];window.mqtt={connect:()=>({on(){},publish(topic,payload,options){publishes.push(options.qos);},end(){}})};');
+  run(`const relay=mpMakeMqttTransport('QA',()=>{},()=>{},()=>{});
+    for(const msg of [{t:'arena-state',full:false},{t:'arena-state',full:false,reliable:true},
+      {t:'arena-state',full:true},{t:'arena-command'},{t:'snap'}])relay.send(msg);`);
+  assert.deepEqual(value('publishes'),[0,1,1,1,0]);
+});
 function arenaCells(client) {
   return client.value(`(()=>{const cells=[];for(let r=SOUTH_TOP+5;r<SOUTH_BOT;r++)for(let c=2;c<COLS-2;c++)if(terrainAt(r,c)===T.FLOOR&&!protectedCells.has(idx(r,c))){cells.push({r,c});if(cells.length===4)return cells;}})()`);
 }
@@ -1870,6 +2135,71 @@ test('remembered Random survives room creation, guest hello, and seat changes', 
   assert.equal(c.value('presences.filter(m=>m?.t==="hello").map(m=>m.race)').at(-1),'random');
 });
 
+test('rack scroll bursts coalesce and every geometry read precedes layout writes',()=>{
+  const {value}=boot();
+  assert.deepEqual(value(`(()=>{const tasks=[],events=[];requestAnimationFrame=fn=>{tasks.push(fn);return tasks.length;};
+    const rows=[0,1].map(i=>{let h='';const style={get height(){return h;},set height(v){events.push('write');h=v;}};
+      return {isConnected:true,style,children:[{getBoundingClientRect(){events.push('read');return {left:0,right:100};},get offsetHeight(){events.push('read');return 60+i*20;}}],
+        getBoundingClientRect(){events.push('read');return {left:0,right:200,width:200};},scrollWidth:400,clientWidth:200,scrollLeft:0,
+        closest(){return {querySelector(){return {disabled:false};}};}};});
+    for(let i=0;i<100;i++)rows.forEach(updateRackScroll);
+    const queued=tasks.length,readsBeforeFlush=events.length;tasks.shift()();
+    return [queued,readsBeforeFlush,events.lastIndexOf('read')<events.indexOf('write'),rows.map(r=>r.style.height),pendingRackRows.size];})()`),[1,0,true,['74px','94px'],0]);
+});
+
+test('phone HUD skips the hidden minimap canvas while desktop still renders it',()=>{
+  const {run,elements}=boot();let calls=0;run("$('tactical-minimap')");
+  elements.get('tactical-minimap').getContext=()=>{calls++;return new Proxy({}, {get:()=>()=>{}});};
+  run("innerWidth=390;document.body.classList.add('arena');renderTacticalMinimap();");
+  assert.equal(calls,0);
+  run("innerWidth=1280;document.body.classList.remove('arena');renderTacticalMinimap();");
+  assert.equal(calls,1);
+});
+
+for(const phone of [false,true])test(`closing the ${phone?'phone':'desktop'} tower inspector stays closed across refreshes and reopens on selection`,()=>{
+ const {run,value,elements}=boot();
+ run(`innerWidth=${phone?390:1280};${phone?"document.body.classList.add('arena');":''}
+  const closingTower=testTower('ninja','Fist Master');selectedTowerKey=closingTower.key;selectedGroupKeys=[closingTower.key];
+  ${phone?"setMobileTacticalPanel('tower',true);":'renderTowerDetails();'}
+  $('td-close').onclick();`);
+ assert.deepEqual(value("[selectedTowerKey,selectedGroupKeys.length,$('tower-inspector').classList.contains('inspector-dismissed'),$('tower-details').classList.contains('hidden'),mobileTacticalPanel]"),[null,0,true,true,'map']);
+ const markup=elements.get('tower-details').innerHTML;
+ run('for(let i=0;i<10;i++){player.gold++;renderTowerDetails();}');
+ assert.equal(elements.get('tower-details').innerHTML,markup);
+ run("selectedTowerKey=closingTower.key;selectedGroupKeys=[closingTower.key];renderTowerDetails();");
+ assert.deepEqual(value("[$('tower-inspector').classList.contains('inspector-dismissed'),$('tower-details').classList.contains('hidden')]"),[false,false]);
+});
+
+test('guest Select All stays local and the following rank purchase upgrades every owned tower once',async()=>{
+ const {host,guest,flush}=await fundedArena();const [a,b,c,d]=arenaCells(host);
+ host.run('buildAt('+JSON.stringify(a)+')');flush();
+ for(const cell of [b,c,d]){guest.run('buildAt('+JSON.stringify(cell)+')');flush();}
+ host.run('for(const t of towers.values())t.buildUntil=0;arenaBroadcast(true);');flush();
+ guest.run("const firstOwned=[...towers.values()].find(isMine);selectedTowerKey=firstOwned.key;selectedGroupKeys=[firstOwned.key];towerAction('selectall');");flush();
+ assert.equal(guest.run('selectedGroupKeys.length'),3);
+ assert.equal(host.run('selectedGroupKeys.length'),1);
+ const before=guest.run('player.gold'),quote=guest.run('rankBatchCost(selectionTowers()).gold');assert.equal(quote,15);guest.run("towerAction('level')");flush();
+ for(const client of [host,guest])assert.deepEqual(client.value("[...towers.values()].filter(t=>t.mapSeatKey==='south:1').map(t=>towerTotalRank(t))"),[1,1,1]);
+ assert.equal(host.run('towerTotalRank([...towers.values()].find(isMine))'),0);
+ assert.equal(guest.run('player.gold'),before-quote);
+ const tierBefore=guest.run('player.gold');guest.run("towerAction('tier')");flush();
+ for(const client of [host,guest])assert.deepEqual(client.value("[...towers.values()].filter(t=>t.mapSeatKey==='south:1').map(t=>t.tier)"),[1,1,1]);
+ assert.equal(guest.run('player.gold'),tierBefore-120);
+ assert.equal(host.run('[...towers.values()].find(isMine).tier'),0);
+});
+
+test('selling the inspected guest tower dismisses the panel after the authoritative removal',async()=>{
+ const {host,guest,flush}=await fundedArena();const [cell,ally]=arenaCells(host);
+ host.run('buildAt('+JSON.stringify(ally)+')');flush();
+ host.run("innerWidth=390;document.body.classList.add('arena');const local=[...towers.values()].find(isMine);selectedTowerKey=local.key;selectedGroupKeys=[local.key];setMobileTacticalPanel('tower',true);");
+ guest.run('buildAt('+JSON.stringify(cell)+')');flush();
+ guest.run("innerWidth=390;document.body.classList.add('arena');const mine=[...towers.values()].find(isMine);selectedTowerKey=mine.key;selectedGroupKeys=[mine.key];setMobileTacticalPanel('tower',true);towerAction('sell');");flush();
+ assert.equal(guest.run('towers.size'),1);
+ assert.equal(host.run('mobileTacticalPanel'),'tower');
+ assert.equal(host.run('selectedGroupKeys.length'),1);
+ assert.deepEqual(guest.value("[mobileTacticalPanel,$('tower-inspector').classList.contains('inspector-dismissed'),selectedTowerKey]"),['map',true,null]);
+});
+
 test('Wind Needle open pattern, slowed targets and four available upgrades', () => {
   const {value} = boot();
   assert.deepEqual(value(`(() => {
@@ -1883,7 +2213,7 @@ test('Wind Needle open pattern, slowed targets and four available upgrades', () 
 });
 
 test('Wind tunnel turns upstream, includes five cells and excludes off-path and air targets', () => {
-  const {value} = boot();
+  const {run,value,canvas} = boot();
   assert.deepEqual(value(`(() => {
     const t=testTower('wind','Wind Needle'), r=t.r, c=t.c;
     const route=[{r:r-2,c:c-3},{r:r-2,c:c-2},{r:r-1,c:c-2},{r,c:c-2},{r,c:c-1},{r:r+1,c:c-1}];
@@ -1895,9 +2225,19 @@ test('Wind tunnel turns upstream, includes five cells and excludes off-path and 
     const blocker=makeTower(r,c-1,'ice',0,'player');
     towers.set(idx(r-1,c-1),blocker);
     testHit(t,target);
-    return {damage:[target,...others,flyer,flank].map(x=>Math.round((1e6-x.hp)*10)/10),
+    const stream=effects.find(e=>e.kind==='windstream');
+    const actualPath=stream.windPath.slice();
+    const expectedPath=route.slice(0,5).reverse().flatMap(cell=>[cell.c+.5,cell.r+.5]);
+    mp.team='north';
+    const wire=arenaEntity(stream,true);
+    const reflected=wire.windPath.every((coordinate,i)=>coordinate===(i%2?ROWS-actualPath[i]:actualPath[i]));
+    const roundTrip=arenaEntity(wire,false).windPath;
+    return {correctPath:JSON.stringify(actualPath)===JSON.stringify(expectedPath),
+      reflected, roundTrip:JSON.stringify(actualPath)===JSON.stringify(roundTrip),
+      damage:[target,...others,flyer,flank].map(x=>Math.round((1e6-x.hp)*10)/10),
       slows:[target,others[0],flyer].map(x=>x.windSlows?.[0].pct || 0)};
-  })()`),{damage:[9.6,4.8,4.8,4.8,4.8,4.8,0,0,0],slows:[25,12.5,0]});
+  })()`),{correctPath:true,reflected:true,roundTrip:true,damage:[9.6,4.8,4.8,4.8,4.8,4.8,0,0,0],slows:[25,12.5,0]});
+  run('(ctx)=>drawEffect(ctx,effects.find(e=>e.kind==="windstream"))')(canvas);
 });
 
 test('Vortex hits once per pulse, with weaker damage and stronger slow at range', () => {
@@ -1913,21 +2253,60 @@ test('Vortex hits once per pulse, with weaker damage and stronger slow at range'
   assert.ok(result[0]>100 && result[1]<56 && result[3]>result[2]);
 });
 
+test('starting lumber buys a second builder and Convert All preserves leftover gold', () => {
+  const {value} = boot();
+  assert.deepEqual(value(`(() => {
+    resetMatchState();
+    const initial = player.lumber;
+    const other = races.find(r => r.id !== player.races[0] && raceUnlocked(r.id)).id;
+    const licensed = licenseSecondElement(other);
+    const remaining = player.lumber;
+    player.gold = 1275;
+    const converted = buyLumber(true);
+    const balance = [player.gold,player.lumber];
+    const unaffordable = buyLumber(true);
+    player.gold = 1275;
+    const single = buyLumber();
+    return {initial,licensed,remaining,converted,balance,unaffordable,single,afterSingle:[player.gold,player.lumber]};
+  })()`), {
+    initial:2,licensed:true,remaining:0,converted:true,balance:[275,2],unaffordable:false,
+    single:true,afterSingle:[775,3],
+  });
+});
+
+test('a shared guest starts with the license cost and bulk lumber charges only their own purse', async () => {
+  const {host,guest,flush} = await runningMultiplayerRoom(2,'south',true);
+  assert.deepEqual(host.value('Object.values(mp.arenaPlayers).map(p=>p.lumber)'),[2,2]);
+  assert.equal(guest.run('player.lumber'),2);
+  guest.run("licenseSecondElement(races.find(r=>r.id!==player.races[0]&&raceUnlocked(r.id)).id)");
+  flush();
+  assert.deepEqual(guest.value('[player.lumber,player.races.length]'),[0,2]);
+  const hostBalance = host.value('[player.gold,player.lumber]');
+  host.run("mp.arenaPlayers['south:1'].gold=1275;arenaBroadcast(true)");
+  flush();
+  guest.run('buyLumber(true)');
+  const [command] = guest.value('outbox.splice(0)');
+  for (let i=0;i<2;i++) host.run('mpOnMessage('+JSON.stringify(command)+')');
+  flush();
+  assert.deepEqual(guest.value('[player.gold,player.lumber]'),[275,2]);
+  assert.deepEqual(host.value('[player.gold,player.lumber]'),hostBalance);
+});
+
 test('Roster Wars deploys every ten seconds and selling ends income without despawning prior sends', () => {
   const {value} = boot();
   assert.deepEqual(value(`(() => {
     $('mode-select').value = 'roster';
     resetMatchState();
-    player.gold = 2500;
-    const send = SENDS.find(s => s.shrine === 1 && s.cost > 0);
+    player.gold = 2500; player.lumber = 250;
+    const send = SENDS.find(s => s.id === 'miner');
     const recruit = applyRosterAction(player,'recruit',{slot:0,id:send.id});
     const unit = player.rosterSlots[0];
     const upgrade = applyRosterAction(player,'upgrade',{slot:0,unitId:unit.id,id:'health',rank:1});
-    const before = player.gold, payout = goldIncomePerCycle(3);
+    const before = player.gold, payout = goldIncomePerCycle(2);
     incomeClock = .01;
     simulate(.02);
     const deployed = creeps.filter(c=>c.half===ENEMY_HALF).length;
-    const refund = Math.floor((send.cost + 300) / 2);
+    const refund = Math.floor(send.cost / 2);
     const sold = applyRosterAction(player,'sell',{slot:0,unitId:unit.id});
     const sellGold = player.gold === before + payout + refund;
     const oldStillActive = creeps.filter(c=>c.half===ENEMY_HALF).length === deployed;
@@ -1935,7 +2314,7 @@ test('Roster Wars deploys every ten seconds and selling ends income without desp
     const stale = applyRosterAction(player,'sell',{slot:0,unitId:unit.id});
     return [matchMode,currentIncomePeriod(),wave,recruit.ok,upgrade.ok,deployed,sold.ok,sellGold,
       oldStillActive,player.income,player.woodIncome,replacement.ok,stale.ok,player.lumber];
-  })()`), ['roster',10,0,true,true,1,true,true,true,0,.125,true,false,2]);
+  })()`), ['roster',10,0,true,true,1,true,true,true,2,.125,true,false,130]);
 });
 
 test('all split ranks preserve total parent HP and personal stats, clear auras and split only once', () => {
@@ -1978,15 +2357,15 @@ test('a shared Roster Wars guest can recruit, upgrade, and deploy from their own
   const {host,guest,flush} = await runningMultiplayerRoom(2,'south',true,false,'roster');
   assert.equal(guest.run('matchMode'), 'roster');
   const key = JSON.stringify(guest.run('mpMySeatKey()'));
-  host.run(`mp.arenaPlayers[${key}].gold=500;arenaBroadcast(true)`);
+  host.run(`mp.arenaPlayers[${key}].gold=500;mp.arenaPlayers[${key}].lumber=246;arenaBroadcast(true)`);
   flush();
-  const id = JSON.stringify(guest.run('SENDS.find(s=>s.shrine===1 && s.cost>0).id'));
+  const id = JSON.stringify(guest.run("SENDS.find(s=>s.id==='miner').id"));
   guest.run(`rosterCommand('recruit',{slot:0,id:${id}})`);
   flush();
   const unit = guest.run('player.rosterSlots[0].id');
   guest.run(`rosterCommand('upgrade',{slot:0,unitId:${unit},id:'health',rank:1})`);
   flush();
-  assert.equal(guest.run('player.income'),3);
+  assert.deepEqual(guest.value('[player.income,player.woodIncome,player.lumber]'),[2,3.125,0]);
   assert.equal(host.run('player.income'),0);
   host.run('incomeClock=.01;simulate(.02);arenaBroadcast(true)');
   flush();

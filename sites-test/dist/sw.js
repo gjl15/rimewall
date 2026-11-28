@@ -1,8 +1,8 @@
 /* Rimewall service worker — offline + instant repeat loads without ever serving a stale build.
-   Strategy: network-FIRST for navigations (a new deploy always wins online; cache is the offline
-   fallback), stale-while-revalidate for static assets (fonts, icons, manifest). */
-const CACHE = 'rimewall-2026-11-14-roster-wars';
-const SHELL = ['./', './index.html', './shared-arena.js?v=roster-wars', './changelog.md', './towers.html', './maze-school.html', './manifest.json', './icon-192.png', './icon-512.png'];
+   Strategy: network-FIRST for pages and JavaScript (a new deploy wins online;
+   cache is the offline fallback), stale-while-revalidate for fonts/icons. */
+const CACHE = 'rimewall-2026-11-27-roster-classic-sends';
+const SHELL = ['./', './index.html', './shared-arena.js?v=roster-classic-sends', './changelog.md', './towers.html', './maze-school.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
@@ -16,7 +16,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const isNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
-  if (isNav) {
+  const isCode = new URL(req.url).pathname.endsWith('.js');
+  if (isNav || isCode) {
     /* network-first: the freshest deploy wins; cache is the offline fallback.
        Two bugs lived here. A fetch that RESOLVES with a 404 is not a rejection,
        so a page requested during a Pages deploy window returned 404 and the
@@ -29,9 +30,9 @@ self.addEventListener('fetch', (e) => {
       fetch(req).then((res) => {
         if (res && res.ok) { const clone = res.clone(); caches.open(CACHE).then((c) => c.put(req, clone)); }
         return res;
-      }).catch(() => caches.match(req)
-        .then((hit) => hit || caches.match('./index.html'))
-        .then((hit) => hit || caches.match('./')))
+      }).catch(() => caches.match(req).then(async (hit) => hit || (isNav
+        ? await caches.match('./index.html') || await caches.match('./') || Response.error()
+        : Response.error())))
     );
   } else {
     // stale-while-revalidate: serve cached instantly, refresh in the background

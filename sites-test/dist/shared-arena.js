@@ -1,7 +1,9 @@
 /* Shared multiplayer arena. Only the host advances combat. Clients submit
    ordered, acknowledged intents; personal purses and tower ownership stay
    separate while pathfinding, creeps, damage and team lives share one world. */
-const ARENA_PROTOCOL = 'shared-arena-1-roster';
+const ARENA_PROTOCOL = 'shared-arena-2';
+// Sends can exceed the neutral-wave spawn budget on a shared 3v3 board.
+const ARENA_CREEP_LIMIT = 16384;
 function arenaActive() { return !!(mp.active && mp.started && mp.sharedArena); }
 function arenaRemoteAction() { return arenaActive() && !!mp.arenaActor && mp.arenaActor!==mpMySeatKey(); }
 function arenaActingHalf() {
@@ -21,6 +23,7 @@ function arenaInit() {
   mp.arenaCommandSeq=0;mp.arenaStateSeq=0;mp.arenaReceivedSeq=0;
   mp.arenaClock=0;mp.arenaRetry=0;mp.arenaPing=0;mp.arenaFullAt=-99;
   mp.arenaTowerSigs={};mp.arenaResult=null;mp.arenaReady=mp.role==='host';
+  mp.arenaSnapshotTime=null;mp.arenaResyncAt=null;mp.arenaLastNotice=null;
   for(const half of ['north','south'])for(const s of mpSeatsInPlay(half)) {
     if(s.kind!=='human')continue;
     const key=mpSeatKey(half,s.index),pos=mpSeatsInPlay(half).findIndex(v=>v.index===s.index);
@@ -71,7 +74,11 @@ function arenaExecute(key,kind,args={}) {
     if(args.keys!==undefined) {
       if(!Array.isArray(args.keys)||args.keys.length>1024||new Set(args.keys).size!==args.keys.length)return false;
       keys=args.keys.map(k=>arenaHostKey(k,half));
-      if(keys.some(k=>k===null||!isMine(towers.get(k))))return false;
+      if(keys.some(k=>k===null))return false;
+      // A tower may die while a guest's command is in flight. Upgrade the
+      // surviving selection, but still reject any tower owned by another seat.
+      keys=keys.filter(k=>towers.has(k));
+      if(keys.some(k=>!isMine(towers.get(k))))return false;
       selectedGroupKeys=keys;selectedTowerKey=keys[0]??null;
     }
     if(kind==='build'||kind==='sell-at') {
@@ -92,6 +99,7 @@ function arenaExecute(key,kind,args={}) {
       batchAction(keys.map(k=>towers.get(k)),args.action);result=true;
     } else if(kind==='rank')result=keys.every(k=>boostTowerRank(towers.get(k)));
     else if(kind==='bulwark')result=keys.every(k=>boostBulwark(towers.get(k)));
+    else if(kind==='rank-all' && Number.isSafeInteger(args.gold) && args.gold>=0 && Number.isSafeInteger(args.lumber) && args.lumber>=0)result=rankAllTowers(args);
     else if(kind==='lumber')result=buyLumber(args.all === true);
     else if(kind==='shrine')result=upgradeShrine();
     else if(kind==='training')result=buySendTraining();
@@ -110,27 +118,18 @@ function arenaExecute(key,kind,args={}) {
       if (outcome) log(outcome.message);
       result = !!outcome?.ok;
     }
-    else if(kind==='send' && !isRosterWars())result=arenaPurchaseSend(args.id,key);
+    else if(kind==='send')result=buySend(args.id,args.quantity ?? 1);
     return result;
   } finally {
     mp.arenaUI[key]=arenaUIState();player=savedPlayer;
     if(remote)arenaRestoreUI(saved);
     mp.arenaActor=null;mp.arenaExecuting=false;
-    arenaBroadcast(false);renderHud();
+    // Guest commands are broadcast once, after arenaReceive records their ack.
+    // The tower mutation and its ack must arrive together on the reliable path.
+    if(!remote)arenaBroadcast(false,true);
+    renderHud();
     if(remote){renderTowerList();renderTowerDetails();renderRing();}
   }
-}
-function arenaPurchaseSend(id,key) {
-  const base=SENDS.find(s=>s.id===id);if(!base)return false;
-  const send=trainedSend(base),source=mpSeatByKey(key),foe=source.half==='south'?'north':'south';
-  const target=mpSeatsInPlay(foe)[0];if(!target)return false;
-  if(player.shrine<send.shrine||player.gold<send.cost||player.lumber<(send.lumber||0))return false;
-  player.gold-=send.cost;player.lumber-=send.lumber||0;player.lumberSpent+=send.lumber||0;
-  player.income+=send.income||0;player.woodIncome+=send.woodIncome||0;
-  const half=foe===mp.team?'south':'north',targetKey=mpSeatKey(foe,target.index);
-  spawnSend(send,half,'west',null,targetKey);spawnSend(send,half,'east',null,targetKey);
-  log(`${send.name} × 2 sent to the ${foe} team's shared maze.`);
-  return true;
 }
 /* Wire coordinates are always canonical north/south, independent of which
    team hosts. Only rendering/control coordinates are local to a client. */
@@ -145,6 +144,7 @@ function arenaEntity(entity,toWire) {
   const flip=mp.team==='north';
   if(flip){if(Number.isFinite(out.r))out.r=arenaFlipRow(out.r);if(Number.isFinite(out.y))out.y=ROWS-out.y;
     for(const p of ['sy','ty','y1','y2'])if(Number.isFinite(out[p]))out[p]=ROWS-out[p];
+    if(out.windPath)out.windPath=out.windPath.map((coordinate,i)=>i%2?ROWS-coordinate:coordinate);
     if(out.half)out.half=out.half==='south'?'north':'south';
     if(out.allyHalf)out.allyHalf=out.allyHalf==='south'?'north':'south';}
   if(entity.beamTo)out.beamTo={x:entity.beamTo.x,y:flip?ROWS-entity.beamTo.y:entity.beamTo.y};
@@ -168,7 +168,7 @@ function arenaUnpack(data,limit) {
   if(data.r.some(row=>!Array.isArray(row)||row.length>data.f.length))return null;
   return data.r.map(values=>Object.fromEntries(values.flatMap((v,i)=>v===null?[]:[[data.f[i],v]])));
 }
-function arenaBroadcast(forceFull=false) {
+function arenaBroadcast(forceFull=false,reliable=false) {
   if(!arenaActive()||mp.role!=='host'||!mp.arenaPlayers)return;
   const full=forceFull||simTime-mp.arenaFullAt>2;
   if(full)mp.arenaFullAt=simTime;
@@ -183,7 +183,7 @@ function arenaBroadcast(forceFull=false) {
   for(const key of mpAllBotSeatKeys()){const local=mpLocalBot(key);if(local){incomes[key]=local.ai.income;builders[key]=local.ai.raceId;}}
   for(const [key,p] of Object.entries(mp.arenaPlayers)){incomes[key]=p.income;p.lives=mpTeamLives(mpSeatByKey(key).half);}
   mp.seatIncome={...mp.seatIncome,...incomes};mp.seatRace={...mp.seatRace,...builders};
-  const state={t:'arena-state',match:mp.matchId,seq:++mp.arenaStateSeq,full,towers:changed,removed,
+  const state={t:'arena-state',match:mp.matchId,seq:++mp.arenaStateSeq,full,reliable,towers:changed,removed,
     creeps:creeps.filter(c=>c.hp>0).map(c=>arenaEntity(c,true)),
     shots:projectiles.slice(-120).map(p=>({...arenaEntity(p,true),towerKey:arenaEntity(p.tower,true).key,targetId:p.target?.id,stats:p.stats})),
     effects:effects.slice(-100).map(e=>arenaEntity(e,true)),players:mp.arenaPlayers,acks:mp.arenaAcks,notices:mp.arenaNotices,
@@ -195,10 +195,17 @@ function arenaBroadcast(forceFull=false) {
 function arenaApplyState(msg) {
   if(mp.role!=='guest'||(msg.__from||msg.sid)!==mp.hostSid||msg.match!==mp.matchId||!Number.isSafeInteger(msg.seq)||msg.seq<=mp.arenaReceivedSeq)return;
   const decoded={...msg};
-  for(const [field,limit] of [['towers',ROWS*COLS],['creeps',400],['shots',120],['effects',100]]){decoded[field]=arenaUnpack(msg[field]||[],limit);if(!decoded[field])return;}
+  for(const [field,limit] of [['towers',ROWS*COLS],['creeps',ARENA_CREEP_LIMIT],['shots',120],['effects',100]]){decoded[field]=arenaUnpack(msg[field]||[],limit);if(!decoded[field])return;}
   msg=decoded;
   if(!Number.isFinite(msg.time)||!msg.players?.[mpMySeatKey()])return;
-  if(mp.arenaReceivedSeq&&msg.seq!==mp.arenaReceivedSeq+1&&!msg.full&&msg.time-(mp.arenaResyncAt??-99)>.75){mp.arenaResyncAt=msg.time;mpSend({t:'arena-resync',match:mp.matchId});}
+  if(!msg.full&&msg.seq!==mp.arenaReceivedSeq+1) {
+    // Do not accept an ack or prune selection against an incomplete tower map.
+    // A later delta cannot reconstruct the builds/upgrades in a lost packet.
+    const now=performance.now();
+    if(mp.arenaResyncAt===null||now-mp.arenaResyncAt>750){mp.arenaResyncAt=now;mpSend({t:'arena-resync',match:mp.matchId});}
+    return;
+  }
+  if(msg.full)mp.arenaResyncAt=null;
   mp.lastRecv=performance.now();if(mp.dropped){mp.dropped=false;showToast('<b>Shared match reconnected</b>');}
   mp.arenaReceivedSeq=msg.seq;mp.arenaReady=true;
   const oldCreeps=new Map(creeps.map(c=>[c.id,c]));
@@ -217,18 +224,25 @@ function arenaApplyState(msg) {
     p.tower=towers.get(idx(mp.team==='north'?arenaFlipRow(wireR):wireR,wireC));p.target=creeps.find(c=>c.id===row.targetId)||null;p.stats=row.stats;
     if(p.tower&&p.stats)projectiles.push(p);}
   effects.length=0;for(const e of msg.effects||[])effects.push(arenaEntity(e,false));
+  const oldWaveReward = player.rosterWaveResult?.serial || 0;
   const oldRaces=player.races.join(','),oldPurseUI=[player.shrine,player.lumber,player.glyphCharges,player.sendTraining].join(':');
   mp.arenaPlayers=msg.players;Object.assign(player,msg.players[mpMySeatKey()]);mp.arenaPlayers[mpMySeatKey()]=player;
+  if(isRosterWars() && player.rosterWaveResult && player.rosterWaveResult.serial !== oldWaveReward) {
+    const clear = player.rosterWaveResult; showWaveGrade(clear.wave,clear.leaked,clear.bonus);
+  }
   if(oldRaces!==player.races.join(',')){buildRaceIdx=player.races.length-1;selectedTowerTier=0;}
   mp.seatIncome={...mp.seatIncome,...msg.incomes};mp.seatRace={...mp.seatRace,...msg.builders};
   mp.seatLeaks={...msg.leaks};mp.myLeaks=msg.leaks?.[mpMySeatKey()]||0;mpSyncTeamLives();
   const ack=msg.acks?.[mpMySeatKey()]||0;mp.arenaOutbox=mp.arenaOutbox.filter(c=>c.seq>ack);
   const notice=msg.notices?.[mpMySeatKey()];if(notice&&notice!==mp.arenaLastNotice){mp.arenaLastNotice=notice;log(notice);}
-  selectedGroupKeys=selectedGroupKeys.filter(k=>isMine(towers.get(k)));if(!towers.has(selectedTowerKey))selectedTowerKey=null;
+  const lostInspection=selectedTowerKey!==null&&!towers.has(selectedTowerKey);
+  selectedGroupKeys=selectedGroupKeys.filter(k=>isMine(towers.get(k)));
+  if(!towers.has(selectedTowerKey))selectedTowerKey=selectedGroupKeys[0]??null;
+  if(lostInspection&&selectedTowerKey===null)closeTowerInspector();
   if(inspectEntity){const ref=inspectEntity.ref;const live=inspectEntity.kind==='creep'?creeps.find(c=>c.id===ref?.id):towers.get(ref?.key);inspectEntity=live?{...inspectEntity,ref:live}:null;}
   renderHud();
   if(oldRaces!==player.races.join(',')||oldPurseUI!==[player.shrine,player.lumber,player.glyphCharges,player.sendTraining].join(':'))renderTowerList();
-  if(wave>previousWave&&autoSend.on&&autoSend.last&&!msg.over)buySend(autoSend.last);
+  if(wave>previousWave&&autoSend.on&&autoSend.last&&!msg.over)buySend(autoSend.last,1);
   if(msg.over&&!matchOver)endMatch(msg.hostTeam===mp.team?msg.result:(msg.result==='victory'?'defeat':'victory'),false);
 }
 function arenaReceive(msg) {
@@ -239,7 +253,7 @@ function arenaReceive(msg) {
     const seat=mpSeatForSid(msg.__from||msg.sid),seq=msg.seq;
     if(!seat||!Number.isSafeInteger(seq)||seq<1||typeof msg.kind!=='string'||msg.kind.length>32)return true;
     const key=seat.key,last=mp.arenaAcks[key]||0;
-    if(seq<=last){arenaBroadcast(false);return true;}
+    if(seq<=last){arenaBroadcast(true);return true;}
     if(seq>last+128)return true;
     const inbox=mp.arenaInbox[key] ||= {};inbox[seq]=msg;
     let next=(mp.arenaAcks[key]||0)+1;
@@ -248,7 +262,7 @@ function arenaReceive(msg) {
       try{arenaExecute(key,command.kind,command.args);}catch(error){mp.arenaNotices[key]='That action could not be applied. Your shared board has been refreshed.';}
       mp.arenaAcks[key]=next++;
     }
-    arenaBroadcast(false);return true;
+    arenaBroadcast(false,true);return true;
   }
   if(msg.t==='arena-resync'||msg.t==='arena-ping') {
     if(mp.role==='host'&&msg.match===mp.matchId&&mpSeatForSid(msg.__from||msg.sid)){mp.lastRecv=performance.now();if(msg.t==='arena-resync')arenaBroadcast(true);}
