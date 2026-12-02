@@ -2,6 +2,14 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 2, 2026 — Wind builds any tower (Claude)
+
+Gene: "yes to all" (Wind's build list like Tech and Ninja).
+
+- `BUILD_ALL_WEAPONS` now includes Wind: Gale, Razorwind, Vortex and Tempest are placed straight
+  from the build list. Their prices were already all-in (Needle plus upgrade), so nothing else
+  moved: Tempest is 285g either way, and the panel still swaps a placed Wind tower.
+
 ## November 28, 2026 — Tech and Ninja build any weapon; Wind and Ninja buffs (Claude)
 
 Gene: "yes buff wind and ninja towers. make the ninja builder and tech builder similar to the others

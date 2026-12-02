@@ -2612,8 +2612,9 @@ function towerListFor(raceId) { return [...(TOWERS[raceId] || TOWERS.ice), BULWA
    rather than only one and upgrading it. It should save a lot of microtasking"). Placing a chassis
    and then fitting it, cell by cell, was two taps and a panel per tower. Now a weapon goes straight
    onto the cell at its all-in price (chassis plus fitting, so neither path is cheaper), and the rack
-   on a placed tower still swaps it later, keeping levels, ranks and imbuing. Wind keeps its rack. */
-const BUILD_ALL_WEAPONS = new Set(['tech', 'ninja']);
+   on a placed tower still swaps it later, keeping levels, ranks and imbuing. Wind joined on 2026-12-02
+   (Gene: "yes to all"); its upgrades were already priced all-in. */
+const BUILD_ALL_WEAPONS = new Set(['tech', 'ninja', 'wind']);
 function buildableListFor(raceId) {
   const all = BUILD_ALL_WEAPONS.has(raceId);
   return towerListFor(raceId).map((def, tier) => ({ def, tier })).filter(({ def }) => all || !def.weapon);
@@ -15909,6 +15910,9 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-02', title:'Build any Wind tower', items:[
+    'Wind lists Gale, Razorwind, Vortex and Tempest in the build menu too, at the same price as a Needle plus its upgrade.',
+  ] },
   { date:'2026-11-28', title:'Build any Tech or Ninja weapon', items:[
     'Tech and Ninja list every weapon in the build menu. Tap a Ballista or a Spear Master and place it, instead of placing a platform and fitting it tower by tower. The price is the same either way, and the weapon rack on a placed tower still swaps it.',
     'Ninja levels are where a blade grows: each one costs more and lands far harder, so a levelled blade hits about 3.5 times as hard as before.',
