@@ -1,8 +1,8 @@
 /* Rimewall service worker — offline + instant repeat loads without ever serving a stale build.
    Strategy: network-FIRST for pages and JavaScript (a new deploy wins online;
    cache is the offline fallback), stale-while-revalidate for fonts/icons. */
-const CACHE = 'rimewall-2026-11-27-roster-classic-sends';
-const SHELL = ['./', './index.html', './shared-arena.js?v=roster-classic-sends', './changelog.md', './towers.html', './maze-school.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'rimewall-2026-12-01-tower-build-menu';
+const SHELL = ['./', './index.html', './shared-arena.js?v=roster-classic-sends', './towers.webp', './changelog.md', './towers.html', './maze-school.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));

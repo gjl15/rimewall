@@ -83,6 +83,99 @@ test('all inline scripts parse and the actual application boots in dev mode', ()
   assert.equal(run('SITE_DEV_BUILD && profile.devUnlockAll && races.every(r => raceUnlocked(r.id))'), true);
 });
 
+test('build cards show one emblem and the full name on every tower picker', () => {
+  const { run } = boot();
+  for (const race of run('races.map(race => race.id)')) {
+    const names = Array.from(run(`buildableListFor('${race}').map(({def}) => escapeHTML(def.name))`));
+    run(`player.races=['${race}']; buildRaceIdx=0; selectedTowerTier=0; ghost=null;
+      renderTowerList(); barStructKey=''; renderCommandBar(); sheetTab='towers'; sheetKey=''; renderCommandSheet();`);
+    for (const source of ["$('tower-list').innerHTML", "railBody('build')", "$('cb-build-body').innerHTML", "$('command-sheet').innerHTML"]) {
+      const markup = run(source);
+      const cards = [...markup.matchAll(/<button\b[^>]*\bdata-build-tier="(\d+)"[^>]*>([\s\S]*?)<\/button>/g)];
+      assert.deepEqual(cards.map(card => card[2].match(/class="build-name">([^<]+)<\/span>/)[1]), names);
+      for (const [, , contents] of cards) {
+        assert.match(contents, /class="build-emblem[^"]*" aria-hidden="true"/);
+        assert.doesNotMatch(contents, /<small\b|<b\b|<i\b|\b(?:dps|gold|lumber)\b/i);
+      }
+      assert.doesNotMatch(markup, /class="sheet-detail"/);
+    }
+  }
+});
+
+test('a build-card hold survives a redraw, consumes the release and never selects or buys the inspected tower', () => {
+  const { run, value } = boot();
+  run(`
+    function captureBuildEvents(target) {
+      const handlers = {};
+      target.addEventListener = (type, handler) => { handlers[type] = handler; };
+      return handlers;
+    }
+    const docs = captureBuildEvents(document);
+    const list = captureBuildEvents($('tower-list'));
+    const dialog = $('card-info');
+    captureBuildEvents(dialog);
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    let delayed = null;
+    window.setTimeout = (fn) => { delayed = fn; return 1; };
+    window.clearTimeout = () => { delayed = null; };
+    const card = $('gesture-card'), replacement = $('redrawn-card');
+    for (const el of [card, replacement]) {
+      el.dataset = { buildRace:'ice', buildTier:'1' };
+      el.closest = () => el;
+    }
+    document.elementFromPoint = () => replacement;
+    setupBuildChoices();
+    player.races=['ice']; player.gold=200; selectedTowerTier=0;
+    function pointer(type, x=40) {
+      const event = { type, pointerId:1, button:0, clientX:x, clientY:50, target:card, detail:1,
+        preventDefault(){}, stopImmediatePropagation(){ this.stopped=true; } };
+      docs[type](event); return event;
+    }
+    function clickTower() {
+      const event = pointer('click');
+      if (!event.stopped) list.click(event);
+      return !!event.stopped;
+    }
+    pointer('pointerdown'); delayed(); pointer('pointerup');`);
+  assert.equal(run("dialog.open && $('ci-title').textContent === 'Snowball Launcher'"), true);
+  assert.equal(run("$('ci-cost').textContent"), '40 gold');
+  assert.match(run("$('ci-body').innerHTML"), /5\.9 cells/);
+  assert.deepEqual(value('[clickTower(), selectedTowerTier, player.gold, towers.size]'), [true, 0, 200, 0]);
+
+  run("hideCardInfo(); pointer('pointerdown'); pointer('pointermove',65); pointer('pointerup',65);");
+  assert.deepEqual(value('[delayed, clickTower(), selectedTowerTier, dialog.open]'), [null, true, 0, false]);
+  run("pointer('pointerdown'); pointer('pointercancel');");
+  assert.deepEqual(value('[delayed, clickTower(), selectedTowerTier]'), [null, true, 0]);
+  run("pointer('pointerdown'); pointer('pointerup');");
+  assert.deepEqual(value('[delayed, clickTower(), selectedTowerTier, dialog.open, player.gold, towers.size]'), [null, false, 1, false, 200, 0]);
+});
+
+test('command-bar inspection and scrolling cannot place towers, and dragging respects the build mode', () => {
+  const { run, value } = boot();
+  run(`const handlers = {}, barCard = $('gesture-bar');
+    barCard.dataset = { buildRace:'ice', buildTier:'1' };
+    barCard.addEventListener = (type, fn) => { handlers[type] = fn; };
+    wireTowerCard(barCard);
+    player.races=['ice']; player.gold=200; selectedTowerTier=0; ghost=null;
+    const targetCell = {r:SOUTH_TOP+6, c:12};
+    cellFromEvent = () => targetCell;
+    function barPointer(type,x,y) {
+      handlers[type]({type, button:0, pointerId:3, clientX:x, clientY:y});
+    }
+    function dragBar() {
+      barPointer('pointerdown',40,80); barPointer('pointermove',40,35);
+      barPointer('pointermove',40,32); barPointer('pointerup',40,32);
+    }
+    $('card-info').open=true; dragBar(); $('card-info').open=false;
+    barPointer('pointerdown',40,80); barPointer('pointermove',75,80); barPointer('pointerup',75,80);`);
+  assert.deepEqual(value('[selectedTowerTier, towers.size, player.gold, ghost]'), [0,0,200,null]);
+  run("profile.buildMode='confirm'; dragBar();");
+  assert.deepEqual(value('[selectedTowerTier, towers.size, player.gold, ghost.r===targetCell.r, ghost.c===targetCell.c]'), [1,0,200,true,true]);
+  run("profile.buildMode='quick'; ghost=null; dragBar();");
+  assert.deepEqual(value('[selectedTowerTier, towers.size, player.gold, ghost]'), [1,1,160,null]);
+});
+
 function bootPhoneControls() {
   const app=boot();
   app.run(`innerWidth=390;document.body.classList.add('arena');

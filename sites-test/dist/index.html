@@ -409,9 +409,9 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .panel-heading { margin-bottom:10px; }.tower-list { display:grid; gap:7px; max-height:380px; overflow-y:auto; padding-right:2px; scrollbar-width:thin; }
 .profile-line { color:#8ba7c9 !important; }
 .wind-tower-icon { display:inline-block; width:1.25em; height:1.25em; vertical-align:-.22em; flex-shrink:0; }
-.tower-row strong .wind-tower-icon, .weapon-chip b .wind-tower-icon { margin-right:.35em; }
+.weapon-chip b .wind-tower-icon { margin-right:.35em; }
 .ninja-identity-icon { display:inline-block; width:1.1em; height:1.1em; vertical-align:-.15em; flex-shrink:0; }
-.tower-row strong .ninja-identity-icon, .weapon-chip b .ninja-identity-icon { margin-right:.3em; }
+.weapon-chip b .ninja-identity-icon { margin-right:.3em; }
 .td-sell-danger { color:#ff9faf !important; border-color:#5a2f3a !important; }
 .td-sell-armed { border-color:#ff6b81 !important; background:#3a1420 !important; color:#ffd0d8 !important; }
 .quick-send { display:flex; justify-content:center; gap:5px; margin-top:10px; overflow-x:auto; padding:6px; border:1px solid #233150; border-radius:12px; background:#0d1424; scrollbar-width:thin; }
@@ -591,13 +591,6 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .send-locked { opacity:.45; }
 .tower-row { display:flex; justify-content:space-between; gap:10px; padding:10px; border:1px solid #273554; border-radius:8px; background:#10182b; }.tower-row strong { display:block; font-size:11px; }.tower-row small { display:block; margin-top:3px; color:#8590ae; font-size:9px; }.tower-row b { align-self:center; color:#f5d36d; font:11px 'DM Mono',monospace; }.tower-row.selected { border-color:var(--race); box-shadow:inset 0 0 0 1px var(--race); }
 .action-button { width:100%; margin-top:12px; padding:12px 13px; font-size:11px; }.action-button:disabled { opacity:.45; cursor:not-allowed; }.send-action { background:#ff8a9a; }.send-card { width:100%; justify-content:space-between; text-align:left; gap:8px; margin-bottom:8px; padding:10px; border:1px solid #2a3654; border-radius:8px; background:#10182b; color:inherit; }.send-card:hover { border-color:#ff8a9a; }
-.tower-stats { color:#6f7c9e !important; font:500 8px 'DM Mono',monospace !important; }
-/* the paragraph on the OPEN card only: why you would want this tower, as prose */
-.tower-why { margin-top:4px !important; color:#9aa6c4 !important; font-size:9px !important; line-height:1.45 !important; }
-/* The chrome pass sets .tower-row b to gold Playfair for the COST. The special
-   name is also a <b>, inside the mono stat line, and was inheriting the serif —
-   so "deepfreeze" rendered like a price. Keep it mono; colour alone carries it. */
-.tower-stats b { font:700 8px 'DM Mono',monospace !important; letter-spacing:.06em; }
 .send-stats { color:#6f7c9e !important; font:500 8px 'DM Mono',monospace !important; }
 .air-tag { margin-left:4px; padding:1px 4px; border:1px solid #9fd8ff88; border-radius:4px; color:#9fd8ff; background:#9fd8ff14; font:700 7px 'DM Mono',monospace; letter-spacing:.08em; font-style:normal; vertical-align:1px; }
 .income-tag { margin-left:4px; padding:1px 4px; border:1px solid #8fe6b888; border-radius:4px; color:#8fe6b8; background:#8fe6b814; font:700 7px 'DM Mono',monospace; letter-spacing:.08em; font-style:normal; vertical-align:1px; }
@@ -655,8 +648,6 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .weapon-chip em { grid-column:2; grid-row:1 / span 2; font-style:normal; font:600 12px/1 'DM Mono',monospace; color:#ffd86b; align-self:center; white-space:nowrap; }
 .weapon-chip.poor { opacity:.5; }
 .weapon-note { margin:6px 0 0; font-size:10.5px; color:#8590ae; line-height:1.45; }
-.imbue-line { color:#c9b6ff !important; }
-.imbue-line b { color:#e6dcff; }
 .shrine-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;
   padding:7px 9px; border:1px solid #2c3f63; border-radius:9px; background:#10182b; font-size:11px; color:#c6d4ef; }
 .shrine-row b { color:#e8d9ff; }
@@ -1082,31 +1073,23 @@ body.playing.touch-ui #rival-strip { display:none !important; }
 .wisp-panel .wp-u i { font:700 8px 'DM Mono',monospace; font-style:normal; letter-spacing:.04em; color:#bcd2ff; }
 .wisp-panel .wp-u.on { border-color:#8fe6b8; color:#8fe6b8; background:#0f2b1f; }
 .wisp-panel .wp-u.wp-uwide { font:700 12px 'DM Mono',monospace; }
-/* tap-and-hold card info tooltip */
-/* purely informational, so it must never take a tap: it is fixed, z-index 205
-   and lingers 3.2s, which made it swallow the next tap wherever it landed.
-   (Separate bug from the 200ms innerHTML rebuild that d357b7e guarded.) */
-.card-info { position:fixed; z-index:200; pointer-events:none; display:flex; flex-direction:column; gap:2px; padding:9px 11px; border:1px solid #4aa3e0; border-radius:11px; background:#0d1424f7; box-shadow:0 10px 30px #000b; }
-.card-info.hidden { display:none; }
-.card-info b { font:700 11px 'DM Mono',monospace; color:#eafcff; }
-.card-info span { font:500 9px/1.35 'DM Mono',monospace; color:#bcd2ff; }
+.card-info { width:min(23rem,calc(100vw - 24px)); max-height:calc(100dvh - 24px); margin:auto; padding:16px; overflow:auto; overscroll-behavior:contain; color:#eaf3ff; background:#10192b; border:1px solid #58789b; border-radius:12px; box-shadow:0 16px 48px #000b; }
+.card-info::backdrop { background:#05091488; }
+.card-info.hidden, .card-info:not([open]) { display:none; }
+.ci-head { display:flex; align-items:center; gap:10px; }
+.ci-head h2 { margin:0; font:700 1.1rem/1.2 'Playfair Display',Georgia,serif; }
+.ci-cost { display:block; margin-top:3px; color:#ffda81; font:600 .8rem 'DM Mono',monospace; }
+.ci-close { flex:none; align-self:flex-start; margin-left:auto; width:44px; height:44px; border:1px solid #394e6c; border-radius:8px; background:#172237; color:#eaf3ff; font-size:1.25rem; }
+.ci-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 12px; margin:12px 0 0; padding:12px 0; border-block:1px solid #31425e; }
+.ci-grid dt { color:#a9bad4; font-size:.75rem; }
+.ci-grid dd { margin:2px 0 0; font:600 .875rem/1.3 'DM Mono',monospace; }
+.card-info p { margin:10px 0 0; color:#c9d6e9; font-size:.875rem; line-height:1.45; }
 /* arena declutter: these controls now live in the wisp */
 .arena #push-wave-button, .arena #pause-button, .arena #restart-button, .arena #undo-slot { display:none !important; }
 
 
 /* arena keeps full-size zoom controls (44px) — no shrink */
 /* arena keeps full-size map toggles (44px) — no shrink */
-/* detail popup shown on single tap, anchored above a card */
-.card-info { z-index:205; }
-/* one labelled row per number, so a pre-build card can be read at a glance */
-.ci-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 10px; margin-top:5px; }
-.ci-stat { display:flex; align-items:baseline; gap:5px; font-style:normal; }
-.ci-stat em { flex:1; min-width:0; color:#8995b4; font:500 8.5px 'DM Mono',monospace; font-style:normal; letter-spacing:.05em; text-transform:uppercase; }
-.ci-stat b { color:#eafcff; font:700 11px 'DM Mono',monospace; font-variant-numeric:tabular-nums; }
-.ci-stat u { color:#6f7c9c; font:400 8px 'DM Mono',monospace; text-decoration:none; }
-.ci-vs { display:block; margin-top:6px; color:#9fb0d2; font-size:9.5px; }
-.ci-special { display:block; margin-top:6px; padding-top:5px; border-top:1px solid #26324c; color:#c3cfe8; font-size:10px; line-height:1.5; }
-.ci-special em { color:#77d6ff; font-style:normal; font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:9px; }
 
 /* single-bar top HUD in arena — more map space */
 .arena .hud { display:flex !important; flex-wrap:nowrap; grid-template-columns:none; align-items:center; gap:8px; padding:6px 10px; overflow:hidden; }
@@ -1384,6 +1367,7 @@ body.dev #set-dev, body.dev #dev-unlock-toggle { display:block; }
     padding:62px 8px 8px;
   }
   body.playing:not(.arena) .battle-main { grid-area:battlefield; min-width:0; min-height:0; height:100%; }
+  body.playing:not(.arena) .battle-content:has(> .inspector-dismissed) > .battle-main { grid-column:2 / -1; }
   body.playing:not(.arena) .battle-title-row,
   body.playing:not(.arena) .quick-send,
   body.playing:not(.arena) .log-strip,
@@ -1413,7 +1397,6 @@ body.dev #set-dev, body.dev #dev-unlock-toggle { display:block; }
   body.playing:not(.arena) #build-panel > .panel-heading { flex:0 0 auto; margin:0 0 7px; padding-top:7px; }
   body.playing:not(.arena) .tower-list { flex:1 1 auto; min-height:0; max-height:none; overflow-y:auto; }
   body.playing:not(.arena) .tower-row { padding:8px; }
-  body.playing:not(.arena) .tower-row .tower-why { display:none; }
   body.playing:not(.arena) #build-mode-button { flex:0 0 auto; margin-top:8px; }
   body.playing:not(.arena) #build-extras { flex:0 0 auto; max-height:116px; overflow-y:auto; margin-top:7px; }
   body.playing:not(.arena) #build-extras .race-chips,
@@ -1432,11 +1415,6 @@ body.dev #set-dev, body.dev #dev-unlock-toggle { display:block; }
   .inspector-title > span:last-child { padding:3px 6px; border:1px solid #2c4a7a; color:#8adcff; font:600 7px 'DM Mono',monospace; letter-spacing:.08em; }
   body.playing:not(.arena) .tower-details { display:block !important; min-height:0; overflow-y:auto; padding-top:11px; }
   body.playing:not(.arena) .tower-details.hidden { display:block !important; }
-  .build-preview-cost { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding:9px 10px; border:1px solid #3f4b68; background:#10182b; }
-  .build-preview-cost span { color:#8e98b7; font:600 8px 'DM Mono',monospace; letter-spacing:.11em; }
-  .build-preview-cost b { color:#ffd45c; font:700 18px 'Playfair Display',Georgia,serif; }
-  .td-ability { margin-top:10px; padding:10px; border-left:2px solid var(--ability,#77d6ff); background:#0d1728; color:#aebbd5; font-size:10px; line-height:1.5; }
-  .td-ability b { display:block; margin-bottom:3px; color:var(--ability,#77d6ff); font:700 9px 'DM Mono',monospace; letter-spacing:.1em; text-transform:uppercase; }
 
   body.playing:not(.arena) .tactical-dock {
     grid-area:dock; display:grid;
@@ -1643,11 +1621,6 @@ body.playing.touch-ui.inspector-on-left .wisp-panel.wp-inspecting { left:8px !im
   body.playing.arena .tower-inspector .weapon-note,
   body.playing.arena .tower-inspector .bolt-note { margin-top:4px; }
   body.playing.arena .tower-inspector .tower-details.hidden { display:block !important; }
-  body.playing.arena .build-preview-cost { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding:9px 10px; border:1px solid #3f4b68; background:#10182b; }
-  body.playing.arena .build-preview-cost span { color:#8e98b7; font:600 8px 'DM Mono',monospace; letter-spacing:.11em; }
-  body.playing.arena .build-preview-cost b { color:#ffd45c; font:700 18px 'Playfair Display',Georgia,serif; }
-  body.playing.arena .td-ability { margin-top:6px; padding:6px; border-left:2px solid var(--ability,#77d6ff); background:#0d1728; color:#aebbd5; font-size:10px; line-height:1.5; }
-  body.playing.arena .td-ability b { display:block; margin-bottom:3px; color:var(--ability,#77d6ff); font:700 9px 'DM Mono',monospace; letter-spacing:.1em; text-transform:uppercase; }
 
   body.playing.arena.mobile-panel-sends .tactical-dock,
   body.playing.arena.mobile-panel-enemy .tactical-dock { display:block !important; padding:0; overflow:hidden; }
@@ -1738,8 +1711,6 @@ body.playing .builder-tabs button {min-height:44px !important;padding:4px !impor
 body.playing.arena.mobile-panel-build #build-panel {flex:0 1 auto !important;}
 body.playing.arena.mobile-panel-build .tower-list {flex:0 1 auto !important;align-content:start !important;grid-auto-rows:min-content;gap:4px !important;}
 body.playing.arena.mobile-panel-build .tower-row {padding:6px !important;}
-body.playing .tower-stats {margin-top:2px !important;line-height:1.35 !important;}
-body.playing .tower-why {margin-top:4px !important;line-height:1.35 !important;}
 body.playing.arena.mobile-panel-build #build-mode-button {margin-top:4px !important;min-height:44px !important;}
 body.playing.arena.mobile-panel-build #build-extras {margin-top:4px !important;}
 body.playing .support-panel {padding:7px !important;line-height:1.35 !important;}
@@ -1819,6 +1790,21 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
   body.playing.arena.mode-roster.mobile-panel-roster .send-dock-tabs { display:none; }
 }
 
+.build-choice { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; min-height:44px; }
+.tower-row.build-choice, .rl-card.build-choice { flex-direction:row; align-items:center; justify-content:flex-start; gap:8px; text-align:left; }
+.build-choice[aria-pressed="true"] { background:#172b42; border-color:#8adcff; box-shadow:inset 0 0 0 1px #8adcff; }
+.build-choice:focus-visible, .ci-close:focus-visible { outline:2px solid #ffd86b; outline-offset:-3px; }
+.build-choice .build-name { min-width:0; color:#eef5ff; font:600 .875rem/1.15 'DM Sans',sans-serif; white-space:normal; overflow-wrap:anywhere; }
+.sheet-chip.build-choice, .bar-card.build-choice { justify-content:center; gap:4px; }
+.bar-card.build-choice { width:6.25rem; }
+.build-emblem { display:grid; place-items:center; flex:none; width:32px; height:32px; color:var(--tint,#bde9ff); font-size:21px; line-height:1; }
+.tower-art-ready .build-emblem.has-sprite { background-image:url('towers.webp'); background-size:var(--sheet-size); background-position:var(--sprite-pos); background-repeat:no-repeat; }
+.tower-art-ready .build-emblem.has-sprite > span { visibility:hidden; }
+.build-emblem svg { width:26px; height:26px; }
+.tower-list:has(.build-choice) { align-content:start; }
+@media (max-width:900px) {
+  body.playing.arena.mobile-panel-build .tower-list:has(.build-choice) { grid-template-columns:repeat(auto-fit,minmax(min(9.5rem,100%),1fr)); }
+}
 </style>
 </head>
 <body>
@@ -1854,6 +1840,10 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div id="wisp-panel" class="wisp-panel hidden" aria-label="Wisp panel"></div>
             <button id="wisp" class="wisp hidden" aria-label="Command wisp — tap for towers and sends, drag to move"><span>✦</span><b id="wisp-undo" class="wisp-undo hidden" title="Cancel construction — full refund">↩</b></button>
       <div id="command-sheet" class="command-sheet hidden"></div>
+      <dialog id="card-info" class="card-info hidden" aria-labelledby="ci-title">
+        <div class="ci-head"><div id="ci-emblem"></div><div><h2 id="ci-title"></h2><span id="ci-cost" class="ci-cost"></span></div><button id="ci-close" type="button" class="ci-close" aria-label="Close tower stats" autofocus>×</button></div>
+        <div id="ci-body"></div>
+      </dialog>
       <section id="race-screen" class="screen race-screen">
         <div class="brand-row">
           <div class="brand-lockup">
@@ -1861,7 +1851,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">COMBINED TEST · ROSTER WARS: CLASSIC SENDS</div>
+          <div class="version-pill">COMBINED TEST · TOWER BUILD MENU</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2098,7 +2088,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             </div>
             <div id="builder-tabs" class="panel-tabs builder-tabs" aria-label="Builder tower lines"></div>
             <div id="build-panel" class="command-body">
-              <p class="panel-heading">TOWER LINE</p>
+              <p class="panel-heading">Tower line · Hold for stats</p>
               <div id="tower-list" class="tower-list"></div>
               <button id="build-mode-button" class="action-button">Place selected tower <span>+</span></button>
               <!-- Lumber and the second-element licence are bought a handful of
@@ -9072,7 +9062,10 @@ Object.values(SPRITE_SHEETS).forEach((s) => {
   s.ids.forEach((id, i) => { s.index[id] = i; });
   s.img = new Image();
   s.ready = false;
-  s.img.onload = () => { s.ready = true; };
+  s.img.onload = () => {
+    s.ready = true;
+    if (s === SPRITE_SHEETS.tower) document.documentElement.classList.add('tower-art-ready');
+  };
   s.img.onerror = () => { s.ready = false; };   // silent: the vectors carry on
   s.img.src = s.src;
 });
@@ -11023,10 +11016,8 @@ function bindRails(left, right) {
   right.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
-    if (d.railTower !== undefined) {
-      selectedTowerTier = Number(d.railTower);
-      selectedTowerKey = null; selectedGroupKeys = [];
-      renderTowerList();
+    if (d.buildTier !== undefined) {
+      selectBuildTower(b);
       railTab = null;   // clear the board — the next tap places it
       log(`${towerDef(currentBuildRaceId(), selectedTowerTier).name} armed — tap the board to place it.`);
     } else if (d.railSend !== undefined) {
@@ -11059,18 +11050,7 @@ function railBody(tab) {
       <b>${title}</b>${cost ? `<span class="rl-cost">${cost}</span>` : ''}${sub ? `<small>${sub}</small>` : ''}</button>`;
   if (tab === 'build') {
     const raceId = currentBuildRaceId();
-    return supportPanelHtml()+`<button class="ghost-button" data-support-action="training">Send Training L${sendTrainingLevel()+1} · ${100*(sendTrainingLevel()+1)} lumber</button><div class="rl-head">BUILD — tap, then tap the board</div>` + buildableListFor(raceId).map(({ def, tier }) => {
-      const d = towerDef(raceId, tier);
-      const woodCost = d.lumber || 0;
-      /* The rail was the thinnest build surface of the three — damage, range and
-         nothing else, so on a phone you picked a tower without being told what
-         it did. towerStatLine already carries range · dps · special (or NO AIR
-         when that is the more urgent fact), which is the same sentence the other
-         surfaces print. */
-      return card(`data-rail-tower="${tier}"`, d.color, d.name,
-        `${d.dmg} dmg · ${towerStatLine(d)}`,
-        `${d.cost}g${woodCost ? `+${woodCost}🪵` : ''}`, tier === selectedTowerTier, player.gold < d.cost);
-    }).join('');
+    return supportPanelHtml()+`<button class="ghost-button" data-support-action="training">Send Training L${sendTrainingLevel()+1} · ${100*(sendTrainingLevel()+1)} lumber</button><div class="rl-head">Build · Hold for stats</div>` + buildTowerCards(raceId, 'rl-card');
   }
   if (tab === 'roster' && isRosterWars()) return rosterPanelMarkup();
   if (tab === 'send') {
@@ -11394,39 +11374,38 @@ function renderBuilderTabs() {
   if ($('battle-race')) $('battle-race').textContent = active.name;
   if ($('battle-builder')) $('battle-builder').textContent = active.builder;
 }
+function buildTowerEmblem(def) {
+  const art = windIconHtml(def) || ninjaIdentityIconHtml(def);
+  const sheet = SPRITE_SHEETS.tower;
+  const id = def.special === 'bulwark' ? spriteIdForTower('ice', TOWERS.ice.length, def.name)
+    : spriteIdForTower(def.raceId, def.spriteTier ?? def.tier, def.spriteName || def.name);
+  const index = sheet.index[id];
+  if (art || index === undefined) return `<span class="build-emblem" aria-hidden="true" style="--tint:${def.color}">${art || escapeHTML(def.symbol)}</span>`;
+  const rows = Math.ceil(sheet.ids.length / sheet.cols);
+  const x = index % sheet.cols, y = Math.floor(index / sheet.cols);
+  return `<span class="build-emblem has-sprite" aria-hidden="true" style="--sheet-size:${sheet.cols * 100}% ${rows * 100}%;--sprite-pos:${100 * x / (sheet.cols - 1)}% ${100 * y / (rows - 1)}%;--tint:${def.color}"><span>${escapeHTML(def.symbol)}</span></span>`;
+}
+function buildTowerCards(raceId, cardClass) {
+  return buildableListFor(raceId).map(({ tier }) => {
+    const def = towerDef(raceId, tier);
+    const poor = player.gold < def.cost || player.lumber < (def.lumber || 0);
+    return `<button type="button" class="${cardClass} build-choice${poor ? ' poor' : ''}" data-build-race="${raceId}" data-build-tier="${tier}" aria-pressed="${tier === selectedTowerTier}" aria-haspopup="dialog" aria-keyshortcuts="F2" aria-description="Hold for tower stats or press F2." style="--tint:${def.color}">${buildTowerEmblem(def)}<span class="build-name">${escapeHTML(def.name)}</span></button>`;
+  }).join('');
+}
+function selectBuildTower(card) {
+  selectedTowerTier = Number(card.dataset.buildTier);
+  selectedTowerKey = null; selectedGroupKeys = [];
+  document.querySelectorAll('[data-build-tier]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.buildRace === card.dataset.buildRace && Number(button.dataset.buildTier) === selectedTowerTier));
+  });
+  renderTowerDetails();
+}
 function renderTowerList() {
-  const raceId = currentBuildRaceId();
   renderBuilderTabs();
   renderBuildExtras();
-  $('build-mode-button').hidden=supportBuildMode;
-  if(supportBuildMode){$('tower-list').innerHTML=supportPanelHtml();return;}
-  $('tower-list').innerHTML = buildableListFor(raceId).map(({ def: entry, tier }) => {
-    const def = towerDef(raceId, tier);
-    const lum = def.lumber || 0;
-    /* WHAT IT DOES ON EVERY CARD; WHY YOU'D WANT IT ON THE OPEN ONE.
-       I collapsed these to one line to stop the list being a wall of mono, and
-       took the abilities with it — Gene: "towers are not listing their stats and
-       abilities". That was the wrong axis to cut on. You cannot choose between
-       eight towers on damage alone, because the choice is which ARMOUR they
-       answer and which special they carry; that is decision data and belongs on
-       all of them. What genuinely belongs to the open card is the prose: the
-       flavour line and the full rules text for the special. So every card now
-       carries two lines — the numbers, then the special and the armour matrix —
-       and the selected one adds the paragraph. */
-    const chosen = tier === selectedTowerTier;
-    return `<button class="tower-row ${chosen ? 'selected' : ''}" data-tower="${tier}">
-      <span><strong>${windIconHtml(def) || ninjaIdentityIconHtml(def)}${def.name}</strong>
-      <small class="tower-stats">${def.dmg} dmg • ${def.range.toFixed(1)} reach • ${attackSpeedText(def)} • ${effectiveDps(def).toFixed(0)} dps${def.groundOnly ? ' • NO AIR' : ''}</small>
-      <small class="tower-stats profile-line">${def.special && def.special !== 'basic' ? `<b style="color:${def.color || 'inherit'}">${def.special}</b> · ` : ''}${attackProfileText(raceId, def)}${def.raceId === 'poison' ? ' · venom' : ''}</small>
-      ${boltEligible({ raceId:raceId, tier }) ? `<small class="tower-stats imbue-line">✧ takes an imbuing — <b>${boltCost({ raceId:raceId, tier })}g</b>${raceId === 'ninja' ? ', which is where a blade\'s damage comes from' : ''}</small>` : ''}
-      ${chosen ? `<small class="tower-why">${def.desc} ${towerSpecialBlurb(def, true)}</small>` : ''}</span><b>${def.cost}g${lum ? ` +${lum}🪵` : ''}</b></button>`;
-  }).join('');
-  document.querySelectorAll('[data-tower]').forEach((button) => button.addEventListener('click', () => {
-    selectedTowerTier = Number(button.dataset.tower);
-    selectedTowerKey = null;
-    renderTowerList(); renderTowerDetails();
-    log(`Selected ${towerDef(currentBuildRaceId(), selectedTowerTier).name}. Tap an open tile on your half (south) to build.`);
-  }));
+  $('build-mode-button').hidden = supportBuildMode;
+  const list = $('tower-list');
+  list.innerHTML = supportBuildMode ? supportPanelHtml() : buildTowerCards(currentBuildRaceId(), 'tower-row');
 }
 function buyLumber(all = false) {
   const convertAll = all === true;
@@ -12021,26 +12000,11 @@ function renderTowerDetails() {
   if (!panel || !player) return;
   const tower = selectedTowerKey !== null ? towers.get(selectedTowerKey) : null;
   if (!tower) {
-    // Sold/destroyed selections must dismiss inspection, never become a build preview.
-    if (panel._inspectedTowerKey != null) { closeTowerInspector(); return; }
-    if ($('tower-inspector')?.classList.contains('inspector-dismissed')) return;
-    const raceId = currentBuildRaceId();
-    const race = races.find((item) => item.id === raceId) || selectedRace;
-    const def = towerDef(raceId, selectedTowerTier);
-    const sig = `preview|${raceId}|${selectedTowerTier}|${player.gold}|${player.lumber}`;
-    panel.classList.remove('hidden');
-    if (panel._sig === sig && panel._built) return;
-    panel._sig = sig; panel._built = true;
-    const lumberCost = def.lumber || 0;
-    const ability = def.special && def.special !== 'basic' ? def.special : 'Basic attack';
-    updateInspectorMarkup(panel, `
-      <div class="td-head"><span class="td-rune" style="--race:${race.color}">${windIconHtml(def) || race.symbol}</span>
-        <div><strong>${def.name}</strong><small>${race.name} tower · ready to place · 1 cell</small></div></div>
-      <div class="build-preview-cost"><span>TOWER COST</span><b>${def.cost}g${lumberCost ? ` +${lumberCost}🪵` : ''}</b></div>
-      <div class="td-stats"><span>DMG <b>${def.dmg}</b></span><span>RANGE <b>${def.range.toFixed(1)}</b></span><span>SPEED <b>${attackSpeedText(def)}</b></span><span>DPS <b>${effectiveDps(def, raceId).toFixed(0)}</b></span></div>
-      <p class="td-desc profile-line">${attackProfileText(raceId, def)}${def.groundOnly ? ' · cannot target air' : ''}</p>
-      <div class="td-ability" style="--ability:${race.color}"><b>${ability}</b>${def.desc || ''}${towerSpecialBlurb(def, true) ? ` ${towerSpecialBlurb(def, true)}` : ''}</div>
-      ${boltEligible({ raceId, tier:selectedTowerTier }) ? `<p class="td-desc td-hint">✧ Accepts an elemental imbuing for ${boltCost({ raceId, tier:selectedTowerTier })}g after placement.</p>` : ''}`);
+    if (panel._inspectedTowerKey != null) closeTowerInspector();
+    else {
+      $('tower-inspector')?.classList.add('inspector-dismissed');
+      panel.classList.add('hidden');
+    }
     return;
   }
   panel._inspectedTowerKey = tower.key;
@@ -15405,7 +15369,7 @@ function dismissMapPanels() {
   if (!open) return false;
   setMobileTacticalPanel('map', true);
   railClose(); closeCommandSheet(); closeWispMenus(); closeSettings();
-  $('card-info')?.classList.add('hidden');
+  hideCardInfo();
   viewOptions?.classList.add('collapsed');
   $('mt-more')?.setAttribute('aria-expanded', 'false');
   return true;
@@ -15462,7 +15426,7 @@ function renderCommandBar() {
   if (!buildBody || !sendBody) return;
   // Only rebuild the trays when their SHAPE changes; otherwise just refresh affordability.
   // Rebuilding innerHTML every 200ms tick ate in-flight taps/drags and reset the card scroll.
-  // (selectedTowerTier is deliberately NOT in the signature — the tap handler toggles .on live,
+  // (selectedTowerTier is deliberately NOT in the signature — the tap handler updates the pressed state,
   //  so selecting a card never triggers a rebuild that would snap the carousel back to the start.)
   const lastT = lastPlaced ? towers.get(lastPlaced.key) : null;
   const sig = [raceId, sendQuantity, ghost ? `g${ghost.r},${ghost.c}` : '', barBuildCollapsed ? 'bc' : '', barSendCollapsed ? 'sc' : '',
@@ -15487,10 +15451,8 @@ function renderCommandBar() {
       ? `<button id="bar-undo" class="bar-card toggle-on"><span>↩</span><small>UNDO</small><b>+${lastT.invested}g</b></button>`
       : sellUndoLive() ? `<button id="bar-undo" class="bar-card toggle-on"><span>↩</span><small>UNSELL</small><b>−${lastSold.refund}g</b></button>` : '';
     const econ = `<button id="cb-lumber" class="bar-card ${player.gold < LUMBER_PRICE ? 'poor' : ''}"><span>🪵</span><small>Lumber</small><b>${LUMBER_PRICE}g</b></button><button id="cb-lumber-all" class="bar-card" title="${LUMBER_PRICE}g per lumber" ${player.gold < LUMBER_PRICE ? 'disabled' : ''}><span>🪵</span><small>Convert All</small><b>+${Math.floor(player.gold / LUMBER_PRICE)}🪵</b></button>${player.shrine < SHRINE_MAX ? `<button id="cb-shrine" class="bar-card ${player.lumber < 1 ? 'poor' : ''}"><span>⛩</span><small>Shrine L${player.shrine}</small><b>1🪵</b></button>` : `<span class="bar-card locked"><span>⛩</span><small>Shrine</small><b>MAX</b></span>`}`;
-    buildBody.innerHTML = undoChip + econ + rankAllButton() + buildableListFor(raceId).map(({ def, tier }) => `
-      <button class="bar-card ${tier === selectedTowerTier ? 'on' : ''} ${player.gold < def.cost ? 'poor' : ''}" data-bar-tower="${tier}">
-        <span>${towerIconHtml(towerDef(raceId, tier))}</span><small>${def.name.split(' ')[0]}</small><b>${def.cost}g</b><i class="bar-stats">${towerStatLine(towerDef(raceId, tier))}</i></button>`).join('');
-    buildBody.querySelectorAll('[data-bar-tower]').forEach((c) => wireTowerCard(c));
+    buildBody.innerHTML = undoChip + econ + rankAllButton() + buildTowerCards(raceId, 'bar-card');
+    buildBody.querySelectorAll('[data-build-tier]').forEach(wireTowerCard);
     $('cb-lumber')?.addEventListener('click', () => { buyLumber(); renderCommandBar(); });
     $('cb-lumber-all')?.addEventListener('click', () => { buyLumber(true); renderCommandBar(); });
     $('cb-shrine')?.addEventListener('click', () => { upgradeShrine(); renderCommandBar(); });
@@ -15520,9 +15482,10 @@ function barRefreshAffordable() {
     const label = convertAll.querySelector('b');
     if (label) label.textContent = `+${quantity}🪵`;
   }
-  document.querySelectorAll('#cb-build-body [data-bar-tower]').forEach((el) => {
-    const def = towerListFor(currentBuildRaceId())[Number(el.dataset.barTower)];
-    if (def) el.classList.toggle('poor', player.gold < def.cost);
+  document.querySelectorAll('#cb-build-body [data-build-tier]').forEach((el) => {
+    const def = towerListFor(el.dataset.buildRace)[Number(el.dataset.buildTier)];
+    if (def) el.classList.toggle('poor', player.gold < def.cost || player.lumber < (def.lumber || 0));
+    el.setAttribute('aria-pressed', String(Number(el.dataset.buildTier) === selectedTowerTier));
   });
   document.querySelectorAll('#cb-send-body [data-bar-send]').forEach((el) => {
     const s = SENDS.find((x) => x.id === el.dataset.barSend);
@@ -15538,13 +15501,6 @@ function barRefreshAffordable() {
 }
 /* Stats live ON the send card now (third line), so sending is a single tap with
    no intermediate state and nothing floating over the board. */
-/* Tower cards showed a symbol, a name and a price — no reach, no rate, and no
-   hint that a tier cannot shoot air, which is the single most expensive thing a
-   player can not know. Range leads because it decides how much of the maze route
-   the tower actually covers, and NO AIR displaces the special when it applies. */
-/* Poison's listed dmg/cd stopped being its damage the moment the bolt became
-   35% and the burn became the rest. This is what it actually does once the
-   stack is up, so the card is not quietly lying about a whole race. */
 /* ATTACK SPEED, SPELLED OUT. Every card quoted a cooldown — "0.95s" — which is
    a period, not a speed: the number goes DOWN as the tower gets faster, so two
    towers could not be compared at a glance without dividing. Shows attacks per
@@ -15569,19 +15525,6 @@ function effectiveDps(def, raceId) {
   const refHp = 2400;   // roughly a wave-20 creep — the card quotes venom against one
   const chunk = Math.min(refHp * TRAIT.poisonStackPct, def.dmg);   // same cap the hit applies
   return raw + (chunk / TRAIT.poisonDur) / def.cd * TRAIT.poisonDur;
-}
-function towerStatLine(def) {
-  const rate = effectiveDps(def).toFixed(0);
-  const flag = def.groundOnly ? 'NO AIR' : (def.airOnly ? 'AIR ONLY' : (def.special || 'basic'));
-  /* The phone tray is a different surface from the desktop card, and the imbue
-     note added to the card did not reach it — measured, 7 cards said so on a
-     laptop and 0 did on a phone. For ninja that note is the race.
-     This needs a RESOLVED def: the tray mapped over towerListFor()'s raw
-     entries, which carry no raceId and no tier, so boltEligible was handed
-     undefined and answered false on every card. */
-  const imbue = boltEligible({ raceId:def.raceId, tier:def.tier })
-    ? ` · ✧${boltCost({ raceId:def.raceId, tier:def.tier })}g` : '';
-  return `${def.range.toFixed(1)} range · ${rate} dps · ${flag}${imbue}`;
 }
 /* What a send ACTUALLY arrives with: the ladder value, times the growth it has
    accrued this match, times the board's HP scale. The cards printed the raw
@@ -15615,50 +15558,106 @@ function wireSendCard(card) {
     autoSend.last = id; document.querySelector(`[data-send="${id}"]`)?.click();
   });
 }
-let cardInfoTimer = null;
-function showCardInfoHTML(html, cardEl) {
-  let el = $('card-info'); if (!el) { el = document.createElement('div'); el.id = 'card-info'; el.className = 'card-info'; document.body.appendChild(el); }
-  el.innerHTML = html;
-  const r = cardEl.getBoundingClientRect(), w = Math.min(240, window.innerWidth - 16);
-  el.style.width = w + 'px';
-  el.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width/2 - w/2)) + 'px';
-  el.classList.remove('hidden'); el.style.top = '0px';
-  el.style.top = Math.max(8, r.top - el.offsetHeight - 8) + 'px';
-  window.clearTimeout(cardInfoTimer); cardInfoTimer = window.setTimeout(hideCardInfo, 3200);
-}
-/* WHAT YOU ARE ABOUT TO BUY. This was one cramped line — damage, dps, "rng",
-   the matrix — and then whatever sentence the blurb table happened to have.
-   Gene: "I find it hard to see the details of each tower before build; there
-   should be clearly defined percent chance skills on what they do and how
-   often, and range should be spelled out in full as rng is another game
-   mechanic that's confusing."
-   So: one labelled row per number, the firing rate in shots a second as well as
-   a cooldown, RANGE spelled out in cells, and the special underneath with its
-   odds and its rate. */
-function showCardInfo(def, raceId, cardEl) {
+function showCardInfo(def) {
+  const dialog = $('card-info');
+  const wall = def.special === 'bulwark';
   const dps = effectiveDps(def);
-  const rate = 1 / Math.max(.001, def.cd);
-  const stat = (label, value, note) => `<i class="ci-stat"><em>${label}</em><b>${value}</b>${note ? `<u>${note}</u>` : ''}</i>`;
-  const blurb = specialBlurb(def.special);
-  showCardInfoHTML(
-    `<b>${def.name} · ${def.cost} gold</b>`
-    + `<span class="ci-grid">${
-      stat('Damage', def.dmg, 'per shot')
-      + stat('Rate', `${rate.toFixed(2)}/s`, `every ${def.cd.toFixed(2)}s`)
-      + stat('Damage per second', Math.round(dps), '')
-      + stat('Range', `${def.range.toFixed(1)} cells`, '')
-      + stat('Gold per dps', (def.cost / Math.max(1, dps)).toFixed(2), 'lower is better')
-      + (def.groundOnly ? stat('Targets', 'ground only', 'cannot hit air') : '')
-    }</span>`
-    + `<span class="ci-vs">${attackProfileText(raceId)}</span>`
-    + (blurb ? `<span class="ci-special"><em>${specialName(def.special)}</em> ${blurb}</span>` : `<span>${def.desc || ''}</span>`),
-    cardEl);
+  const stat = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+  $('ci-emblem').innerHTML = buildTowerEmblem(def);
+  $('ci-title').textContent = def.name;
+  $('ci-cost').textContent = `${def.cost} gold${def.lumber ? ` + ${def.lumber} lumber` : ''}`;
+  const attack = wall ? '' : stat('Damage', def.dmg) + stat('Attack speed', attackSpeedText(def))
+    + stat('Range', `${def.range.toFixed(1)} cells`) + stat('DPS', Math.round(dps));
+  const targets = wall ? 'None' : def.airOnly ? 'Air only' : def.groundOnly ? 'Ground only' : 'Ground and air';
+  const details = [def.desc, towerSpecialBlurb(def, true)].filter(Boolean).join(' ');
+  const matchup = wall ? '' : attackProfileText(def.raceId, def);
+  const imbue = boltEligible(def) ? `Accepts an elemental imbuement for ${boltCost(def)} gold after placement.` : '';
+  $('ci-body').innerHTML = `<dl class="ci-grid">${attack}${stat('Health', towerMaxHp(def, def.tier, 0))}${stat('Targets', targets)}${dps > 0 ? stat('Gold per DPS', (def.cost / dps).toFixed(2)) : ''}</dl>`
+    + [details, matchup, imbue].filter(Boolean).map(line => `<p>${escapeHTML(line)}</p>`).join('');
+  dialog.classList.remove('hidden');
+  if (!dialog.open) dialog.showModal();
 }
-/* The internal ids are one squashed word; readers get spaces. */
-const SPECIAL_NAME = { smallsplash:'small splash', frostnova:'frost nova', machinegun:'machine gun', armorshred:'armour shred',
-  warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze' };
-function specialName(id) { return SPECIAL_NAME[id] || id || 'basic'; }
-function hideCardInfo() { $('card-info')?.classList.add('hidden'); }
+function hideCardInfo() {
+  const dialog = $('card-info');
+  if (dialog.open) dialog.close();
+  dialog.classList.add('hidden');
+}
+function setupBuildChoices() {
+  const selector = '[data-build-tier]';
+  const dialog = $('card-info');
+  let press = null, suppressClick = false, backdropDown = false;
+  function cancelHold() {
+    if (press) window.clearTimeout(press.timer);
+    press = null;
+  }
+  function inspect(card) {
+    showCardInfo(towerDef(card.dataset.buildRace, Number(card.dataset.buildTier)));
+  }
+  // Delegate to a stable ancestor. The HUD can replace a card between the
+  // initial touch and the timer, so check which tower is still under the finger.
+  document.addEventListener('pointerdown', (event) => {
+    cancelHold();
+    if (event.isPrimary === false) { suppressClick = true; return; }
+    suppressClick = false;
+    const card = event.target.closest?.(selector);
+    if (!card || event.button !== 0 || dialog.open) return;
+    const x = event.clientX, y = event.clientY;
+    press = { id:event.pointerId, x, y, timer:window.setTimeout(() => {
+      const current = document.elementFromPoint(x, y)?.closest(selector);
+      if (current && current.dataset.buildRace === card.dataset.buildRace && current.dataset.buildTier === card.dataset.buildTier) {
+        suppressClick = true;
+        inspect(current);
+      }
+      press = null;
+    }, 450) };
+  }, true);
+  document.addEventListener('pointermove', (event) => {
+    if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) {
+      suppressClick = true;
+      cancelHold();
+    }
+  }, true);
+  const endPress = (event) => {
+    if (!press || press.id !== event.pointerId) return;
+    if (event.type === 'pointercancel' || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) suppressClick = true;
+    cancelHold();
+  };
+  document.addEventListener('pointerup', endPress, true);
+  document.addEventListener('pointercancel', endPress, true);
+  window.addEventListener('blur', cancelHold);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelHold(); });
+  document.addEventListener('contextmenu', (event) => { if (event.target.closest?.(selector)) event.preventDefault(); });
+  document.addEventListener('click', (event) => {
+    if ((dialog.open || (suppressClick && event.detail !== 0)) && event.target.closest?.(selector)) {
+      event.preventDefault(); event.stopImmediatePropagation();
+    }
+  }, true);
+  document.addEventListener('keydown', (event) => {
+    const card = event.target.closest?.(selector);
+    if (card && event.key === 'F2') { event.preventDefault(); cancelHold(); inspect(card); }
+  });
+  $('tower-list').addEventListener('click', (event) => {
+    const card = event.target.closest(selector);
+    if (!card) return;
+    selectBuildTower(card);
+    log(`Selected ${towerDef(card.dataset.buildRace, selectedTowerTier).name}. Tap an open tile on your half to build.`);
+  });
+  $('command-sheet').addEventListener('click', (event) => {
+    const card = event.target.closest(selector);
+    if (card) selectBuildTower(card);
+  });
+  // A release from the initiating hold may land on the backdrop. Dismiss
+  // only when a new press actually started outside the open dialog.
+  const outside = (event) => {
+    const r = dialog.getBoundingClientRect();
+    return event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom);
+  };
+  dialog.addEventListener('pointerdown', (event) => { backdropDown = outside(event); });
+  dialog.addEventListener('click', (event) => { if (backdropDown && outside(event)) hideCardInfo(); });
+  dialog.addEventListener('keydown', (event) => event.stopPropagation());
+  dialog.addEventListener('close', () => { backdropDown = false; if (!dialog.open) dialog.classList.add('hidden'); });
+  $('ci-close').addEventListener('click', hideCardInfo);
+}
 /* Every cell on the straight line from a to b, b included. Pointer events arrive
    every few frames, not every pixel, so a sweep across the board reports a
    handful of scattered cells; without filling the gaps a fast drag lays a dotted
@@ -15675,12 +15674,16 @@ function cellsBetween(a, b) {
   return out;
 }
 function wireTowerCard(card) {
-  // single tap = select + show its detail above the card; drag UP = place on the board
-  const tier = Number(card.dataset.barTower);
+  const tier = Number(card.dataset.buildTier);
+  card.addEventListener('click', () => { selectBuildTower(card); SFX.play('tap'); });
   let start = null, painted = null, lastCell = null;
-  card.addEventListener('pointerdown', (event) => { start = { x:event.clientX, y:event.clientY }; dragGhost = null; painted = null; lastCell = null; try { card.setPointerCapture(event.pointerId); } catch (e) {} });
+  card.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || event.isPrimary === false) return;
+    start = { id:event.pointerId, x:event.clientX, y:event.clientY }; dragGhost = null; painted = null; lastCell = null;
+    try { card.setPointerCapture(event.pointerId); } catch (e) {}
+  });
   card.addEventListener('pointermove', (event) => {
-    if (!start) return;
+    if (start?.id !== event.pointerId || $('card-info').open) return;
     const dx = event.clientX - start.x, dy = event.clientY - start.y;
     // once the finger is clearly dragging up onto the board, show a live ghost tower + range at the target cell
     if (dy < -20 && Math.abs(dy) > Math.abs(dx)) {
@@ -15693,7 +15696,7 @@ function wireTowerCard(card) {
          it lays a wall. Cells are interpolated between move events, or a quick
          sweep skips half of them. buildAt refuses a lane-sealing cell without
          charging, so the wall can never seal your own maze. */
-      if (cell && painted) {
+      if (cell && painted && buildMode() !== 'confirm') {
         const line = lastCell ? cellsBetween(lastCell, cell) : [cell];
         line.forEach((c) => {
           const key = idx(c.r, c.c);
@@ -15709,31 +15712,31 @@ function wireTowerCard(card) {
     } else dragGhost = null;
   });
   card.addEventListener('pointerup', (event) => {
-    if (!start) return;
+    if (start?.id !== event.pointerId) return;
     const dx = event.clientX - start.x, dy = event.clientY - start.y; start = null; dragGhost = null;
     const swept = painted; painted = null; lastCell = null;
-    selectedTowerTier = tier; SFX.play('tap');
-    card.parentNode.querySelectorAll('.bar-card.on').forEach((c) => c.classList.remove('on'));
-    card.classList.add('on');
-    renderTowerList();
-    showCardInfo(towerDef(currentBuildRaceId(), tier), currentBuildRaceId(), card);
-    if (dy < -30 && Math.abs(dy) > Math.abs(dx)) {
+    if (!$('card-info').open && dy < -30 && Math.abs(dy) > Math.abs(dx)) {
+      selectBuildTower(card); SFX.play('tap');
       const cell = cellFromEvent(event);
       if (cell && terrainAt(cell.r, cell.c) === T.FLOOR && isPlayerBuildRow(cell.r) && !towers.has(idx(cell.r, cell.c)) && !protectedCells.has(idx(cell.r, cell.c))) {
         if (buildMode() === 'confirm') {
           ghost = { r:cell.r, c:cell.c }; selectedTowerKey = null; selectedGroupKeys = [];
-          hideCardInfo(); barStructKey = ''; renderCommandBar();
+          barStructKey = ''; renderCommandBar();
           log(`${towerDef(currentBuildRaceId(), tier).name} staged — ✓ builds, ✖ cancels.`);
         } else {
           // a swept cell is already built; only a straight drag-and-release builds here
-          ghost = null; hideCardInfo();
+          ghost = null;
           if (!swept || !swept.has(idx(cell.r, cell.c))) buildAt(cell);
           barStructKey = ''; renderCommandBar();
         }
       }
     }
   });
-  card.addEventListener('pointercancel', () => { start = null; dragGhost = null; });
+  const cancelDrag = (event) => {
+    if (start?.id === event.pointerId) { start = null; dragGhost = null; painted = null; lastCell = null; }
+  };
+  card.addEventListener('pointercancel', cancelDrag);
+  card.addEventListener('lostpointercapture', cancelDrag);
 }
 let wispParked = null;   // where the wisp was before docking onto the open sheet
 function dockWisp() {
@@ -15777,8 +15780,11 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-11-27-roster-classic-sends';
+const RELEASE_TAG = '2026-12-01-tower-build-menu';
 const RELEASE_NOTES = [
+  { date:'2026-12-01', title:'Compact tower Build menu', items:[
+    'Tap a tower emblem or name to select it. Hold to open its stats. The panel stays open while you read. On a keyboard, focus the tower and press F2.'
+  ]},
   { date:'2026-11-27', title:'Roster Wars with Classic sends', items:[
     'Open Sends for an immediate Classic order across both lanes. Tap Qty to cycle 1×, 10× and Max. Roster deploys your recruits every 10 seconds.',
     'Everyone starts with one roster slot. Slots two and three each cost 1,000,000 gold and 500,000 lumber.',
@@ -16193,12 +16199,8 @@ function renderCommandSheet() {
   sheetKey = key;
   let body = '';
   if (sheetTab === 'towers') {
-    const sel = towerDef(raceId, selectedTowerTier);
-    body = supportPanelHtml()+`<button class="ghost-button" data-support-action="training">Send Training L${sendTrainingLevel()+1} · ${100*(sendTrainingLevel()+1)} lumber</button><div class="sheet-grid">${buildableListFor(raceId).map(({ def, tier }) => `
-      <button class="sheet-chip ${tier === selectedTowerTier ? 'on' : ''} ${player.gold < def.cost ? 'poor' : ''}" data-sheet-tower="${tier}">
-        <span>${towerIconHtml(towerDef(raceId, tier))}</span><small>${def.name.split(' ')[0]}</small><b>${def.cost}g</b></button>`).join('')}</div>
-      <div class="sheet-detail"><strong>${sel.name}</strong> — ${sel.desc} ${towerSpecialBlurb(sel, true)}<br><em>${sel.dmg} dmg • ${sel.range.toFixed(1)} range • ${attackSpeedText(sel)} • ${effectiveDps(sel, raceId).toFixed(0)} dps • ${attackProfileText(raceId, sel)}</em></div>
-      <p class="sheet-hint">Tap the board to place. Hold a placed tower to sell; the undo pill refunds fully for 3s.</p>`;
+    body = supportPanelHtml()+`<button class="ghost-button" data-support-action="training">Send Training L${sendTrainingLevel()+1} · ${100*(sendTrainingLevel()+1)} lumber</button><div class="sheet-grid">${buildTowerCards(raceId, 'sheet-chip')}</div>
+      <p class="sheet-hint">Tap a tower to select it. Hold for stats.</p>`;
   } else if (sheetTab === 'roster' && isRosterWars()) {
     body = rosterPanelMarkup();
   } else if (sheetTab === 'sends') {
@@ -16282,11 +16284,6 @@ function renderCommandSheet() {
   $('sheet-lumber').addEventListener('click', () => { buyLumber(); sheetKey = ''; renderCommandSheet(); });
   $('sheet-lumber-all')?.addEventListener('click', () => { buyLumber(true); sheetKey = ''; renderCommandSheet(); });
   $('sheet-shrine')?.addEventListener('click', () => { upgradeShrine(); sheetKey = ''; renderCommandSheet(); });
-  sheet.querySelectorAll('[data-sheet-tower]').forEach((b) => b.addEventListener('click', () => {
-    selectedTowerTier = Number(b.dataset.sheetTower);
-    selectedTowerKey = null; selectedGroupKeys = [];
-    renderTowerList(); sheetKey = ''; renderCommandSheet();
-  }));
   sheet.querySelectorAll('[data-sheet-send]').forEach((b) => b.addEventListener('click', () => {
     document.querySelector(`[data-send="${b.dataset.sheetSend}"]`)?.click();
     sheetKey = ''; renderCommandSheet();
@@ -16871,7 +16868,7 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) window.add
 window.addEventListener('beforeunload', () => { if (mp.transport) mpSend({ t:'bye' }); });
 setupMapZoom();
 setupRivalStrip();
-setupBoltPreview(); setupRackDelegate();
+setupBoltPreview(); setupRackDelegate(); setupBuildChoices();
 setupPanicReset();
 document.getElementById('team-select')?.addEventListener('change', renderTeamRoster);
 renderRaceCards();

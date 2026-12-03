@@ -1,3 +1,7 @@
+## December 1, 2026 — Tower Build menu
+
+- Each tower in Build shows its emblem and full name. Tap to select it, or hold for its cost, combat stats and abilities. The stats stay open until dismissed. Keyboard players can focus a tower and press F2.
+
 ## November 27, 2026 — Roster Wars with Classic sends
 
 - Sends places one-time Classic orders across both lanes. The quantity control cycles through 1×, up to 10×, and the maximum affordable with both currencies. Large orders deploy in batches.
