@@ -1851,7 +1851,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">COMBINED TEST · TOWER BUILD MENU</div>
+          <div class="version-pill">COMBINED TEST · WATER REWORK</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2404,13 +2404,14 @@ const TOWERS = {
     { name:'Tempest', weapon:true, cost:285, dmg:250, cd:.90, range:5.5, special:'windtempest', airBonus:1.80, desc:'Directional wind with +80% air damage, a stronger air slow, and more frequent air stuns.' }
   ],
   water:[
-    {name:'Ripple',cost:5,dmg:8,cd:1,range:3,special:'waterripple',desc:'Small water jet pierces up to two ground enemies.',groundOnly:true},
-    {name:'Whirlpool',cost:15,dmg:12,cd:1.2,range:3,special:'waterwhirlpool',desc:'Four adjacent orthogonal puddles slow ground enemies by 25%; rotating stream attacks a target.',groundOnly:true},
-    {name:'Mist',cost:30,dmg:5,cd:.5,range:4,special:'watermist',desc:'Mist hits enemies in range; for 3s attackers lose 20% accuracy, 15% damage and 20% attack speed. Water critical chance rises 15 percentage points. For those 3s, marked flying enemies can be hit by all your Water towers.'},
-    {name:'Tidal',cost:60,dmg:35,cd:1.4,range:4,special:'watertidal',desc:'Straight water wave damages enemies in its path and slows them 20% for 2s.',groundOnly:true},
-    {name:'Geyser',cost:120,dmg:60,cd:2,range:4,special:'watergeyser',desc:'Armor-dependent 1s knock-up; landing splashes 50% damage within one cell and creates four 3-cell waves for 40% damage if in a puddle.',groundOnly:true},
-    {name:'Torrent',cost:250,dmg:100,cd:1,range:5,special:'watertorrent',critChance:.25,critMult:2.5,desc:'High-pressure burst pierces up to five enemies, retaining 85% damage per pierce. 25% chance of 2.5x critical damage.',groundOnly:true},
-    {name:'Rainfall',cost:500,dmg:30,cd:.8,range:7,special:'waterrainfall',critChance:.2,critMult:2,desc:'Rain strikes all ground and air enemies in range independently, each with a 20% chance of double damage.'}
+    {name:'Ripple',cost:5,dmg:8,cd:1,range:3,special:'waterripple',desc:'Small water jet pierces up to two enemies. Air at half range, full range with Mist.',groundOnly:true},
+    {name:'Whirlpool',cost:15,dmg:12,cd:1.2,range:3,special:'waterwhirlpool',desc:'Floods 12 cells: two orthogonal and one diagonal in each direction. Ground enemies slow 25%; Water towers in puddles gain +1 range and 10% attack rate.',groundOnly:true},
+    {name:'Mist',cost:30,dmg:5,cd:.5,range:4,special:'watermist',desc:'For 3s: +10 percentage points critical chance to all your towers (+20 for Water), full Water air range, half Rainfall grounding threshold, attacker accuracy -20%, damage -15%, attack speed -20%.'},
+    {name:'Tidal',cost:60,dmg:35,cd:1.4,range:4,special:'watertidal',desc:'Straight wave slows ground enemies 20% for 2s; 15% chance to push back one cell.',groundOnly:true},
+    {name:'Geyser',cost:120,dmg:60,cd:2,range:4,special:'watergeyser',desc:'Line of eruptions creates puddles for 3s. Ground enemies can be lifted for 1s and splash on landing; puddles create orthogonal waves.',groundOnly:true},
+    {name:'Torrent',cost:250,dmg:100,cd:1,range:5,special:'watertorrent',critChance:.25,critMult:2.5,desc:'High-pressure burst pierces five enemies, retaining 85% damage per pierce; 25% chance of 2.5x critical damage.',groundOnly:true},
+    {name:'Tsunami',cost:350,dmg:150,cd:2.2,range:7,special:'watertsunami',desc:'Broad powerful wave, 40% chance to push ground enemies back 2.5 cells; leaves puddles for 3s.',groundOnly:true},
+    {name:'Rainfall',cost:500,dmg:12,cd:.3,range:7,special:'waterrainfall',critChance:.2,critMult:2,desc:'Hits every ground and air enemy in range; successive Rainfall hits share +0.5% damage per stack, capped at +50%. Air grounds at 50 hits (25 with Mist) for 4s; 10s cooldown.'}
   ]
 };
 /* THE LASER CANNON IS GONE. Gene, on the four open calls: "none except the one
@@ -2746,7 +2747,7 @@ function attackProfileText(raceId, def) {
   if (def) {
     Object.entries(def.vs || {}).forEach(([cls, m]) => own.push(`${m >= 1 ? '+' : '−'}${cls} ×${m}`));
     if (def.airBonus && def.airBonus > 1) own.push(`+air ×${def.airBonus}`);
-    if (def.groundOnly) own.push(raceId==='water'?'ground; air with Mist':'ground only');
+    if (def.groundOnly) own.push(raceId==='water'?'ground; air 50% / Mist 100%':'ground only');
     if (def.airOnly) own.push('air only');
   }
   const tail = own.length ? ` · this tower: ${own.join(' ')}` : '';
@@ -2842,7 +2843,7 @@ function towerDef(raceId, tier) {
   const isWall = def.special === 'bulwark';
   return { ...def, raceId:race.id, tier,
     color:isWall ? '#9aa7bd' : race.color,
-    symbol:isWall ? '⬛' : race.id==='water' ? (['↗','◎','≋','∿','↑','➤','⋮'][tier] || race.symbol) : race.symbol };
+    symbol:isWall ? '⬛' : race.id==='water' ? (['↗','◎','≋','∿','↑','➤','🌊','⋮'][tier] || race.symbol) : race.symbol };
 }
 /* Hits earn every rank from placement. Resources only finish a rank sooner:
    gold for ranks 1–3, then lumber. Weapon/tier selection stays separate. */
@@ -3066,7 +3067,7 @@ function towerLiveStats(tower) {
     if (formation.bonus === 'range') stats.range += 1;
     stats.crystalBonus = formation.bonus;
   }
-  return stats;
+  return waterBuffStats(tower,stats);
 }
 
 /* October test batch: crystal formations, Tech designation, critical profiles. */
@@ -4737,6 +4738,7 @@ function rng() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 function resetMatchState() {
+  waterReset();
   aiRemoteAttacks.clear();
   ELEMENT_FIELDS.clear(); elementTickAt = 0;
   matchSeed = ((pendingSeed != null ? pendingSeed : Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 1;
@@ -5166,6 +5168,7 @@ function pushDot(creep, dps, dur, tag, nonLethal) {
 }
 function updateCreep(creep, dt) {
   const now = simTime;
+  waterRestoreFlight(creep);
   if (creep.waterLanding && creep.waterLanding.until <= now) waterLand(creep);
   const reactionDps = (creep.elementBurnUntil > now ? creep.elementBurnDps : 0)
     + (creep.elementPoisonUntil > now ? creep.elementPoisonDps : 0);
@@ -5478,6 +5481,10 @@ function creditDamagedEnemy(tower,creep,damage) {
 function applyDamage(creep, amount, tower, isDot = false, opts) {
   if (creep.hp <= 0) return;
   let raw = amount;
+  if(tower && tower.raceId!=='water' && !isDot && !opts?.waterCritHandled && raw>0 && waterMistActive(creep,tower) && rng()<WATER.otherCrit){
+    raw*=2;
+    if(raw>=6)pushFx({kind:'num',x:creep.x,y:creep.y-.65,text:'CRIT',color:'#ffd86b',until:simTime+.55});
+  }
   const painter = activePainter(creep, tower);
   if (painter && painter.painterMode === 'focus' && !isDot) {
     const weapons = creep.paintWeapons || {};
@@ -6208,7 +6215,8 @@ function resolveWindShot(projectile) {
   const inTunnel = tunnel.length > 0;
   const cells = inTunnel ? tunnel.map(({r,c}) => [r,c,WIND.tunnelSecondary]) : windOpenCells(tower,target);
   const weights = new Map(cells.filter(([r,c]) => inBounds(r,c)).map(([r,c,weight]) => [idx(r,c),weight]));
-  const crit = stats.critChance && rng() < stats.critChance;
+  const critChance = Math.min(1,(stats.critChance||0)+(waterMistActive(target,tower)?WATER.otherCrit:0));
+  const crit = critChance>0 && rng()<critChance;
   const damage = stats.dmg * (crit ? stats.critMult : 1) * (inTunnel ? WIND.tunnelDamage : 1);
   const slow = inTunnel ? WIND.tunnelSlow : 1;
   const victims = [];
@@ -6233,7 +6241,7 @@ function resolveWindShot(projectile) {
     }
   }
   creditAttack(tower,stats);
-  applyDamage(target,damage,tower);
+  applyDamage(target,damage,tower,false,{waterCritHandled:true});
   applyWindSlow(target,stats,WIND.slow*slow,true);
   if (crit) pushFx({kind:'num',x:target.x,y:target.y-.6,text:'Crit!',color:stats.color,until:simTime+.55});
   for (const {creep:other,weight} of victims) {
@@ -6257,48 +6265,117 @@ function resolveWindShot(projectile) {
 
 /* Water-only test kit. Do not register Water in ELEMENTAL_BUILDERS: no
    conductivity, static, or cross-element status extensions in this release. */
-const WATER = {puddleSlow:25, tidalSlow:20, tidalDuration:2, mistDuration:3, mistCrit:.15,
-  lift:{unarmored:.8,light:.65,medium:.45,heavy:.25,fortified:.1}, liftDuration:1,
-  landingRadius:1, landingDamage:.5, waveDamage:.4, waveReach:3, waveWidth:.5};
-const WATER_DIRS = [[-1,0],[0,-1],[0,1],[1,0]];
-function waterPuddleCell(r,c,half) {
-  if(!inBounds(r,c) || halfOfRow(r)!==half || ![T.FLOOR,T.GATE,T.HARBOR].includes(terrainAt(r,c)) || towers.has(idx(r,c))) return false;
-  return WATER_DIRS.some(([dr,dc])=>{
-    if(!inBounds(r+dr,c+dc) || halfOfRow(r+dr)!==half) return false;
+const WATER={puddleSlow:25,tidalSlow:20,tidalDuration:2,mistDuration:3,mistCrit:.20,otherCrit:.10,
+  lift:{unarmored:.8,light:.65,medium:.45,heavy:.25,fortified:.1},liftDuration:1,
+  landingRadius:1,landingDamage:.5,waveDamage:.4,waveReach:3,waveWidth:.5,
+  puddleDuration:3,rainStep:.005,rainCap:100,groundHits:50,mistGroundHits:25,groundDuration:4,groundCooldown:10};
+const WATER_DIRS=[[-1,0],[0,-1],[0,1],[1,0]];
+const WATER_PUDDLE_OFFSETS=[...WATER_DIRS,...WATER_DIRS.map(([r,c])=>[r*2,c*2]),[-1,-1],[-1,1],[1,-1],[1,1]];
+const waterTrail=new Map();
+let waterWhirlpoolCache={version:-1,size:-1,found:false};
+function waterHasWhirlpool(){
+  if(waterWhirlpoolCache.version!==towersVersion||waterWhirlpoolCache.size!==towers.size){
+    waterWhirlpoolCache={version:towersVersion,size:towers.size,found:[...towers.values()].some(t=>t.raceId==='water'&&TOWERS.water[t.tier]?.special==='waterwhirlpool')};
+  }
+  return waterWhirlpoolCache.found;
+}
+function waterReset(){waterTrail.clear();waterWhirlpoolCache.version=-1;}
+function waterSeat(tower){return elementSeat(tower);}
+function waterMistActive(creep,tower){return (creep.waterMistMarks?.get(waterSeat(tower))||0)>simTime;}
+function waterMistMark(creep,tower){
+  creep.waterMistUntil=simTime+WATER.mistDuration;
+  (creep.waterMistMarks ||= new Map()).set(waterSeat(tower),creep.waterMistUntil);
+}
+function waterTerrain(r,c,half){return inBounds(r,c)&&halfOfRow(r)===half&&[T.FLOOR,T.GATE,T.HARBOR].includes(terrainAt(r,c));}
+function waterPuddleCell(r,c,half){
+  if(!waterTerrain(r,c,half))return false;
+  const k=idx(r,c),until=waterTrail.get(k)||0;
+  if(until>simTime)return true;
+  if(until)waterTrail.delete(k);
+  if(!waterHasWhirlpool())return false;
+  return WATER_PUDDLE_OFFSETS.some(([dr,dc])=>{
+    if(!inBounds(r+dr,c+dc)||halfOfRow(r+dr)!==half)return false;
     const t=towers.get(idx(r+dr,c+dc));
-    return t?.raceId==='water' && towerDef(t.raceId,t.tier).special==='waterwhirlpool' && !underConstruction(t);
+    return t?.raceId==='water'&&TOWERS.water[t.tier]?.special==='waterwhirlpool'&&!underConstruction(t);
   });
 }
-function waterMoveSlow(creep) {
+function waterBuffStats(tower,stats){
+  if(tower.raceId!=='water'||stats.special==='bulwark'||!waterPuddleCell(tower.r,tower.c,halfOfRow(tower.r)))return stats;
+  return {...stats,range:stats.range+1,cd:stats.cd/1.1,waterPuddleBuff:true};
+}
+function waterMoveSlow(creep){
   if(creep.air)return 0;
   const {r,c}=creepCell(creep);
   return Math.max(creep.waterTidalUntil>simTime?WATER.tidalSlow:0,waterPuddleCell(r,c,creep.half)?WATER.puddleSlow:0);
 }
-function waterMistActive(creep,tower) {
-  return (creep.waterMistMarks?.get(elementSeat(tower)) || 0)>simTime;
-}
-// Mist opens an air target to the marking player's Water towers only.
-// It does not convert flight into ground movement or affect other elements.
-function canHitAir(tower,stats,creep) {
-  return !stats.groundOnly || (tower.raceId==='water' && waterMistActive(creep,tower));
-}
-function waterEligible(tower,stats,creep) {
-  return creep.hp>0 && creep.half===halfOfRow(tower.r) && (!creep.air || canHitAir(tower,stats,creep));
-}
-function waterMistMark(creep,tower) {
-  creep.waterMistUntil=simTime+WATER.mistDuration;
-  (creep.waterMistMarks ||= new Map()).set(elementSeat(tower),creep.waterMistUntil);
-}
-function waterDamage(tower,stats,creep,amount) {
+function waterReach(tower,stats,creep){return tower.raceId==='water'&&stats.groundOnly&&creep.air&&!waterMistActive(creep,tower)?stats.range*.5:stats.range;}
+function waterTargetRange(tower,stats,creep){return Math.hypot(creep.x-tower.c-.5,creep.y-tower.r-.5)<=waterReach(tower,stats,creep)+1e-9;}
+function canHitAir(tower,stats,creep){return !stats.groundOnly||tower.raceId==='water';}
+function waterEligible(tower,stats,creep){return creep.hp>0&&creep.half===halfOfRow(tower.r)&&(!creep.air||canHitAir(tower,stats,creep));}
+function waterDamage(tower,stats,creep,amount){
   if(creep.hp<=0)return;
-  const bonus=waterMistActive(creep,tower)?WATER.mistCrit:0;
-  const chance=(stats.critChance||0)+bonus;
-  const crit=chance>0 && rng()<chance;
+  const chance=Math.min(1,(stats.critChance||0)+(waterMistActive(creep,tower)?WATER.mistCrit:0));
+  const crit=chance>0&&rng()<chance;
   applyDamage(creep,amount*(crit?(stats.critMult||2):1),tower);
   if(crit)pushFx({kind:'num',x:creep.x,y:creep.y-.65,text:'CRIT',color:'#ffd86b',until:simTime+.55});
 }
-function waterFx(tower,kind,props) {
-  pushFx({kind,color:'#45b9ed',mapSeatKey:mpTowerSeatKey(tower),until:simTime+.4,...props});
+function waterFx(tower,kind,props){pushFx({kind,color:'#45b9ed',mapSeatKey:mpTowerSeatKey(tower),until:simTime+.4,...props});}
+function waterInvalidatePath(creep){
+  creep.path=null;creep.pathStep=0;creep.pathVersion=-1;creep._noPathKey=null;
+  creep.state='walk';creep.blockTargetKey=null;
+}
+function waterRestoreFlight(creep){
+  if(creep.waterGroundUntil&&simTime>=creep.waterGroundUntil){
+    creep.air=true;creep.waterGroundUntil=0;waterInvalidatePath(creep);
+  }
+}
+function waterRainHit(tower,stats,creep){
+  const count=Math.min(WATER.rainCap,creep.waterRainStacks||0);
+  creep.waterRainStacks=Math.min(WATER.rainCap,count+1);
+  waterDamage(tower,stats,creep,stats.dmg*(1+count*WATER.rainStep));
+  if(creep.hp<=0)return;
+  if(!creep.air||simTime<(creep.waterGroundReady||0))return;
+  creep.waterGroundHits=(creep.waterGroundHits||0)+1;
+  const threshold=waterMistActive(creep,tower)?WATER.mistGroundHits:WATER.groundHits;
+  if(creep.waterGroundHits<threshold)return;
+  creep.waterGroundHits=0;creep.waterGroundUntil=simTime+WATER.groundDuration;
+  creep.waterGroundReady=simTime+WATER.groundCooldown;
+  creep.air=false;waterInvalidatePath(creep);
+  // A flier may be directly above an occupied cell. Land on the nearest
+  // walkable unoccupied square when one exists, without changing checkpoints.
+  const here=creepCell(creep);
+  if(!cellOpen(here.r,here.c,null,false,-1)){
+    let best=null,dist=Infinity;
+    for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+      const r=here.r+dr,c=here.c+dc,d=Math.hypot(c+.5-creep.x,r+.5-creep.y);
+      if(d<dist&&waterTerrain(r,c,creep.half)&&cellOpen(r,c,null,false,-1)){dist=d;best={r,c};}
+    }
+    if(best){creep.x=best.c+.5;creep.y=best.r+.5;}
+  }
+  pushFx({kind:'num',x:creep.x,y:creep.y-.5,text:'GROUNDED',color:'#9ce6ff',until:simTime+.7});
+}
+function waterPush(creep,chance,distance){
+  if(creep.air||creep.boss||simTime<(creep.waterPushReady||0)||rng()>=chance)return;
+  const goal=creepGoals(creep)[creep.cpIndex];if(!goal)return;
+  const prev=creepGoals(creep)[Math.max(0,creep.cpIndex-1)];
+  if(!prev)return;
+  const here=creepCell(creep),back=findPath(here,prev,null,false);
+  if(!back||back.length<2)return;
+  let remain=distance,x=creep.x,y=creep.y;
+  for(let i=1;i<back.length&&remain>0;i++){
+    const nx=back[i].c+.5,ny=back[i].r+.5,d=Math.hypot(nx-x,ny-y)||1;
+    const step=Math.min(d,remain);x+=(nx-x)/d*step;y+=(ny-y)/d*step;remain-=step;
+  }
+  creep.x=x;creep.y=y;creep.waterPushReady=simTime+3;waterInvalidatePath(creep);
+}
+function waterTrace(tower,cx,cy,ux,uy,range,geyser){
+  const half=halfOfRow(tower.r),seen=new Set();
+  for(let d=.25;d<=range+.01;d+=.25){
+    const r=Math.floor(cy+uy*d),c=Math.floor(cx+ux*d),k=idx(r,c);
+    if(k===tower.key||seen.has(k)||!waterTerrain(r,c,half))continue;
+    seen.add(k);waterTrail.set(k,simTime+WATER.puddleDuration);
+    if(geyser)waterFx(tower,'waterdrop',{x:c+.5,y:r+.5,geyser:true,startAt:simTime+d*.045,until:simTime+d*.045+.4});
+  }
 }
 function waterLand(creep) {
   const land=creep.waterLanding;
@@ -6310,7 +6387,7 @@ function waterLand(creep) {
   const puddle=waterPuddleCell(r,c,creep.half);
   withHitCredit(tower,new Set(),()=>{
     for(const mob of creeps) {
-      if(mob===creep || !waterEligible(tower,stats,mob))continue;
+      if(mob===creep || mob.air || !waterEligible(tower,stats,mob))continue;
       const dx=Math.abs(mob.x-x),dy=Math.abs(mob.y-y);
       if(Math.hypot(dx,dy)<=WATER.landingRadius)waterDamage(tower,stats,mob,stats.dmg*WATER.landingDamage);
       if(puddle && ((dx<=WATER.waveWidth && dy<=WATER.waveReach)||(dy<=WATER.waveWidth && dx<=WATER.waveReach)))
@@ -6320,63 +6397,60 @@ function waterLand(creep) {
   waterFx(tower,'pulse',{x,y,radius:WATER.landingRadius});
   if(puddle)for(const [dr,dc] of WATER_DIRS)waterFx(tower,'waterline',{x1:x,y1:y,x2:x+dc*WATER.waveReach,y2:y+dr*WATER.waveReach,width:.4});
 }
-function resolveWaterShot(projectile) {
-  const {tower,stats,target}=projectile;
-  const cx=tower.c+.5,cy=tower.r+.5;
-  const x=target?.hp>0?target.x:projectile.tx,y=target?.hp>0?target.y:projectile.ty;
-  const inRange=mob=>waterEligible(tower,stats,mob)&&Math.hypot(mob.x-cx,mob.y-cy)<=stats.range;
-  const special=stats.special;
-  if(special==='watermist'||special==='waterrainfall') {
-    for(const mob of creeps)if(inRange(mob)) {
-      if(special==='watermist')waterMistMark(mob,tower);
-      waterDamage(tower,stats,mob,stats.dmg);
-      if(special==='waterrainfall')waterFx(tower,'waterdrop',{x:mob.x,y:mob.y});
+
+function resolveWaterShot(projectile){
+  const {tower,stats,target}=projectile,cx=tower.c+.5,cy=tower.r+.5;
+  const x=target?.hp>0?target.x:projectile.tx,y=target?.hp>0?target.y:projectile.ty,special=stats.special;
+  const inRange=mob=>waterEligible(tower,stats,mob)&&waterTargetRange(tower,stats,mob);
+  if(special==='watermist'||special==='waterrainfall'){
+    for(const mob of creeps)if(inRange(mob)){
+      if(special==='watermist'){waterMistMark(mob,tower);waterDamage(tower,stats,mob,stats.dmg);}
+      else {waterRainHit(tower,stats,mob);waterFx(tower,'waterdrop',{x:mob.x,y:mob.y});}
     }
     if(special==='watermist')waterFx(tower,'watermist',{x:cx,y:cy,radius:stats.range});
     return;
   }
-  if(special==='waterripple'||special==='watertorrent'||special==='watertidal') {
-    const dx=x-cx,dy=y-cy,len=Math.hypot(dx,dy);
-    const ux=len>1e-6?dx/len:1,uy=len>1e-6?dy/len:0;
-    const width=special==='watertidal'?.65:.38;
+  if(['waterripple','watertorrent','watertidal','watergeyser','watertsunami'].includes(special)){
+    const dx=x-cx,dy=y-cy,len=Math.hypot(dx,dy),ux=len>1e-6?dx/len:1,uy=len>1e-6?dy/len:0;
+    const width=special==='watertsunami'?.95:special==='watertidal'?.65:special==='watergeyser'?.55:.38;
     const max=special==='waterripple'?2:special==='watertorrent'?5:Infinity;
+    const reach=target?waterReach(tower,stats,target):stats.range;
     const victims=creeps.filter(mob=>{
-      if(!waterEligible(tower,stats,mob))return false;
+      if(!inRange(mob))return false;
       const mx=mob.x-cx,my=mob.y-cy,along=mx*ux+my*uy;
-      return along>=0 && along<=stats.range && Math.abs(mx*uy-my*ux)<=width;
+      return along>=0&&along<=reach&&Math.abs(mx*uy-my*ux)<=width;
     }).sort((a,b)=>((a.x-b.x)*ux+(a.y-b.y)*uy)).slice(0,max);
+    if(special==='watergeyser'||special==='watertsunami')waterTrace(tower,cx,cy,ux,uy,reach,special==='watergeyser');
     for(let i=0;i<victims.length;i++){
-      const mob=victims[i];
-      waterDamage(tower,stats,mob,stats.dmg*(special==='watertorrent'?Math.pow(.85,i):1));
-      if(special==='watertidal'&&!mob.air&&mob.hp>0)mob.waterTidalUntil=simTime+WATER.tidalDuration;
+      const mob=victims[i];waterDamage(tower,stats,mob,stats.dmg*(special==='watertorrent'?Math.pow(.85,i):1));
+      if(mob.hp<=0||mob.air)continue;
+      if(special==='watertidal'||special==='watertsunami'){
+        mob.waterTidalUntil=simTime+WATER.tidalDuration;waterPush(mob,special==='watertsunami'?.4:.15,special==='watertsunami'?2.5:1);
+      }
+      if(special==='watergeyser'&&!mob.boss&&!mob.waterLanding&&simTime>=(mob.holdGate||0)&&rng()<(WATER.lift[mob.aClass]??.1)&&tryHold(mob,simTime+WATER.liftDuration)){
+        mob.knockKind='up';mob.knockUntil=simTime+WATER.liftDuration;mob.waterLanding={tower,stats,until:mob.knockUntil};
+      }
     }
-    waterFx(tower,'waterline',{x1:cx,y1:cy,x2:cx+ux*stats.range,y2:cy+uy*stats.range,width});
+    if(special!=='watergeyser')waterFx(tower,'waterline',{x1:cx,y1:cy,x2:cx+ux*reach,y2:cy+uy*reach,width,tsunami:special==='watertsunami'});
     return;
   }
-  if(!target || !waterEligible(tower,stats,target))return;
-  waterDamage(tower,stats,target,stats.dmg);
-  if(special==='watergeyser') {
-    waterFx(tower,'waterdrop',{x,y,geyser:true});
-    if(target.hp>0&&!target.air&&!target.boss&&!target.waterLanding&&simTime>=(target.holdGate||0)&&rng()<(WATER.lift[target.aClass]??.1)
-       &&tryHold(target,simTime+WATER.liftDuration)) {
-      target.knockKind='up';target.knockUntil=simTime+WATER.liftDuration;
-      target.waterLanding={tower,stats,until:target.knockUntil};
-    }
-  } else waterFx(tower,'pulse',{x,y,radius:.6});
+  if(!target||!inRange(target))return;
+  waterDamage(tower,stats,target,stats.dmg);waterFx(tower,'pulse',{x,y,radius:.6});
 }
-function drawWaterPuddles(ctx,seatKey) {
+function drawWaterPuddles(ctx,seatKey){
   const drawn=new Set();
+  const draw=(r,c)=>{
+    const k=idx(r,c);if(drawn.has(k)||!waterPuddleCell(r,c,halfOfRow(r)))return;
+    drawn.add(k);ctx.save();ctx.fillStyle='#239ce36b';ctx.strokeStyle='#8ee6f7aa';ctx.lineWidth=1;
+    ctx.fillRect(c*CELL+1,r*CELL+1,CELL-2,CELL-2);
+    for(let i=1;i<=2;i++){ctx.beginPath();ctx.moveTo(c*CELL+3,r*CELL+CELL*i/3);ctx.quadraticCurveTo(c*CELL+CELL*.5,r*CELL+CELL*i/3-3,(c+1)*CELL-3,r*CELL+CELL*i/3);ctx.stroke();}
+    ctx.restore();
+  };
   towers.forEach(t=>{
-    if(t.raceId!=='water'||towerDef(t.raceId,t.tier).special!=='waterwhirlpool'||underConstruction(t)||(seatKey&&mpTowerSeatKey(t)!==seatKey))return;
-    for(const [dr,dc] of WATER_DIRS){
-      const r=t.r+dr,c=t.c+dc,k=idx(r,c);
-      if(drawn.has(k)||!waterPuddleCell(r,c,halfOfRow(t.r)))continue;
-      drawn.add(k);ctx.save();ctx.fillStyle='#239ce36b';ctx.strokeStyle='#8ee6f7aa';ctx.lineWidth=1;
-      ctx.fillRect(c*CELL+1,r*CELL+1,CELL-2,CELL-2);
-      for(let i=1;i<=2;i++){ctx.beginPath();ctx.moveTo(c*CELL+3,r*CELL+CELL*i/3);ctx.quadraticCurveTo(c*CELL+CELL*.5,r*CELL+CELL*i/3-3,(c+1)*CELL-3,r*CELL+CELL*i/3);ctx.stroke();}
-      ctx.restore();
-    }
+    if(t.raceId!=='water'||TOWERS.water[t.tier]?.special!=='waterwhirlpool'||underConstruction(t)||(seatKey&&mpTowerSeatKey(t)!==seatKey))return;
+    for(const [dr,dc] of WATER_PUDDLE_OFFSETS)if(inBounds(t.r+dr,t.c+dc)&&halfOfRow(t.r+dr)===halfOfRow(t.r))draw(t.r+dr,t.c+dc);
   });
+  for(const [k,until] of waterTrail){if(until<=simTime){waterTrail.delete(k);continue;}draw(Math.floor(k/COLS),k%COLS);}
 }
 
 function resolveProjectileHit(projectile) {
@@ -6419,11 +6493,11 @@ function resolveProjectileDamage(projectile) {
     if (isStone) {
       tower.stoneStrikes = (tower.stoneStrikes || 0) + 1;
       const style = tower.stoneStyle || 'balanced';
-      const chance = style === 'frequent' ? .45 : style === 'heavy' ? .18 : TRAIT.stoneCritChance * tierPot(tower);
+      const chance = Math.min(1,(style === 'frequent' ? .45 : style === 'heavy' ? .18 : TRAIT.stoneCritChance * tierPot(tower))+(waterMistActive(target,tower)?WATER.otherCrit:0));
       const mult = style === 'frequent' ? 1.8 : style === 'heavy' ? 3.5 : style === 'steady' ? 2.5 : TRAIT.stoneCritMult;
-      if (style === 'steady' ? tower.stoneStrikes % 4 === 0 : rng() < chance) { dmg *= mult; crit = true; }
+      if (style === 'steady' ? (tower.stoneStrikes % 4 === 0 || (waterMistActive(target,tower)&&rng()<WATER.otherCrit/.75)) : rng() < chance) { dmg *= mult; crit = true; }
     }
-    if (stats.special === 'swordcrit' && rng() < (stats.critChance || .3)) { dmg *= stats.critMult || 2.5; crit = true; }
+    if (stats.special === 'swordcrit' && rng() < Math.min(1,(stats.critChance || .3)+(waterMistActive(target,tower)?WATER.otherCrit:0))) { dmg *= stats.critMult || 2.5; crit = true; }
     if (stats.special === 'ion' && target.hp > 500) dmg += 500;
     /* --- per-tier specials. Each declared special does something; a tower that
        says 'basic' on its card really is basic. --- */
@@ -6492,7 +6566,7 @@ function resolveProjectileDamage(projectile) {
       target.hp = Math.min(target.hp, 11);
       pushFx({ kind:'num', x:target.x, y:target.y - .6, text:'11!', until:simTime + .9, color:'#a9b3c6' });
     }
-    applyDamage(target, dmg, tower);
+    applyDamage(target, dmg, tower,false,{waterCritHandled:isStone||stats.special==='swordcrit'});
     if (isEarth && !target.air && !projectile.bounced) earthImpact(tower, stats, projectile, target);
     // the non-pulsing gravity tiers carry their impulse on the shot instead
     if (tower?.raceId === 'gravity' && target.hp > 0) {
@@ -6834,14 +6908,14 @@ function pickTarget(tower, stats) {
     creeps.forEach((creep) => {
       if (creep.hp <= 0 || creep.half !== half) return;
       if (Math.hypot(creep.x - cx, creep.y - cy) > stats.range) return;
-      if (creep.air && !canHitAir(tower,stats,creep)) air += 1; else ground += 1;
+      if (creep.air && (!canHitAir(tower,stats,creep)||!waterTargetRange(tower,stats,creep))) air += 1; else ground += 1;
     });
     tower.airBlocked = air > 0 && ground === 0;
   }
   let inRange = creeps.filter((creep) => creep.hp > 0 && halfOfRow(tower.r) === creep.half
     && (!creep.air || canHitAir(tower,stats,creep))
     && !(stats.airOnly && !creep.air)
-    && Math.hypot(creep.x - (tower.c + .5), creep.y - (tower.r + .5)) <= stats.range);
+    && waterTargetRange(tower,stats,creep));
   if (!inRange.length) return null;
   // Defend against tower-breaking sends first; existing targeting rules decide
   // between eligible attackers, or between regular creeps when none are in range.
@@ -9368,7 +9442,7 @@ function drawSprite(ctx, kind, id, x, y, size) {
   ctx.drawImage(s.img, sx, sy, SPRITE_CELL, SPRITE_CELL, x - size / 2, y - size / 2, size, size);
   return true;
 }
-const WATER_ICONS={waterripple:'↗',waterwhirlpool:'◎',watermist:'≋',watertidal:'∿',watergeyser:'↑',watertorrent:'➤',waterrainfall:'⋮'};
+const WATER_ICONS={waterripple:'↗',waterwhirlpool:'◎',watermist:'≋',watertidal:'∿',watergeyser:'↑',watertorrent:'➤',watertsunami:'🌊',waterrainfall:'⋮'};
 function drawWaterStructure(ctx,stats){
   ctx.save();ctx.fillStyle='#16618b';ctx.strokeStyle='#7cddff';ctx.lineWidth=.8;
   ctx.beginPath();ctx.ellipse(0,2,7,4,0,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -10451,6 +10525,7 @@ function jaggedLine(ctx, x1, y1, x2, y2) {
   ctx.lineTo(x2, y2); ctx.stroke();
 }
 function drawEffect(ctx, effect) {
+  if(effect.startAt>simTime)return;
   const remain = Math.max(0, effect.until - simTime);
   ctx.save();
   if (effect.kind === 'impact' || effect.kind === 'death' || effect.kind === 'venomcloud' || effect.kind === 'pulse' || effect.kind === 'shadowcross') {
@@ -10458,6 +10533,13 @@ function drawEffect(ctx, effect) {
     ctx.translate(_cx, _cy); ctx.scale(FX_SCALE, FX_SCALE); ctx.translate(-_cx, -_cy);
   }
   if(effect.kind==='waterline'){
+    if(effect.tsunami){
+      const k=clamp01(1-remain/.4),dx=(effect.x2-effect.x1)*CELL,dy=(effect.y2-effect.y1)*CELL,d=Math.hypot(dx,dy)||1;
+      const ux=dx/d,uy=dy/d,x=effect.x1*CELL+dx*k,y=effect.y1*CELL+dy*k,w=effect.width*CELL;
+      ctx.globalAlpha=Math.min(1,remain/.12)*.9;ctx.strokeStyle='#45b9ed';ctx.lineCap='round';ctx.lineWidth=7;
+      ctx.beginPath();ctx.moveTo(x-uy*w-ux*7,y+ux*w-uy*7);ctx.quadraticCurveTo(x+ux*8,y+uy*8,x+uy*w-ux*7,y-ux*w-uy*7);ctx.stroke();
+      ctx.strokeStyle='#d5f8ff';ctx.lineWidth=2;ctx.stroke();ctx.restore();return;
+    }
     ctx.globalAlpha=Math.min(1,remain/.25)*.8;ctx.strokeStyle='#45b9ed';ctx.lineCap='round';ctx.lineWidth=Math.max(2,effect.width*CELL);
     ctx.beginPath();ctx.moveTo(effect.x1*CELL,effect.y1*CELL);ctx.lineTo(effect.x2*CELL,effect.y2*CELL);ctx.stroke();
     ctx.lineWidth=1.5;ctx.strokeStyle='#d5f8ff';ctx.stroke();
@@ -10465,7 +10547,11 @@ function drawEffect(ctx, effect) {
     ctx.fillStyle='#9ce6ff';ctx.globalAlpha=Math.min(.13,remain*.4);ctx.beginPath();ctx.arc(effect.x*CELL,effect.y*CELL,effect.radius*CELL,0,Math.PI*2);ctx.fill();
   } else if(effect.kind==='waterdrop'){
     const k=clamp01(1-remain/.4),x=effect.x*CELL,y=effect.y*CELL-(effect.geyser?Math.sin(k*Math.PI)*CELL:remain*CELL*2);
-    ctx.fillStyle='#78dfff';ctx.beginPath();ctx.ellipse(x,y,2.4,effect.geyser?8:4.5,0,0,Math.PI*2);ctx.fill();
+    if(effect.geyser){
+      ctx.strokeStyle='#a9eaff';ctx.lineWidth=2;ctx.globalAlpha=1-k*.7;
+      ctx.beginPath();ctx.arc(effect.x*CELL,effect.y*CELL,Math.max(1,CELL*(.18+k*.55)),0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#78dfff';ctx.beginPath();ctx.ellipse(x,y,2.4,8,0,0,Math.PI*2);ctx.fill();
+    }else{ctx.fillStyle='#78dfff';ctx.beginPath();ctx.ellipse(x,y,2.4,4.5,0,0,Math.PI*2);ctx.fill();}
   } else if (effect.kind === 'windstream') {
     drawWindStream(ctx,effect,remain);
   } else if (effect.kind === 'impact') {
@@ -11990,7 +12076,7 @@ const WEAPON_TRAIT = {
 };
 function weaponTrait(def) {
   const bits = [];
-  if (def.groundOnly) bits.push(def.raceId==='water'?'AIR WITH MIST':'NO AIR');
+  if (def.groundOnly) bits.push(def.raceId==='water'?'AIR 50% / MIST 100%':'NO AIR');
   if (def.airOnly) bits.push('AIR ONLY');
   const t = def.special === 'fistcombo' && def.tripleChance
     ? `${Math.round((def.doubleChance ?? .5) * 100)}% 2 hits · ${Math.round(def.tripleChance * 100)}% 3 hits`
@@ -12275,7 +12361,7 @@ function renderTowerDetails() {
       if (!nx) return '';
       const n = nx.next;
       return `<p class="td-next"><b>→ ${n.name} · ${nx.cost}g</b>
-        <span>${n.dmg} dmg · ${n.range.toFixed(1)} reach · ${attackSpeedText(n)}${n.groundOnly ? (tower.raceId==='water'?' · AIR WITH MIST':' · NO AIR') : ''}</span>
+        <span>${n.dmg} dmg · ${n.range.toFixed(1)} reach · ${attackSpeedText(n)}${n.groundOnly ? (tower.raceId==='water'?' · AIR 50% / MIST 100%':' · NO AIR') : ''}</span>
         <em>${n.desc || towerSpecialBlurb(n)}</em></p>`;
     })()}
     <div class="td-stats"><span>DMG <b>${stats.dmg}</b></span><span>RANGE <b>${stats.range.toFixed(1)}</b></span><span>SPEED <b>${attackSpeedText(stats)}</b></span><span>DPS <b>${effectiveDps(stats, tower.raceId).toFixed(0)}</b></span><span>HP <b>${Math.max(0, Math.round(tower.blockHp))}/${tower.blockMaxHp}</b></span>${stats.special!=='bulwark'?`<span>RANK <b>${towerTotalRank(tower)}</b></span>`:''}</div>
@@ -15742,7 +15828,7 @@ function showCardInfo(def) {
   $('ci-cost').textContent = `${def.cost} gold${def.lumber ? ` + ${def.lumber} lumber` : ''}`;
   const attack = wall ? '' : stat('Damage', def.dmg) + stat('Attack speed', attackSpeedText(def))
     + stat('Range', `${def.range.toFixed(1)} cells`) + stat('DPS', Math.round(dps));
-  const targets = wall ? 'None' : def.airOnly ? 'Air only' : def.groundOnly ? (def.raceId==='water'?'Ground; Mist-marked air':'Ground only') : 'Ground and air';
+  const targets = wall ? 'None' : def.airOnly ? 'Air only' : def.groundOnly ? (def.raceId==='water'?'Ground; air 50% range (100% with Mist)':'Ground only') : 'Ground and air';
   const details = [def.desc, towerSpecialBlurb(def, true)].filter(Boolean).join(' ');
   const matchup = wall ? '' : attackProfileText(def.raceId, def);
   const imbue = boltEligible(def) ? `Accepts an elemental imbuement for ${boltCost(def)} gold after placement.` : '';

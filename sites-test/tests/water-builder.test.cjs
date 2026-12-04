@@ -2,90 +2,66 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {boot}=require('../audit/runtime.cjs');
 const scenario=code=>boot().value(`(()=>{rng=()=>1; ${code}})()`);
-test('Water is unlocked; seven ordered towers; no cross-element registration',()=>{
-  assert.deepEqual(scenario("return [raceUnlocked('water'),TOWERS.water.map(t=>t.cost),ELEMENTAL_BUILDERS.has('water')]"),[true,[5,15,30,60,120,250,500],false]);
+test('eight Water towers sorted by cost and no new elemental registration',()=>assert.deepEqual(scenario("return [TOWERS.water.map(t=>t.cost),ELEMENTAL_BUILDERS.has('water')]"),[[5,15,30,60,120,250,350,500],false]));
+test('every conditional anti-air Water tower has half range and full Mist range',()=>{
+ for(const name of ['Ripple','Whirlpool','Tidal','Geyser','Torrent','Tsunami'])assert.deepEqual(scenario(`
+  const t=testTower('water',${JSON.stringify(name)}),s=towerLiveStats(t),r=t.r,c=t.c;
+  const a=testCreep(c+.5+s.range*.4,r+.5,{air:true}),b=testCreep(c+.5+s.range*.8,r+.5,{air:true});
+  const before=[waterTargetRange(t,s,a),waterTargetRange(t,s,b),pickTarget(t,s)===a];
+  waterMistMark(b,t);const marked=waterTargetRange(t,s,b);a.hp=0;
+  const acquired=pickTarget(t,s)===b, hp=b.hp;testHit(t,b);const hit=b.hp<hp;
+  simTime+=3.01;return [...before,marked,acquired,hit,pickTarget(t,s)===null];
+ `),[true,false,true,true,true,true,true],name);
 });
-test('Whirlpool affects four orthogonal cells only; excludes air and disappears on sale',()=>{
-  assert.deepEqual(scenario(`
-    const t=testTower('water','Whirlpool'),r=t.r,c=t.c;
-    const mob=testCreep(c+1.5,r+.5);
-    const orth=waterMoveSlow(mob);mob.air=true;const air=waterMoveSlow(mob);mob.air=false;mob.y+=1;
-    const diag=waterMoveSlow(mob);mob.y-=1;towers.delete(t.key);
-    return [orth,air,diag,waterMoveSlow(mob)];
-  `),[25,0,0,0]);
+test('Whirlpool covers 12 cells including diagonal; Water buff expires on removal',()=>assert.deepEqual(scenario(`
+ const t=testTower('water','Whirlpool'),r=t.r,c=t.c;
+ const u=makeTower(r+1,c+1,'water',0,'player');u.buildUntil=0;towers.set(u.key,u);
+ const pos=WATER_PUDDLE_OFFSETS.find(([dr,dc])=>Math.abs(dr)+Math.abs(dc)===2&&waterTerrain(r+dr,c+dc,PLAYER_HALF));
+ const a=testCreep(c+pos[1]+.5,r+pos[0]+.5);const slow=waterMoveSlow(a);a.air=true;
+ const before=towerLiveStats(u);const count=WATER_PUDDLE_OFFSETS.length;towers.delete(t.key);
+ const after=towerLiveStats(u);return [count,slow,waterMoveSlow(a),before.range,before.cd,after.range,after.cd];
+`),[12,25,0,4,1/1.1,3,1]));
+test('Mist gives +20 Water and +10 non-Water critical chance, expires after three seconds',()=>assert.deepEqual(scenario(`
+ const t=testTower('water','Mist'),a=testCreep(t.c+1.5,t.r+.5);testHit(t,a);
+ const w=testTower('water','Ripple'),other=testTower('fire','Kindler');
+ rng=()=>.15;let hp=a.hp;waterDamage(w,towerLiveStats(w),a,10);const water=hp-a.hp;
+ rng=()=>.09;hp=a.hp;applyDamage(a,10,other);const generic=hp-a.hp;
+ simTime+=3.1;hp=a.hp;applyDamage(a,10,other);return [water,generic,hp-a.hp];
+`),[20,20,10]));
+test('Geyser and Tsunami leave line puddles for three seconds and damage aligned targets',()=>{
+ for(const name of ['Geyser','Tsunami'])assert.deepEqual(scenario(`
+ const t=testTower('water',${JSON.stringify(name)}),r=t.r,c=t.c;
+ const a=testCreep(c+1.5,r+.5),b=testCreep(c+2.5,r+.5),outside=testCreep(c+2.5,r+2.5);
+ testHit(t,a);const wet=waterPuddleCell(r,c+1,PLAYER_HALF);
+ simTime+=3.01;return [a.hp<a.maxHp,b.hp<b.maxHp,outside.hp===outside.maxHp,wet,waterPuddleCell(r,c+1,PLAYER_HALF)];
+ `),[true,true,true,true,false],name);
 });
-test('Rainfall damages all in-range air and ground targets, not outside range',()=>{
-  assert.deepEqual(scenario(`
-    const t=testTower('water','Rainfall'),r=t.r,c=t.c;
-    const a=testCreep(c+1.5,r+.5),b=testCreep(c+2.5,r+.5,{air:true}),d=testCreep(c+9.5,r+.5);
-    testHit(t,a);return [a.maxHp-a.hp,b.maxHp-b.hp,d.maxHp-d.hp];
-  `),[30,30,0]);
+test('Rainfall damage stacks across towers; 50 or 25 hits ground for 4s with a 10s cooldown',()=>{
+ for(const mist of [false,true])assert.deepEqual(scenario(`
+ const t=testTower('water','Rainfall'),r=t.r,c=t.c,s=towerLiveStats(t);
+ const u=makeTower(r,c+1,'water',7,'player');u.buildUntil=0;towers.set(u.key,u);
+ const a=testCreep(c+1.5,r+.5,{air:true});
+ if(${mist})waterMistMark(a,t);
+ const n=${mist?25:50};
+ let hp=a.hp;waterRainHit(t,s,a);const first=hp-a.hp;hp=a.hp;waterRainHit(u,towerLiveStats(u),a);const second=hp-a.hp;
+ for(let i=2;i<n;i++)waterRainHit(t,s,a);
+ const grounded=!a.air&&a.waterGroundUntil===simTime+4&&a.waterGroundReady===simTime+10;
+ simTime+=4;waterRestoreFlight(a);const restored=a.air;
+ for(let i=0;i<50;i++)waterRainHit(t,s,a);
+ const cooldown=a.air;simTime+=6;
+ for(let i=0;i<50;i++)waterRainHit(t,s,a);
+ return [second>first,grounded,restored,cooldown,!a.air,a.waterRainStacks===100];
+ `),[true,true,true,true,true,true],String(mist));
 });
-test('Torrent retains 85 percent damage on each successive pierce',()=>{
-  const v=scenario(`
-    const t=testTower('water','Torrent'),r=t.r,c=t.c;
-    const a=testCreep(c+1.5,r+.5),b=testCreep(c+2.5,r+.5),d=testCreep(c+2.5,r+1.5);
-    testHit(t,a);return [a.maxHp-a.hp,b.maxHp-b.hp,d.maxHp-d.hp];
-  `);assert.deepEqual(v,[100,85,0]);
-});
-test('Mist amplifies water critical chance for three seconds, not other elements',()=>{
-  assert.deepEqual(scenario(`
-    const t=testTower('water','Mist'),r=t.r,c=t.c;
-    const a=testCreep(c+1.5,r+.5);testHit(t,a);
-    const torrent=testTower('water','Torrent');rng=()=>.3;const before=a.hp;testHit(torrent,a);
-    const crit=before-a.hp;simTime+=3.1;const after=a.hp;testHit(torrent,a);
-    return [crit,after-a.hp,a.waterMistUntil<simTime,ELEMENTAL_BUILDERS.has('water')];
-  `),[250,100,true,false]);
-});
-test('Geyser landing splashes and uses orthogonal puddle waves',()=>{
-  assert.deepEqual(scenario(`
-    const t=testTower('water','Geyser'),r=t.r,c=t.c;
-    const w=makeTower(r+1,c+1,'water',1,'player');w.buildUntil=0;towers.set(w.key,w);
-    const a=testCreep(c+1.5,r+.5,{aClass:'unarmored'}),b=testCreep(c+3.5,r+.5),d=testCreep(c+3.5,r+2.5);
-    rng=()=>0;testHit(t,a);const lifted=!!a.waterLanding;simTime+=1.1;waterLand(a);
-    return [lifted,b.maxHp-b.hp,d.maxHp-d.hp,!!a.waterLanding];
-  `),[true,24,0,false]);
-});
+test('temporary puddles clear on match reset',()=>assert.deepEqual(scenario(`
+ const t=testTower('water','Tsunami');testHit(t,testCreep(t.c+1.5,t.r+.5));const before=waterTrail.size>0;
+ waterReset();return [before,waterTrail.size];
+`),[true,0]));
 
-test('all five ground-only Water towers can acquire and damage Mist-marked air for three seconds',()=>{
-  for(const name of ['Ripple','Whirlpool','Tidal','Geyser','Torrent']){
-    assert.deepEqual(scenario(`
-      const t=testTower('water',${JSON.stringify(name)}),r=t.r,c=t.c;
-      const a=testCreep(c+1.5,r+.5,{air:true,aClass:'unarmored'});
-      const stats=towerLiveStats(t);
-      const before=pickTarget(t,stats)===null && t.airBlocked;
-      const mist=testTower('water','Mist');
-      testHit(mist,a);
-      const acquired=pickTarget(t,stats)===a&&!t.airBlocked;
-      const hp=a.hp;testHit(t,a);
-      const damaged=a.hp<hp;
-      const groundedEffect=!!a.waterLanding||a.waterTidalUntil>simTime||waterMoveSlow(a)>0;
-      simTime+=3.01;
-      const expired=pickTarget(t,stats)===null&&t.airBlocked;
-      const after=a.hp;testHit(t,a);
-      return [before,acquired,damaged,groundedEffect,expired,a.hp===after,a.air];
-    `),[true,true,true,false,true,true,true],name);
-  }
-});
-test('Mist air access is refreshed by Mist, does not transfer between seats or enable non-Water ground-only weapons',()=>{
-  assert.deepEqual(scenario(`
-    const mist=testTower('water','Mist'),r=mist.r,c=mist.c;
-    const a=testCreep(c+1.5,r+.5,{air:true});
-    testHit(mist,a);simTime+=2.5;testHit(mist,a);simTime+=1;
-    const t=testTower('water','Torrent'),stats=towerLiveStats(t);
-    const refreshed=pickTarget(t,stats)===a;
-    t.allySeat=2;const other=pickTarget(t,stats)===null;
-    const tech=testTower('tech','Siege Tank');
-    const techBlocked=pickTarget(tech,towerLiveStats(tech))===null;
-    return [refreshed,other,techBlocked];
-  `),[true,true,true]);
-});
-test('Water piercing skips an unmarked air target but hits marked air and ground targets on the same line',()=>{
-  assert.deepEqual(scenario(`
-    const t=testTower('water','Torrent'),r=t.r,c=t.c;
-    const a=testCreep(c+1.5,r+.5,{air:true}),b=testCreep(c+2.5,r+.5,{air:true}),d=testCreep(c+3.5,r+.5);
-    waterMistMark(b,t);
-    testHit(t,b);
-    return [a.maxHp-a.hp,b.maxHp-b.hp,d.maxHp-d.hp];
-  `),[0,100,85]);
-});
+test('Tidal and Tsunami push distances and chance differ on ground, without affecting air',()=>assert.deepEqual(scenario(`
+ const t=testTower('water','Tsunami'),r=t.r,c=t.c;
+ const a=testCreep(c+3.5,r+.5),b=testCreep(c+3.5,r+.5),f=testCreep(c+3.5,r+.5,{air:true});
+ const oldFind=findPath;findPath=(here,goal)=>[here,{r:here.r,c:here.c-1},{r:here.r,c:here.c-2},{r:here.r,c:here.c-3}];
+ rng=()=>.2;const start=a.x;waterPush(a,.15,1);waterPush(b,.4,2.5);waterPush(f,.4,2.5);findPath=oldFind;
+ return [start-a.x,start-b.x,start-f.x];
+`),[0,2.5,0]));

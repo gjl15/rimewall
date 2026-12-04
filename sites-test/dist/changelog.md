@@ -1,3 +1,10 @@
+## 2026-12-04 — Water rework
+
+- Ground-specialist Water towers hit air at 50% range; Mist restores full range for 3s. Mist grants the marking player's towers +10 percentage points crit chance, or +20 for Water.
+- Whirlpool floods 12 surrounding cells; Water towers standing in puddles gain +1 range and +10% attack rate. Geyser and Tsunami leave 3-second puddle trails.
+- Geyser now attacks a straight line with sequential eruption visuals. Tidal pushes 1 cell at 15%; Tsunami costs 350g, deals 150 damage, has 7 range and 2.2s interval, and pushes 2.5 cells at 40%. Pushes share a 3s per-creep cooldown.
+- Rainfall: 12 damage, 0.3s interval, shared +0.5% damage per previous hit (cap +50%); 50 hits ground a flier for 4s (25 with Mist), 10s between grounding procs. No new cross-element reactions.
+
 ## December 1, 2026 — Tower Build menu
 
 - Each tower in Build shows its emblem and full name. Tap to select it, or hold for its cost, combat stats and abilities. The stats stay open until dismissed. Keyboard players can focus a tower and press F2.
