@@ -1929,9 +1929,15 @@ body.mode-roster #send-dock-tabs:empty { display:none; }
 .el-rx p { margin:0; font-size:12.5px; line-height:1.4; color:#a6b5d2; }
 .el-fine { margin:14px 0 0; font-size:12px; line-height:1.5; color:#8494b6; }
 /* BUILD MENU: art, name, price; two to a row on a phone (Abdy's sites-test 0fbda53) */
-.tower-row.build-choice { display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto auto; align-items:center; column-gap:8px; row-gap:0; text-align:left;
+.tower-row.build-choice { display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto auto auto; align-items:center; column-gap:8px; row-gap:0; text-align:left;
   min-height:48px; padding:5px 8px !important; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-.tower-row.build-choice .build-emblem { grid-row:1 / span 2; }
+.tower-row.build-choice .build-emblem { grid-row:1 / span 3; }
+.tower-row.build-choice .build-line { display:flex; align-items:baseline; gap:6px; line-height:1.15; }
+.tower-row.build-choice .build-tag { font:700 8.5px/1 'DM Mono',monospace; font-style:normal; color:#ffb86b; letter-spacing:.04em; border:1px solid #ffb86b66; border-radius:4px; padding:2px 3px; }
+.tower-row.build-choice .build-stats { font:500 10px/1.2 'DM Mono',monospace; color:#9fb0d4; letter-spacing:0; text-transform:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@media (max-width:340px) { .tower-row.build-choice .build-stats { white-space:normal; } }
+@media (max-width:375px) { .tower-row.build-choice .build-stats { font-size:9px; letter-spacing:-.02em; } .tower-row.build-choice { column-gap:6px; padding:5px 6px !important; } }
+
 .tower-row.build-choice .build-name { font:600 12.5px/1.15 'DM Sans',system-ui,sans-serif; color:#eef5ff; overflow-wrap:anywhere; letter-spacing:0; text-transform:none; }
 .playing .tower-row.build-choice b.build-cost { font:700 11px/1.1 'DM Mono',monospace; color:#ffd45c; align-self:start; }
 .tower-row.build-choice.poor { opacity:.55; }
@@ -12498,7 +12504,7 @@ function renderTowerList() {
     const lum = def.lumber || 0;
     const poor = player && (player.gold < def.cost || (player.lumber || 0) < lum);
     return `<button type="button" class="tower-row build-choice ${tier === selectedTowerTier ? 'selected' : ''}${poor ? ' poor' : ''}" data-tower="${tier}" aria-pressed="${tier === selectedTowerTier}" aria-haspopup="dialog" aria-keyshortcuts="F2" title="Hold for stats" style="--race:${def.color}">
-      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}</span><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b></button>`;
+      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}</span><span class="build-line"><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b>${def.groundOnly ? '<em class="build-tag">NO AIR</em>' : def.airOnly ? '<em class="build-tag">AIR ONLY</em>' : ''}</span><small class="build-stats">${buildCardStats(def, raceId)}</small></button>`;
   }).join('');
   document.querySelectorAll('#tower-list [data-tower]').forEach((button) => button.addEventListener('click', () => {
     if (towerInfoSuppressClick) { towerInfoSuppressClick = false; return; }
@@ -12528,6 +12534,16 @@ function buildEmblemHtml(def) {
   }
   return url ? `<span class="build-emblem" aria-hidden="true"><img alt="" src="${url}"></span>`
     : `<span class="build-emblem" aria-hidden="true" style="color:${def.color}">${escapeHTML(def.symbol || '')}</span>`;
+}
+/* THE NUMBERS THAT DECIDE A PICK, ON THE CARD (Gene, 2026-12-04: "next to name of icon or tower is gold
+   and basic stats listed?"). Gold, then damage per second and range; NO AIR when it cannot shoot up,
+   the one fact that costs a match when missed. Everything else stays behind the hold. */
+function buildCardStats(def, raceId) {
+  if (def.special === 'bulwark') return 'blocks hits';
+  const rng = `${def.range >= 10 || !(def.range % 1) ? Math.round(def.range) : def.range.toFixed(1)} rng`;
+  if (def.special === 'targetpainter') return `marks · ${rng}`;
+  const dps = effectiveDps(def, raceId);
+  return `${dps >= 10 ? Math.round(dps) : dps.toFixed(1)} dps · ${rng}`;
 }
 let towerInfoSuppressClick = false;
 function towerInfoHtml(def, raceId) {
@@ -16633,6 +16649,9 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-04', title:'Stats on every build card', items:[
+    'Each tower in the build menu shows its gold, its damage per second and its range, and a NO AIR tag when it cannot hit fliers. Hold a tower for the rest.',
+  ] },
   { date:'2026-12-04', title:'Every tower fires its own shot', items:[
     'Each tower now has its own attack: what it fires, the trail it leaves and what it does on impact, sized by its rung. A Frostflick flies a needle and a Snowball Launcher lobs a snowball; a Kindler throws embers and a Pyroclast Rod a white-hot comet; a Ballista fires a fletched bolt and a Siege Tank a shell.',
     'Beam towers each draw their own ray (thin, flickering, rainbow, pulsing, starlit, aurora), and each Gravity tower pulses its own way (slam, psi waves, shove, lift, a collapsing event horizon).',

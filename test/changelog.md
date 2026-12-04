@@ -2,6 +2,15 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 4, 2026 — Gold and basic stats on every build card (Claude)
+
+Gene: "next to name of icon or tower is gold and basic stats listed?"
+
+- Each build card: art, name, then gold (with a NO AIR / AIR ONLY tag), then "dps · range"
+  (`buildCardStats`; Target Painter says "marks", a Bulwark "blocks hits"). Ranges of 10 or more are
+  whole numbers. Checked at 320, 360, 390 and 430 px: no name or stats line clips (at 320 px the
+  stats line may wrap). The hold still opens the full card.
+
 ## December 4, 2026 — Every tower its own shot, trail and impact (Claude)
 
 Gene: "I think all towers should really operate like that" (each tower its own mark and attack, as
