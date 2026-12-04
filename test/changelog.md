@@ -2,6 +2,23 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 4, 2026 — Abdy's Water builder; the build menu as a picker (Claude)
+
+Gene: "can you add Abdy's water element / And I like some of his ux ui fixes too".
+
+- **Water** (Abdy, `test/sites-shared-arena-20` d198d91), ported from his `sites-test` copy: the race,
+  seven towers (Ripple 5g to Rainfall 500g), Whirlpool puddles, Mist (attackers 20% miss, -15% damage,
+  -20% speed; +15 points of Water crit for the owner), Tidal slow, Geyser knock-up and landing waves,
+  Torrent pierce, Rainfall area, and their drawing. Adapted names: `creditAttack` for his
+  `withHitCredit`, a seat key for `elementSeat`, no `mpTowerSeatKey` on effects. The puddle check only
+  runs while a Whirlpool stands (`waterRefreshCount`). No element reactions, as he shipped it; the
+  Elements chart stays at twelve. Water deals full damage to every armour class.
+  `tools/harness/watertest.js` runs his five regression cases here: all match his expected values.
+- **Build menu** (Abdy's 0fbda53 idea, rebuilt here): each tower is its board art (drawn through
+  `drawTowerStructure` into a cached canvas), its name and its price, two to a row on a phone. Tap
+  arms it; hold 450 ms, F2 or right-click opens a stats card that stays until closed (×, Escape, or a
+  tap elsewhere). `tools/harness/buildmenu.js` drives it.
+
 ## December 2, 2026 — Wind builds any tower (Claude)
 
 Gene: "yes to all" (Wind's build list like Tech and Ninja).
