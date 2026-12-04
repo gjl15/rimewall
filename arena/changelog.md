@@ -1,4 +1,179 @@
+## 2026-12-04 — Water rework
+
+- Ground-specialist Water towers hit air at 50% range; Mist restores full range for 3s. Mist grants the marking player's towers +10 percentage points crit chance, or +20 for Water.
+- Whirlpool floods 12 surrounding cells; Water towers standing in puddles gain +1 range and +10% attack rate. Geyser and Tsunami leave 3-second puddle trails.
+- Geyser now attacks a straight line with sequential eruption visuals. Tidal pushes 1 cell at 15%; Tsunami costs 350g, deals 150 damage, has 7 range and 2.2s interval, and pushes 2.5 cells at 40%. Pushes share a 3s per-creep cooldown.
+- Rainfall: 12 damage, 0.3s interval, shared +0.5% damage per previous hit (cap +50%); 50 hits ground a flier for 4s (25 with Mist), 10s between grounding procs. No new cross-element reactions.
+
+## December 1, 2026 — Tower Build menu
+
+- Each tower in Build shows its emblem and full name. Tap to select it, or hold for its cost, combat stats and abilities. The stats stay open until dismissed. Keyboard players can focus a tower and press F2.
+
+## November 27, 2026 — Roster Wars with Classic sends
+
+- Sends places one-time Classic orders across both lanes. The quantity control cycles through 1×, up to 10×, and the maximum affordable with both currencies. Large orders deploy in batches.
+- Roster deploys a recruit from each occupied slot every 10 seconds. Each human and computer starts with one slot. Each of the two additional slots costs 1,000,000 gold and 500,000 lumber.
+- Every roster upgrade can continue beyond rank 10. Upgrades cost lumber and earn lumber each tick, including the bonus for Shrine levels. Selling returns half the gold and half the lumber invested in that recruit. Slot unlocks are permanent for the match.
+- Build includes a one-click rank purchase for all eligible owned towers, including equipped Bulwarks. The phone’s Select button cycles through box, lasso and off.
+
+# Roster Wars economy and faction waves — 2026-11-14
+
+- Miner recruitment contributes 2 gold per 10-second tick; five contribute 10. Other recruitment income preserves the send table’s gold-per-second rate (25s to 10s). Existing base income remains separate.
+- Every independent upgrade has ten ranks. Rank costs are 82% of the previous whole-gold price, rounded to whole gold. Health starts at 246g.
+- Income per purchased rank is its original flat bonus plus Shrine level minus one. Shrine increases apply retroactively. Recruitment income does not receive this bonus.
+- Selling refunds 50% of actual recruitment/upgrade gold spent, removes that slot’s eco, and preserves completed-wave eco.
+- Neutral waves use the existing 30-second wave timer and 30-second initial delay. Per defender: 5 + round ground guards and exactly one flying dragon. Both armies wear gold with canonical red or blue accents.
+- Combat HP, armor, speed, shield capacity and regeneration scale to 0.69 of the corresponding mirrored wave. Armor class, role and existing kill bounties remain. Air/ground type follows the new army composition.
+- A team’s wave completes after all its neutral minions resolve, including queued spawns. Each player on that side receives +10 recurring eco and a one-time grade bonus. Sent roster units do not delay wave clear.
+- Grade thresholds match Waves vs rival: S 0 leaks, A 1–2, B 3–5, C 6+. Cash pays 100/75/50/25% of (10 + 2 × wave), rounded down. Multiplayer host pays once; guests render authoritative rewards.
+- Classic builders, automatic hit ranks and elemental synergies use their existing shared combat systems. Split children still divide HP and inherit personal stats without auras or recursive splits.
+- Shorter edge notices replace large central grade notifications; toast stacks are bounded to two.
+
+Validation: 249 behavioral checks passed, including Shrine upgrades, five-Miner income, all 100 rank purchases, wave counts/stats/rewards, existing Classic rules, splits, and simulated multiplayer with north/south hosts. Browser playtest verified recruitment prices, Shrine income labels and red/blue wave art. Physical-device multiplayer remains unverified.
+
+---
+
+# Roster Wars · November 14, 2026
+
+- Five reusable slots deploy every 10 seconds. Upgrades add flat income and each has ten ranks. Selling refunds half the gold invested and clears the slot’s ongoing income.
+- Split count follows rank. Children share the parent’s maximum HP, retain its personal combat stats and spawn without auras. Only one life can be lost to a group of siblings.
+- Human players start with 2 lumber. Convert All buys whole lumber at 500 gold each.
+
+## November 10, 2026 — LUMBER 43
+
+- Each human player starts with 2 lumber and can license a second builder immediately.
+- Convert All sits beside the single lumber purchase. It buys whole lumber at 500g each and keeps the remaining gold.
+
+## Wind FX 42
+
+Needle and Gale retain their bolt motion with mint and aqua tints. Razorwind uses twin crescents, Vortex an expanding spiral, and Tempest crossing gold ribbons. A wind tunnel sends a colored stream along the exact maze cells it hits, including corners.
+
+## November 8, 2026 — SYNERGIES 41
+
+All 28 pairs of Fire, Ice, Poison, Electricity, Wind, Earth, Stone, and Gravity can react when towers belonging to the same player combine attacks, statuses, or terrain effects. The battlefield names the reaction when it triggers. These are initial playtest values.
+
+Wind + Ice shatters a mob once per freeze, dealing area damage and leaving the target 35% slowed for 1.2 seconds after thawing. Fire + Wind ignites the five-cell maze tunnel for 1.5 seconds and burns mobs while they are inside. Gravity's freeze respects the existing immunity timer.
+
+Refresh both players to SYNERGIES 41 and create a new room for multiplayer testing.
+
+## Wind Icons 40
+
+Each Wind tower now has its own icon in the build, upgrade, and inspect menus and on the battlefield. Needle uses a piercing arrow, Gale a backward gust, Razorwind cutting blades, Vortex a spiral, and Tempest an upward gust.
+
+## Wind 39
+
+Wind is available as a builder. Wind Needle upgrades into Gale, Razorwind, Vortex, or Tempest. Directional gusts spread behind their target in open ground and follow five maze cells toward incoming enemies in a confined corridor, gaining 20% damage and 25% slow strength. Vortex deals more damage nearby and slows more at its edge.
+
 # Rimewall test build — changelog
+
+## November 3, 2026 — ICE SLOW 38
+
+- Ice hits refresh the normal 40% slow for 1.6 seconds during freeze immunity after a mob thaws. Frost stacks cannot accumulate during immunity.
+- Freeze duration remains 1.2 seconds, with immunity ending 3.5 seconds after freeze starts. Active freezes and the boss’s 80% deep chill cannot be extended by these hits.
+- All players should refresh to ICE SLOW 38 and create a new multiplayer room.
+
+## November 3, 2026 — GUEST CONTROLS 37
+
+- Guest build/upgrade results and acknowledgments now travel together over reliable delivery. Missing tower updates trigger a full-board repair before accepting later acknowledgments; retries do not charge twice.
+- Select All works while the selected tower is under construction. When a selected tower dies during an upgrade request, surviving owned towers still upgrade and remain selected. Other players' towers remain protected.
+- More than 400 live creeps no longer causes the guest to discard the entire shared update, including tower changes and purchases.
+- Multiplayer script updates use a versioned URL and network-first caching. Rooms require the same current release on every client. Refresh to GUEST CONTROLS 37 and create a new room.
+
+## November 2, 2026 — ATTACKER FOCUS 36
+
+Towers prioritize living tower-breaking attackers in range that match their air/ground restrictions. Existing target priority, Entangle rules and Tech marking apply within that attacker group; normal creep targeting resumes when no eligible attacker remains. Multishot fills its distinct target slots with attackers first; bounded Gravity pulses prioritize attackers for the lead hit and victim slots. Area shapes and secondary-hit coverage are retained. Already-fired projectiles retain their target.
+
+Combat towers cannot upgrade into Bulwark Stakes, including batch and host-validated guest upgrade actions. Direct Bulwark placement and existing Bulwark upgrades are retained. No tower IDs, stats, prices or snapshot format change.
+
+## November 1, 2026 — UNLIMITED IMBUEMENTS 35
+
+Fire and Toxic imbuement DOT applications have no stack-count ceiling, for both Ninja and Tech. They no longer compete for the shared 30-effect budget. Fire retains 20% over 3 seconds and can kill; Toxic retains 10% over 4 seconds, its non-lethal floor and refreshing 60% slow. Each landed combo strike still applies its effect and earns hit credit; DOT ticks do not grant hit credit.
+
+Expired stacks are compacted in one linear pass. Native Fire ignites retain their existing 30-effect limit in a separate budget and cannot evict imbuement stacks. The Poison race venom pool is unchanged. Host-authoritative snapshots continue to send health and a DOT presence indicator, rather than the stack array.
+
+
+## October 31, 2026 — BATCH FIX 34
+
+- Select All runs locally on both host and guest; subsequent group purchases still use host-validated tower ownership and resource accounting. Previously a guest kept one selected tower because the selection command ran only on the host.
+- A sold/destroyed inspected selection dismisses the inspector instead of becoming a build preview. Guests dismiss immediately when the authoritative removal arrives. Remote actor processing cannot replace or dismiss the host inspector.
+- Two-client regressions reproduce both original failures and verify selection size, all three purchased ranks, one charge per owned tower, excluded teammate towers and preserved host inspection after a guest sale.
+- Phone browser QA confirms selecting three Frostflicks, one upgrade for the displayed 15 gold, retained batch-sale confirmation and a clear Map after the sale. Physical-device multiplayer playtesting remains separate.
+
+
+## October 31, 2026 — MENU CLOSE 33
+
+Closing tower details now clears inspection, returns the phone tray to Map, and keeps the inspector dismissed instead of replacing it with a build preview. Background detail refreshes cannot reopen it; explicitly selecting another tower restores inspection. Desktop follows the same dismissal behavior.
+
+Validation: 173/173 behavior checks pass, including phone/desktop close, repeated refreshes, and explicit reselection. Browser QA at 390px confirms the Close button removes the inspector and selects Map while detail refreshes continue at 10 Hz.
+
+
+## October 30, 2026 — STABLE UPGRADES 32
+
+- Patch inspector text and attributes in place during hits, ranks and resource updates. Keep button nodes, rack heights and scroll positions; reuse observers for unchanged rack rows.
+- Use replaceable onclick handlers for native tower actions, and the single shared delegate for imbuements, preventing accumulated or duplicate purchase handlers.
+- Browser reproduction at 390px: previous build replaced the upgrade control on 121/121 hit refreshes and lost an 800ms held tap. The corrected control survived 146 refreshes; the held tap dispatched exactly one rank purchase. A separate imbuement tap dispatched exactly one purchase.
+- Compact layout and combat values are retained. Physical-device Safari acceptance remains pending.
+
+
+## October 30, 2026 — UI PERFORMANCE 31
+
+- Batch upgrade-rack geometry reads and height/button writes once per animation frame. Scroll bursts share one pass across all racks; row-height-only observer notifications do not schedule another pass. Hidden/disconnected racks are skipped.
+- Skip the hidden phone tactical minimap canvas, and avoid redundant hidden action-ring class mutations each frame.
+- Compact spacing, full descriptions, side inspector placement and combat values are retained.
+
+
+## October 28, 2026 — ATTACKER HP 30
+
+- Reduce all four tower-breaking attackers' health by 20%: Sapper 1,400 → 1,120; Breacher 2,800 → 2,240; Wallbreaker 5,200 → 4,160; Siege Ruiner 13,500 → 10,800.
+- Human and computer sends use the same values. Attacker health remains fixed, without Send Training, time, board-size or mode multipliers.
+- Armor, attack damage, strike cadence, speed, Shrine requirements, lumber prices and recurring lumber income are unchanged.
+
+## October 28, 2026 — COMPACT 29
+
+- Apply the reviewed compact spacing across Build, Support, tower inspectors, shared upgrade racks, selected-enemy details and Settings. Text sizes, descriptions and values are retained.
+- Build/Support trays fit their contents within the height limit and clear the HUD. On short screens the whole tray scrolls, retaining every tower choice and action. Enemy details use a short content-height tray rather than a fixed 270px region.
+- Upgrade cards do not stretch to match longer neighbors. Rows resize for the cards currently in view and expand when a longer description scrolls into view, resizes or changes.
+- Sends, Flying and Attackers share a 166px phone tray, clamped on short screens. A compact header grid and price/income spacing preserve card information.
+- Main tower actions, support actions and rack arrows remain at least 44px tall. Tower side placement and horizontal scrolling retain their existing behavior.
+
+## October 28, 2026 — COMBO 28
+
+- Fist Master rolls 50% for exactly two hits, 25% for exactly three hits and 25% for one hit. A single roll chooses the combo; extra strikes do not roll another combo.
+- Every landed strike deals its full 20 base damage, triggers its imbuement and earns hit/rank credit. Combos stop when the target dies; the ×2/×3 marker shows the strikes that landed.
+- Weapon cards and all tower inspectors describe the new chances. Initiate retains its 50% double-hit chance.
+
+## October 28, 2026 — ICONS 27
+
+- Initiate uses a hooded ninja-mask icon, distinct from Fist Master's clenched fist.
+- Matching icons appear on the battlefield, build menus, Fist fitting card and tower inspectors, including rival inspectors.
+
+## October 28, 2026 — COMPACT 26
+
+- Sends, Flying and Attackers use the same 175px phone tray height, matching the previous Attackers tray in the phone preview. Short screens clamp the height to the available space.
+- Send cards and Shrine dividers are another 10% narrower: 140.4px cards on phones, 133.2px on desktop, and 46.8px dividers. Smaller gaps, a price/income grid and clear g/🪵 income labels retain every value.
+- The phone tower inspector is now fixed below the header at one side, never the bottom. It stays right while viewing the map's left side and left while viewing the right. A small center buffer prevents flickering. When the whole map fits, it sits opposite the selected tower.
+- Inspector padding and gaps are reduced; action buttons remain 44px tall, and descriptions, ranks, stats, weapons and imbuements remain available.
+
+## October 28, 2026 — SHRINE 25
+
+- Sends, Flying and Attackers now sort by Shrine level first, then ascending cost. The same order is used by mixed menus, the Shrine upgrade preview and numeric shortcuts. Display order changes do not rearrange stable send IDs.
+- Mixed gold/lumber prices use the existing 500-gold buy-lumber value for comparison, including current Send Training prices. Actual gold and lumber charges still appear separately.
+- Mobile send cards narrow from 184 to 156 pixels; desktop cards narrow from 172 to 148. Shrine dividers are 52 pixels wide. Full names and income labels wrap, and ROI, payback, prices, income, HP, armor, class, speed and swarm counts are retained.
+- At the left boundary of a zoomed battlefield, the phone tower inspector becomes a right-aligned panel, leaving the left edge accessible. Moving away from that boundary restores the usual tray. Wider touch layouts move their floating inspector right as well.
+
+## October 28, 2026 — MOBILE 24
+
+- The mobile bottom bar is Map, Build, Sends, Box Select and Lasso. The two selection tools replace Tower and Enemy and stay highlighted while armed; tap again to cancel or switch tools directly.
+- Drag a box or loop around your towers to open their batch upgrade controls. Teammate towers are excluded, and cancelled gestures do not apply a selection or place a tower.
+- A tap on the battlefield closes open phone panels first, without placing a tower or opening another panel underneath. Direct taps still inspect towers and enemies once the panels are closed.
+- The small rival map strip at the top is hidden on mobile. The full battlefield and desktop overview remain available.
+
+## October 26, 2026 — SCROLL 23
+
+- Weapon choices use one horizontal row, with full descriptions and prices on each card.
+- Swipe left/right or use the arrow buttons to browse weapons, imbuements and Bulwark upgrades. Keyboard arrows, Home and End work within a focused row.
+- Imbuement cards have more room for their descriptions. Scroll position survives tower detail refreshes and purchases; navigation buttons stop at each end.
+- Ninja damage, rank rules, upgrade prices and the shared 30-effect DOT cap are unchanged.
 
 ## October 26, 2026 — NINJA 21 approved test build
 
