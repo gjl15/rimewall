@@ -6123,6 +6123,23 @@ const REACTIONS = [
   { id:'crystallize', name:'CRYSTALLIZE', primer:['stone'], trigger:'crystal', color:'#e0c8ff', vis:'tshards', fx:{ burst:1, expose:{ pct:.2, dur:3 } }, desc:'Its shell turns to crystal: the full hit as bonus damage, and it takes 20% more damage for 3 s.' },
   { id:'marked', name:'MARKED', primer:['tech'], trigger:'ninja', color:'#ffd0d8', vis:'tarcs', fx:{ expose:{ pct:.25, dur:3 } }, desc:'Painted for the kill: it takes 25% more damage from everything for 3 s.' },
   { id:'overclock', name:'OVERCLOCK', primer:['tech'], trigger:'crystal', color:'#c8d0ff', vis:'tarcs', fx:{ burst:1.6, chain:{ m:.7, r:2.5, n:2 } }, desc:'The crystal overdrives the round: 1.6× the hit as bonus damage, and arcs to 2 creeps within 2.5 tiles for 70%.' },
+  /* WATER + EVERY ELEMENT (Gene, 2026-12-04: "add water interactions too"). Abdy shipped Water with no
+     reactions; these twelve make it the thirteenth reacting element, 78 pairs in all. Built from the
+     same parts as the other 52, so a Water pair hits about as hard as the pairs around it. Water marks
+     a creep like every other element (waterDamage runs elementHit), so it can start a reaction or set
+     one off. */
+  { id:'icesheet', name:'ICE SHEET', primer:['ice'], trigger:'water', color:'#c8f2ff', vis:'tshards', fx:{ freeze:.8, slow:{ pct:30, dur:2, r:1.5, n:4 } }, desc:'The water freezes over: it is frozen solid 0.8 s, and up to 3 creeps within 1.5 tiles are slowed 30% for 2 s.' },
+  { id:'scald', name:'SCALD', primer:['fire'], trigger:'water', color:'#ffd2b0', vis:'tcloud', fx:{ burst:1.5, slow:{ pct:25, dur:2, r:1.5, n:5 } }, desc:'Boiling water: 1.5× the hit as bonus damage, and steam slows up to 5 creeps within 1.5 tiles 25% for 2 s.' },
+  { id:'typhoon', name:'TYPHOON', primer:['wind'], trigger:'water', color:'#a8f0ff', vis:'tring', fx:{ splash:{ m:.8, r:2, n:5 }, push:1.2 }, desc:'A waterspout: up to 4 creeps within 2 tiles take 80% of the hit, and it is thrown 1.2 tiles back down the lane.' },
+  { id:'blackwater', name:'BLACKWATER', primer:['poison'], trigger:'water', color:'#9fd08a', vis:'tcloud', fx:{ venom:{ m:.5, r:2, n:5 }, mark:{ el:'poison', r:2, n:5 } }, desc:'The venom runs into the water: up to 5 creeps within 2 tiles take 50% of the hit as venom and carry the Poison mark.' },
+  { id:'electrocute', name:'ELECTROCUTE', primer:['electricity'], trigger:'water', color:'#c8f0ff', vis:'tarcs', fx:{ chain:{ m:1.1, r:3, n:4 }, stun:{ dur:.3 } }, desc:'Soaked and shocked: the charge runs to 4 creeps within 3 tiles for 1.1× the hit, and it is stunned 0.3 s.' },
+  { id:'maelstrom', name:'MAELSTROM', primer:['gravity'], trigger:'water', color:'#b8b0ff', vis:'tring', fx:{ splash:{ m:.6, r:1.5, n:5 }, stun:{ dur:.6, r:1.5, n:5 } }, desc:'A whirlpool drags them in: up to 5 ground creeps within 1.5 tiles take 60% of the hit and are held 0.6 s.' },
+  { id:'mudslide', name:'MUDSLIDE', primer:['earth'], trigger:'water', color:'#c8a878', vis:'tcloud', fx:{ slow:{ pct:45, dur:2.5, r:2, n:6 }, burst:.8 }, desc:'The ground turns to mud: 0.8× the hit as bonus damage, and up to 6 creeps within 2 tiles are slowed 45% for 2.5 s.' },
+  { id:'erosion', name:'EROSION', primer:['stone'], trigger:'water', color:'#b8d0e0', vis:'tshards', fx:{ burst:1, shred:{ pct:.3, dur:4 } }, desc:'Water wears the stone away: the full hit as bonus damage, and 30% of its armour washes off for 4 s.' },
+  { id:'shortcircuit', name:'SHORT CIRCUIT', primer:['tech'], trigger:'water', color:'#a8d8ff', vis:'tarcs', fx:{ stun:{ dur:.5 }, expose:{ pct:.15, dur:3 } }, desc:'Water in the works: it is stunned 0.5 s and takes 15% more damage from everything for 3 s.' },
+  { id:'rainbow', name:'RAINBOW', primer:['beam'], trigger:'water', color:'#e0f8ff', vis:'tarcs', fx:{ chain:{ m:1, r:3, n:3 }, expose:{ pct:.1, dur:3 } }, desc:'Light through spray: 3 coloured rays hit creeps within 3 tiles for the full hit, and it takes 10% more damage for 3 s.' },
+  { id:'tidecut', name:'TIDECUT', primer:['ninja'], trigger:'water', color:'#d0f4ff', vis:'tslash', fx:{ burst:1.8, slow:{ pct:30, dur:1.5 } }, desc:'A blade on the tide: 1.8× the hit as bonus damage, and it is slowed 30% for 1.5 s.' },
+  { id:'aquamarine', name:'AQUAMARINE', primer:['crystal'], trigger:'water', color:'#a0f0e8', vis:'tshards', fx:{ splash:{ m:.9, r:2, n:5, true:true } }, desc:'The crystal fills with sea: up to 4 creeps within 2 tiles take 90% of the hit, through armour.' },
   { id:'sunder', name:'SUNDER', primer:['beam'], trigger:'ninja', color:'#d8fff4', vis:'tslash', fx:{ burst:2, true:true }, desc:'A cut along the light: 2× the hit as bonus damage.' },
 ];
 const reactionPairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
@@ -6706,6 +6723,7 @@ function waterDamage(tower,stats,creep,amount) {
   const crit=chance>0 && rng()<chance;
   applyDamage(creep,amount*(crit?(stats.critMult||2):1),tower);
   creditAttack(tower,stats);
+  if(creep.hp>0)elementHit(creep,tower,stats);   // Water marks and reacts (2026-12-04)
   if(crit)pushFx({kind:'num',x:creep.x,y:creep.y-.65,text:'CRIT',color:'#ffd86b',until:simTime+.55});
 }
 function waterFx(tower,kind,props) { pushFx({kind,color:'#45b9ed',until:simTime+.4,...props}); }
@@ -7427,6 +7445,7 @@ function updateProjectile(projectile, dt) {
       if (stats.special === 'windvortex') {
         applyDamage(creep,stats.dmg*(1-.5*fraction),tower);
         applyWindSlow(creep,stats,10+15*fraction,true);
+        if(creep.hp>0) elementHit(creep,tower,stats);   // the ring marks like every other Wind hit (it never did: no Vortex reactions)
         continue;
       }
       applyDamage(creep,stats.dmg*(.55+.65*fraction),tower);
@@ -16197,6 +16216,9 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-04', title:'Water reacts', items:[
+    'Water reacts with every other element: Ice Sheet, Scald, Typhoon, Blackwater, Electrocute, Maelstrom, Mudslide, Erosion, Short Circuit, Rainbow, Tidecut and Aquamarine. That makes 78 reactions; the Elements chart has Water in its picker.',
+  ] },
   { date:'2026-12-04', title:'Water, and a build menu you can read at a glance', items:[
     'New builder: Water, by Abdy. Seven towers: Ripple and Torrent jets pierce a line, Whirlpool floods the four cells around it (25% slower), Mist makes attackers miss and raises Water crits, Tidal waves slow, Geyser throws creeps up and splashes where they land, and Rainfall hits everything in range, air included. Water does not react with other elements yet.',
     'The build menu shows each tower as its own art, its name and its price, two to a row. Tap to pick one; hold it (or press F2, or right-click) for its damage, speed, range, targets and ability. The stats stay up until you close them.',
@@ -17199,7 +17221,7 @@ function elementsChartHTML() {
   const armors = Object.keys(ARMOR_RULES);
   const short = { unarmored:'Unarm', light:'Light', medium:'Med', heavy:'Heavy', fortified:'Fort' };
   const race = (id) => races.find((r) => r.id === id) || { id, name:id, symbol:'·', color:'#ccd' };
-  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal'].filter((id) => races.some((r) => r.id === id));
+  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal', 'water'].filter((id) => races.some((r) => r.id === id));
   const rows = order.map((id) => {
     const r = race(id);
     const cells = armors.map((a) => {

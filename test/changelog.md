@@ -2,6 +2,22 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 4, 2026 — Water reacts with every element (Claude)
+
+Gene: "add water interactions too".
+
+- Twelve Water reactions, built from the shared parts like the other 52: ICE SHEET (freeze 0.8 s,
+  slow around), SCALD (1.5x burst, steam slow), TYPHOON (splash, thrown back 1.2 tiles), BLACKWATER
+  (venom and Poison mark spread), ELECTROCUTE (chain to 4, stun), MAELSTROM (splash and hold),
+  MUDSLIDE (45% slow over 2 tiles), EROSION (burst, 30% armour off), SHORT CIRCUIT (stun, +15% damage
+  taken), RAINBOW (3 rays, +10% taken), TIDECUT (1.8x cut, slow), AQUAMARINE (splash through armour).
+  78 reactions; the Elements chart picker has Water.
+- Water hits now mark and react (`waterDamage` runs `elementHit`).
+- Fix: Wind's Vortex never marked a creep (its ring skipped `elementHit`), so a Vortex took part in
+  no reaction at all, Firestorm and Storm included. It marks now.
+- `tools/harness/allreact.js` checks 13 elements and 78 pairs: all fire in both orders and none
+  without the other mark. Live mixed mazes fire every Water reaction from real towers.
+
 ## December 4, 2026 — Abdy's Water builder; the build menu as a picker (Claude)
 
 Gene: "can you add Abdy's water element / And I like some of his ux ui fixes too".
