@@ -2,6 +2,22 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 4, 2026 — Every tower its own shot, trail and impact (Claude)
+
+Gene: "I think all towers should really operate like that" (each tower its own mark and attack, as
+Abdy did for Wind).
+
+- Measured first with `tools/harness/towershot.js`: inside an element every tower flew the same
+  projectile and landed the same tinted ring.
+- `TOWER_LOOK` gives each of 61 towers a shot, trail and hit (and `z`, compressed so a top rung's
+  shot stays about a cell long); `drawLookShot`, `drawLookImpact`, `drawLookBeam`, `drawLookPulse`.
+  Impacts carry `look:stats.name`. Beam towers get a ray each; Gravity's pulse towers a pulse each.
+  Towers that already had their own attack (Ninja, Wind, Water, meteors, rockets, the machine gun,
+  the bola) keep it and gain an impact; Target Painter keeps its laser. No two towers in an element
+  share a look (checked in page). Stone and Earth rocks are outlined and shaded.
+- Render cost on a 120-tower, 60-creep board: 5.94 -> 6.22 ms a frame (5 runs each). Reduced motion
+  runs clean.
+
 ## December 4, 2026 — Abdy's Wind art; Select on the phone bar (Claude)
 
 Gene: "Add them" (Abdy's Wind icons and attack effects, and box-select / lasso).

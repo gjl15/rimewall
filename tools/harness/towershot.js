@@ -17,7 +17,7 @@ for(let tier=0;tier<n;tier++){
     for(const t of [...towers.values()])removeTower(t.key);creeps.length=0;projectiles.length=0;effects.length=0;
     waveClock=1e9;pendingSpawns.length=0;player.lives=1e6;
     const R=S_MID_R,C0=7;let t=null;
-    for(const [dr,dc] of [[-1,4],[-1,3],[1,4],[-2,4]]){const r=R+dr,c=C0+dc;if(isBuildableCell(r,c,PLAYER_HALF)){t=makeTower(r,c,RACE,tier,'player');addTower(t);t.buildUntil=-1;t.level=MAX_LEVEL;break;}}
+    for(const [dr,dc] of [[-3,4],[-3,3],[-3,5],[3,4],[-2,4],[-1,4]]){const r=R+dr,c=C0+dc;if(isBuildableCell(r,c,PLAYER_HALF)){t=makeTower(r,c,RACE,tier,'player');addTower(t);t.buildUntil=-1;t.level=MAX_LEVEL;break;}}
     towersVersion++;redrawBoard&&redrawBoard();
     for(let i=0;i<5;i++)spawnSend({...SENDS[3],hp:1e7,aClass:'medium'},PLAYER_HALF,'west');
     const pack=creeps.slice();pack.forEach((c,i)=>{c.x=C0+3.5-i*.9;c.y=R+.5;c.cpIndex=2;c.path=null;c.spd=.55;c.shield=0;c.shieldMax=0;c.hp=c.maxHp=1e9;c.state='walk';});
@@ -28,10 +28,10 @@ for(let tier=0;tier<n;tier++){
     const r=await p.evaluate((grab)=>{simulate(1/30);const np=projectiles.length,ne=effects.filter(e=>e.kind!=='num').length;
       if(!grab)return {np,ne};renderFrame();
       const bc=document.getElementById('board-canvas'),fc=document.getElementById('fx-canvas');
-      const kf=fc.width/BOARD_W,kb=bc.width/BOARD_W;const y0=(S_MID_R-3.5)*CELL,x0=5*CELL,w=11*CELL,h=6*CELL;
+      const kf=fc.width/BOARD_W,kb=bc.width/BOARD_W;const y0=(S_MID_R-4.5)*CELL,x0=6*CELL,w=9*CELL,h=6*CELL;
       const o=document.createElement('canvas');o.width=w*3;o.height=h*3;const g=o.getContext('2d');g.imageSmoothingQuality='high';
       g.drawImage(bc,x0*kb,y0*kb,w*kb,h*kb,0,0,o.width,o.height);g.drawImage(fc,x0*kf,y0*kf,w*kf,h*kf,0,0,o.width,o.height);
-      return {np,ne,png:(np||ne)?o.toDataURL('image/png'):null};},step%6===3);
+      return {np,ne,png:(np||ne)?o.toDataURL('image/png'):null};},step%2===1);
     shots=Math.max(shots,r.np);fxs=Math.max(fxs,r.ne);
     if(r.png){fs.writeFileSync(path.join(OUT,`${RACE}-${tier}-${String(k++).padStart(2,'0')}.png`),Buffer.from(r.png.split(',')[1],'base64'));}
   }
