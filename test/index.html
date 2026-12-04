@@ -1956,6 +1956,8 @@ body.playing.arena.mobile-panel-build .tower-row.build-choice { min-height:46px;
 .tower-info .ti-profile { color:#bcd2ff; }
 .tower-info .ti-desc b { color:var(--race,#8adcff); margin-right:4px; }
 .tower-info .ti-note { color:#c9b8ff; }
+.mobile-tactical-button.nav-select span { font-size:18px; line-height:1; }
+.mobile-tactical-button.nav-select.select-armed { background:#3a2e08; border-color:#ffd86b; color:#ffe9a8; box-shadow:inset 0 -2px 0 #ffd86b; }
 </style>
 </head>
 <body>
@@ -2290,6 +2292,7 @@ body.playing.arena.mobile-panel-build .tower-row.build-choice { min-height:46px;
             <button class="mobile-tactical-button" data-mobile-panel="build" aria-pressed="false"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21h12M8 21V9M16 21V9M6 9h12M6 9V5h3v2h2V5h2v2h2V5h3v4"/></svg></span><small>BUILD</small></button>
             <button class="mobile-tactical-button" data-mobile-panel="sends" aria-pressed="false"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4L4 14.5l5.5 5.5M9.5 4L20 14.5 14.5 20M3 21l3-3M21 21l-3-3"/></svg></span><small>SENDS</small></button>
             <button class="mobile-tactical-button" data-mobile-panel="econ" aria-pressed="false"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/><path d="M5 21h14"/></svg></span><small>UPGRADES</small></button>
+            <button class="mobile-tactical-button nav-select" data-mobile-select aria-pressed="false" aria-label="Select towers: box, then lasso, then off"><span id="nav-select-ico">▭</span><small id="nav-select-tag">SELECT</small></button>
             <button class="mobile-tactical-button nav-roster" data-mobile-panel="roster" aria-pressed="false" hidden><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2 4 2 4H6"/></svg></span><small>ROSTER</small></button>
             <button class="mobile-tactical-button nav-hidden" hidden data-mobile-panel="tower" aria-pressed="false"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><small>TOWER</small></button>
             <button class="mobile-tactical-button nav-hidden" hidden data-mobile-panel="enemy" aria-pressed="false"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 3 2 5 3 6v3h10v-3c1-1 3-3 3-6a8 8 0 0 0-8-8zM9 19v3M15 19v3"/><circle class="f" cx="9" cy="10" r="1.5"/><circle class="f" cx="15" cy="10" r="1.5"/></svg></span><small>ENEMY</small></button>
@@ -6676,9 +6679,16 @@ function resolveWindShot(projectile) {
     applyDamage(other,damage*weight,tower);
     applyWindSlow(other,stats,WIND.secondarySlow*slow);
   }
-  const glow = (r,c) => pushFx({kind:'impact',x:c+.5,y:r+.5,color:stats.color,until:simTime+.28});
-  for (const [r,c] of cells) if (inBounds(r,c)) glow(r,c);
-  if (!inTunnel) glow(Math.floor(target.y),Math.floor(target.x));
+  const tint = WIND_ATTACK_TINT[stats.special] || stats.color;
+  if (inTunnel) {
+    // the exact path that got the tunnel bonus, bends included (Abdy, Wind FX 42)
+    const windPath = cells.flatMap(([r,c]) => [c+.5,r+.5]);
+    pushFx({kind:'windstream',windPath,color:tint,until:simTime+WIND_TUNNEL_FX_DURATION});
+  } else {
+    const glow = (r,c) => pushFx({kind:'impact',x:c+.5,y:r+.5,color:tint,until:simTime+.28});
+    for (const [r,c] of cells) if (inBounds(r,c)) glow(r,c);
+    glow(Math.floor(target.y),Math.floor(target.x));
+  }
   windPush(tower,target,stats);
 }
 
@@ -9840,6 +9850,140 @@ function drawWaterStructure(ctx,stats){
   ctx.fillStyle='#74d6f9';ctx.beginPath();ctx.moveTo(0,-8);ctx.quadraticCurveTo(9,1,0,3);ctx.quadraticCurveTo(-9,1,0,-8);ctx.fill();ctx.stroke();
   ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.fillStyle='#14334d';ctx.fillText(WATER_ICONS[stats.special]||'•',0,0);ctx.restore();return true;
 }
+/* WIND'S OWN MARKS AND SHOTS (Abdy: sites-test "Wind Icons 40" and "Wind FX 42"; Gene, 2026-12-04:
+   "add them"). Each Wind tower has its own vector mark, the same paths in the menu and on the board:
+   Needle a piercing arrow, Gale a backward gust, Razorwind cutting blades, Vortex a spiral, Tempest an
+   upward gust. Razorwind flies as twin crescents, Vortex as an expanding three-arm spiral, Tempest as
+   crossing gold ribbons, and a wind tunnel draws a stream along the exact maze cells it hit. */
+const WIND_ICON_ART = {"windneedle":{"color":"#a6ecd9","paths":[[["M",3,9],["L",17,9]],[["M",2,13],["L",21,13],["L",16,8]],[["M",21,13],["L",16,18]],[["M",4,17],["L",11,17]]]},"windgale":{"color":"#82d8ff","paths":[[["M",21,7],["L",8,7],["Q",4,7,4,10]],[["M",21,12],["L",3,12],["L",7,8]],[["M",3,12],["L",7,16]],[["M",20,17],["L",12,17],["Q",9,17,9,20]]]},"windrazor":{"color":"#d3ffb0","paths":[[["M",5,19],["Q",5,8,14,3],["Q",10,11,5,19]],[["M",10,21],["Q",11,12,20,7],["Q",15,16,10,21]],[["M",3,10],["L",5,8]],[["M",18,3],["L",18,6]],[["M",16.5,4.5],["L",19.5,4.5]]]},"windvortex":{"color":"#c8bdff","paths":[[["M",12,12],["L",13.0,12.0],["L",13.13,12.26],["L",13.19,12.58],["L",13.15,12.93],["L",13.01,13.29],["L",12.77,13.63],["L",12.42,13.92],["L",11.97,14.12],["L",11.46,14.22],["L",10.91,14.18],["L",10.34,14.0],["L",9.81,13.68],["L",9.34,13.21],["L",8.98,12.62],["L",8.76,11.92],["L",8.71,11.15],["L",8.84,10.36],["L",9.16,9.59],["L",9.68,8.89],["L",10.37,8.3],["L",11.21,7.87],["L",12.16,7.64],["L",13.18,7.64],["L",14.2,7.87],["L",15.18,8.35],["L",16.05,9.06],["L",16.75,9.98],["L",17.24,11.07],["L",17.47,12.28],["L",17.43,13.54],["L",17.08,14.79],["L",16.45,15.97],["L",15.53,17.0],["L",14.39,17.81],["L",13.05,18.35],["L",11.59,18.59],["L",10.07,18.48],["L",8.59,18.02],["L",7.22,17.22],["L",6.04,16.11],["L",5.12,14.72],["L",4.53,13.14],["L",4.3,11.42],["L",4.48,9.66],["L",5.05,7.95],["L",6.02,6.39],["L",7.34,5.06],["L",8.96,4.04],["L",10.8,3.4],["L",12.78,3.19],["L",14.78,3.44]]]},"windtempest":{"color":"#ffe6a0","paths":[[["M",3,12],["L",8,6],["L",12,10],["L",16,6],["L",21,12]],[["M",12,10],["L",12,3]],[["M",9,6],["L",12,3],["L",15,6]],[["M",3,16],["L",17,16],["Q",22,16,20,19],["Q",19,21,17,19]],[["M",5,20],["L",12,20]]]}};
+function windIconHtml(stats) {
+  const art = WIND_ICON_ART[stats.special];
+  if (!art) return '';
+  const paths = art.paths.map(path => '<path d="' + path.map(command => command[0] + command.slice(1).join(' ')).join(' ') + '"/>').join('');
+  return `<svg class="wind-tower-icon" data-wind-icon="${stats.special}" viewBox="0 0 24 24" fill="none" stroke="${art.color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+function drawWindTowerStructure(ctx, stats) {
+  const art = WIND_ICON_ART[stats.special];
+  if (!art) return false;
+  ctx.save();
+  ctx.translate(0, -1.2);
+  ctx.fillStyle = '#101f2b';
+  ctx.strokeStyle = '#40635f';
+  ctx.lineWidth = .9;
+  ctx.beginPath(); ctx.arc(0, 0, 8.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.scale(.62, .62);
+  ctx.translate(-12, -12);
+  ctx.strokeStyle = art.color;
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const path of art.paths) {
+    ctx.beginPath();
+    for (const command of path) {
+      if (command[0] === 'M') ctx.moveTo(command[1], command[2]);
+      else if (command[0] === 'L') ctx.lineTo(command[1], command[2]);
+      else ctx.quadraticCurveTo(command[1], command[2], command[3], command[4]);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  return true;
+}
+
+function drawWindAttack(ctx, p, x, y, progress, color, reduced) {
+  const special = p.stats.special;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (special === 'windvortex') {
+    const radius = p.stats.range * CELL * progress;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = .32 * (1-progress);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(x,y,radius,0,Math.PI*2); ctx.stroke();
+    // Three arms sweep outward with the wavefront.
+    ctx.translate(x,y);
+    ctx.lineWidth = 1.7;
+    ctx.globalAlpha = .85 * (1-progress*.7);
+    for (let arm = 0; arm < 3; arm++) {
+      ctx.beginPath();
+      const phase = arm * Math.PI * 2/3 + (reduced ? 0 : progress*1.8);
+      for (let point = 0; point <= 8; point++) {
+        const fraction = point / 8;
+        const angle = phase + fraction*1.55;
+        const reach = radius*(.24+fraction*.76);
+        const px = Math.cos(angle)*reach, py = Math.sin(angle)*reach;
+        if (point === 0) ctx.moveTo(px,py);
+        else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    }
+    return;
+  }
+
+  ctx.translate(x,y);
+  ctx.rotate(Math.atan2(p.ty-p.sy,p.tx-p.sx));
+  ctx.scale(FX_SCALE,FX_SCALE);
+  if (special === 'windrazor') {
+    // Two thin crescents cut through the air, one offset behind the other.
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-9,-6); ctx.quadraticCurveTo(3,-8,10,0);
+    ctx.quadraticCurveTo(2,-3,-9,-6); ctx.fill();
+    ctx.globalAlpha = .72;
+    ctx.beginPath();
+    ctx.moveTo(-13,5); ctx.quadraticCurveTo(-2,6,6,1);
+    ctx.quadraticCurveTo(0,9,-13,5); ctx.fill();
+  } else {
+    // Tempest carries a warm core with two crossing ribbons.
+    const curl = reduced ? 5 : 5 + 2*Math.sin(progress*Math.PI*2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    for (const side of [-1,1]) {
+      ctx.beginPath();
+      ctx.moveTo(-15,side*curl);
+      ctx.bezierCurveTo(-9,-side*curl,-1,-side*curl,6,side*2);
+      ctx.stroke();
+    }
+    rwp_disc(ctx,6,0,2.2,'#fff8db');
+  }
+}
+
+function drawWindStream(ctx, effect, remain) {
+  const path = effect.windPath;
+  if (!path?.length) return;
+  const age = clamp01(1-remain/WIND_TUNNEL_FX_DURATION);
+  const reduced = rmReduced();
+  const front = reduced ? path.length/2-1 : (path.length/2-1)*Math.min(1,age*1.9+.12);
+  const end = Math.floor(front)*2;
+  let x = path[end], y = path[end+1];
+  if (end+2 < path.length) {
+    const mix = front-Math.floor(front);
+    x += (path[end+2]-x)*mix;
+    y += (path[end+3]-y)*mix;
+  }
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = effect.color;
+  ctx.beginPath();
+  ctx.moveTo(path[0]*CELL,path[1]*CELL);
+  for (let i = 2; i <= end; i += 2) ctx.lineTo(path[i]*CELL,path[i+1]*CELL);
+  ctx.lineTo(x*CELL,y*CELL);
+  ctx.lineWidth = Math.max(3,CELL*.42);
+  ctx.globalAlpha = .2*(1-age);
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1.4,CELL*.13);
+  ctx.globalAlpha = .78*(1-age);
+  ctx.stroke();
+  if (!reduced || path.length === 2) rwp_disc(ctx,x*CELL,y*CELL,Math.max(1.5,CELL*.14),'#ebfff8');
+}
+
+const WIND_ATTACK_TINT = {
+  windneedle:'#b5efd9', windgale:'#a0e7ed', windrazor:'#d2ffb9',
+  windvortex:'#cdc3ff', windtempest:'#ffe8a8',
+};
+const WIND_TUNNEL_FX_DURATION = .55;
+
+
 function drawNinjaWeaponStructure(ctx, stats) {
   const kind = stats.weaponKind;
   if (!kind) return;
@@ -9939,6 +10083,7 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
     ctx.translate(0, 7); ctx.scale(1 + kick * .1, 1 + breathe - kick * .14); ctx.translate(0, -7);
   }
   const drew = race === 'water' && stats.special !== 'bulwark' ? drawWaterStructure(ctx, stats)
+    : race === 'wind' && WIND_ICON_ART[stats.special] ? drawWindTowerStructure(ctx, stats)
     : race === 'ninja' && stats.weaponKind ? drawNinjaWeaponStructure(ctx, stats)
     : stats.special === 'bola' ? drawTechBolaStructure(ctx) : (drawGenTower(ctx, sid) || drawSprite(ctx, 'tower', sid, 0, -1.2, 19));
   if (!drew) {
@@ -10830,6 +10975,10 @@ function drawProjectile(ctx, p) {
   const k = Math.min(1, p.t / p.dur);
   const race = p.tower ? p.tower.raceId : null;
   const reduced = rmReduced();
+  if (race === 'wind' && (p.stats.special === 'windrazor' || p.stats.special === 'windvortex' || p.stats.special === 'windtempest')) {
+    drawWindAttack(ctx, p, x, y, k, WIND_ATTACK_TINT[p.stats.special] || color, reduced);
+    ctx.restore(); return;
+  }
   if (race === 'water') {
     const special = p.stats.special;
     ctx.strokeStyle='#62d4ff';ctx.lineCap='round';ctx.lineWidth=special==='watertorrent'?4:special==='watertidal'?5:2;
@@ -10911,6 +11060,35 @@ function drawProjectile(ctx, p) {
   }
   ctx.restore();
 }
+function drawWindStream(ctx, effect, remain) {
+  const path = effect.windPath;
+  if (!path?.length) return;
+  const age = clamp01(1-remain/WIND_TUNNEL_FX_DURATION);
+  const reduced = rmReduced();
+  const front = reduced ? path.length/2-1 : (path.length/2-1)*Math.min(1,age*1.9+.12);
+  const end = Math.floor(front)*2;
+  let x = path[end], y = path[end+1];
+  if (end+2 < path.length) {
+    const mix = front-Math.floor(front);
+    x += (path[end+2]-x)*mix;
+    y += (path[end+3]-y)*mix;
+  }
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = effect.color;
+  ctx.beginPath();
+  ctx.moveTo(path[0]*CELL,path[1]*CELL);
+  for (let i = 2; i <= end; i += 2) ctx.lineTo(path[i]*CELL,path[i+1]*CELL);
+  ctx.lineTo(x*CELL,y*CELL);
+  ctx.lineWidth = Math.max(3,CELL*.42);
+  ctx.globalAlpha = .2*(1-age);
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1.4,CELL*.13);
+  ctx.globalAlpha = .78*(1-age);
+  ctx.stroke();
+  if (!reduced || path.length === 2) rwp_disc(ctx,x*CELL,y*CELL,Math.max(1.5,CELL*.14),'#ebfff8');
+}
+
 function jaggedLine(ctx, x1, y1, x2, y2) {
   const segments = 6;
   ctx.beginPath(); ctx.moveTo(x1, y1);
@@ -10927,6 +11105,7 @@ function drawEffect(ctx, effect) {
     const _cx = effect.x * CELL, _cy = effect.y * CELL;
     ctx.translate(_cx, _cy); ctx.scale(FX_SCALE, FX_SCALE); ctx.translate(-_cx, -_cy);
   }
+  if (effect.kind === 'windstream') { drawWindStream(ctx, effect, remain); ctx.restore(); return; }
   if (effect.kind === 'waterline' || effect.kind === 'watermist' || effect.kind === 'waterdrop') {
     if(effect.kind==='waterline'){
       ctx.globalAlpha=Math.min(1,remain/.25)*.8;ctx.strokeStyle='#45b9ed';ctx.lineCap='round';ctx.lineWidth=Math.max(2,effect.width*CELL);
@@ -13730,6 +13909,7 @@ function setupMapZoom() {
       marquee = null;
       if (picked.length) {
         selectMode = null;   // disarm only on a successful catch
+        if (typeof syncSelectButton === 'function') syncSelectButton();
         selectedGroupKeys = picked.map((t) => t.key);
         selectedTowerKey = picked[0].key;
         log(`${picked.length} tower${picked.length > 1 ? 's' : ''} selected.`);
@@ -16216,6 +16396,10 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-04', title:'Wind gets its own look; Select on the phone bar', items:[
+    'Each Wind tower has its own mark, in the build menu and on the board (Abdy\'s art): Needle an arrow, Gale a backward gust, Razorwind blades, Vortex a spiral, Tempest an upward gust. Razorwind cuts with twin crescents, Vortex sweeps out a spiral, Tempest flies crossing gold ribbons, and a wind tunnel streams along the cells it hits.',
+    'SELECT on the phone bar: tap for a box, again for a lasso, again for off. Drag over your towers to pick them all at once.',
+  ] },
   { date:'2026-12-04', title:'Water reacts', items:[
     'Water reacts with every other element: Ice Sheet, Scald, Typhoon, Blackwater, Electrocute, Maelstrom, Mudslide, Erosion, Short Circuit, Rainbow, Tidecut and Aquamarine. That makes 78 reactions; the Elements chart has Water in its picker.',
   ] },
@@ -17058,9 +17242,26 @@ $('td-prose-toggle')?.addEventListener('click', () => {
 });
 document.body.classList.add('td-prose-hidden');
 $('mobile-tactical-nav')?.addEventListener('click', (event) => {
+  if (event.target.closest('[data-mobile-select]')) { cycleSelectMode(); return; }
   const button = event.target.closest('[data-mobile-panel]');
   if (button) setMobileTacticalPanel(button.dataset.mobilePanel);
 });
+/* SELECT ON THE PHONE BAR (Abdy's phone bar had BOX SELECT and LASSO; Gene, 2026-12-04: "add them").
+   Box and lasso already worked, but on a phone they were three menus deep. One button cycles box,
+   lasso, off, and clears the board of trays so the drag lands on your towers. */
+function cycleSelectMode() {
+  selectMode = selectMode === 'box' ? 'lasso' : selectMode === 'lasso' ? null : 'box';
+  if (selectMode && typeof setMobileTacticalPanel === 'function') setMobileTacticalPanel('map', true);
+  log(selectMode ? `${selectMode === 'box' ? 'Box' : 'Lasso'} armed: drag over your towers. Tap SELECT again for ${selectMode === 'box' ? 'the lasso' : 'off'}.` : 'Select off.');
+  syncSelectButton();
+}
+function syncSelectButton() {
+  const b = document.querySelector('[data-mobile-select]'); if (!b) return;
+  b.setAttribute('aria-pressed', String(!!selectMode)); b.classList.toggle('select-armed', !!selectMode);
+  const ico = $('nav-select-ico'), tag = $('nav-select-tag');
+  if (ico) ico.textContent = selectMode === 'lasso' ? '➰' : '▭';
+  if (tag) tag.textContent = selectMode === 'box' ? 'BOX' : selectMode === 'lasso' ? 'LASSO' : 'SELECT';
+}
 ['routes', 'ranges', 'ref'].forEach((key) => {
   $(`dbg-${key}`).addEventListener('change', (event) => { debug[key] = event.target.checked; });
 });

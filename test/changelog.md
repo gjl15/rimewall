@@ -2,6 +2,19 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 4, 2026 — Abdy's Wind art; Select on the phone bar (Claude)
+
+Gene: "Add them" (Abdy's Wind icons and attack effects, and box-select / lasso).
+
+- **Wind**, from Abdy's sites-test ("Wind Icons 40", "Wind FX 42"): `WIND_ICON_ART` vector marks for
+  each tower, drawn on the cell (`drawWindTowerStructure`) and so in the build menu too;
+  `drawWindAttack` for Razorwind's crescents, Vortex's spiral and Tempest's ribbons; a per-tower tint
+  (`WIND_ATTACK_TINT`); and a `windstream` effect along the exact tunnel cells.
+- **SELECT** on the phone bottom bar: cycles box, lasso, off (`cycleSelectMode`), clears the trays so
+  the drag lands on the board, and resets itself after a catch. The map's own buttons are hidden in
+  a match on a phone, so the bar is where it fits; six buttons fit at 360 px in Roster Wars.
+- `tools/harness/towershot.js` films each tower of an element firing, for the per-tower attack pass.
+
 ## December 4, 2026 — Water reacts with every element (Claude)
 
 Gene: "add water interactions too".
