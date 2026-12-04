@@ -973,7 +973,8 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .setup-card .selection-actions { display:flex; flex-direction:column; align-items:stretch; gap:8px; padding-top:4px; }
 .setup-card .selection-actions.hidden { display:none; }
 .setup-card .lives-pick { justify-content:space-between; min-height:44px; }
-.setup-card .lives-pick select { flex:1; margin-left:10px; min-height:44px; }
+.setup-card .lives-pick select { flex:1 1 0; min-width:0; max-width:100%; margin-left:10px; min-height:44px; text-overflow:ellipsis; }   /* long options ran off the card */
+.setup-card .lives-pick { min-width:0; }
 .setup-card .primary-button { min-height:56px; border-radius:14px; font-size:18px; }
 .setup-secondary { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
 .secondary-button { min-height:48px; border:1px solid #273252; border-radius:12px; background:#151f37; color:var(--ink); font-weight:700; font-size:15px; }
@@ -2027,7 +2028,7 @@ body.playing.arena.mobile-panel-build .tower-row.build-choice { min-height:46px;
             <span id="race-card-symbol" class="race-symbol">❄</span>
             <span class="race-card-copy"><strong id="selected-name">Ice</strong><span id="setup-summary">Waves vs rival · 1v1 · Brutal · 100 lives</span></span>
           </div>
-          <div id="setup-options" class="selection-actions hidden"><label class="lives-pick" for="mode-select">MODE <select id="mode-select"><option value="skirmish" selected>Waves vs rival</option><option value="roster">Roster Wars • recruit a squad that deploys itself</option><option value="survival">Survival • creeps only, no rival</option><option value="classic">Classic Wars • sends only</option></select></label><label class="lives-pick" for="team-select">TEAM <select id="team-select"><option value="1" selected>1v1 • one batch</option><option value="2">2v2 • two batches</option><option value="3">3v3 • three batches</option></select></label><label class="lives-pick" for="ai-select">RIVAL <select id="ai-select"><option value="relaxed">Relaxed • learning the ropes</option><option value="normal">Standard • a poor rival</option><option value="hard">Hard • funded</option><option value="brutal" selected>Brutal • it out-earns you, recommended</option></select></label><label class="lives-pick" for="lives-select">LIFEFORCE <select id="lives-select"><option value="25">25 • classic</option><option value="50">50 • veteran</option><option value="100" selected>100 • easy</option></select></label></div>
+          <div id="setup-options" class="selection-actions hidden"><label class="lives-pick" for="mode-select">MODE <select id="mode-select"><option value="skirmish" selected>Waves vs rival</option><option value="roster">Roster Wars • recruit a squad that deploys itself</option><option value="survival">Survival • creeps only, no rival</option><option value="classic">Classic Wars • sends only</option></select></label><label class="lives-pick" for="team-select">TEAM <select id="team-select"><option value="1" selected>1v1 • one batch</option><option value="2">2v2 • two batches</option><option value="3">3v3 • three batches</option></select></label><label class="lives-pick" for="ai-select">RIVAL <select id="ai-select"><option value="relaxed">Relaxed • learning the ropes</option><option value="normal">Standard • a poor rival</option><option value="hard">Hard • funded</option><option value="brutal" selected>Brutal • it out-earns you, recommended</option></select></label><label class="lives-pick" for="lives-select">LIFEFORCE <select id="lives-select"><option value="25">25 • classic</option><option value="50">50 • veteran</option><option value="100" selected>100 • easy</option></select></label><label class="lives-pick" for="builders-select">BUILDERS <select id="builders-select"><option value="pick" selected>Pick your own</option><option value="rotate">Random, rotating</option></select></label><label class="lives-pick" for="elements-select">ELEMENTS <select id="elements-select"><option value="std" selected>Standard • 2nd costs lumber</option><option value="one">1 element only</option><option value="two">2 elements • 2nd free</option></select></label></div>
           <div class="setup-actions-row">
             <button id="start-button" class="primary-button">Play <span>→</span></button>
           </div>
@@ -8976,7 +8977,7 @@ function simulate(dt) {
     if (waveClock <= 0) launchNextWave();
   }
   incomeClock -= dt;
-  if (incomeClock <= 0) { incomeClock = currentIncomePeriod(); payIncome(); if (isRosterWars()) deployRosters(); }
+  if (incomeClock <= 0) { incomeClock = currentIncomePeriod(); payIncome(); if (isRosterWars()) deployRosters(); builderRotationTick(); }
   waypointFxClock -= dt;
   if (waypointFxClock <= 0) {
     // "places where lightning comes down the sky" — flicker a bolt on a waypoint
@@ -12294,8 +12295,9 @@ function railBody(tab) {
     /* THE SECOND ELEMENT WAS DESKTOP-ONLY. Licensing lives in the side panel,
        which the arena hides — so on a phone there was no way to buy one at all,
        and no way to find out that you could. */
-    + (player.races.length < 2
-        ? card('data-rail-tool="license"', '#c9b6ff', '⚗ 2nd element', `${player.lumber}/2 lumber — adds a second tower line`, '2' + LUMBER_ICON + '', false, player.lumber < 2)
+    + (player.races.length < 2 && licenseAllowed()
+        ? card('data-rail-tool="license"', '#c9b6ff', '⚗ 2nd element', licenseCost() ? `${player.lumber}/${licenseCost()} lumber — adds a second tower line` : 'free this match — adds a second tower line', licenseCost() ? licenseCost() + LUMBER_ICON : 'FREE', false, player.lumber < licenseCost())
+        : player.races.length < 2 ? ''
         : card('data-rail-tool="swaprace"', '#c9b6ff', `⚗ ${races.find((r) => r.id === currentBuildRaceId())?.name || ''}`, `tap to switch build line (${player.races.length} licensed)`, '', false, false))
     + (player.shrine < SHRINE_MAX ? card('data-rail-tool="shrine"', '#d9b8ff', `⛩ Shrine L${player.shrine}`, 'unlocks bigger sends', '1' + LUMBER_ICON + '', false, player.lumber < 1) : '')
     + card('data-rail-tool="pause"', '#a5afd0', battlePaused ? '▶ Resume' : '⏸ Pause', '', '', battlePaused, false)
@@ -12722,7 +12724,7 @@ function renderBuildExtras() {
     }).join('')}</div>`;
   } else {
     const options = races.filter((race) => race.id !== player.races[0] && raceUnlocked(race.id)).map((race) => `<option value="${race.id}">${race.name}</option>`).join('');
-    html += `<div class="license-row"><select id="license-select" aria-label="Second element">${options}</select><button id="license-button" class="ghost-button" ${player.lumber < 2 ? 'disabled' : ''}>License 2nd element • 2' + LUMBER_ICON + '</button></div>`;
+    if (licenseAllowed()) html += `<div class="license-row"><select id="license-select" aria-label="Second element">${options}</select><button id="license-button" class="ghost-button" ${player.lumber < licenseCost() ? 'disabled' : ''}>License 2nd element • ${licenseCost() ? licenseCost() + LUMBER_ICON : 'free'}</button></div>`;
   }
   html += `<button id="buy-lumber" class="ghost-button lumber-button" ${player.gold < lumberPrice() ? 'disabled' : ''}>Buy 1 lumber — ${hudNum(lumberPrice())}g (you have ${player.lumber}' + LUMBER_ICON + ')</button>`;
   /* Abdy: "Intergrate the shrine into the menu."
@@ -12757,13 +12759,70 @@ function renderBuildExtras() {
    phone a second element could not be bought, and nothing on screen said it
    existed. With no id given (the phone has no dropdown) it takes the first
    unlocked element you do not already hold. */
+/* MATCH RULES FOR BUILDERS (Gene and Abdy, 2026-12-04: "the random tower mode ... force everyone start
+   with a random builder which changes after 3 income cycles"; "a game mode 1 or 2 elements, no lumber
+   for that"). Two lobby selects, carried to every phone with the room's mode and lifeforce:
+     BUILDERS  pick    - you choose, as always
+               rotate  - everyone, computers too, starts on a random builder and gets a new one every
+                         three income cycles; what you already built stays and keeps working
+     ELEMENTS  std     - a second element costs 2 lumber, as always
+               one     - one element only, no second line
+               two     - the second element is free (in Random rotation, both are random) */
+function buildersRule() { return document.getElementById('builders-select')?.value || 'pick'; }
+function elementsRule() { return document.getElementById('elements-select')?.value || 'std'; }
+function rulesWire() { return { builders:buildersRule(), elements:elementsRule() }; }
+function applyRulesWire(r) {
+  if (!r) return;
+  [['builders-select', r.builders], ['elements-select', r.elements]].forEach(([id, v]) => { const sel = document.getElementById(id); if (sel && v && [...sel.options].some((o) => o.value === v)) sel.value = v; });
+}
+function licenseAllowed() { return elementsRule() !== 'one' && buildersRule() !== 'rotate'; }
+function licenseCost() { return elementsRule() === 'two' ? 0 : 2; }
+function randomBuilderId(except = []) {
+  const pool = races.filter((r) => raceUnlocked(r.id) && !except.includes(r.id));
+  return (pool[Math.floor(Math.random() * pool.length)] || races[0]).id;
+}
+let rotateCycles = 0;
+function builderNames(ids) { return ids.map((id) => { const r = races.find((x) => x.id === id); return r ? `<b style="color:${r.color}">${r.symbol} ${r.name}</b>` : id; }).join(' and '); }
+function applyBuildersRuleAtStart() {
+  rotateCycles = 0;
+  if (!player || buildersRule() !== 'rotate') return;
+  const a = randomBuilderId();
+  player.races = elementsRule() === 'two' ? [a, randomBuilderId([a])] : [a];
+  buildRaceIdx = 0; selectedTowerTier = 0;
+  if (!mp.active || mp.role === 'host') {
+    // computers too; the simulation's own rng, so a solo match stays reproducible from its seed
+    [enemy, ...allies].filter(Boolean).forEach((ai) => { ai.raceId = races[Math.floor(rng() * races.length)].id; });
+  }
+  log(`🎲 Random builders: you start with ${builderNames(player.races)}. A new builder every 3 income cycles.`);
+}
+/* Runs on every income payout. The cycle before a change warns; the change re-rolls your builder(s)
+   (never the same one twice running) and, where this phone runs them, the computers'. */
+function builderRotationTick() {
+  if (!player || buildersRule() !== 'rotate') return;
+  rotateCycles += 1;
+  if (rotateCycles % 3 === 2) { showToast('<b>🎲 New builder next income</b><span>spend what you want on this one</span>'); return; }
+  if (rotateCycles % 3) return;
+  const old = player.races.slice();
+  const a = randomBuilderId(old);
+  player.races = old.length > 1 ? [a, randomBuilderId([...old, a])] : [a];
+  buildRaceIdx = 0; selectedTowerTier = 0;
+  if (!mp.active || mp.role === 'host') [enemy, ...allies].filter(Boolean).forEach((ai) => {
+    const pool = races.filter((r) => r.id !== ai.raceId);
+    ai.raceId = pool[Math.floor(rng() * pool.length)].id;
+  });
+  showToast(`<b>🎲 New builder</b><span>${builderNames(player.races).replace(/<[^>]+>/g, '')}</span>`);
+  log(`🎲 Your builder is now ${builderNames(player.races)}. Towers you already built stay.`);
+  try { renderTowerList(); renderHud(); renderCommandBar(); } catch (e) {}
+}
 function licenseSecondElement(id) {
   if (!player) return false;
   if (player.races.length >= 2) { log('You already hold a second element.'); return false; }
-  if (player.lumber < 2) { log(`A second element costs 2 lumber (${hudNum(lumberPrice())}g each). You have ${player.lumber}.`); return false; }
+  if (!licenseAllowed()) { log(buildersRule() === 'rotate' ? 'Random builders: your builders change by themselves every 3 income cycles.' : 'This match is one element only.'); return false; }
+  const cost = licenseCost();
+  if (player.lumber < cost) { log(`A second element costs ${cost} lumber (${hudNum(lumberPrice())}g each). You have ${player.lumber}.`); return false; }
   const pick = id || races.filter((r) => !player.races.includes(r.id) && raceUnlocked(r.id))[0]?.id;
   if (!pick) { log('No other element is unlocked yet.'); return false; }
-  player.lumber -= 2; player.lumberSpent += 2; if (player.lumberSpent >= 3) award('lumberjack');
+  player.lumber -= cost; player.lumberSpent += cost; if (player.lumberSpent >= 3) award('lumberjack');
   player.races.push(pick);
   buildRaceIdx = 1; selectedTowerTier = 0;
   log(`${races.find((race) => race.id === pick).name} licensed — switch build lines from TOOLS, or the chips above the tower list.`);
@@ -13400,9 +13459,11 @@ function renderEconStrip() {
       <button class="econ-btn" data-econ="lumber" ${player.gold < lumberPrice() ? 'disabled' : ''} aria-label="Buy one lumber for ${hudNum(lumberPrice())} gold"><b>${LUMBER_ICON} ${player.lumber}</b><small>+1 · ${hudNum(lumberPrice())}g</small></button>
     </div>
     <button class="econ-btn" data-econ="shrine" ${maxed || player.lumber < 1 ? 'disabled' : ''} aria-label="${maxed ? 'Shrine is at its top level' : `Upgrade the Shrine to level ${player.shrine + 1} for one lumber`}"><b>${icon('shrine')} L${player.shrine}</b><small>${maxed ? 'max' : `→ L${player.shrine + 1} · 1${LUMBER_ICON}`}</small></button>
-    ${second
+    ${!second && !licenseAllowed()
+      ? `<div class="econ-btn econ-done" aria-label="No second element this match"><b>${buildersRule() === 'rotate' ? '🎲 random' : '1 element'}</b><small>${buildersRule() === 'rotate' ? 'builders rotate' : 'this match'}</small></div>`
+      : second
       ? `<div class="econ-btn econ-done" aria-label="Second element licensed"><b style="color:${second.color}">${second.symbol} ${second.name}</b><small>2nd element</small></div>`
-      : `<div class="econ-license"><select id="econ-license" aria-label="Second element to license">${options.map((race) => `<option value="${race.id}" ${race.id === pick ? 'selected' : ''}>${race.symbol} ${race.name}</option>`).join('')}</select><button class="econ-btn" data-econ="license" ${player.lumber < 2 ? 'disabled' : ''} aria-label="License the second element for two lumber"><b>${icon('flask')} 2nd</b><small>2${LUMBER_ICON}</small></button></div>`}`;
+      : `<div class="econ-license"><select id="econ-license" aria-label="Second element to license">${options.map((race) => `<option value="${race.id}" ${race.id === pick ? 'selected' : ''}>${race.symbol} ${race.name}</option>`).join('')}</select><button class="econ-btn" data-econ="license" ${player.lumber < licenseCost() ? 'disabled' : ''} aria-label="License the second element${licenseCost() ? ' for two lumber' : ', free this match'}"><b>${icon('flask')} 2nd</b><small>${licenseCost() ? licenseCost() + LUMBER_ICON : 'FREE'}</small></button></div>`}`;
   if (!box._bound) {
     box._bound = true;
     box.addEventListener('click', (event) => {
@@ -14420,6 +14481,7 @@ function startBattle() {
       log(`🎲🎲 Random pair: <b>${races.find((r) => r.id === player.races[0])?.name}</b> and <b>${races.find((r) => r.id === partner)?.name}</b>. Switch build lines with the chips above the tower list.`);
     }
   }
+  applyBuildersRuleAtStart();
   battleRunning = true;
   $('race-screen').classList.add('hidden');
   $('collab-screen').classList.add('hidden');
@@ -15600,7 +15662,7 @@ function mpReleaseSeat(sid) {
 function mpBroadcastRoster() {
   if (mp.role !== 'host') return;
   lobbyResetIfChanged();
-  const payload = { t:'roster', host:mp.sid, readyRevision:mp.lobbyRevision||0, readyPlayers:{...mp.lobbyReadyPlayers}, stateSeq:mp.lobbyStateSeq||0, readyAcks:{...mp.lobbyReadyAcks}, roster:mpRosterWire(), mode:mpModeNow(), lives:startingLives(), ts:Date.now() };
+  const payload = { t:'roster', host:mp.sid, readyRevision:mp.lobbyRevision||0, readyPlayers:{...mp.lobbyReadyPlayers}, stateSeq:mp.lobbyStateSeq||0, readyAcks:{...mp.lobbyReadyAcks}, roster:mpRosterWire(),rules:rulesWire(), mode:mpModeNow(), lives:startingLives(), ts:Date.now() };
   mpSend(payload);
   mpPresence('host', payload);
   if (lobbyOpen()) renderLobby();
@@ -15864,6 +15926,7 @@ function mpOnMessage(msg) {
     if (msg.seed != null) pendingSeed = msg.seed >>> 0;
     if (msg.mode) { const s = document.getElementById('mode-select'); if (s) s.value = msg.mode; }
     if (msg.lives) { const s = document.getElementById('lives-select'); if (s && [...s.options].some((o) => o.value === String(msg.lives))) s.value = String(msg.lives); }
+    applyRulesWire(msg.rules);
     if(!mpLockMatchRoster(msg.seed))return;
     mp.pendingReady=null;mp.startSeed=msg.seed;mp.started = true; mp.active = true;
     mpSend({t:'start-ack',seed:msg.seed});
@@ -16005,7 +16068,7 @@ function lobbyPatchReady() {
 function lobbyReadyState() {
   return {t:'lobby-state',revision:mp.lobbyRevision||0,stateSeq:mp.lobbyStateSeq||0,
     players:{...mp.lobbyReadyPlayers},readyAcks:{...mp.lobbyReadyAcks},host:mp.sid,
-    roster:mpRosterWire(),mode:mpModeNow(),lives:startingLives()};
+    roster:mpRosterWire(),mode:mpModeNow(),lives:startingLives(),rules:rulesWire()};
 }
 function lobbyAcceptState(msg) {
   const revision=msg.revision||0,seq=msg.stateSeq||0;
@@ -16017,6 +16080,7 @@ function lobbyAcceptState(msg) {
   if(mp.pendingReady && (mp.lobbyReadyAcks[mp.sid]||0)>=mp.pendingReady.seq) mp.pendingReady=null;
   if(msg.mode) {const s=$('mode-select');if(s)s.value=msg.mode;}
   if(msg.lives) {const s=$('lives-select');if(s&&[...s.options].some(o=>o.value===String(msg.lives)))s.value=String(msg.lives);}
+  applyRulesWire(msg.rules);
   mp.lobbySeen=mp.lobbySeen||{};lobbyHumans().forEach(id=>mp.lobbySeen[id]=Date.now());
   renderLobby();lobbyPatchReady();
   return true;
@@ -16100,7 +16164,7 @@ function mpHostStart() {
     if (mp.peers[seat.sid]) mp.peers[seat.sid].raceId = r.id;
     if (seat.sid === mp.sid) { commitRace(r); log(`🎲 Random element: <b>${r.name}</b>.`); }
   }
-  mp.startPacket={t:'go',seed,readyRevision:mp.lobbyRevision,readyPlayers:{...mp.lobbyReadyPlayers},readyAcks:{...mp.lobbyReadyAcks},roster:mpRosterWire(),mode:mpModeNow(),lives:startingLives(),ts:Date.now()};
+  mp.startPacket={t:'go',seed,readyRevision:mp.lobbyRevision,readyPlayers:{...mp.lobbyReadyPlayers},readyAcks:{...mp.lobbyReadyAcks},roster:mpRosterWire(),mode:mpModeNow(),lives:startingLives(),ts:Date.now(),rules:rulesWire()};
   if(!mpLockMatchRoster(seed))return;
   mp.startAcks={};mp.startSentAt=Date.now();mpSend(mp.startPacket);
   pendingSeed = seed;
@@ -16736,6 +16800,10 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-04', title:'Random builders, and 1 or 2 elements', items:[
+    'BUILDERS in the match setup: "Random, rotating" starts everyone, computers too, on a random builder and hands out a new one every 3 income cycles. Everything you already built stays and keeps fighting. A warning comes one cycle before each change.',
+    'ELEMENTS in the match setup: "1 element" means no second line this match; "2 elements" makes the second one free, no lumber. With Random builders and 2 elements, both of your builders are random and both rotate.',
+  ] },
   { date:'2026-12-04', title:'Stats on every build card', items:[
     'Each tower in the build menu shows its gold, its damage per second and its range, and a NO AIR tag when it cannot hit fliers. Hold a tower for the rest.',
   ] },
@@ -17659,9 +17727,9 @@ function renderSetupSummary() {
   const el = $('setup-summary'); if (!el) return;
   const pick = (id) => { const s = $(id); const o = s && s.options[s.selectedIndex]; return o ? o.textContent.split('•')[0].trim() : ''; };
   const lives = pick('lives-select');
-  el.textContent = [pick('mode-select'), pick('team-select'), pick('ai-select'), lives ? `${lives} lives` : ''].filter(Boolean).join(' · ');
+  el.textContent = [pick('mode-select'), pick('team-select'), pick('ai-select'), lives ? `${lives} lives` : '', buildersRule() === 'rotate' ? 'Random builders' : '', elementsRule() === 'one' ? '1 element' : elementsRule() === 'two' ? '2 elements free' : ''].filter(Boolean).join(' · ');
 }
-['mode-select', 'team-select', 'ai-select', 'lives-select'].forEach((id) => $(id)?.addEventListener('change', renderSetupSummary));
+['mode-select', 'team-select', 'ai-select', 'lives-select', 'builders-select', 'elements-select'].forEach((id) => $(id)?.addEventListener('change', renderSetupSummary));
 $('setup-toggle')?.addEventListener('click', () => {
   const box = $('setup-options'); if (!box) return;
   const open = !box.classList.toggle('hidden');

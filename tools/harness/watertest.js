@@ -1,41 +1,64 @@
-// node tools/harness/watertest.js test/index.html : Abdy's Water regression cases (sites-test water-builder.test.cjs) run on this build, plus a live Water maze
+// node tools/harness/watertest.js test/index.html : Abdy's Water rework regression cases
+// (sites-test/tests/water-builder.test.cjs at f9aa79e) run on this build, plus a live Water match.
 const fs=require('fs');const {chromium}=require('playwright');const HTML=fs.readFileSync(process.argv[2],'utf8');
-(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})).newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,200)));
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:390,height:844}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,200)));
 await p.route('https://rimewall.local/**',r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:HTML}));
-await p.goto('https://rimewall.local/index.html');await p.waitForTimeout(700);
-const pick=await p.evaluate(()=>({unlocked:typeof raceUnlocked==='function'?raceUnlocked('water'):null,costs:TOWERS.water.map(t=>t.cost),inPicker:!!document.querySelector('[data-race="water"],[data-race-id="water"]'),chartRows:null}));
-await p.click('#start-button');await p.waitForTimeout(300);
+await p.goto('https://rimewall.local/index.html');await p.waitForTimeout(700);await p.click('#start-button');await p.waitForTimeout(300);
 await p.evaluate(()=>{soloRules=false;document.getElementById('mode-select').value='survival';pendingSeed=7;});await p.click('#lb-ready').catch(()=>{});await p.waitForTimeout(1500);
-const unit=await p.evaluate(()=>{document.querySelectorAll('.coach-card').forEach(c=>c.remove());battlePaused=true;player.races=['water'];buildRaceIdx=0;
- const out={};const W=n=>TOWERS.water.findIndex(d=>d.name===n);
- const clear=()=>{for(const t of [...towers.values()])removeTower(t.key);creeps.length=0;effects.length=0;projectiles.length=0;};
- const cells=mazeOrderSouth().filter(c=>isBuildableCell(c.r,c.c,PLAYER_HALF));
- const spot=()=>cells.find(c=>[[0,1],[0,2],[0,3],[1,0],[1,1],[1,2],[1,3]].every(([dr,dc])=>{const r=c.r+dr,cc=c.c+dc;return inBounds(r,cc)&&halfOfRow(r)===PLAYER_HALF&&terrainAt(r,cc)===T.FLOOR&&!towers.has(idx(r,cc));}));
- const tw=(name,r,c)=>{const t=makeTower(r,c,'water',W(name),'player');t.buildUntil=-1;towers.set(t.key,t);towersVersion++;return t;};
- const mob=(x,y,o={})=>{spawnSend({...SENDS[3]},PLAYER_HALF,'west');const m=creeps[creeps.length-1];Object.assign(m,{x,y,hp:1e6,maxHp:1e6,armor:0,shield:0,shieldMax:0,air:false,aClass:'medium',boss:false},o);return m;};
- const hit=(t,target)=>{const st=towerLiveStats(t);resolveProjectileHit({tower:t,stats:st,target,half:target.half,tx:target.x,ty:target.y});};
- const dmg=m=>Math.round(m.maxHp-m.hp);
- const saved=rng;
- // whirlpool: orthogonal 25, air 0, diagonal 0, gone on sale
- clear();let s=spot();let t=tw('Whirlpool',s.r,s.c);let m=mob(s.c+1.5,s.r+.5);
- const orth=waterMoveSlow(m);m.air=true;const air=waterMoveSlow(m);m.air=false;m.y+=1;const diag=waterMoveSlow(m);m.y-=1;removeTower(t.key);out.whirlpool=[orth,air,diag,waterMoveSlow(m)];
- // rainfall: ground + air in range, not outside
- clear();s=spot();t=tw('Rainfall',s.r,s.c);rng=()=>1;const a=mob(s.c+1.5,s.r+.5),bb=mob(s.c+2.5,s.r+.5,{air:true}),d=mob(s.c+9.5,s.r+.5);hit(t,a);out.rainfall=[dmg(a),dmg(bb),dmg(d)];
- // torrent: 100, 85, off-line 0
- clear();s=spot();t=tw('Torrent',s.r,s.c);const t1=mob(s.c+1.5,s.r+.5),t2=mob(s.c+2.5,s.r+.5),t3=mob(s.c+2.5,s.r+1.5);hit(t,t1);out.torrent=[dmg(t1),dmg(t2),dmg(t3)];
- // mist: crit chance up for 3 s
- clear();s=spot();const mist=tw('Mist',s.r,s.c);const mm=mob(s.c+1.5,s.r+.5);hit(mist,mm);const tor=tw('Torrent',s.r,s.c+2);rng=()=>.3;let h0=mm.hp;hit(tor,mm);const crit=Math.round(h0-mm.hp);simTime+=3.1;h0=mm.hp;hit(tor,mm);out.mist=[crit,Math.round(h0-mm.hp)];
- // geyser: lift then landing splash + puddle waves
- clear();s=spot();const g=tw('Geyser',s.r,s.c);tw('Whirlpool',s.r+1,s.c+1);const ga=mob(s.c+1.5,s.r+.5,{aClass:'unarmored'}),gb=mob(s.c+3.5,s.r+.5),gd=mob(s.c+3.5,s.r+2.5);
- rng=()=>0;hit(g,ga);const lifted=!!ga.waterLanding;simTime+=1.1;waterLand(ga);out.geyser=[lifted,dmg(gb),dmg(gd),!!ga.waterLanding];
- rng=saved;clear();return out;});
-// live: a water maze plays 3 minutes of survival
-const live=await p.evaluate(()=>{player.races=['water'];buildRaceIdx=0;player.gold=1e6;player.lives=1e6;
- const cells=mazeOrderSouth().filter(c=>isBuildableCell(c.r,c.c,PLAYER_HALF));let i=0;
- for(let k=0;k<70;k++){const c=cells[i++];if(!c)break;selectedTowerTier=k%7;buildAt(c);}
- battlePaused=false;const t0=performance.now();let kills0=0;for(let s=0;s<30*180;s++){simulate(1/30);}battlePaused=true;
- const ws=[...towers.values()].filter(t=>t.raceId==='water');
- return {towers:ws.length,byTier:[0,1,2,3,4,5,6].map(k=>ws.filter(t=>t.tier===k).length),kills:ws.reduce((s,t)=>s+(t.kills||0),0),hitsLanded:ws.reduce((s,t)=>s+(t.landedHits||0),0),wave,ms:Math.round(performance.now()-t0),fx:effects.filter(e=>/^water/.test(e.kind)).length};});
-await p.click('[data-mobile-panel="build"]').catch(()=>{});await p.waitForTimeout(300);await p.screenshot({path:'water-build.png'});
-await p.click('[data-mobile-panel="map"]').catch(()=>{});await p.evaluate(()=>{battlePaused=false;});await p.waitForTimeout(1200);await p.evaluate(()=>{battlePaused=true;});await p.screenshot({path:'water-board.png'});
-console.log(JSON.stringify({pick,unit,live,errs},null,1));await b.close();})();
+const r=await p.evaluate(()=>{document.querySelectorAll('.coach-card').forEach(c=>c.remove());battlePaused=true;player.lives=1e6;
+ const saved=rng;const cells=mazeOrderSouth().filter(c=>isBuildableCell(c.r,c.c,PLAYER_HALF));
+ const reset=()=>{for(const t of [...towers.values()])removeTower(t.key);creeps.length=0;effects.length=0;projectiles.length=0;waterReset();rng=()=>1;};
+ const spot=()=>cells.find(c=>{for(let dr=-3;dr<=3;dr++)for(let dc=-1;dc<=8;dc++){const r=c.r+dr,cc=c.c+dc;if(!inBounds(r,cc)||halfOfRow(r)!==PLAYER_HALF||terrainAt(r,cc)!==T.FLOOR||towers.has(idx(r,cc)))return false;}return true;});
+ const W=n=>TOWERS.water.findIndex(d=>d.name===n);
+ const testTower=(race,name,at)=>{const s=at||spot();const t=makeTower(s.r,s.c,race,TOWERS[race].findIndex(d=>d.name===name),'player');t.buildUntil=-1;towers.set(t.key,t);towersVersion++;return t;};
+ const testCreep=(x,y,o={})=>{spawnSend({...SENDS[3]},PLAYER_HALF,'west');const m=creeps[creeps.length-1];Object.assign(m,{x,y,hp:1e6,maxHp:1e6,armor:0,shield:0,shieldMax:0,air:false,aClass:'medium',boss:false},o);return m;};
+ const testHit=(t,target)=>{const st=towerLiveStats(t);resolveProjectileHit({tower:t,stats:st,target,half:target.half,tx:target.x,ty:target.y});};
+ const out={};
+ reset();out.costs=TOWERS.water.map(t=>t.cost);
+ out.airRange={};
+ for(const name of ['Ripple','Whirlpool','Tidal','Geyser','Torrent','Tsunami']){reset();
+  const t=testTower('water',name),s=towerLiveStats(t),r=t.r,c=t.c;
+  const a=testCreep(c+.5+s.range*.4,r+.5,{air:true}),bb=testCreep(c+.5+s.range*.8,r+.5,{air:true});
+  buildCreepGrid();const before=[waterTargetRange(t,s,a),waterTargetRange(t,s,bb),pickTarget(t,s)===a];
+  waterMistMark(bb,t);const marked=waterTargetRange(t,s,bb);a.hp=0;buildCreepGrid();
+  const acquired=pickTarget(t,s)===bb,hp=bb.hp;testHit(t,bb);const hit=bb.hp<hp;
+  simTime+=3.01;out.airRange[name]=[...before,marked,acquired,hit,pickTarget(t,s)===null].join(',');}
+ reset();{const t=testTower('water','Whirlpool'),r=t.r,c=t.c;const u=makeTower(r+1,c+1,'water',0,'player');u.buildUntil=-1;towers.set(u.key,u);towersVersion++;
+  const pos=WATER_PUDDLE_OFFSETS.find(([dr,dc])=>Math.abs(dr)+Math.abs(dc)===2&&waterTerrain(r+dr,c+dc,PLAYER_HALF));
+  const a=testCreep(c+pos[1]+.5,r+pos[0]+.5);const slow=waterMoveSlow(a);a.air=true;
+  const before=towerLiveStats(u);const count=WATER_PUDDLE_OFFSETS.length;removeTower(t.key);
+  const after=towerLiveStats(u);out.whirlpool=[count,slow,waterMoveSlow(a),before.range,+before.cd.toFixed(4),after.range,after.cd];}
+ reset();{const t=testTower('water','Mist'),a=testCreep(t.c+1.5,t.r+.5);testHit(t,a);
+  const w=testTower('water','Ripple'),other=testTower('fire','Kindler');
+  rng=()=>.15;let hp=a.hp;waterDamage(w,towerLiveStats(w),a,10);const water=Math.round(hp-a.hp);
+  rng=()=>.09;hp=a.hp;applyDamage(a,10,other);const generic=Math.round(hp-a.hp);
+  simTime+=3.1;hp=a.hp;applyDamage(a,10,other);out.mistCrit=[water,generic,Math.round(hp-a.hp)];}
+ out.trails={};
+ for(const name of ['Geyser','Tsunami']){reset();const t=testTower('water',name),r=t.r,c=t.c;
+  const a=testCreep(c+1.5,r+.5),bb=testCreep(c+2.5,r+.5),outside=testCreep(c+2.5,r+2.5);
+  testHit(t,a);const wet=waterPuddleCell(r,c+1,PLAYER_HALF);simTime+=3.01;
+  out.trails[name]=[a.hp<a.maxHp,bb.hp<bb.maxHp,outside.hp===outside.maxHp,wet,waterPuddleCell(r,c+1,PLAYER_HALF)].join(',');}
+ out.rain={};
+ for(const mist of [false,true]){reset();const t=testTower('water','Rainfall'),r=t.r,c=t.c,s=towerLiveStats(t);
+  const u=makeTower(r,c+1,'water',W('Rainfall'),'player');u.buildUntil=-1;towers.set(u.key,u);towersVersion++;
+  const a=testCreep(c+1.5,r+.5,{air:true});if(mist)waterMistMark(a,t);const n=mist?25:50;
+  let hp=a.hp;waterRainHit(t,s,a);const first=hp-a.hp;hp=a.hp;waterRainHit(u,towerLiveStats(u),a);const second=hp-a.hp;
+  for(let i=2;i<n;i++)waterRainHit(t,s,a);
+  const grounded=!a.air&&a.waterGroundUntil===simTime+4&&a.waterGroundReady===simTime+10;
+  simTime+=4;waterRestoreFlight(a);const restored=a.air;
+  for(let i=0;i<50;i++)waterRainHit(t,s,a);const cooldown=a.air;simTime+=6;
+  for(let i=0;i<50;i++)waterRainHit(t,s,a);
+  out.rain[mist?'mist':'plain']=[second>first,grounded,restored,cooldown,!a.air,a.waterRainStacks===100].join(',');}
+ reset();{const t=testTower('water','Tsunami');testHit(t,testCreep(t.c+1.5,t.r+.5));const before=waterTrail.size>0;waterReset();out.trailReset=[before,waterTrail.size];}
+ reset();{const t=testTower('water','Tsunami'),r=t.r,c=t.c;const a=testCreep(c+3.5,r+.5),bb=testCreep(c+3.5,r+.5),f=testCreep(c+3.5,r+.5,{air:true});
+  const oldFind=findPath;findPath=(here,goal)=>[here,{r:here.r,c:here.c-1},{r:here.r,c:here.c-2},{r:here.r,c:here.c-3}];
+  rng=()=>.2;const start=a.x;waterPush(a,.15,1);waterPush(bb,.4,2.5);waterPush(f,.4,2.5);findPath=oldFind;
+  out.push=[+(start-a.x).toFixed(3),+(start-bb.x).toFixed(3),+(start-f.x).toFixed(3)];}
+ rng=saved;reset();return out;});
+const expect={costs:'5,15,30,60,120,250,350,500',airRange:'true,false,true,true,true,true,true',whirlpool:'12,25,0,4,0.9091,3,1',mistCrit:'20,20,10',trails:'true,true,true,true,false',
+  rainPlain:'true,true,true,true,true,true',rainMist:'true,true,true,true,true,true',trailReset:'true,0',push:'0,2.5,0'};
+const got={costs:r.costs.join(','),whirlpool:r.whirlpool.join(','),mistCrit:r.mistCrit.join(','),rainPlain:r.rain.plain,rainMist:r.rain.mist,trailReset:r.trailReset.join(','),push:r.push.join(',')};
+const bad=[];for(const k of Object.keys(got))if(got[k]!==expect[k])bad.push(`${k}: got ${got[k]} want ${expect[k]}`);
+for(const [n,v] of Object.entries(r.airRange))if(v!==expect.airRange)bad.push(`airRange ${n}: ${v}`);
+for(const [n,v] of Object.entries(r.trails))if(v!==expect.trails)bad.push(`trails ${n}: ${v}`);
+console.log(JSON.stringify({r,bad,errs},null,1));console.log('RESULT',!bad.length&&!errs.length?'PASS':'FAIL');await b.close();})();

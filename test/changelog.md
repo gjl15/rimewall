@@ -9,6 +9,26 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 4, 2026 — Random rotating builders; 1 or 2 elements (Claude)
+
+Gene: "Let's make [random tower mode]. Have it force everyone start with a random builder which changes
+after 3 income cycles" and "a game mode 1 or 2 elements no lumber for that. Notes from me and Abdy".
+
+- Abdy's Water rework (his f9aa79e, pushed here as f06ab7b) is checked: `tools/harness/watertest.js` now
+  runs his eight new cases (half air range / full with Mist, 12-cell Whirlpool and puddle buff, Mist
+  crit +20 Water / +10 others, Geyser and Tsunami trails, Rainfall stacks and grounding, push
+  distances, trail reset). All pass.
+- BUILDERS select (`builders-select`): `pick` or `rotate`. Rotate gives every player a random builder at
+  the start (`applyBuildersRuleAtStart`) and a new one every 3 income payouts (`builderRotationTick`),
+  computers too where this phone runs them (solo, or the host); a toast warns one cycle ahead.
+- ELEMENTS select (`elements-select`): `std` (second element 2 lumber), `one` (no licence), `two`
+  (licence free). In Random rotation the licence is off and `two` means two random builders.
+- Both ride the room's lobby, roster and start packets (`rulesWire` / `applyRulesWire`) next to mode and
+  lives, and show in the setup summary. Long setup selects no longer run off the card.
+- Checked: 95 s of rotation went through four builders for you and the rival, towers of each stayed;
+  3v3 computers rotate; one-element refuses a licence; two-elements licenses for 0 lumber; the wire
+  round-trips. teamboard, allreact, Water cases, mode smoke, econtest and HUD contract pass.
+
 ## December 4, 2026 — Gold and basic stats on every build card (Claude)
 
 Gene: "next to name of icon or tower is gold and basic stats listed?"
