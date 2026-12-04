@@ -2406,7 +2406,7 @@ const TOWERS = {
   water:[
     {name:'Ripple',cost:5,dmg:8,cd:1,range:3,special:'waterripple',desc:'Small water jet pierces up to two ground enemies.',groundOnly:true},
     {name:'Whirlpool',cost:15,dmg:12,cd:1.2,range:3,special:'waterwhirlpool',desc:'Four adjacent orthogonal puddles slow ground enemies by 25%; rotating stream attacks a target.',groundOnly:true},
-    {name:'Mist',cost:30,dmg:5,cd:.5,range:4,special:'watermist',desc:'Mist hits enemies in range; for 3s attackers lose 20% accuracy, 15% damage and 20% attack speed. Water critical chance rises 15 percentage points.'},
+    {name:'Mist',cost:30,dmg:5,cd:.5,range:4,special:'watermist',desc:'Mist hits enemies in range; for 3s attackers lose 20% accuracy, 15% damage and 20% attack speed. Water critical chance rises 15 percentage points. For those 3s, marked flying enemies can be hit by all your Water towers.'},
     {name:'Tidal',cost:60,dmg:35,cd:1.4,range:4,special:'watertidal',desc:'Straight water wave damages enemies in its path and slows them 20% for 2s.',groundOnly:true},
     {name:'Geyser',cost:120,dmg:60,cd:2,range:4,special:'watergeyser',desc:'Armor-dependent 1s knock-up; landing splashes 50% damage within one cell and creates four 3-cell waves for 40% damage if in a puddle.',groundOnly:true},
     {name:'Torrent',cost:250,dmg:100,cd:1,range:5,special:'watertorrent',critChance:.25,critMult:2.5,desc:'High-pressure burst pierces up to five enemies, retaining 85% damage per pierce. 25% chance of 2.5x critical damage.',groundOnly:true},
@@ -2746,7 +2746,7 @@ function attackProfileText(raceId, def) {
   if (def) {
     Object.entries(def.vs || {}).forEach(([cls, m]) => own.push(`${m >= 1 ? '+' : '−'}${cls} ×${m}`));
     if (def.airBonus && def.airBonus > 1) own.push(`+air ×${def.airBonus}`);
-    if (def.groundOnly) own.push('ground only');
+    if (def.groundOnly) own.push(raceId==='water'?'ground; air with Mist':'ground only');
     if (def.airOnly) own.push('air only');
   }
   const tail = own.length ? ` · this tower: ${own.join(' ')}` : '';
@@ -6274,8 +6274,16 @@ function waterMoveSlow(creep) {
   const {r,c}=creepCell(creep);
   return Math.max(creep.waterTidalUntil>simTime?WATER.tidalSlow:0,waterPuddleCell(r,c,creep.half)?WATER.puddleSlow:0);
 }
+function waterMistActive(creep,tower) {
+  return (creep.waterMistMarks?.get(elementSeat(tower)) || 0)>simTime;
+}
+// Mist opens an air target to the marking player's Water towers only.
+// It does not convert flight into ground movement or affect other elements.
+function canHitAir(tower,stats,creep) {
+  return !stats.groundOnly || (tower.raceId==='water' && waterMistActive(creep,tower));
+}
 function waterEligible(tower,stats,creep) {
-  return creep.hp>0 && creep.half===halfOfRow(tower.r) && !(stats.groundOnly && creep.air);
+  return creep.hp>0 && creep.half===halfOfRow(tower.r) && (!creep.air || canHitAir(tower,stats,creep));
 }
 function waterMistMark(creep,tower) {
   creep.waterMistUntil=simTime+WATER.mistDuration;
@@ -6283,7 +6291,7 @@ function waterMistMark(creep,tower) {
 }
 function waterDamage(tower,stats,creep,amount) {
   if(creep.hp<=0)return;
-  const bonus=creep.waterMistMarks?.get(elementSeat(tower))>simTime?WATER.mistCrit:0;
+  const bonus=waterMistActive(creep,tower)?WATER.mistCrit:0;
   const chance=(stats.critChance||0)+bonus;
   const crit=chance>0 && rng()<chance;
   applyDamage(creep,amount*(crit?(stats.critMult||2):1),tower);
@@ -6340,7 +6348,7 @@ function resolveWaterShot(projectile) {
     for(let i=0;i<victims.length;i++){
       const mob=victims[i];
       waterDamage(tower,stats,mob,stats.dmg*(special==='watertorrent'?Math.pow(.85,i):1));
-      if(special==='watertidal'&&mob.hp>0)mob.waterTidalUntil=simTime+WATER.tidalDuration;
+      if(special==='watertidal'&&!mob.air&&mob.hp>0)mob.waterTidalUntil=simTime+WATER.tidalDuration;
     }
     waterFx(tower,'waterline',{x1:cx,y1:cy,x2:cx+ux*stats.range,y2:cy+uy*stats.range,width});
     return;
@@ -6349,7 +6357,7 @@ function resolveWaterShot(projectile) {
   waterDamage(tower,stats,target,stats.dmg);
   if(special==='watergeyser') {
     waterFx(tower,'waterdrop',{x,y,geyser:true});
-    if(target.hp>0&&!target.boss&&!target.waterLanding&&simTime>=(target.holdGate||0)&&rng()<(WATER.lift[target.aClass]??.1)
+    if(target.hp>0&&!target.air&&!target.boss&&!target.waterLanding&&simTime>=(target.holdGate||0)&&rng()<(WATER.lift[target.aClass]??.1)
        &&tryHold(target,simTime+WATER.liftDuration)) {
       target.knockKind='up';target.knockUntil=simTime+WATER.liftDuration;
       target.waterLanding={tower,stats,until:target.knockUntil};
@@ -6826,12 +6834,12 @@ function pickTarget(tower, stats) {
     creeps.forEach((creep) => {
       if (creep.hp <= 0 || creep.half !== half) return;
       if (Math.hypot(creep.x - cx, creep.y - cy) > stats.range) return;
-      if (creep.air) air += 1; else ground += 1;
+      if (creep.air && !canHitAir(tower,stats,creep)) air += 1; else ground += 1;
     });
     tower.airBlocked = air > 0 && ground === 0;
   }
   let inRange = creeps.filter((creep) => creep.hp > 0 && halfOfRow(tower.r) === creep.half
-    && !(stats.groundOnly && creep.air)
+    && (!creep.air || canHitAir(tower,stats,creep))
     && !(stats.airOnly && !creep.air)
     && Math.hypot(creep.x - (tower.c + .5), creep.y - (tower.r + .5)) <= stats.range);
   if (!inRange.length) return null;
@@ -9613,6 +9621,11 @@ function drawCreepReadPass(ctx,visibleCreeps=creeps) {
     // and the health pip, which is the other thing you actually track
     const frac = Math.max(0, Math.min(1, creep.hp / Math.max(1, creep.maxHp)));
     const w = Math.max(14, size * 2.2);
+    // A cyan ring identifies a currently Mist-marked flier on the simulation view.
+    if(creep.air && creep.waterMistUntil>simTime){
+      ctx.strokeStyle='#62d4ff';ctx.globalAlpha=.9;
+      ctx.beginPath();ctx.arc(x,y,size+3.5,0,Math.PI*2);ctx.stroke();
+    }
     ctx.globalAlpha = .9; ctx.fillStyle = '#0a1120';
     ctx.fillRect(x - w / 2 - 1, y - size - 8, w + 2, 4);
     ctx.fillStyle = frac > .5 ? '#8ee89f' : frac > .25 ? '#ffd86b' : '#ff8a9a';
@@ -11977,7 +11990,7 @@ const WEAPON_TRAIT = {
 };
 function weaponTrait(def) {
   const bits = [];
-  if (def.groundOnly) bits.push('NO AIR');
+  if (def.groundOnly) bits.push(def.raceId==='water'?'AIR WITH MIST':'NO AIR');
   if (def.airOnly) bits.push('AIR ONLY');
   const t = def.special === 'fistcombo' && def.tripleChance
     ? `${Math.round((def.doubleChance ?? .5) * 100)}% 2 hits · ${Math.round(def.tripleChance * 100)}% 3 hits`
@@ -12262,7 +12275,7 @@ function renderTowerDetails() {
       if (!nx) return '';
       const n = nx.next;
       return `<p class="td-next"><b>→ ${n.name} · ${nx.cost}g</b>
-        <span>${n.dmg} dmg · ${n.range.toFixed(1)} reach · ${attackSpeedText(n)}${n.groundOnly ? ' · NO AIR' : ''}</span>
+        <span>${n.dmg} dmg · ${n.range.toFixed(1)} reach · ${attackSpeedText(n)}${n.groundOnly ? (tower.raceId==='water'?' · AIR WITH MIST':' · NO AIR') : ''}</span>
         <em>${n.desc || towerSpecialBlurb(n)}</em></p>`;
     })()}
     <div class="td-stats"><span>DMG <b>${stats.dmg}</b></span><span>RANGE <b>${stats.range.toFixed(1)}</b></span><span>SPEED <b>${attackSpeedText(stats)}</b></span><span>DPS <b>${effectiveDps(stats, tower.raceId).toFixed(0)}</b></span><span>HP <b>${Math.max(0, Math.round(tower.blockHp))}/${tower.blockMaxHp}</b></span>${stats.special!=='bulwark'?`<span>RANK <b>${towerTotalRank(tower)}</b></span>`:''}</div>
@@ -15729,7 +15742,7 @@ function showCardInfo(def) {
   $('ci-cost').textContent = `${def.cost} gold${def.lumber ? ` + ${def.lumber} lumber` : ''}`;
   const attack = wall ? '' : stat('Damage', def.dmg) + stat('Attack speed', attackSpeedText(def))
     + stat('Range', `${def.range.toFixed(1)} cells`) + stat('DPS', Math.round(dps));
-  const targets = wall ? 'None' : def.airOnly ? 'Air only' : def.groundOnly ? 'Ground only' : 'Ground and air';
+  const targets = wall ? 'None' : def.airOnly ? 'Air only' : def.groundOnly ? (def.raceId==='water'?'Ground; Mist-marked air':'Ground only') : 'Ground and air';
   const details = [def.desc, towerSpecialBlurb(def, true)].filter(Boolean).join(' ');
   const matchup = wall ? '' : attackProfileText(def.raceId, def);
   const imbue = boltEligible(def) ? `Accepts an elemental imbuement for ${boltCost(def)} gold after placement.` : '';
