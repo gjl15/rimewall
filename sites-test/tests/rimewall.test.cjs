@@ -2293,7 +2293,7 @@ test('selling the inspected guest tower dismisses the panel after the authoritat
  assert.deepEqual(guest.value("[mobileTacticalPanel,$('tower-inspector').classList.contains('inspector-dismissed'),selectedTowerKey]"),['map',true,null]);
 });
 
-test('Wind Needle open pattern, slowed targets and four available upgrades', () => {
+test('Wind Needle open pattern, slowed targets and five available upgrades', () => {
   const {value} = boot();
   assert.deepEqual(value(`(() => {
     const t = testTower('wind', 'Wind Needle'), y = t.r+.5;
@@ -2302,7 +2302,7 @@ test('Wind Needle open pattern, slowed targets and four available upgrades', () 
     testHit(t,targets[0]);
     return {damage:targets.map(c=>1e6-c.hp),slow:targets.map(c=>c.windSlows?.[0].pct || 0),
       prices:weaponsFor(t).map(w=>weaponCost(t,w.tier))};
-  })()`), {damage:[8,6,4,2,2,2,0],slow:[20,10,10,10,10,10,0],prices:[40,90,90,275]});
+  })()`), {damage:[8,6,4,2,2,2,0],slow:[20,10,10,10,10,10,0],prices:[40,90,90,275,340]});
 });
 
 test('Wind tunnel turns upstream, includes five cells and excludes off-path and air targets', () => {

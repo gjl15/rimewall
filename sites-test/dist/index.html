@@ -2401,7 +2401,8 @@ const TOWERS = {
     { name:'Gale', weapon:true, cost:50, dmg:36, cd:1.10, range:4.5, special:'windgale', airBonus:1.25, pushChance:.15, desc:'Directional wind with a 15% chance to shove the primary ground target back along the lane.' },
     { name:'Razorwind', weapon:true, cost:100, dmg:80, cd:1.15, range:5, special:'windrazor', airBonus:1.25, critChance:.15, critMult:1.75, desc:'A piercing gust with a 15% chance to deal 1.75× damage.' },
     { name:'Vortex', weapon:true, cost:100, dmg:105, cd:1.20, range:3.2, special:'windvortex', airBonus:1.25, desc:'An expanding ring deals 105 damage close up and 52.5 at the edge. The slow grows from 10% to 25% with distance.' },
-    { name:'Tempest', weapon:true, cost:285, dmg:250, cd:.90, range:5.5, special:'windtempest', airBonus:1.80, desc:'Directional wind with +80% air damage, a stronger air slow, and more frequent air stuns.' }
+    { name:'Tempest', weapon:true, cost:285, dmg:250, cd:.90, range:5.5, special:'windtempest', airBonus:1.80, desc:'Directional wind with +80% air damage, a stronger air slow, and more frequent air stuns.' },
+    { name:'Tornado', weapon:true, cost:350, dmg:300, cd:1.2, range:6, special:'windtornado', desc:'Charges for 2 seconds, then pierces a straight line. Each hit has a 30% chance to launch ground enemies for 0.75s or ground fliers for 2s.' }
   ],
   water:[
     {name:'Ripple',cost:5,dmg:8,cd:1,range:3,special:'waterripple',desc:'Small water jet pierces up to two enemies. Air at half range, full range with Mist.',groundOnly:true},
@@ -6338,8 +6339,12 @@ function waterRainHit(tower,stats,creep){
   creep.waterGroundHits=(creep.waterGroundHits||0)+1;
   const threshold=waterMistActive(creep,tower)?WATER.mistGroundHits:WATER.groundHits;
   if(creep.waterGroundHits<threshold)return;
-  creep.waterGroundHits=0;creep.waterGroundUntil=simTime+WATER.groundDuration;
+  creep.waterGroundHits=0;
   creep.waterGroundReady=simTime+WATER.groundCooldown;
+  groundFlyingMob(creep,WATER.groundDuration);
+}
+function groundFlyingMob(creep,duration){
+  creep.waterGroundUntil=simTime+duration;
   creep.air=false;waterInvalidatePath(creep);
   // A flier may be directly above an occupied cell. Land on the nearest
   // walkable unoccupied square when one exists, without changing checkpoints.
@@ -6956,6 +6961,38 @@ function projectileFlightTime(special) {
   if (special === 'machinegun') return .12;
   return .22;
 }
+function updateTornado(tower,stats,dt) {
+  const x=tower.c+.5, y=tower.r+.5;
+  let shot=tower.tornado;
+  if (!shot) {
+    tower.cooldown-=dt;
+    if (tower.cooldown>0) return;
+    const target=pickTarget(tower,stats);
+    if (!target) return;
+    const dx=target.x-x, dy=target.y-y, distance=Math.hypot(dx,dy);
+    tower.tornado={dx:distance?dx/distance:0,dy:distance?dy/distance:1,
+      launch:simTime+2,travel:.45,hit:new Set()};
+    return;
+  }
+  if (simTime<shot.launch) return;
+  const end=Math.min(stats.range,.45+8*(simTime-shot.launch));
+  for (const mob of creeps) {
+    if (mob.hp<=0 || mob.half!==halfOfRow(tower.r) || shot.hit.has(mob.id)) continue;
+    const dx=mob.x-x, dy=mob.y-y, along=dx*shot.dx+dy*shot.dy;
+    if (along<Math.max(0,shot.travel-.45) || along>end+.01 || Math.abs(dx*shot.dy-dy*shot.dx)>.5) continue;
+    shot.hit.add(mob.id);
+    applyDamage(mob,stats.dmg,tower);
+    if (mob.hp>0 && !mob.boss && rng()<.30) {
+      if (mob.air) groundFlyingMob(mob,2);
+      else {
+        mob.knockKind='up';mob.knockUntil=simTime+.75;
+        mob.stunUntil=Math.max(mob.stunUntil||0,mob.knockUntil);
+      }
+    }
+  }
+  shot.travel=end;
+  if (end>=stats.range) {tower.tornado=null;tower.cooldown=stats.cd;}
+}
 function updateTower(tower, dt) {
   if (underConstruction(tower)) return;   // still building — inert but blocks the maze
   /* A STAKE NEVER SHOOTS. Its inclusive core upgrades and one exclusive aura
@@ -6985,6 +7022,7 @@ function updateTower(tower, dt) {
   }
   settleTowerRanks(tower);
   const beamStats = towerLiveStats(tower);
+  if(beamStats.special==='windtornado') return updateTornado(tower,beamStats,dt);
   if(tower.raceId==='water' && ['watermist','waterrainfall'].includes(beamStats.special)) {
     tower.cooldown-=dt;if(tower.cooldown>0)return;
     const target=pickTarget(tower,beamStats);if(!target){tower.cooldown=.08;return;}
@@ -9308,7 +9346,7 @@ function ninjaIdentityIconHtml(stats) {
   return `<svg class="ninja-identity-icon" data-ninja-icon="${stats.chassis ? 'initiate' : 'fist'}" viewBox="-4 -4 8 8" fill="currentColor" aria-hidden="true">${stats.chassis ? hood : fist}</svg>`;
 }
 // Shared vector paths keep menu icons and map tower marks identical.
-const WIND_ICON_ART = {"windneedle":{"color":"#a6ecd9","paths":[[["M",3,9],["L",17,9]],[["M",2,13],["L",21,13],["L",16,8]],[["M",21,13],["L",16,18]],[["M",4,17],["L",11,17]]]},"windgale":{"color":"#82d8ff","paths":[[["M",21,7],["L",8,7],["Q",4,7,4,10]],[["M",21,12],["L",3,12],["L",7,8]],[["M",3,12],["L",7,16]],[["M",20,17],["L",12,17],["Q",9,17,9,20]]]},"windrazor":{"color":"#d3ffb0","paths":[[["M",5,19],["Q",5,8,14,3],["Q",10,11,5,19]],[["M",10,21],["Q",11,12,20,7],["Q",15,16,10,21]],[["M",3,10],["L",5,8]],[["M",18,3],["L",18,6]],[["M",16.5,4.5],["L",19.5,4.5]]]},"windvortex":{"color":"#c8bdff","paths":[[["M",12,12],["L",13.0,12.0],["L",13.13,12.26],["L",13.19,12.58],["L",13.15,12.93],["L",13.01,13.29],["L",12.77,13.63],["L",12.42,13.92],["L",11.97,14.12],["L",11.46,14.22],["L",10.91,14.18],["L",10.34,14.0],["L",9.81,13.68],["L",9.34,13.21],["L",8.98,12.62],["L",8.76,11.92],["L",8.71,11.15],["L",8.84,10.36],["L",9.16,9.59],["L",9.68,8.89],["L",10.37,8.3],["L",11.21,7.87],["L",12.16,7.64],["L",13.18,7.64],["L",14.2,7.87],["L",15.18,8.35],["L",16.05,9.06],["L",16.75,9.98],["L",17.24,11.07],["L",17.47,12.28],["L",17.43,13.54],["L",17.08,14.79],["L",16.45,15.97],["L",15.53,17.0],["L",14.39,17.81],["L",13.05,18.35],["L",11.59,18.59],["L",10.07,18.48],["L",8.59,18.02],["L",7.22,17.22],["L",6.04,16.11],["L",5.12,14.72],["L",4.53,13.14],["L",4.3,11.42],["L",4.48,9.66],["L",5.05,7.95],["L",6.02,6.39],["L",7.34,5.06],["L",8.96,4.04],["L",10.8,3.4],["L",12.78,3.19],["L",14.78,3.44]]]},"windtempest":{"color":"#ffe6a0","paths":[[["M",3,12],["L",8,6],["L",12,10],["L",16,6],["L",21,12]],[["M",12,10],["L",12,3]],[["M",9,6],["L",12,3],["L",15,6]],[["M",3,16],["L",17,16],["Q",22,16,20,19],["Q",19,21,17,19]],[["M",5,20],["L",12,20]]]}};
+const WIND_ICON_ART = {"windtornado":{"color":"#a9f5e9","paths":[[["M",2,5],["L",22,5],["L",6,10],["L",19,10],["L",9,15],["L",16,15],["L",11,21]]]},"windneedle":{"color":"#a6ecd9","paths":[[["M",3,9],["L",17,9]],[["M",2,13],["L",21,13],["L",16,8]],[["M",21,13],["L",16,18]],[["M",4,17],["L",11,17]]]},"windgale":{"color":"#82d8ff","paths":[[["M",21,7],["L",8,7],["Q",4,7,4,10]],[["M",21,12],["L",3,12],["L",7,8]],[["M",3,12],["L",7,16]],[["M",20,17],["L",12,17],["Q",9,17,9,20]]]},"windrazor":{"color":"#d3ffb0","paths":[[["M",5,19],["Q",5,8,14,3],["Q",10,11,5,19]],[["M",10,21],["Q",11,12,20,7],["Q",15,16,10,21]],[["M",3,10],["L",5,8]],[["M",18,3],["L",18,6]],[["M",16.5,4.5],["L",19.5,4.5]]]},"windvortex":{"color":"#c8bdff","paths":[[["M",12,12],["L",13.0,12.0],["L",13.13,12.26],["L",13.19,12.58],["L",13.15,12.93],["L",13.01,13.29],["L",12.77,13.63],["L",12.42,13.92],["L",11.97,14.12],["L",11.46,14.22],["L",10.91,14.18],["L",10.34,14.0],["L",9.81,13.68],["L",9.34,13.21],["L",8.98,12.62],["L",8.76,11.92],["L",8.71,11.15],["L",8.84,10.36],["L",9.16,9.59],["L",9.68,8.89],["L",10.37,8.3],["L",11.21,7.87],["L",12.16,7.64],["L",13.18,7.64],["L",14.2,7.87],["L",15.18,8.35],["L",16.05,9.06],["L",16.75,9.98],["L",17.24,11.07],["L",17.47,12.28],["L",17.43,13.54],["L",17.08,14.79],["L",16.45,15.97],["L",15.53,17.0],["L",14.39,17.81],["L",13.05,18.35],["L",11.59,18.59],["L",10.07,18.48],["L",8.59,18.02],["L",7.22,17.22],["L",6.04,16.11],["L",5.12,14.72],["L",4.53,13.14],["L",4.3,11.42],["L",4.48,9.66],["L",5.05,7.95],["L",6.02,6.39],["L",7.34,5.06],["L",8.96,4.04],["L",10.8,3.4],["L",12.78,3.19],["L",14.78,3.44]]]},"windtempest":{"color":"#ffe6a0","paths":[[["M",3,12],["L",8,6],["L",12,10],["L",16,6],["L",21,12]],[["M",12,10],["L",12,3]],[["M",9,6],["L",12,3],["L",15,6]],[["M",3,16],["L",17,16],["Q",22,16,20,19],["Q",19,21,17,19]],[["M",5,20],["L",12,20]]]}};
 function windIconHtml(stats) {
   const art = WIND_ICON_ART[stats.special];
   if (!art) return '';
@@ -9522,6 +9560,16 @@ function drawCrystalLinks(ctx,tower) {
 function drawTower(ctx, tower) {
   const stats = towerLiveStats(tower);
   const x = tower.c * CELL, y = tower.r * CELL;
+  if (tower.tornado) {
+    const shot=tower.tornado, size=Math.min(1,Math.max(.15,1-(shot.launch-simTime)/2));
+    ctx.save();
+    ctx.translate(x+CELL*(.5+shot.dx*shot.travel),y+CELL*(.5+shot.dy*shot.travel));
+    ctx.scale(CELL*size,CELL*size);ctx.strokeStyle='#a9f5e9';ctx.lineWidth=.07;
+    for(let i=0;i<4;i++){
+      ctx.beginPath();ctx.ellipse(.04*Math.sin(simTime*12+i),.2-i*.15,.09+i*.09,.055,0,simTime*10+i,simTime*10+i+5.6);ctx.stroke();
+    }
+    ctx.restore();
+  }
   if(towerInvulnerable(tower)) {
     ctx.save();ctx.strokeStyle='#96fff0';ctx.lineWidth=Math.max(2,CELL*.09);
     ctx.shadowColor='#62ffe1';ctx.shadowBlur=8;ctx.strokeRect(x+CELL*.08,y+CELL*.08,CELL*.84,CELL*.84);ctx.restore();
