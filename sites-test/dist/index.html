@@ -1485,7 +1485,7 @@ body.dev #set-dev, body.dev #dev-unlock-toggle { display:block; }
 .arena .resource-icon { font-size:9px; }
 .arena .resource.lumber,.arena .resource.wood-income { display:flex; }
 .arena .resource.rival-income,.arena .resource.player-count,.arena .vs-mark { display:none; }
-.arena .income-eta { display:none; }
+.arena .income-eta { display:inline; }
 .arena .hud-actions { gap:2px; }
 .arena .hud-actions .hud-target,.arena #settings-open-hud { display:none !important; }
 .arena #hud-menu-button { display:flex; min-width:32px; min-height:32px; padding:4px; }
@@ -2151,7 +2151,7 @@ const races = [
   { id:'fire', name:'Fire', title:'Forge of Fire', builder:'Fire Minion', symbol:'✹', color:'#ff9068', desc:'Splash damage that punishes crowded waves.', trait:'Splash damage' },
   { id:'earth', name:'Earth', title:'Earth Gate', builder:"Gaia's Servant", symbol:'◒', color:'#d9b070', desc:'Front-line bombardment with wide area damage.', trait:'Front-line AoE' },
   { id:'tech', name:'Tech', title:'Tech Center', builder:'Scientist', symbol:'⌁', color:'#98acff', desc:'Extreme range artillery against heavy armor.', trait:'Range / artillery' },
-  { id:'crystal', name:'Crystal', title:'Crystal Castle', builder:'Crystal Molder', symbol:'◇', color:'#cf9dff', desc:'Expensive chaos-damage towers with brutal scaling.', trait:'Late-game power' },
+  {id:'crystal',name:'Crystal',title:'Crystal Castle',builder:'Crystal Molder',symbol:'◇',color:'#cf9dff',desc:'Legacy formation towers.',trait:'Formations'},
   { id:'poison', name:'Poison', title:'Poison Pool', builder:'Alchemist', symbol:'☣', color:'#b4e870', desc:'Weak bolts that stack a burn. The burn ignores armour entirely.', trait:'Stacking burn' },
   { id:'stone', name:'Stone', title:'Stone Sanctuary', builder:'Stone Summoner', symbol:'⬟', color:'#bcc6da', desc:'Short-range crushers that crit for double damage.', trait:'Burst / crits' },
   { id:'electricity', name:'Electricity', title:'Power Plant', builder:'Spark', symbol:'ϟ', color:'#ffd65e', desc:'Fast attacks, chain lightning, and area shocks.', trait:'Fast / chain' },
@@ -2159,8 +2159,14 @@ const races = [
   { id:'beam', name:'Beam', title:'Lumen Array', builder:'Lightwright', symbol:'⌖', color:'#7ef0d4', desc:'Continuous light at long reach. Tiny damage, never stops.', trait:'Sustained / reach' },
   { id:'ninja', name:'Ninja', title:'Shadow Dojo', builder:'Shadow', symbol:'刃', color:'#eef1f8', desc:'Melee only. Enormous damage inside one or two squares, and nothing at all outside them. Every blade takes an elemental imbuing.', trait:'Melee / imbued' },
   { id:'wind', name:'Wind', title:'Wind Spire', builder:'Wind Weaver', symbol:'〰', color:'#a6ecd9', desc:'Piercing gusts slow waves and grow stronger in maze corridors.', trait:'Wind tunnels / anti-air' },
-  { id:'water', name:'Water', title:'Water Sanctuary', builder:'Water Weaver', symbol:'💧', color:'#45b9ed', desc:'Water jets, puddles, mist and rainfall control the lane without changing its path.', trait:'Crowd control / critical strikes' }
+  { id:'water', name:'Water', title:'Water Sanctuary', builder:'Water Weaver', symbol:'💧', color:'#45b9ed', desc:'Water jets, puddles, mist and rainfall control the lane without changing its path.', trait:'Crowd control / critical strikes' },
+  { id:'chaos', name:'Chaos', title:'Fractured Spire', builder:'Chaos Weaver', symbol:'◇', color:'#cf9dff', desc:'Armor-piercing shards, channels and pulses.', trait:'Chaos damage' },
+  {id:'gem',name:'Gem',title:'Facet Workshop',builder:'Gemcutter',symbol:'◆',color:'#62dbb5',desc:'Touch different gems edge to edge to combine their attacks.',trait:'Gem combinations'},
+  {id:'dark',name:'Dark',title:'Dusk Keep',builder:'Reaper',symbol:'☾',color:'#af8be5',desc:'Deals 40% more damage to mobs below half health.',trait:'Finishers'},
+  {id:'light',name:'Light',title:'Dawn Keep',builder:'Beacon Keeper',symbol:'☀',color:'#ffe99f',desc:'Deals 40% more damage to mobs above half health.',trait:'Opening volleys'}
 ];
+
+const playableRaces=races.filter(r=>r.id!=='crystal');
 
 /* Six towers per race (Earth has five); each line ends on its own tower.
    special: splash smallsplash meteor rocket machinegun slow pause frostnova
@@ -2265,6 +2271,24 @@ const TOWERS = {
     { name:'Ion Array', spriteTier:5, weapon:true, cost:140, dmg:300, cd:3.0, range:15, special:'ion', desc:'The energy weapon: an ion beam that adds +500 against a target still near full health.' },
     { name:'Doomsday Silo', spriteTier:6, weapon:true, cost:160, dmg:860, cd:7.0, range:17, special:'rocket', desc:'Slow reload, city-block splash. The widest blast in the arsenal.' },
     { name:'Target Painter', spriteName:'Long Bolt', spriteTier:1, weapon:true, cost:80, dmg:0, cd:.35, range:13.5, special:'targetpainter', desc:'Tracks one enemy until it dies or leaves range. Choose Armor Analysis (+6 Tech armor penetration) or Coordinated Fire (+3% Tech damage per distinct weapon, max 15%). Nearby Tech towers may prioritize its mark.' }
+  ],
+  gem:[
+    {name:'Ruby',cost:15,dmg:12,cd:1,range:5,special:'gemruby',desc:'Splash. Shares this effect with adjacent gems.'},
+    {name:'Sapphire',cost:20,dmg:10,cd:1,range:5,special:'gemsapphire',desc:'Slows targets by 20% for 1s. Shares with adjacent gems.'},
+    {name:'Topaz',cost:30,dmg:16,cd:1,range:5,special:'gemtopaz',desc:'25% chance to double the primary hit. Shares with adjacent gems.'}
+  ],
+  dark:[
+    {name:'Dusk Thorn',cost:10,dmg:9,cd:.9,range:5,special:'basic',desc:'Picks off wounded mobs.'},
+    {name:'Grave Bell',cost:100,dmg:58,cd:1.25,range:4,special:'splash',desc:'Splashes weakened packs.'}
+  ],
+  light:[
+    {name:'Dawn Spark',cost:10,dmg:9,cd:.9,range:5,special:'basic',desc:'Opening shots hit healthy enemies harder.'},
+    {name:'Sun Lance',cost:100,dmg:58,cd:1.25,range:5,special:'spearthrow',desc:'Pierces a column of fresh arrivals.'}
+  ],
+  chaos:[
+    {name:'Rift Shard',cost:10,dmg:9,cd:1,range:5,special:'smallsplash',desc:'Fractures on impact, splashing nearby mobs.'},
+    {name:'Fracture Lens',cost:100,dmg:5,cd:.08,range:5,special:'beam',desc:'Channels a sustained ray into one enemy.'},
+    {name:'Rupture Core',cost:250,dmg:105,cd:1.5,range:3,special:'chaospulse',desc:'Pulses through every mob within three cells.'}
   ],
   crystal:[
     { name:'Shardcaster', cost:10, dmg:10, cd:.9, range:5.9, special:'splinter', desc:'Chaos bolts that ignore armor and splinter into one creep beside the target.' },
@@ -2402,7 +2426,7 @@ const TOWERS = {
     { name:'Razorwind', weapon:true, cost:100, dmg:80, cd:1.15, range:5, special:'windrazor', airBonus:1.25, critChance:.15, critMult:1.75, desc:'A piercing gust with a 15% chance to deal 1.75× damage.' },
     { name:'Vortex', weapon:true, cost:100, dmg:105, cd:1.20, range:3.2, special:'windvortex', airBonus:1.25, desc:'An expanding ring deals 105 damage close up and 52.5 at the edge. The slow grows from 10% to 25% with distance.' },
     { name:'Tempest', weapon:true, cost:285, dmg:250, cd:.90, range:5.5, special:'windtempest', airBonus:1.80, desc:'Directional wind with +80% air damage, a stronger air slow, and more frequent air stuns.' },
-    { name:'Tornado', weapon:true, cost:350, dmg:300, cd:1.2, range:6, special:'windtornado', desc:'Charges for 2 seconds, then pierces a straight line. Each hit has a 30% chance to launch ground enemies for 0.75s or ground fliers for 2s.' }
+    { name:'Tornado', weapon:true, cost:350, dmg:300, cd:1.2, range:6, special:'windtornado', desc:'A 3-cell storm contracts for 2 seconds. Its funnel pierces a line in the open and accelerates up maze corridors. Each hit has a 30% chance to launch ground enemies for 0.75s or ground fliers for 2s.' }
   ],
   water:[
     {name:'Ripple',cost:5,dmg:8,cd:1,range:3,special:'waterripple',desc:'Small water jet pierces up to two enemies. Air at half range, full range with Mist.',groundOnly:true},
@@ -2605,6 +2629,7 @@ const ATTACK_PROFILE = {
   earth:{ label:'Siege', vs:{ light:.6, heavy:1.15, fortified:1.55 } },
   wind:{ label:'Pierce', vs:{ unarmored:1.3, light:1.5, medium:1.1, heavy:.6, fortified:.4 } },
   tech:{ label:'Pierce', vs:{ unarmored:1.3, light:1.5, medium:1.1, heavy:.6, fortified:.4 } },
+  chaos:{label:'Chaos',chaos:true,vs:{unarmored:1,light:1,medium:1,heavy:1,fortified:1}},
   crystal:{ label:'Chaos', chaos:true, vs:{ unarmored:1, light:1, medium:1, heavy:1, fortified:1 } },
   poison:{ label:'Venom', vs:{ unarmored:1.3, light:1.25, heavy:.75, fortified:.5 } },
   stone:{ label:'Crush', vs:{ unarmored:.9, light:.65, heavy:1.2, fortified:1.5 } },
@@ -3917,7 +3942,8 @@ function loadProfile() {
 }
 function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (error) { /* per-browser only */ } }
 function raceUnlocked(raceId) {
-  if (profile.devUnlockAll || DEFAULT_RACES.includes(raceId)) return true;
+  if (raceId==='crystal') return false;
+  if (['chaos','gem','dark','light'].includes(raceId) || profile.devUnlockAll || DEFAULT_RACES.includes(raceId)) return true;
   return ACHIEVEMENTS.some((a) => a.unlocks === raceId && profile.achievements[a.id]);
 }
 function unlockHint(raceId) {
@@ -4102,7 +4128,7 @@ function renderRosterPanel(root) {
   }
   refreshRosterButtons(root);
 }
-function isRosterWars() { return matchMode === 'roster'; }
+function isRosterWars() { return matchMode === 'roster' || matchMode === 'survival'; }
 function hasNeutralWaves(mode = matchMode) { return mode !== 'classic'; }
 function selectedMatchMode(allowSurvival = true) {
   const mode = document.getElementById('mode-select')?.value;
@@ -4238,7 +4264,7 @@ function applyRosterCombatStats(creep, upgrades) {
   creep.splitCount = upgrades.split;
 }
 function deployRoster(purse, fromHalf) {
-  const targetHalf = fromHalf === PLAYER_HALF ? ENEMY_HALF : PLAYER_HALF;
+  const targetHalf = matchMode === 'survival' ? PLAYER_HALF : fromHalf === PLAYER_HALF ? ENEMY_HALF : PLAYER_HALF;
   const target = mp.active && rosterSeats(targetHalf)[0];
   for (const unit of purse.rosterSlots || []) {
     if (!unit) continue;
@@ -4263,7 +4289,7 @@ function deployRosters() {
     }
   } else if (!mp.active) {
     deployRoster(player,PLAYER_HALF);
-    deployRoster(enemy,ENEMY_HALF);
+    if (matchMode !== 'survival') deployRoster(enemy,ENEMY_HALF);
     for (const bot of allies) deployRoster(bot,bot.half);
   }
   rosterNextLane = rosterNextLane === 'west' ? 'east' : 'west';
@@ -4594,7 +4620,7 @@ const QUEST_POOL = [
 ];
 function todayKey() { return new Date().toISOString().slice(0, 10); }
 function daySeed() { return Number(todayKey().replace(/-/g, '')); }
-function raceOfDay() { return races[daySeed() % races.length]; }
+function raceOfDay() { return playableRaces[daySeed() % playableRaces.length]; }
 // Daily Gauntlet: everyone plays the SAME element + the SAME seed today, one scored attempt.
 let pendingDaily = false, matchIsDaily = false;
 function dailyDoneToday() { return profile.dailyDone === todayKey(); }
@@ -4725,6 +4751,7 @@ let simTime = 0, lastFrame = 0, creepSerial = 0;
 const debug = { routes:true, ranges:false, ref:false };
 let cachedRouteText = '';
 
+let rosterSendClock = ROSTER_PERIOD;
 let incomeClock = INCOME_PERIOD, waypointFxClock = 2;
 let levelPayDue = 0;   // wave-rollover gold waits for the next income tick, so gold arrives on one clock
 // Seeded PRNG (mulberry32) for the SIMULATION only — same seed => same crits/stuns/enemy pick,
@@ -4766,7 +4793,7 @@ function resetMatchState() {
   if (questGold) { player.gold += questGold; log(`🗒 Daily quest reward: +${questGold}g starting gold.`); }
   buildRaceIdx = 0;
   const opening = AI_OPENINGS[Math.floor(rng() * AI_OPENINGS.length)];
-  const rivalRace = races[Math.floor(rng() * races.length)].id;
+  const rivalRace = playableRaces[Math.floor(rng() * playableRaces.length)].id;
   /* Which plan the rival runs this match is decided by its own record with this
      element, not by whether a playbook happens to exist. */
   const plan = pickRivalPlan(rivalRace);
@@ -4779,7 +4806,7 @@ function resetMatchState() {
     enemy.playbook = pb;
     if (pb) log(`The rival has studied ${pb.games} of your ${races.find((r) => r.id === rivalRace)?.name || rivalRace} games and is trying your maze against you.`);
   }
-  wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false;
+  wave = 0; rosterSendClock = ROSTER_PERIOD; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false;
   // a new match starts every side's pool full again
   mp.incomeSent=-999;mp.seatIncome={};mp.seatRace={};
   mp.myLeaks = 0; mp.leaksSent = -1; mp.seatLeaks = {}; mp.seatLives = {}; mp.botLivesSent = {}; mp.seatSnaps = {}; mp.viewSeat = null;mp.boardViews={};
@@ -5482,6 +5509,8 @@ function creditDamagedEnemy(tower,creep,damage) {
 function applyDamage(creep, amount, tower, isDot = false, opts) {
   if (creep.hp <= 0) return;
   let raw = amount;
+  if ((tower?.raceId==='dark' && creep.hp<creep.maxHp*.5) ||
+      (tower?.raceId==='light' && creep.hp>creep.maxHp*.5)) raw*=1.4;
   if(tower && tower.raceId!=='water' && !isDot && !opts?.waterCritHandled && raw>0 && waterMistActive(creep,tower) && rng()<WATER.otherCrit){
     raw*=2;
     if(raw>=6)pushFx({kind:'num',x:creep.x,y:creep.y-.65,text:'CRIT',color:'#ffd86b',until:simTime+.55});
@@ -6494,6 +6523,21 @@ function resolveProjectileDamage(projectile) {
     }
     let dmg = stats.dmg * (projectile.damageMult || 1);
     let crit = false;
+    if(tower.raceId==='gem'){
+      const stones=new Set([stats.special]);
+      for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+        const r=tower.r+dr,c=tower.c+dc;
+        if(!inBounds(r,c))continue;
+        const neighbor=towers.get(idx(r,c));
+        if(neighbor?.raceId==='gem' && crystalSameOwner(tower,neighbor) && !underConstruction(neighbor))
+          stones.add(towerDef('gem',neighbor.tier).special);
+      }
+      if(stones.has('gemsapphire')){target.slowUntil=Math.max(target.slowUntil||0,simTime+1);target.slowPct=Math.max(target.slowPct||0,20);}
+      if(stones.has('gemruby'))for(const mob of creeps){
+        if(mob!==target && mob.hp>0 && mob.half===target.half && Math.hypot(mob.x-target.x,mob.y-target.y)<=1.25)applyDamage(mob,dmg*.5,tower);
+      }
+      if(stones.has('gemtopaz') && rng()<.25){crit=true;dmg*=2;}
+    }
     // STONE — every tower can crit
     if (isStone) {
       tower.stoneStrikes = (tower.stoneStrikes || 0) + 1;
@@ -6969,29 +7013,65 @@ function updateTornado(tower,stats,dt) {
     if (tower.cooldown>0) return;
     const target=pickTarget(tower,stats);
     if (!target) return;
-    const dx=target.x-x, dy=target.y-y, distance=Math.hypot(dx,dy);
-    tower.tornado={dx:distance?dx/distance:0,dy:distance?dy/distance:1,
-      launch:simTime+2,travel:.45,hit:new Set()};
+    const tunnel=windTunnel(tower,target);
+    let points=[];
+    if(tunnel.length){
+      const route=windRoute(target), entrance=route.indexOf(tunnel[0]);
+      points=route.slice(0,entrance+1).reverse().map(cell=>({x:cell.c+.5,y:cell.r+.5}));
+    }else{
+      const nearby=creeps.filter(m=>m.hp>0 && m.half===target.half && Math.hypot(m.x-x,m.y-y)<=stats.range);
+      const aim=Math.atan2(target.y-y,target.x-x);
+      let best=aim, high=-1;
+      for(const offset of [0,-.1,.1,-.2,.2,-.3,.3]){
+        const angle=aim+offset, ux=Math.cos(angle),uy=Math.sin(angle);
+        let score=0;
+        for(const mob of nearby){
+          const dx=mob.x-x,dy=mob.y-y;
+          if(dx*ux+dy*uy>0) score+=Math.max(0,1-Math.abs(dx*uy-dy*ux));
+        }
+        if(score>high){high=score;best=angle;}
+      }
+      const route=target.air?[]:windRoute(target), at=windRouteIndex(route,target);
+      const next=at>=0?route[at+2]:null;
+      const bend=next?Math.max(-.3,Math.min(.3,Math.sin(Math.atan2(next.r+.5-target.y,next.c+.5-target.x)-best))):0;
+      let px=x,py=y;
+      for(let i=0;i<6;i++){
+        const angle=best+bend*i/5;
+        px+=stats.range*Math.cos(angle)/6;py+=stats.range*Math.sin(angle)/6;
+        points.push({x:px,y:py});
+      }
+    }
+    tower.tornado={points,index:0,x,y,launch:simTime+2,elapsed:0,hit:new Set(),tunnel:!!tunnel.length};
     return;
   }
   if (simTime<shot.launch) return;
-  const end=Math.min(stats.range,.45+8*(simTime-shot.launch));
-  for (const mob of creeps) {
-    if (mob.hp<=0 || mob.half!==halfOfRow(tower.r) || shot.hit.has(mob.id)) continue;
-    const dx=mob.x-x, dy=mob.y-y, along=dx*shot.dx+dy*shot.dy;
-    if (along<Math.max(0,shot.travel-.45) || along>end+.01 || Math.abs(dx*shot.dy-dy*shot.dx)>.5) continue;
-    shot.hit.add(mob.id);
-    applyDamage(mob,stats.dmg,tower);
-    if (mob.hp>0 && !mob.boss && rng()<.30) {
-      if (mob.air) groundFlyingMob(mob,2);
-      else {
-        mob.knockKind='up';mob.knockUntil=simTime+.75;
-        mob.stunUntil=Math.max(mob.stunUntil||0,mob.knockUntil);
+  const elapsed=simTime-shot.launch;
+  const distance=t=>8*t+(shot.tunnel?1.5*t*t:0);
+  let budget=distance(elapsed)-distance(shot.elapsed);
+  shot.elapsed=elapsed;
+  while(budget>0 && shot.index<shot.points.length){
+    const point=shot.points[shot.index],dx=point.x-shot.x,dy=point.y-shot.y;
+    const length=Math.hypot(dx,dy);
+    if(length<.00001){shot.index++;continue;}
+    const step=Math.min(budget,length),ux=dx/length,uy=dy/length;
+    for(const mob of creeps){
+      if(mob.hp<=0 || mob.half!==halfOfRow(tower.r) || shot.hit.has(mob.id))continue;
+      const mx=mob.x-shot.x,my=mob.y-shot.y,along=Math.min(step,Math.max(0,mx*ux+my*uy));
+      if(Math.hypot(mx-along*ux,my-along*uy)>.5)continue;
+      shot.hit.add(mob.id);
+      applyDamage(mob,stats.dmg,tower);
+      if (mob.hp>0 && !mob.boss && rng()<.30) {
+        if (mob.air) groundFlyingMob(mob,2);
+        else {
+          mob.knockKind='up';mob.knockUntil=simTime+.75;
+          mob.stunUntil=Math.max(mob.stunUntil||0,mob.knockUntil);
+        }
       }
     }
+    shot.x+=ux*step;shot.y+=uy*step;budget-=step;
+    if(step===length)shot.index++;
   }
-  shot.travel=end;
-  if (end>=stats.range) {tower.tornado=null;tower.cooldown=stats.cd;}
+  if (shot.index>=shot.points.length) {tower.tornado=null;tower.cooldown=stats.cd;}
 }
 function updateTower(tower, dt) {
   if (underConstruction(tower)) return;   // still building — inert but blocks the maze
@@ -7022,6 +7102,14 @@ function updateTower(tower, dt) {
   }
   settleTowerRanks(tower);
   const beamStats = towerLiveStats(tower);
+  if(beamStats.special==='chaospulse'){
+    tower.cooldown-=dt;
+    if(tower.cooldown>0 || !pickTarget(tower,beamStats))return;
+    const x=tower.c+.5,y=tower.r+.5;
+    for(const mob of creeps)if(mob.hp>0 && mob.half===halfOfRow(tower.r) && Math.hypot(mob.x-x,mob.y-y)<=beamStats.range)applyDamage(mob,beamStats.dmg,tower);
+    pushFx({kind:'pulse',x,y,radius:beamStats.range,color:'#cf9dff',until:simTime+.4,mapSeatKey:mpTowerSeatKey(tower)});
+    tower.cooldown=beamStats.cd;return;
+  }
   if(beamStats.special==='windtornado') return updateTornado(tower,beamStats,dt);
   if(tower.raceId==='water' && ['watermist','waterrainfall'].includes(beamStats.special)) {
     tower.cooldown-=dt;if(tower.cooldown>0)return;
@@ -7463,7 +7551,7 @@ function spawnAllies() {
     seats.forEach((s, i) => {
       if (i === rivalSeat || i === mySeat) return;
       if (s.kind !== 'ai') return;                            // 'open' seats simply do not play
-      allies.push(makeAlly(half, i, s.raceId || races[Math.floor(rng() * races.length)].id, seats.length));
+      allies.push(makeAlly(half, i, s.raceId || playableRaces[Math.floor(rng() * playableRaces.length)].id, seats.length));
     });
   });
 }
@@ -8012,7 +8100,7 @@ function awardRosterWave(half, waveNumber, leaked) {
 }
 function queueRosterWave(base) {
   const landCount = 5 + wave;
-  const halves = arenaActive() || !mp.active || mpHostRunsBots() ? [PLAYER_HALF,ENEMY_HALF] : [PLAYER_HALF];
+  const halves = matchMode === 'survival' ? [PLAYER_HALF] : arenaActive() || !mp.active || mpHostRunsBots() ? [PLAYER_HALF,ENEMY_HALF] : [PLAYER_HALF];
   for (const half of halves) {
     const batches = mp.active && !arenaActive() && half === PLAYER_HALF ? 1 : seatsOn(half);
     // Team colour denotes the attacking army and stays canonical across mirrored clients.
@@ -8648,7 +8736,11 @@ function simulate(dt) {
     if (waveClock <= 0) launchNextWave();
   }
   incomeClock -= dt;
-  if (incomeClock <= 0) { incomeClock += currentIncomePeriod(); payIncome(); if (isRosterWars()) deployRosters(); }
+  if (incomeClock <= 0) { incomeClock += currentIncomePeriod(); payIncome(); }
+  if (isRosterWars()) {
+    rosterSendClock -= dt;
+    if (rosterSendClock <= 0) { rosterSendClock += ROSTER_PERIOD; deployRosters(); }
+  }
   waypointFxClock -= dt;
   if (waypointFxClock <= 0) {
     // "places where lightning comes down the sky" — flicker a bolt on a waypoint
@@ -9563,7 +9655,15 @@ function drawTower(ctx, tower) {
   if (tower.tornado) {
     const shot=tower.tornado, size=Math.min(1,Math.max(.15,1-(shot.launch-simTime)/2));
     ctx.save();
-    ctx.translate(x+CELL*(.5+shot.dx*shot.travel),y+CELL*(.5+shot.dy*shot.travel));
+    ctx.translate(shot.x*CELL,shot.y*CELL);
+    if(simTime<shot.launch){
+      const radius=3*CELL*(shot.launch-simTime)/2;
+      ctx.strokeStyle='#a9f5e9';ctx.globalAlpha=.65;
+      for(let i=0;i<5;i++){
+        const angle=simTime*4+i*2*Math.PI/5;
+        ctx.beginPath();ctx.arc(0,0,radius,angle,angle+.75);ctx.stroke();
+      }
+    }
     ctx.scale(CELL*size,CELL*size);ctx.strokeStyle='#a9f5e9';ctx.lineWidth=.07;
     for(let i=0;i<4;i++){
       ctx.beginPath();ctx.ellipse(.04*Math.sin(simTime*12+i),.2-i*.15,.09+i*.09,.055,0,simTime*10+i,simTime*10+i+5.6);ctx.stroke();
@@ -11414,7 +11514,7 @@ function renderQuickSend() {
   if (!bar || !player) return;
   const usable = orderedSends(SENDS.filter((send) => player.shrine >= send.shrine));
   // income is in the key: the tooltips quote a live payout gain, so they go stale without it
-  const key = usable.map((send) => `${send.id}${sendAffordable(send) ? 1 : 0}`).join(',') + '|' + player.income + '|' + player.lumber + '|' + sendTrainingLevel() + '|' + (isRosterWars() && sendQuantity !== 1 ? player.gold : '');
+  const key = usable.map((send) => `${send.id}${sendAffordable(send) ? 1 : 0}`).join(',') + '|' + player.income + '|' + player.lumber + '|' + sendTrainingLevel() + '|' + (sendQuantity !== 1 ? player.gold : '');
   if (key === quickSendKey) return;
   quickSendKey = key;
   bar.innerHTML = sendQuantityButton('qs-chip') + (isRosterWars() ? '<button type="button" class="qs-chip" data-open-roster>Roster</button>' : '') + usable.map((send, i) => { const inc = sendIncomeLabel(send); return `
@@ -11494,7 +11594,7 @@ function hudNum(n) {
   return `${sign}${(v / 1e6).toFixed(1)}M`;
 }
 function hudSigned(n) { return (n < 0 ? '' : '+') + hudNum(n); }
-const HUD_YIELD_ORDER = ['#wave-threat', '#sl-target', '#settings-open-hud', '.resource.player-count', '.resource.rival-income', '#income-eta', '.hud-next-label', '.hud-wave-label'];
+const HUD_YIELD_ORDER = ['#wave-threat', '#sl-target', '#settings-open-hud', '.resource.player-count', '.resource.rival-income', '.hud-next-label', '.hud-wave-label'];
 function enforceHudContract() {
   const hud = document.querySelector('.arena .hud');
   if (!hud) return true;
@@ -11537,7 +11637,7 @@ function renderHud() {
   const incomeEta = $('income-eta');
   if (incomeEta) {
     const left = Math.max(0, Math.ceil(incomeClock));
-    incomeEta.textContent = `${left}s`;
+    incomeEta.textContent = isRosterWars() ? `Income ${left}s · Roster ${Math.ceil(Math.max(0,rosterSendClock))}s` : `${left}s`;
     incomeEta.classList.toggle('due', left <= 3);
   }
   const incomePeriodCopy = $('income-period-copy');
@@ -12457,7 +12557,7 @@ function renderSendPanel() {
 }
 let sendQuantity = 1;
 const pendingSendBatches = [];
-function validSendQuantity(quantity) { return quantity === 1 || (isRosterWars() && (quantity === 10 || quantity === 'max')); }
+function validSendQuantity(quantity) { return [1,5,10,'max'].includes(quantity); }
 function sendPurchaseCount(purse, send, quantity) {
   if (!validSendQuantity(quantity) || purse.shrine < send.shrine || !(send.cost || send.lumber)) return 0;
   const goldLimit = send.cost ? Math.floor(purse.gold / send.cost) : Infinity;
@@ -12466,18 +12566,17 @@ function sendPurchaseCount(purse, send, quantity) {
 }
 function manualSendPrice(base, short = false) {
   const send = trainedSend(base);
-  const count = isRosterWars() ? sendPurchaseCount(player,send,sendQuantity) : 1;
+  const count = sendPurchaseCount(player,send,sendQuantity);
   if (count <= 1) return sendPriceText(base,short);
   return `${count.toLocaleString('en-US')}× · ${rosterWalletText(send.cost * count,(send.lumber || 0) * count)}`;
 }
 function sendQuantityButton(className = 'ghost-button') {
-  if (!isRosterWars()) return '';
   const label = sendQuantity === 'max' ? 'Max' : `${sendQuantity}×`;
-  return `<button type="button" class="${className} send-quantity" data-send-quantity title="Cycle through 1×, 10× and Max" aria-label="Send quantity: ${label}. Tap to change.">Qty ${label}</button>`;
+  return `<button type="button" class="${className} send-quantity" data-send-quantity title="Cycle through 1×, 5×, 10× and Max" aria-label="Send quantity: ${label}. Tap to change.">Qty ${label}</button>`;
 }
 document.addEventListener('click',event=>{
-  if (!event.target.closest('[data-send-quantity]') || !isRosterWars()) return;
-  sendQuantity = sendQuantity === 1 ? 10 : sendQuantity === 10 ? 'max' : 1;
+  if (!event.target.closest('[data-send-quantity]')) return;
+  sendQuantity = sendQuantity === 1 ? 5 : sendQuantity === 5 ? 10 : sendQuantity === 10 ? 'max' : 1;
   tacticalDockKey = ''; barStructKey = ''; sheetKey = ''; quickSendKey = '';
   renderHud();
 });
@@ -12498,11 +12597,11 @@ function drainSendBatches() {
   }
 }
 function deliverPaidSends(send,half,target,quantity) {
-  if (!isRosterWars()) { spawnSendPair(send,half,target); return; }
+  if (quantity === 1 && !isRosterWars()) { spawnSendPair(send,half,target); return; }
   pendingSendBatches.push({send,half,target,remaining:quantity});
   drainSendBatches();
 }
-function buySend(id, quantity = isRosterWars() ? sendQuantity : 1) {
+function buySend(id, quantity = sendQuantity) {
   if (!battleRunning || matchOver || !validSendQuantity(quantity)) return false;
   const routed = arenaRoute('send',{id,quantity}); if (routed) return routed.value;
   const base = ROSTER_SENDS_BY_ID.get(id); if (!base) return false;
@@ -12510,7 +12609,7 @@ function buySend(id, quantity = isRosterWars() ? sendQuantity : 1) {
   if (player.shrine < send.shrine) { log(`${send.name} needs Shrine level ${send.shrine}.`); return false; }
   const count = sendPurchaseCount(player,send,quantity);
   if (!count) { log(`${send.name} costs ${sendPriceText(base)} per send.`); return false; }
-  let target = null, half = ENEMY_HALF;
+  let target = null, half = matchMode === 'survival' ? PLAYER_HALF : ENEMY_HALF;
   if (arenaActive()) {
     const source = mpSeatByKey(mp.arenaActor), foe = source.half === 'south' ? 'north' : 'south';
     const seat = mpSeatsInPlay(foe)[0]; if (!seat) return false;
@@ -12608,7 +12707,7 @@ function renderTacticalDock() {
       return `<button class="dock-send-card ${locked ? 'locked' : ''} ${poor ? 'poor' : ''}" data-dock-send="${send.id}" title="${locked ? `Requires Shrine level ${send.shrine}` : `Send ${send.name}`}">
         <span class="send-top"><i class="send-glyph">${sendGlyph(send)}</i><span><strong>${send.name}</strong><small>SHRINE ${send.shrine}<br>ROI ${sendRoiLabel(send)}<br>PAYBACK ${sendRoi(send).toFixed(2)} CYCLES</small></span></span>
         <span class="dock-send-stats">${sendShownHp(send)}${send.bodies > 1 ? ` HP × ${send.bodies}` : ' HP'} · ${trainedSend(send).armor + (send.attacker ? 0 : TRAIT.armorBonus)} armor<br>${send.aClass} · ${trainedSend(send).spd.toFixed(2)} speed</span>
-        <span class="dock-send-buy"><b>${manualSendPrice(send)}</b><i>${gain}${isRosterWars() && sendQuantity !== 1 ? " each" : ""}</i></span>
+        <span class="dock-send-buy"><b>${manualSendPrice(send)}</b><i>${gain}${sendQuantity !== 1 ? " each" : ""}</i></span>
       </button>`;
     }, true) : `<div class="dock-empty">No ${desktopSendTab} are available in this ruleset.</div>`;
   }
@@ -14192,7 +14291,7 @@ function commitRace(race, force = false) {
 }
 function renderRaceCards() {
   if (!raceUnlocked(selectedRace.id)) selectedRace = races.find((race) => raceUnlocked(race.id)) || races[0];
-  $('race-grid').innerHTML = races.map((race) => {
+  $('race-grid').innerHTML = playableRaces.map((race) => {
     const locked = !raceUnlocked(race.id);
     return `
     <button class="race-card ${race.id === selectedRace.id ? 'selected' : ''} ${race.id === previewRaceId ? 'previewed' : ''} ${locked ? 'locked' : ''}" style="--race:${race.color}" data-race="${race.id}">
@@ -14220,7 +14319,7 @@ function renderRaceCards() {
   focusCard?.scrollIntoView({ inline:'center', block:'nearest', behavior:'smooth' });
   const count = $('race-count');
   // was hard-coded "9 ELEMENTS" and went stale the moment Beam landed
-  if (count) count.textContent = `${races.length} ELEMENTS`;
+  if (count) count.textContent = `${playableRaces.length} ELEMENTS`;
   renderProfileStrip();
   renderTeamRoster();
   renderWhatsNew();
@@ -15066,7 +15165,7 @@ function mpOnMessage(msg) {
     const attack=source.kind==='ai'&&typeof msg.aiAttack==='string'&&msg.aiAttack.length<=100
       ?{id:msg.aiAttack,replyTo:msg.__from||msg.sid}:null;
     const quantity = msg.quantity ?? 1;
-    if (!Number.isSafeInteger(quantity) || quantity < 1 || (quantity !== 1 && (!isRosterWars() || source.kind !== 'human'))) return;
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || (quantity !== 1 && source.kind !== 'human')) return;
     if (attack) spawnSendPair(send,half,target.key,attack);
     else deliverPaidSends(send,half,target.key,quantity);
     if(half===PLAYER_HALF)log(`${mpSeatDisplayName(source)} sent ${send.name} × 2 at your lanes!${send.air?' They fly over your maze!':''}`);
@@ -15800,7 +15899,7 @@ function barRefreshAffordable() {
     if (!s) return;
     el.classList.toggle('poor', !sendAffordable(s));
     el.classList.toggle('locked', player.shrine < s.shrine);
-    if (isRosterWars() && sendQuantity !== 1) {
+    if (sendQuantity !== 1) {
       const label = el.querySelector('b'), price = manualSendPrice(s);
       if (label && label.textContent !== price) label.textContent = price;
     }
@@ -16094,7 +16193,7 @@ const RELEASE_NOTES = [
     'Tap a tower emblem or name to select it. Hold to open its stats. The panel stays open while you read. On a keyboard, focus the tower and press F2.'
   ]},
   { date:'2026-11-27', title:'Roster Wars with Classic sends', items:[
-    'Open Sends for an immediate Classic order across both lanes. Tap Qty to cycle 1×, 10× and Max. Roster deploys your recruits every 10 seconds.',
+    'Open Sends for an immediate Classic order across both lanes. Tap Qty to cycle 1×, 5×, 10× and Max. Roster deploys your recruits every 10 seconds.',
     'Everyone starts with one roster slot. Slots two and three each cost 1,000,000 gold and 500,000 lumber.',
     'Roster upgrades have no rank cap. Pay lumber to add lumber income every 10 seconds. A Miner still earns 2 gold and 0.125 lumber before upgrades.',
     'Open Build and choose Rank up all towers for one rank on every eligible tower you own. On phones, Select cycles through box, lasso and off.'
@@ -16502,7 +16601,7 @@ function renderCommandSheet() {
   const sheet = $('command-sheet');
   if (!sheet || sheet.classList.contains('hidden') || !player) return;
   const raceId = currentBuildRaceId();
-  const key = [matchMode, isRosterWars() ? rosterPanelKey() : "", sheetTab, raceId, player.shrine, player.lumber,sendTrainingLevel(),player.glyphCharges,Math.ceil((player.glyphReadyAt || 0)-simTime), selectedTowerTier, Math.floor(player.gold / 5), player.income, wave, wager.tokens, wager.pending ? 1 : 0, Math.max(0, Math.ceil(wager.cooldownUntil - simTime)), sheetTab==='tower' ? batchStateKey(selectionTowers()) : ''].join('|');
+  const key = [sendQuantity,matchMode, isRosterWars() ? rosterPanelKey() : "", sheetTab, raceId, player.shrine, player.lumber,sendTrainingLevel(),player.glyphCharges,Math.ceil((player.glyphReadyAt || 0)-simTime), selectedTowerTier, Math.floor(player.gold / 5), player.income, wave, wager.tokens, wager.pending ? 1 : 0, Math.max(0, Math.ceil(wager.cooldownUntil - simTime)), sheetTab==='tower' ? batchStateKey(selectionTowers()) : ''].join('|');
   if (key === sheetKey) return;
   sheetKey = key;
   let body = '';
