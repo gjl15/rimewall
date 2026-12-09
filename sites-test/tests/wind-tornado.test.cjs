@@ -20,3 +20,16 @@ test('Tornado charges, pierces once along its locked line and temporarily ground
   })()`);
   assert.deepEqual(result, Array(8).fill(true));
 });
+
+test('open tornado stays in flight for two seconds after its charge',()=>{
+  const result=boot().value(`(()=>{
+    const t=testTower('wind','Tornado'),x=t.c+.5,y=t.r+.5;
+    testCreep(x+2,y);const far=testCreep(x+15,y);
+    t.cooldown=0;updateTower(t,.01);
+    simTime=t.tornado.launch+1.99;updateTower(t,1.99);
+    const flying=!!t.tornado, hit=far.hp<far.maxHp;
+    simTime=t.tornado.launch+2;updateTower(t,.01);
+    return [flying,hit,t.tornado===null];
+  })()`);
+  assert.deepEqual(result,[true,true,true]);
+});
