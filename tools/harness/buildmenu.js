@@ -14,7 +14,7 @@ o.cards=await p.evaluate(()=>[...document.querySelectorAll('#tower-list [data-to
 const c3=await p.$('#tower-list [data-tower="2"]');await c3.tap();await p.waitForTimeout(250);
 o.afterTap={tier:await p.evaluate(()=>selectedTowerTier),info:await p.evaluate(()=>!document.getElementById('tower-info')||document.getElementById('tower-info').classList.contains('hidden'))};
 // hold the fifth card
-const c5=await p.$('#tower-list [data-tower="4"]');const bb=await c5.boundingBox();
+const c5=(await p.$('#tower-list [data-tower="4"]'))||(await p.$('#tower-list [data-tower="1"]'));const bb=await c5.boundingBox();
 await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();await p.waitForTimeout(700);await p.mouse.up();await p.waitForTimeout(250);
 o.afterHold={tier:await p.evaluate(()=>selectedTowerTier),open:await p.evaluate(()=>!document.getElementById('tower-info').classList.contains('hidden')),text:await p.evaluate(()=>document.getElementById('tower-info').innerText.replace(/\s+/g,' ').slice(0,300))};
 await p.screenshot({path:OUT+'-hold.png'});

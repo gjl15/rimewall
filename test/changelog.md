@@ -9,6 +9,32 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 9, 2026 — Abdy's latest: Tornado, Chaos / Gem / Dark / Light, Survival rosters; 136 reactions (Claude)
+
+Gene: "can u add in abdys latest changes quickly for a test run" and "make sure to add interactions for new
+races as well that are creative and make sense".
+
+- From Abdy's sites-test (17a41d7..e85f5f8, 2026-12-08): Wind's **Tornado** (`updateTornado`, charge 2 s,
+  funnel down the nearest reachable lane or 2 s on open ground, 30% launch / grounds fliers 2 s); new
+  builders **Chaos**, **Gem** (edge-touching gems share Ruby splash, Sapphire slow, Topaz double hit),
+  **Dark** (+40% under half health) and **Light** (+40% over half); Abdy's icons for their towers;
+  **Survival rosters** (recruits and sends come at your own half); the non-finite-damage guard and Wind
+  crit fallback (his Mist + Wind NaN fix). Rainfall's grounding is now `groundFlyingMob`, shared with
+  Tornado. Abdy retires Crystal on his branch; here Crystal stays (it is in the reactions).
+- Already here in our own form, so not re-ported: direct Wind/Ninja/Tech placement, the Upgrades tab,
+  one Select button, the 1/5/10/Max send quantity (our send multiplier). The Tornado funnel is not
+  drawn on other phones in a room yet (our snapshot rows differ); its damage is.
+- **58 new reactions** so every pair of the 17 elements reacts (136): Chaos goes through armour and
+  warps space (Rift Frost, Hellfire, Singularity, Glitch, Paradox ...), Gem refracts and splits (Ice
+  Diamond, Ruby Flare, Refraction, Brilliance, Pearl ...), Dark finishes and frightens (Death Chill,
+  Soulfire, Plague, Assassinate, Black Tide ...), Light blinds and sears (Snowblind, Sunfire, Flashbang,
+  Solar Lance, Halo ...), and among themselves Flawed Facet, Void, Eclipse, Bloodstone, Prismatic and
+  Twilight. The Chaos pulse and the Tornado now mark like any other hit.
+- Checked: allreact PASS at 17 elements / 136 pairs, a live Dark + Light pair fires TWILIGHT, every new
+  tower deals damage in play, Tornado charges and flies, gem sharing works, Dark/Light +40% exact,
+  Survival roster and sends land on your own half. Water cases, teamboard, rules, mode smoke, econtest
+  and HUD contract pass.
+
 ## December 4, 2026 — Random rotating builders; 1 or 2 elements (Claude)
 
 Gene: "Let's make [random tower mode]. Have it force everyone start with a random builder which changes

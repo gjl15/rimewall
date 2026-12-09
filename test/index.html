@@ -2338,7 +2338,13 @@ const races = [
      puddles, mist, waves, geysers and rain that controls the lane without reshaping it, and no
      element reactions yet (his note: "no conductivity, static, or cross-element status extensions in
      this release"), so the Elements chart stays at twelve. */
-  { id:'water', name:'Water', title:'Water Sanctuary', builder:'Water Weaver', symbol:'💧', color:'#45b9ed', desc:'Water jets, puddles, mist and rainfall control the lane without changing its path.', trait:'Crowd control / critical strikes' }
+  { id:'water', name:'Water', title:'Water Sanctuary', builder:'Water Weaver', symbol:'💧', color:'#45b9ed', desc:'Water jets, puddles, mist and rainfall control the lane without changing its path.', trait:'Crowd control / critical strikes' },
+  /* ABDY'S FOUR NEW BUILDERS (sites-test 6b434d0, 2026-12-08), ported for a test run. They do not
+     react with other elements yet. Abdy's branch retires Crystal in favour of Chaos; here both stay. */
+  { id:'chaos', name:'Chaos', title:'Fractured Spire', builder:'Chaos Weaver', symbol:'✧', color:'#b98cff', desc:'Armor-piercing shards, channels and pulses.', trait:'Chaos damage' },
+  { id:'gem', name:'Gem', title:'Facet Workshop', builder:'Gemcutter', symbol:'◆', color:'#62dbb5', desc:'Touch different gems edge to edge to combine their attacks.', trait:'Gem combinations' },
+  { id:'dark', name:'Dark', title:'Dusk Keep', builder:'Reaper', symbol:'☾', color:'#af8be5', desc:'Deals 40% more damage to mobs below half health.', trait:'Finishers' },
+  { id:'light', name:'Light', title:'Dawn Keep', builder:'Beacon Keeper', symbol:'☀', color:'#ffe99f', desc:'Deals 40% more damage to mobs above half health.', trait:'Opening volleys' }
 ];
 
 /* Six towers per race (Earth has five); each line ends on its own tower.
@@ -2578,7 +2584,26 @@ const TOWERS = {
     { name:'Gale', weapon:true, cost:50, dmg:50, cd:1.10, range:4.5, special:'windgale', airBonus:1.25, pushChance:.15, desc:'Directional wind with a 15% chance to shove the primary ground target back along the lane.' },
     { name:'Razorwind', weapon:true, cost:100, dmg:110, cd:1.15, range:5, special:'windrazor', airBonus:1.25, critChance:.15, critMult:1.75, desc:'A piercing gust with a 15% chance to deal 1.75× damage.' },
     { name:'Vortex', weapon:true, cost:100, dmg:145, cd:1.20, range:3.2, special:'windvortex', airBonus:1.25, desc:'An expanding ring deals 145 damage close up and 72.5 at the edge. The slow grows from 10% to 25% with distance.' },
-    { name:'Tempest', weapon:true, cost:285, dmg:400, cd:.90, range:5.5, special:'windtempest', airBonus:1.80, desc:'Directional wind with +80% air damage, a stronger air slow, and more frequent air stuns.' }
+    { name:'Tempest', weapon:true, cost:285, dmg:400, cd:.90, range:5.5, special:'windtempest', airBonus:1.80, desc:'Directional wind with +80% air damage, a stronger air slow, and more frequent air stuns.' },
+    { name:'Tornado', weapon:true, cost:350, dmg:300, cd:1.2, range:6, special:'windtornado', desc:'A 3-cell storm contracts for 2 seconds. Its funnel accelerates inside a Wind Tunnel and lasts up to 2 seconds on open ground after exiting. Each hit has a 30% chance to launch ground enemies for 0.75s or ground fliers for 2s.' }
+  ],
+  gem:[
+    {name:'Ruby',cost:15,dmg:12,cd:1,range:5,special:'gemruby',desc:'Splash. Shares this effect with adjacent gems.'},
+    {name:'Sapphire',cost:20,dmg:10,cd:1,range:5,special:'gemsapphire',desc:'Slows targets by 20% for 1s. Shares with adjacent gems.'},
+    {name:'Topaz',cost:30,dmg:16,cd:1,range:5,special:'gemtopaz',desc:'25% chance to double the primary hit. Shares with adjacent gems.'}
+  ],
+  dark:[
+    {name:'Dusk Thorn',cost:10,dmg:9,cd:.9,range:5,special:'basic',desc:'Picks off wounded mobs.'},
+    {name:'Grave Bell',cost:100,dmg:58,cd:1.25,range:4,special:'splash',desc:'Splashes weakened packs.'}
+  ],
+  light:[
+    {name:'Dawn Spark',cost:10,dmg:9,cd:.9,range:5,special:'basic',desc:'Opening shots hit healthy enemies harder.'},
+    {name:'Sun Lance',cost:100,dmg:58,cd:1.25,range:5,special:'spearthrow',desc:'Pierces a column of fresh arrivals.'}
+  ],
+  chaos:[
+    {name:'Rift Shard',cost:10,dmg:9,cd:1,range:5,special:'smallsplash',desc:'Fractures on impact, splashing nearby mobs.'},
+    {name:'Fracture Lens',cost:100,dmg:5,cd:.08,range:5,special:'beam',desc:'Channels a sustained ray into one enemy.'},
+    {name:'Rupture Core',cost:250,dmg:105,cd:1.5,range:3,special:'chaospulse',desc:'Pulses through every mob within three cells.'}
   ],
   water:[
     {name:'Ripple',cost:5,dmg:8,cd:1,range:3,special:'waterripple',desc:'Small water jet pierces up to two enemies. Air at half range, full range with Mist.',groundOnly:true},
@@ -2781,11 +2806,11 @@ const ARMOR_RULES = {
 const ARMOR_STRONG = 1.5, ARMOR_WEAK = .6;
 const ARMOR_COLORS = { unarmored:'#ffb15c', light:'#7fe08a', medium:'#6ea8ff', heavy:'#ff6b6b', fortified:'#b98cff', siege:'#ffd84a' };
 const ATTACK_LABELS = { ice:'Frost', fire:'Blast', earth:'Siege', wind:'Gust', tech:'Pierce', crystal:'Chaos', poison:'Venom',
-  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water' };   // Water: full damage to every class
+  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water', chaos:'Chaos', gem:'Facet', dark:'Dusk', light:'Dawn' };   // Water: full damage to every class
 const ATTACK_PROFILE = (() => {
   const out = {};
   Object.keys(ATTACK_LABELS).forEach((id) => { out[id] = { label:ATTACK_LABELS[id], vs:{} }; });
-  out.crystal.chaos = true;
+  out.crystal.chaos = true; out.chaos.chaos = true;
   Object.entries(ARMOR_RULES).forEach(([cls, rule]) => {
     rule.weak.forEach((id) => { if (out[id]) out[id].vs[cls] = ARMOR_STRONG; });
     rule.resist.forEach((id) => { if (out[id]) out[id].vs[cls] = ARMOR_WEAK; });
@@ -4160,7 +4185,7 @@ function sendShortcutAt(index) {
    the other five are earned through play. Achievements toast when earned. */
 const SITE_DEV_BUILD = true;
 const PROFILE_KEY = 'wmw-profile-v1';
-const DEFAULT_RACES = ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water'];
+const DEFAULT_RACES = ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'dark', 'light'];
 const ACHIEVEMENTS = [
   { id:'first_win', icon:'🏆', name:'First Blood', desc:'Win a match', unlocks:'earth' },
   { id:'wave_15', icon:'🌊', name:'Storm Chaser', desc:'Reach wave 15', unlocks:'electricity' },
@@ -4460,7 +4485,7 @@ function rosterSend(id) { return SENDS.find(send=>send.id===id); }
 let rosterNextLane = 'west';
 let rosterSelectedSlot = 0;
 let rosterRecruitId = '';
-function isRosterWars() { return matchMode === 'roster'; }
+function isRosterWars() { return matchMode === 'roster' || matchMode === 'survival'; }   // Survival has a roster too (Abdy, 2026-12-08)
 /* Roster Wars has neutral waves too (Gene, 2026-11-25: "there also no waves in the roster mode").
    Abdy's branch ran it without; only Classic Wars is sends-only now. */
 function hasNeutralWaves(mode = matchMode) { return mode !== 'classic'; }
@@ -4612,7 +4637,7 @@ function spawnRosterUnits(units, half, lane, defenderSeat, ups = null) {
 function deployRoster(purse, fromHalf) {
   const units = (purse.rosterSlots || []).filter(Boolean).map(u=>({sendId:u.sendId, ranks:u.ranks}));
   if (!units.length) return;
-  const targetHalf = fromHalf === PLAYER_HALF ? ENEMY_HALF : PLAYER_HALF, lane = rosterNextLane;
+  const targetHalf = matchMode === 'survival' ? fromHalf : fromHalf === PLAYER_HALF ? ENEMY_HALF : PLAYER_HALF, lane = rosterNextLane;
   if (purse === player && matchStats) { units.forEach(u=>logSend(u.sendId)); matchStats.sends += units.length; }
   if (!mp.active) { spawnRosterUnits(units, targetHalf, lane, null, purse.sendUps); return; }
   if (purse === player) {
@@ -4633,7 +4658,7 @@ function deployRoster(purse, fromHalf) {
 }
 function deployRosters() {
   deployRoster(player, PLAYER_HALF);
-  if (!mp.active || mpHostRunsBots()) deployRoster(enemy, ENEMY_HALF);
+  if ((!mp.active || mpHostRunsBots()) && matchMode !== 'survival') deployRoster(enemy, ENEMY_HALF);
   for (const bot of allies) deployRoster(bot, bot.half);
   rosterNextLane = rosterNextLane === 'west' ? 'east' : 'west';
 }
@@ -5863,8 +5888,9 @@ function flagReached(half, side, flagIndex) {
 
 /* ---------------- Damage & effects (classic armor formula + source-map specials) ---------------- */
 function applyDamage(creep, amount, tower, isDot = false, opts) {
-  if (creep.hp <= 0) return;
+  if (creep.hp <= 0 || !Number.isFinite(amount)) return;
   let raw = amount;
+  if ((tower?.raceId === 'dark' && creep.hp < creep.maxHp * .5) || (tower?.raceId === 'light' && creep.hp > creep.maxHp * .5)) raw *= 1.4;
   if(tower && tower.raceId!=='water' && !isDot && !opts?.waterCritHandled && raw>0 && waterMistActive(creep,tower) && rng()<WATER.otherCrit){
     raw*=2;
     if(raw>=6)pushFx({kind:'num',x:creep.x,y:creep.y-.65,text:'CRIT',color:'#ffd86b',until:simTime+.55});
@@ -6157,6 +6183,68 @@ const REACTIONS = [
   { id:'rainbow', name:'RAINBOW', primer:['beam'], trigger:'water', color:'#e0f8ff', vis:'tarcs', fx:{ chain:{ m:1, r:3, n:3 }, expose:{ pct:.1, dur:3 } }, desc:'Light through spray: 3 coloured rays hit creeps within 3 tiles for the full hit, and it takes 10% more damage for 3 s.' },
   { id:'tidecut', name:'TIDECUT', primer:['ninja'], trigger:'water', color:'#d0f4ff', vis:'tslash', fx:{ burst:1.8, slow:{ pct:30, dur:1.5 } }, desc:'A blade on the tide: 1.8× the hit as bonus damage, and it is slowed 30% for 1.5 s.' },
   { id:'aquamarine', name:'AQUAMARINE', primer:['crystal'], trigger:'water', color:'#a0f0e8', vis:'tshards', fx:{ splash:{ m:.9, r:2, n:5, true:true } }, desc:'The crystal fills with sea: up to 4 creeps within 2 tiles take 90% of the hit, through armour.' },
+  /* CHAOS, GEM, DARK AND LIGHT REACT (Gene, 2026-12-09: "make sure to add interactions for new races as
+     well that are creative and make sense"). 58 more, built from the same parts, so every pair of the
+     seventeen elements reacts: 136. Chaos goes through armour and warps space; Gem refracts, splits and
+     focuses; Dark finishes, frightens and decays; Light blinds, sears and reveals. */
+  { id:'riftfrost', name:'RIFT FROST', primer:['ice'], trigger:'chaos', color:'#c8b8ff', vis:'tshards', fx:{ freeze:.6, burst:1, true:true }, desc:'Unstable frost: the hit again through armour, and it freezes solid 0.6 s.' },
+  { id:'hellfire', name:'HELLFIRE', primer:['fire'], trigger:'chaos', color:'#e070ff', vis:'tburst', fx:{ burn:{ m:.5, dur:3 }, shred:{ pct:.2, dur:3 } }, desc:'Fire that eats armour: it burns for 50% of the hit a second for 3 s, and 20% of its armour melts.' },
+  { id:'warpgale', name:'WARP GALE', primer:['wind'], trigger:'chaos', color:'#b8a8ff', vis:'tring', fx:{ splash:{ m:.6, r:1.5, n:4, true:true }, push:1.5 }, desc:'The gust folds space: it is thrown 1.5 tiles back, and up to 3 creeps nearby take 60% of the hit through armour.' },
+  { id:'corruption', name:'CORRUPTION', primer:['poison'], trigger:'chaos', color:'#a8d070', vis:'tcloud', fx:{ venom:{ m:.6, r:1.5, n:4 }, shred:{ pct:.2, dur:3 } }, desc:'Venom that rots armour: up to 4 creeps within 1.5 tiles take 60% of the hit as venom, and its armour loses 20%.' },
+  { id:'entropy', name:'ENTROPY', primer:['electricity'], trigger:'chaos', color:'#e8b0ff', vis:'tarcs', fx:{ chain:{ m:1, r:3, n:4 }, true:true }, desc:'Lightning with no rules: it leaps to 4 creeps within 3 tiles for the full hit, through armour.' },
+  { id:'singularity', name:'SINGULARITY', primer:['gravity'], trigger:'chaos', color:'#9a70ff', vis:'tring', fx:{ splash:{ m:1.2, r:1.5, n:5, true:true }, stun:{ dur:.4, r:1.5, n:5 } }, desc:'A point of nothing: up to 5 ground creeps within 1.5 tiles take 1.2× the hit through armour and are held 0.4 s.' },
+  { id:'faultline', name:'FAULT LINE', primer:['earth'], trigger:'chaos', color:'#c8a0e0', vis:'tring', fx:{ splash:{ m:.9, r:2, n:6 }, stun:{ dur:.3, r:2, n:6 } }, desc:'The ground splits: up to 6 ground creeps within 2 tiles take 90% of the hit and stumble 0.3 s.' },
+  { id:'shatterpoint', name:'SHATTERPOINT', primer:['stone'], trigger:'chaos', color:'#d0c0f0', vis:'tshards', fx:{ burst:1.8, true:true, shred:{ pct:.3, dur:3 } }, desc:'The flaw in the stone: 1.8× the hit through armour, and 30% of its armour cracks for 3 s.' },
+  { id:'glitch', name:'GLITCH', primer:['tech'], trigger:'chaos', color:'#a8b8ff', vis:'tarcs', fx:{ stun:{ dur:.6 }, expose:{ pct:.2, dur:3 } }, desc:'Corrupted code: it locks up for 0.6 s and takes 20% more damage for 3 s.' },
+  { id:'fractalbeam', name:'FRACTAL BEAM', primer:['beam'], trigger:'chaos', color:'#c8f0ff', vis:'tarcs', fx:{ chain:{ m:1.2, r:3, n:3 }, true:true }, desc:'The ray splits and splits again: 3 creeps within 3 tiles take 1.2× the hit, through armour.' },
+  { id:'riftstrike', name:'RIFT STRIKE', primer:['ninja'], trigger:'chaos', color:'#e0c8ff', vis:'tslash', fx:{ burst:2.2, true:true }, desc:'A cut through space itself: 2.2× the hit as bonus damage, ignoring armour.' },
+  { id:'paradox', name:'PARADOX', primer:['crystal'], trigger:'chaos', color:'#f0b8ff', vis:'tshards', fx:{ burst:1.5, true:true, expose:{ pct:.2, dur:3 } }, desc:'Order meets chaos: 1.5× the hit through armour, and it takes 20% more damage for 3 s.' },
+  { id:'acidrain', name:'ACID RAIN', primer:['water'], trigger:'chaos', color:'#a0e8a0', vis:'tcloud', fx:{ venom:{ m:.5, r:2, n:5 }, shred:{ pct:.25, dur:3 } }, desc:'The water turns caustic: up to 5 creeps within 2 tiles take 50% of the hit as venom, and its armour loses 25%.' },
+  { id:'icediamond', name:'ICE DIAMOND', primer:['ice'], trigger:'gem', color:'#c8fff0', vis:'tshards', fx:{ slow:{ pct:40, dur:2 }, chain:{ m:.6, r:2, n:3 } }, desc:'Frozen facets: it is slowed 40% for 2 s, and shards hit 3 creeps within 2 tiles for 60%.' },
+  { id:'rubyflare', name:'RUBY FLARE', primer:['fire'], trigger:'gem', color:'#ff8090', vis:'tburst', fx:{ burn:{ m:.4, dur:3 }, splash:{ m:.7, r:1.5, n:4 } }, desc:'The ruby catches fire: it burns for 40% of the hit a second, and up to 3 creeps nearby take 70%.' },
+  { id:'glitterstorm', name:'GLITTERSTORM', primer:['wind'], trigger:'gem', color:'#b8ffe8', vis:'tshards', fx:{ chain:{ m:.7, r:3, n:4 }, slow:{ pct:20, dur:1.5, r:2, n:5 } }, desc:'Gem dust on the wind: 4 creeps within 3 tiles take 70% of the hit, and up to 5 are slowed 20%.' },
+  { id:'taintedjewel', name:'TAINTED JEWEL', primer:['poison'], trigger:'gem', color:'#a0e890', vis:'tcloud', fx:{ venom:{ m:.5 }, expose:{ pct:.15, dur:3 } }, desc:'Poison set in stone: 50% of the hit as venom, and it takes 15% more damage for 3 s.' },
+  { id:'quartzcharge', name:'QUARTZ CHARGE', primer:['electricity'], trigger:'gem', color:'#e8ffb0', vis:'tarcs', fx:{ chain:{ m:1, r:2.5, n:3 }, stun:{ dur:.3 } }, desc:'The gem holds the charge and lets it go: 3 creeps within 2.5 tiles take the full hit, and it is stunned 0.3 s.' },
+  { id:'gempress', name:'GEM PRESS', primer:['gravity'], trigger:'gem', color:'#c0a0ff', vis:'tring', fx:{ burst:1.8, shred:{ pct:.2, dur:3 } }, desc:'Crushed into a gem: 1.8× the hit as bonus damage, and 20% of its armour gives way for 3 s.' },
+  { id:'motherlode', name:'MOTHERLODE', primer:['earth'], trigger:'gem', color:'#e0d090', vis:'tburst', fx:{ burst:1.2, splash:{ m:.6, r:1.5, n:5 } }, desc:'A seam breaks open: 1.2× the hit as bonus damage, and up to 4 creeps nearby take 60%.' },
+  { id:'cutstone', name:'CUT STONE', primer:['stone'], trigger:'gem', color:'#d8f0e8', vis:'tshards', fx:{ burst:1.8, shred:{ pct:.25, dur:3 } }, desc:"A gemcutter's blow: 1.8× the hit as bonus damage, and 25% of its armour chips away for 3 s." },
+  { id:'lasercut', name:'LASER CUT', primer:['tech'], trigger:'gem', color:'#b0e0ff', vis:'tarcs', fx:{ burst:1.5, true:true, expose:{ pct:.1, dur:3 } }, desc:'Machined facets: 1.5× the hit through armour, and it takes 10% more damage for 3 s.' },
+  { id:'refraction', name:'REFRACTION', primer:['beam'], trigger:'gem', color:'#d8fff8', vis:'tarcs', fx:{ chain:{ m:1.3, r:3, n:3 } }, desc:'The beam splits through the gem: 3 rays hit creeps within 3 tiles for 1.3× the hit.' },
+  { id:'facetedge', name:'FACET EDGE', primer:['ninja'], trigger:'gem', color:'#e8fff8', vis:'tslash', fx:{ burst:2, slow:{ pct:25, dur:1.5 } }, desc:'A gem-edged blade: 2× the hit as bonus damage, and it is slowed 25% for 1.5 s.' },
+  { id:'brilliance', name:'BRILLIANCE', primer:['crystal'], trigger:'gem', color:'#f0d8ff', vis:'tshards', fx:{ chain:{ m:1, r:3, n:4 }, expose:{ pct:.15, dur:3 } }, desc:'Every facet lights up: 4 creeps within 3 tiles take the full hit, and it takes 15% more damage for 3 s.' },
+  { id:'pearl', name:'PEARL', primer:['water'], trigger:'gem', color:'#f0f8ff', vis:'tring', fx:{ burst:1, slow:{ pct:35, dur:2, r:1.5, n:4 } }, desc:'The water wraps it in nacre: the full hit as bonus damage, and up to 4 creeps nearby are slowed 35%.' },
+  { id:'flawedfacet', name:'FLAWED FACET', primer:['chaos'], trigger:'gem', color:'#c8a8f0', vis:'tshards', fx:{ splash:{ m:.8, r:1.5, n:5, true:true } }, desc:'A gem with a rift inside bursts: up to 4 creeps within 1.5 tiles take 80% of the hit through armour.' },
+  { id:'deathchill', name:'DEATH CHILL', primer:['ice'], trigger:'dark', color:'#b0b8f0', vis:'tshards', fx:{ freeze:.5, expose:{ pct:.25, dur:3 } }, desc:'The cold of the grave: frozen 0.5 s, and it takes 25% more damage for 3 s.' },
+  { id:'soulfire', name:'SOULFIRE', primer:['fire'], trigger:'dark', color:'#c080ff', vis:'tburst', fx:{ burn:{ m:.6, dur:3 } }, desc:'Black flame that burns the soul: 60% of the hit a second for 3 s, through armour.' },
+  { id:'howlingdark', name:'HOWLING DARK', primer:['wind'], trigger:'dark', color:'#a090d0', vis:'tcloud', fx:{ slow:{ pct:40, dur:2, r:2, n:6 } }, desc:'A wind full of voices: up to 6 creeps within 2 tiles are frightened, slowed 40% for 2 s.' },
+  { id:'plague', name:'PLAGUE', primer:['poison'], trigger:'dark', color:'#90b070', vis:'tcloud', fx:{ venom:{ m:.6, r:2, n:6 }, mark:{ el:'poison', r:2, n:6 } }, desc:'The sickness spreads: up to 6 creeps within 2 tiles take 60% of the hit as venom and carry the Poison mark.' },
+  { id:'blackbolt', name:'BLACK BOLT', primer:['electricity'], trigger:'dark', color:'#c0a0ff', vis:'tarcs', fx:{ chain:{ m:1.1, r:3, n:3 }, expose:{ pct:.1, dur:3 } }, desc:'Lightning from a dead sky: 3 creeps within 3 tiles take 1.1× the hit, and it takes 10% more damage for 3 s.' },
+  { id:'gravepull', name:'GRAVE PULL', primer:['gravity'], trigger:'dark', color:'#9070d0', vis:'tring', fx:{ stun:{ dur:.6, r:1.5, n:5 }, expose:{ pct:.15, dur:3 } }, desc:'The grave pulls them down: up to 5 ground creeps within 1.5 tiles are held 0.6 s, and it takes 15% more damage.' },
+  { id:'burial', name:'BURIAL', primer:['earth'], trigger:'dark', color:'#a08870', vis:'tring', fx:{ stun:{ dur:.5 }, splash:{ m:.7, r:1.5, n:5 } }, desc:'The earth closes over it: held 0.5 s, and up to 4 creeps nearby take 70% of the hit.' },
+  { id:'tombstone', name:'TOMBSTONE', primer:['stone'], trigger:'dark', color:'#b8b8c8', vis:'tburst', fx:{ burst:1.6, stun:{ dur:.5 } }, desc:'A headstone falls: 1.6× the hit as bonus damage, and it is stunned 0.5 s.' },
+  { id:'blackout', name:'BLACKOUT', primer:['tech'], trigger:'dark', color:'#8890c0', vis:'tarcs', fx:{ stun:{ dur:.7, r:1.5, n:4 } }, desc:'Every light goes out: up to 4 ground creeps within 1.5 tiles are stunned 0.7 s.' },
+  { id:'shadowcast', name:'SHADOWCAST', primer:['beam'], trigger:'dark', color:'#a0c0d0', vis:'tarcs', fx:{ chain:{ m:1, r:3, n:3 }, slow:{ pct:25, dur:2 } }, desc:'The beam throws long shadows: 3 creeps within 3 tiles take the full hit, and it is slowed 25% for 2 s.' },
+  { id:'assassinate', name:'ASSASSINATE', primer:['ninja'], trigger:'dark', color:'#d0c0ff', vis:'tslash', fx:{ burst:2.5 }, desc:'Out of the dark, at the weak point: 2.5× the hit as bonus damage.' },
+  { id:'obsidian', name:'OBSIDIAN', primer:['crystal'], trigger:'dark', color:'#9080c0', vis:'tshards', fx:{ burst:1.5, chain:{ m:.6, r:2, n:2 } }, desc:'Black glass shatters: 1.5× the hit as bonus damage, and 2 creeps within 2 tiles take 60%.' },
+  { id:'blacktide', name:'BLACK TIDE', primer:['water'], trigger:'dark', color:'#6070b0', vis:'tcloud', fx:{ slow:{ pct:35, dur:2, r:2, n:5 }, venom:{ m:.3 } }, desc:'A dark tide drags at them: up to 5 creeps within 2 tiles are slowed 35%, and it takes 30% of the hit as venom.' },
+  { id:'void', name:'VOID', primer:['chaos'], trigger:'dark', color:'#7050c0', vis:'tring', fx:{ burst:1.6, true:true, expose:{ pct:.2, dur:3 } }, desc:'Nothing where it stood: 1.6× the hit through armour, and it takes 20% more damage for 3 s.' },
+  { id:'bloodstone', name:'BLOODSTONE', primer:['gem'], trigger:'dark', color:'#d06080', vis:'tshards', fx:{ burst:1.5, burn:{ m:.3, dur:3 } }, desc:'The gem draws blood: 1.5× the hit as bonus damage, and it bleeds for 30% of the hit a second for 3 s.' },
+  { id:'snowblind', name:'SNOWBLIND', primer:['ice'], trigger:'light', color:'#f0fcff', vis:'tburst', fx:{ stun:{ dur:.6, r:1.5, n:4 } }, desc:'Light off fresh snow: up to 4 ground creeps within 1.5 tiles are blinded, stunned 0.6 s.' },
+  { id:'sunfire', name:'SUNFIRE', primer:['fire'], trigger:'light', color:'#ffd070', vis:'tburst', fx:{ burn:{ m:.5, dur:3, r:1.5, n:4 } }, desc:'Fire as bright as the sun: up to 4 creeps within 1.5 tiles burn for 50% of the hit a second.' },
+  { id:'solarwind', name:'SOLAR WIND', primer:['wind'], trigger:'light', color:'#fff0c0', vis:'tring', fx:{ push:1, splash:{ m:.7, r:1.5, n:4 } }, desc:'Light with weight behind it: thrown 1 tile back, and up to 3 creeps nearby take 70% of the hit.' },
+  { id:'purify', name:'PURIFY', primer:['poison'], trigger:'light', color:'#f0ffd0', vis:'tburst', fx:{ burst:1.5, true:true }, desc:'The light burns the venom out of it: 1.5× the hit as bonus damage, through armour.' },
+  { id:'radiantarc', name:'RADIANT ARC', primer:['electricity'], trigger:'light', color:'#fff8c0', vis:'tarcs', fx:{ chain:{ m:1, r:3, n:4 } }, desc:'White lightning: it arcs to 4 creeps within 3 tiles for the full hit.' },
+  { id:'starfall', name:'STARFALL', primer:['gravity'], trigger:'light', color:'#f0e0ff', vis:'tring', fx:{ splash:{ m:1, r:2, n:5 }, stun:{ dur:.3, r:2, n:5 } }, desc:'Stars pulled down: up to 5 ground creeps within 2 tiles take the full hit and are stunned 0.3 s.' },
+  { id:'sunbake', name:'SUNBAKE', primer:['earth'], trigger:'light', color:'#f0d890', vis:'tburst', fx:{ shred:{ pct:.3, dur:3 }, slow:{ pct:20, dur:2 } }, desc:'Baked hard and brittle: 30% of its armour cracks for 3 s, and it is slowed 20%.' },
+  { id:'sunstone', name:'SUNSTONE', primer:['stone'], trigger:'light', color:'#fff0b0', vis:'tshards', fx:{ burst:1.8, shred:{ pct:.2, dur:3 } }, desc:'Stone that holds the sun: 1.8× the hit as bonus damage, and 20% of its armour cracks for 3 s.' },
+  { id:'flashbang', name:'FLASHBANG', primer:['tech'], trigger:'light', color:'#ffffff', vis:'tburst', fx:{ stun:{ dur:.5, r:1.5, n:5 } }, desc:'A blinding flash: up to 5 ground creeps within 1.5 tiles are stunned 0.5 s.' },
+  { id:'solarlance', name:'SOLAR LANCE', primer:['beam'], trigger:'light', color:'#fffbe0', vis:'tarcs', fx:{ chain:{ m:1.3, r:3.5, n:3 }, true:true }, desc:'Pure light, focused: 3 creeps within 3.5 tiles take 1.3× the hit, through armour.' },
+  { id:'dawnstrike', name:'DAWN STRIKE', primer:['ninja'], trigger:'light', color:'#fff4d0', vis:'tslash', fx:{ burst:2, stun:{ dur:.3 } }, desc:'A blade out of the sunrise: 2× the hit as bonus damage, and it is dazzled 0.3 s.' },
+  { id:'halo', name:'HALO', primer:['crystal'], trigger:'light', color:'#fff0ff', vis:'tring', fx:{ expose:{ pct:.25, dur:3 }, chain:{ m:.7, r:2, n:3 } }, desc:'A ring of light marks it: it takes 25% more damage for 3 s, and 3 creeps within 2 tiles take 70% of the hit.' },
+  { id:'sunshower', name:'SUNSHOWER', primer:['water'], trigger:'light', color:'#e0f8ff', vis:'tcloud', fx:{ burst:1, slow:{ pct:25, dur:2, r:2, n:5 } }, desc:'Rain through sunlight: the full hit as bonus damage, and up to 5 creeps within 2 tiles are slowed 25%.' },
+  { id:'eclipse', name:'ECLIPSE', primer:['chaos'], trigger:'light', color:'#ffd8a0', vis:'tring', fx:{ burst:1.2, true:true, stun:{ dur:.5, r:1.5, n:4 } }, desc:'The light goes wrong: 1.2× the hit through armour, and up to 4 ground creeps nearby are stunned 0.5 s.' },
+  { id:'prismatic', name:'PRISMATIC', primer:['gem'], trigger:'light', color:'#f8f0ff', vis:'tshards', fx:{ chain:{ m:1, r:3, n:3 }, stun:{ dur:.3 } }, desc:'Light through a cut gem: 3 rays hit creeps within 3 tiles for the full hit, and it is dazzled 0.3 s.' },
+  { id:'twilight', name:'TWILIGHT', primer:['dark'], trigger:'light', color:'#d8b8ff', vis:'tring', fx:{ burst:2, true:true, expose:{ pct:.2, dur:3 } }, desc:'Dusk and dawn at once: 2× the hit through armour, and it takes 20% more damage for 3 s.' },
   { id:'sunder', name:'SUNDER', primer:['beam'], trigger:'ninja', color:'#d8fff4', vis:'tslash', fx:{ burst:2, true:true }, desc:'A cut along the light: 2× the hit as bonus damage.' },
 ];
 const reactionPairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
@@ -6679,7 +6767,7 @@ function resolveWindShot(projectile) {
   const weights = new Map(cells.filter(([r,c]) => inBounds(r,c)).map(([r,c,weight]) => [idx(r,c),weight]));
   const critChance = Math.min(1,(stats.critChance||0)+(waterMistActive(target,tower)?WATER.otherCrit:0));
   const crit = critChance>0 && rng()<critChance;
-  const damage = stats.dmg * (crit ? stats.critMult : 1) * (inTunnel ? WIND.tunnelDamage : 1);
+  const damage = stats.dmg * (crit ? (stats.critMult ?? 2) : 1) * (inTunnel ? WIND.tunnelDamage : 1);
   const slow = inTunnel ? WIND.tunnelSlow : 1;
   creditAttack(tower,stats);
   applyDamage(target,damage,tower,false,{waterCritHandled:true});
@@ -6785,8 +6873,13 @@ function waterRainHit(tower,stats,creep){
   creep.waterGroundHits=(creep.waterGroundHits||0)+1;
   const threshold=waterMistActive(creep,tower)?WATER.mistGroundHits:WATER.groundHits;
   if(creep.waterGroundHits<threshold)return;
-  creep.waterGroundHits=0;creep.waterGroundUntil=simTime+WATER.groundDuration;
+  creep.waterGroundHits=0;
   creep.waterGroundReady=simTime+WATER.groundCooldown;
+  groundFlyingMob(creep,WATER.groundDuration);
+  return;
+}
+function groundFlyingMob(creep,duration){
+  creep.waterGroundUntil=simTime+duration;
   creep.air=false;waterInvalidatePath(creep);
   // A flier may be directly above an occupied cell. Land on the nearest
   // walkable unoccupied square when one exists, without changing checkpoints.
@@ -6928,6 +7021,17 @@ function resolveProjectileHit(projectile) {
       if (painter && !stats.painterCredited) { stats.painterCredited = true; grantTowerXp(painter, 1); }
     }
     let dmg = stats.dmg * (projectile.damageMult || 1);
+    if (tower && tower.raceId === 'gem' && target) {
+      const stones = new Set([stats.special]);
+      for (const [dr, dc] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+        const r = tower.r + dr, c = tower.c + dc; if (!inBounds(r, c)) continue;
+        const nb = towers.get(idx(r, c));
+        if (nb && nb.raceId === 'gem' && nb.owner === tower.owner && nb.allySeat === tower.allySeat && !underConstruction(nb)) stones.add(towerDef('gem', nb.tier).special);
+      }
+      if (stones.has('gemsapphire')) { target.slowUntil = Math.max(target.slowUntil || 0, simTime + 1); target.slowPct = Math.max(target.slowPct || 0, 20); }
+      if (stones.has('gemruby')) for (const mob of creeps) if (mob !== target && mob.hp > 0 && mob.half === target.half && Math.hypot(mob.x - target.x, mob.y - target.y) <= 1.25) applyDamage(mob, dmg * .5, tower);
+      if (stones.has('gemtopaz') && rng() < .25) dmg *= 2;
+    }
     let crit = false;
     // STONE — every tower can crit
     if (isStone) {
@@ -7370,6 +7474,131 @@ function projectileFlightTime(special) {
   if (special === 'machinegun') return .12;
   return .22;
 }
+/* TORNADO (Abdy, sites-test 17a41d7..5b39aeb): charges a contracting 3-cell storm for 2 s, then a funnel
+   runs along the nearest reachable maze lane (accelerating in a Wind Tunnel) or 2 s across open ground,
+   hitting each creep once, 30% to launch it (fliers are grounded 2 s). */
+const TORNADO_OPEN_SECONDS=2, TORNADO_SPEED=8;
+function isTornadoCorridor(r,c,tower){
+  const sides=[[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
+  return sides.some(([rr,cc])=>towers.has(idx(rr,cc)) && (rr!==tower.r || cc!==tower.c)) &&
+    sides.filter(([rr,cc])=>!cellOpen(rr,cc)).length>=2;
+}
+function updateTornado(tower,stats,dt) {
+  const x=tower.c+.5, y=tower.r+.5;
+  let shot=tower.tornado;
+  if (!shot) {
+    tower.cooldown-=dt;
+    if (tower.cooldown>0) return;
+    const target=pickTarget(tower,stats);
+    if (!target) return;
+    tower.tornado={x,y,launch:simTime+2,elapsed:0,index:0,hit:new Set()};
+    return;
+  }
+  if (simTime<shot.launch) return;
+  if (!shot.points) {
+    const target=pickTarget(tower,stats);
+    if (!target) {tower.tornado=null;return;}
+    const route=windRoute(target);
+    // Search outwards from the tower through open cells. A wall between the
+    // muzzle and the closest lane must never become a projectile shortcut.
+    const approaches=new Map(), queue=[{r:tower.r,c:tower.c,path:[]}];
+    for(let i=0;i<queue.length;i++){
+      const {r,c,path}=queue[i];
+      if(path.length>=stats.range)continue;
+      for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+        const nr=r+dr,nc=c+dc,key=idx(nr,nc);
+        if(halfOfRow(nr)!==target.half || !cellOpen(nr,nc) || approaches.has(key))continue;
+        const next=[...path,{r:nr,c:nc}];
+        approaches.set(key,next);queue.push({r:nr,c:nc,path:next});
+      }
+    }
+    let entrance=-1, best=Infinity;
+    route.forEach(({r,c},i)=>{
+      const approach=approaches.get(idx(r,c));
+      if(!approach || i===0)return;
+      if(!isTornadoCorridor(r,c,tower))return;
+      const score=approach.length+Math.hypot(c+.5-target.x,r+.5-target.y);
+      if(score<best){best=score;entrance=i;}
+    });
+    shot.tunnel=entrance>=0;
+    if(shot.tunnel){
+      const {r,c}=route[entrance];
+      const approach=approaches.get(idx(r,c));
+      let tunnelDistance=approach.length;
+      for(let i=entrance;i>0;i--){
+        const from=route[i],to=route[i-1];
+        const length=Math.hypot(to.r-from.r,to.c-from.c);
+        if(!isTornadoCorridor(to.r,to.c,tower)){
+          // The funnel crosses the cell boundary halfway between the centers.
+          tunnelDistance+=length/2;
+          shot.exitTime=2*tunnelDistance/(TORNADO_SPEED+Math.sqrt(TORNADO_SPEED**2+6*tunnelDistance));
+          break;
+        }
+        tunnelDistance+=length;
+      }
+      shot.points=approach.concat(route.slice(0,entrance).reverse())
+        .map(cell=>({x:cell.c+.5,y:cell.r+.5}));
+    }else{
+      const pack=creeps.filter(m=>m.hp>0 && m.half===target.half && Math.hypot(m.x-x,m.y-y)<=stats.range);
+      let heading=Math.atan2(target.y-y,target.x-x),high=-1;
+      const candidates=[target,...pack.filter((_,i)=>i%Math.ceil(pack.length/32)===0)];
+      for(const candidate of candidates){
+        const angle=Math.atan2(candidate.y-y,candidate.x-x),ux=Math.cos(angle),uy=Math.sin(angle);
+        let score=0;
+        for(const mob of pack){
+          const dx=mob.x-x,dy=mob.y-y;
+          if(dx*ux+dy*uy>=0)score+=Math.max(0,1-Math.abs(dx*uy-dy*ux));
+        }
+        if(score>high){high=score;heading=angle;}
+      }
+      const lead=pack.reduce((best,mob)=>Math.abs(Math.sin(Math.atan2(mob.y-y,mob.x-x)-heading))<
+        Math.abs(Math.sin(Math.atan2(best.y-y,best.x-x)-heading))?mob:best,target);
+      const next=lead.path?.[lead.pathStep];
+      const turn=next?Math.max(-.6,Math.min(.6,Math.sin(Math.atan2(next.r+.5-lead.y,next.c+.5-lead.x)-heading))):0;
+      const reach=Math.hypot(lead.x-x,lead.y-y);
+      shot.points=[];let px=x,py=y;
+      for(let i=1;i<=12;i++){
+        const step=TORNADO_SPEED*TORNADO_OPEN_SECONDS/12;
+        const angle=heading+turn*clamp01((i*step-reach)/Math.max(step,stats.range-reach));
+        px+=step*Math.cos(angle);py+=step*Math.sin(angle);shot.points.push({x:px,y:py});
+      }
+    }
+  }
+  const elapsed=simTime-shot.launch;
+  const distance=t=>{
+    if(!shot.tunnel)return TORNADO_SPEED*Math.min(t,TORNADO_OPEN_SECONDS);
+    const inside=Math.min(t,shot.exitTime??Infinity);
+    const outside=Math.min(t-inside,TORNADO_OPEN_SECONDS);
+    return TORNADO_SPEED*(inside+outside)+1.5*inside*inside;
+  };
+  let budget=distance(elapsed)-distance(shot.elapsed);
+  shot.elapsed=elapsed;
+  while(budget>0 && shot.index<shot.points.length){
+    const point=shot.points[shot.index],dx=point.x-shot.x,dy=point.y-shot.y;
+    const length=Math.hypot(dx,dy);
+    if(length<.00001){shot.index++;continue;}
+    const step=Math.min(budget,length),ux=dx/length,uy=dy/length;
+    for(const mob of creeps){
+      if(mob.hp<=0 || mob.half!==halfOfRow(tower.r) || shot.hit.has(mob.id))continue;
+      const mx=mob.x-shot.x,my=mob.y-shot.y,along=Math.min(step,Math.max(0,mx*ux+my*uy));
+      if(Math.hypot(mx-along*ux,my-along*uy)>.5)continue;
+      shot.hit.add(mob.id);
+      applyDamage(mob,stats.dmg,tower);
+      if (mob.hp>0) elementHit(mob,tower,stats);
+      if (mob.hp>0 && !mob.boss && rng()<.30) {
+        if (mob.air) groundFlyingMob(mob,2);
+        else {
+          mob.knockKind='up';mob.knockUntil=simTime+.75;
+          mob.stunUntil=Math.max(mob.stunUntil||0,mob.knockUntil);
+        }
+      }
+    }
+    shot.x+=ux*step;shot.y+=uy*step;budget-=step;
+    if(step===length)shot.index++;
+  }
+  if (shot.tunnel ? (shot.index>=shot.points.length || elapsed>=(shot.exitTime??Infinity)+TORNADO_OPEN_SECONDS) : elapsed>=TORNADO_OPEN_SECONDS) {tower.tornado=null;tower.cooldown=stats.cd;}
+}
+
 function updateTower(tower, dt) {
   if (underConstruction(tower)) return;   // still building — inert but blocks the maze
   /* A STAKE NEVER SHOOTS. Its inclusive core upgrades and one exclusive aura
@@ -7398,6 +7627,15 @@ function updateTower(tower, dt) {
     return;
   }
   const beamStats = towerStatsRO(tower);   // read-only; a projectile below gets its own copy
+  if (beamStats.special === 'chaospulse') {
+    tower.cooldown -= dt;
+    if (tower.cooldown > 0 || !pickTarget(tower, beamStats)) return;
+    const x = tower.c + .5, y = tower.r + .5;
+    for (const mob of creeps) if (mob.hp > 0 && mob.half === halfOfRow(tower.r) && Math.hypot(mob.x - x, mob.y - y) <= beamStats.range) { applyDamage(mob, beamStats.dmg, tower); if (mob.hp > 0) elementHit(mob, tower, beamStats); }
+    pushFx({ kind:'pulse', x, y, radius:beamStats.range, color:'#b98cff', until:simTime + .4 });
+    tower.cooldown = beamStats.cd; return;
+  }
+  if (beamStats.special === 'windtornado') return updateTornado(tower, beamStats, dt);
   if (tower.raceId === 'water' && (beamStats.special === 'watermist' || beamStats.special === 'waterrainfall')) {
     tower.cooldown -= dt; if (tower.cooldown > 0) return;
     const target = pickTarget(tower, beamStats); if (!target) { tower.cooldown = .08; return; }
@@ -9445,7 +9683,7 @@ function redrawBoard() { boardRedraws += 1; boardCtx.clearRect(0, 0, BOARD_W, BO
    no element is louder than another by accident. */
 const RW_ELEMENT = {
   ice:'#8adcff', fire:'#ff9068', earth:'#d9b070', tech:'#98acff', crystal:'#cf9dff', poison:'#b4e870',
-  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed' };
+  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed', chaos:'#b98cff', gem:'#62dbb5', dark:'#af8be5', light:'#ffe99f' };
 /* Plinth slabs per tier: [width, height] in cell units (cell = 20u), bottom first. */
 const RW_SLABS = [[], [[10, 2]], [[13, 2.4]], [[14, 2], [10, 2]], [[16, 2.2], [12, 2.2]], [[18, 2], [14, 2], [10, 2]]];
 const RW_SLAB_COL = ['#9aa7c2', '#b6c1d6', '#c9d3e6'];   // bottom -> top; light hits the top step
@@ -9937,7 +10175,30 @@ function drawWaterStructure(ctx,stats){
    Needle a piercing arrow, Gale a backward gust, Razorwind cutting blades, Vortex a spiral, Tempest an
    upward gust. Razorwind flies as twin crescents, Vortex as an expanding three-arm spiral, Tempest as
    crossing gold ribbons, and a wind tunnel draws a stream along the exact maze cells it hit. */
-const WIND_ICON_ART = {"windneedle":{"color":"#a6ecd9","paths":[[["M",3,9],["L",17,9]],[["M",2,13],["L",21,13],["L",16,8]],[["M",21,13],["L",16,18]],[["M",4,17],["L",11,17]]]},"windgale":{"color":"#82d8ff","paths":[[["M",21,7],["L",8,7],["Q",4,7,4,10]],[["M",21,12],["L",3,12],["L",7,8]],[["M",3,12],["L",7,16]],[["M",20,17],["L",12,17],["Q",9,17,9,20]]]},"windrazor":{"color":"#d3ffb0","paths":[[["M",5,19],["Q",5,8,14,3],["Q",10,11,5,19]],[["M",10,21],["Q",11,12,20,7],["Q",15,16,10,21]],[["M",3,10],["L",5,8]],[["M",18,3],["L",18,6]],[["M",16.5,4.5],["L",19.5,4.5]]]},"windvortex":{"color":"#c8bdff","paths":[[["M",12,12],["L",13.0,12.0],["L",13.13,12.26],["L",13.19,12.58],["L",13.15,12.93],["L",13.01,13.29],["L",12.77,13.63],["L",12.42,13.92],["L",11.97,14.12],["L",11.46,14.22],["L",10.91,14.18],["L",10.34,14.0],["L",9.81,13.68],["L",9.34,13.21],["L",8.98,12.62],["L",8.76,11.92],["L",8.71,11.15],["L",8.84,10.36],["L",9.16,9.59],["L",9.68,8.89],["L",10.37,8.3],["L",11.21,7.87],["L",12.16,7.64],["L",13.18,7.64],["L",14.2,7.87],["L",15.18,8.35],["L",16.05,9.06],["L",16.75,9.98],["L",17.24,11.07],["L",17.47,12.28],["L",17.43,13.54],["L",17.08,14.79],["L",16.45,15.97],["L",15.53,17.0],["L",14.39,17.81],["L",13.05,18.35],["L",11.59,18.59],["L",10.07,18.48],["L",8.59,18.02],["L",7.22,17.22],["L",6.04,16.11],["L",5.12,14.72],["L",4.53,13.14],["L",4.3,11.42],["L",4.48,9.66],["L",5.05,7.95],["L",6.02,6.39],["L",7.34,5.06],["L",8.96,4.04],["L",10.8,3.4],["L",12.78,3.19],["L",14.78,3.44]]]},"windtempest":{"color":"#ffe6a0","paths":[[["M",3,12],["L",8,6],["L",12,10],["L",16,6],["L",21,12]],[["M",12,10],["L",12,3]],[["M",9,6],["L",12,3],["L",15,6]],[["M",3,16],["L",17,16],["Q",22,16,20,19],["Q",19,21,17,19]],[["M",5,20],["L",12,20]]]}};
+const WIND_ICON_ART = {"windtornado":{"color":"#a9f5e9","paths":[[["M",2,5],["L",22,5],["L",6,10],["L",19,10],["L",9,15],["L",16,15],["L",11,21]]]},"windneedle":{"color":"#a6ecd9","paths":[[["M",3,9],["L",17,9]],[["M",2,13],["L",21,13],["L",16,8]],[["M",21,13],["L",16,18]],[["M",4,17],["L",11,17]]]},"windgale":{"color":"#82d8ff","paths":[[["M",21,7],["L",8,7],["Q",4,7,4,10]],[["M",21,12],["L",3,12],["L",7,8]],[["M",3,12],["L",7,16]],[["M",20,17],["L",12,17],["Q",9,17,9,20]]]},"windrazor":{"color":"#d3ffb0","paths":[[["M",5,19],["Q",5,8,14,3],["Q",10,11,5,19]],[["M",10,21],["Q",11,12,20,7],["Q",15,16,10,21]],[["M",3,10],["L",5,8]],[["M",18,3],["L",18,6]],[["M",16.5,4.5],["L",19.5,4.5]]]},"windvortex":{"color":"#c8bdff","paths":[[["M",12,12],["L",13.0,12.0],["L",13.13,12.26],["L",13.19,12.58],["L",13.15,12.93],["L",13.01,13.29],["L",12.77,13.63],["L",12.42,13.92],["L",11.97,14.12],["L",11.46,14.22],["L",10.91,14.18],["L",10.34,14.0],["L",9.81,13.68],["L",9.34,13.21],["L",8.98,12.62],["L",8.76,11.92],["L",8.71,11.15],["L",8.84,10.36],["L",9.16,9.59],["L",9.68,8.89],["L",10.37,8.3],["L",11.21,7.87],["L",12.16,7.64],["L",13.18,7.64],["L",14.2,7.87],["L",15.18,8.35],["L",16.05,9.06],["L",16.75,9.98],["L",17.24,11.07],["L",17.47,12.28],["L",17.43,13.54],["L",17.08,14.79],["L",16.45,15.97],["L",15.53,17.0],["L",14.39,17.81],["L",13.05,18.35],["L",11.59,18.59],["L",10.07,18.48],["L",8.59,18.02],["L",7.22,17.22],["L",6.04,16.11],["L",5.12,14.72],["L",4.53,13.14],["L",4.3,11.42],["L",4.48,9.66],["L",5.05,7.95],["L",6.02,6.39],["L",7.34,5.06],["L",8.96,4.04],["L",10.8,3.4],["L",12.78,3.19],["L",14.78,3.44]]]},"windtempest":{"color":"#ffe6a0","paths":[[["M",3,12],["L",8,6],["L",12,10],["L",16,6],["L",21,12]],[["M",12,10],["L",12,3]],[["M",9,6],["L",12,3],["L",15,6]],[["M",3,16],["L",17,16],["Q",22,16,20,19],["Q",19,21,17,19]],[["M",5,20],["L",12,20]]]}};
+const BUILDER_ICON_ART = {
+  'Dusk Thorn':{color:'#d89afa',paths:[
+    [['M',5,21],['Q',13,16,17,3],['Q',19,15,5,21]],
+    [['M',11,17],['L',5,11],['L',12,13]],[['M',15,11],['L',21,7],['L',17,14]]]},
+  'Grave Bell':{color:'#b6a0ed',paths:[
+    [['M',4,17],['Q',7,14,7,10],['Q',7,3,12,4],['Q',17,3,17,10],['Q',17,14,20,17],['L',4,17]],
+    [['M',10,20],['Q',12,23,14,20]],[['M',12,1],['L',12,4]]]},
+  'Dawn Spark':{color:'#ffd778',paths:[
+    [['M',12,3],['L',14,9],['L',21,12],['L',14,14],['L',12,21],['L',10,14],['L',3,12],['L',10,9],['L',12,3]],
+    [['M',4,4],['L',6,6]],[['M',18,18],['L',20,20]]]},
+  'Sun Lance':{color:'#fff0a1',paths:[
+    [['M',3,21],['L',15,9]],[['M',12,9],['L',21,2],['L',17,13],['L',12,9]],
+    [['M',5,14],['L',10,19]],[['M',3,7],['L',7,8]],[['M',12,2],['L',12,5]]]},
+  'Ruby':{color:'#ff778c',paths:[
+    [['M',2,9],['L',7,4],['L',17,4],['L',22,9],['L',12,21],['L',2,9],['L',22,9]],
+    [['M',8,9],['L',12,20],['L',16,9]]]},
+  'Sapphire':{color:'#80bbff',paths:[
+    [['M',6,7],['L',12,2],['L',18,7],['L',18,17],['L',12,22],['L',6,17],['L',6,7]],
+    [['M',9,8],['L',12,5],['L',15,8],['L',15,16],['L',12,19],['L',9,16],['L',9,8]]]},
+  'Topaz':{color:'#ffca57',paths:[
+    [['M',12,2],['L',21,17],['L',16,21],['L',7,21],['L',3,17],['L',12,2]],
+    [['M',12,3],['L',9,16],['L',15,16],['L',12,3]],[['M',3,17],['L',9,16],['L',12,21],['L',15,16],['L',21,17]]]}
+};
 function windIconHtml(stats) {
   const art = WIND_ICON_ART[stats.special];
   if (!art) return '';
@@ -9945,7 +10206,7 @@ function windIconHtml(stats) {
   return `<svg class="wind-tower-icon" data-wind-icon="${stats.special}" viewBox="0 0 24 24" fill="none" stroke="${art.color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
 function drawWindTowerStructure(ctx, stats) {
-  const art = WIND_ICON_ART[stats.special];
+  const art = BUILDER_ICON_ART[stats.name] || WIND_ICON_ART[stats.special];
   if (!art) return false;
   ctx.save();
   ctx.translate(0, -1.2);
@@ -10165,7 +10426,7 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
     ctx.translate(0, 7); ctx.scale(1 + kick * .1, 1 + breathe - kick * .14); ctx.translate(0, -7);
   }
   const drew = race === 'water' && stats.special !== 'bulwark' ? drawWaterStructure(ctx, stats)
-    : race === 'wind' && WIND_ICON_ART[stats.special] ? drawWindTowerStructure(ctx, stats)
+    : (BUILDER_ICON_ART[stats.name] || (race === 'wind' && WIND_ICON_ART[stats.special])) ? drawWindTowerStructure(ctx, stats)
     : race === 'ninja' && stats.weaponKind ? drawNinjaWeaponStructure(ctx, stats)
     : stats.special === 'bola' ? drawTechBolaStructure(ctx) : (drawGenTower(ctx, sid) || drawSprite(ctx, 'tower', sid, 0, -1.2, 19));
   if (!drew) {
@@ -10217,6 +10478,24 @@ function drawCrystalLinks(ctx,tower) {
 function drawTower(ctx, tower) {
   const stats = towerLiveStats(tower);
   const x = tower.c * CELL, y = tower.r * CELL;
+  if (tower.tornado) {
+    const shot=tower.tornado, size=Math.min(1,Math.max(.15,1-(shot.launch-simTime)/2));
+    ctx.save();
+    ctx.translate(shot.x*CELL,shot.y*CELL);
+    if(simTime<shot.launch){
+      const radius=3*CELL*(shot.launch-simTime)/2;
+      ctx.strokeStyle='#a9f5e9';ctx.globalAlpha=.65;
+      for(let i=0;i<5;i++){
+        const angle=simTime*4+i*2*Math.PI/5;
+        ctx.beginPath();ctx.arc(0,0,radius,angle,angle+.75);ctx.stroke();
+      }
+    }
+    ctx.scale(CELL*size,CELL*size);ctx.strokeStyle='#a9f5e9';ctx.lineWidth=.07;
+    for(let i=0;i<4;i++){
+      ctx.beginPath();ctx.ellipse(.04*Math.sin(simTime*12+i),.2-i*.15,.09+i*.09,.055,0,simTime*10+i,simTime*10+i+5.6);ctx.stroke();
+    }
+    ctx.restore();
+  }
   // the ray is the attack itself, so it is drawn straight from the tower's live
   // target rather than queued as an effect — no allocation, and it cannot be
   // switched off with the decorative particles
@@ -13388,8 +13667,8 @@ function buySendOne(id) {
     log(`${send.name} × 2 away at ${mpSeatName(target)}.`);
 
   } else {
-    spawnSend(send, ENEMY_HALF, 'west', null, null, player.sendUps);
-    spawnSend(send, ENEMY_HALF, 'east', null, null, player.sendUps);
+    spawnSend(send, matchMode === 'survival' ? PLAYER_HALF : ENEMY_HALF, 'west', null, null, player.sendUps);
+    spawnSend(send, matchMode === 'survival' ? PLAYER_HALF : ENEMY_HALF, 'east', null, null, player.sendUps);
   }
   // the send leaves from the far gate; the income chip takes the hit
   { const gate = SPAWNS[ENEMY_HALF].west; feedbackPulse(gate.c + .5, gate.r + .5, send.attacker ? '#ff9faf' : send.air ? '#c9b6ff' : '#8adcff', 1.6, .45); hudTick('income-label'); hudTick('gold-label'); }
@@ -16800,6 +17079,12 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-09', title:"Abdy's latest: Tornado, four new builders, Survival rosters", items:[
+    'Wind gets Tornado (350g): it charges a storm for 2 seconds, then a funnel runs down the nearest maze lane, hitting everything it passes, with a 30% chance to throw creeps up or ground fliers.',
+    'New builders to try: Chaos (shards, a channelled ray, a pulse), Gem (Ruby, Sapphire and Topaz share their splash, slow and double-hit with gems touching them), Dark (+40% to creeps under half health) and Light (+40% to creeps over half). They do not react with other elements yet.',
+    'Survival has a roster: recruit a squad and send creeps at your own half for income.',
+    'Chaos, Gem, Dark and Light react with every element and with each other: 58 new reactions, 136 in all. Pick one in the Elements chart to see its sixteen.',
+  ] },
   { date:'2026-12-04', title:'Random builders, and 1 or 2 elements', items:[
     'BUILDERS in the match setup: "Random, rotating" starts everyone, computers too, on a random builder and hands out a new one every 3 income cycles. Everything you already built stays and keeps fighting. A warning comes one cycle before each change.',
     'ELEMENTS in the match setup: "1 element" means no second line this match; "2 elements" makes the second one free, no lumber. With Random builders and 2 elements, both of your builders are random and both rotate.',
@@ -17837,11 +18122,11 @@ function elementsChartHTML() {
   const armors = Object.keys(ARMOR_RULES);
   const short = { unarmored:'Unarm', light:'Light', medium:'Med', heavy:'Heavy', fortified:'Fort' };
   const race = (id) => races.find((r) => r.id === id) || { id, name:id, symbol:'·', color:'#ccd' };
-  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal', 'water'].filter((id) => races.some((r) => r.id === id));
+  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal', 'water', 'chaos', 'gem', 'dark', 'light'].filter((id) => races.some((r) => r.id === id));
   const rows = order.map((id) => {
     const r = race(id);
     const cells = armors.map((a) => {
-      if (id === 'crystal') return '<td class="c">1</td>';
+      if (id === 'crystal' || id === 'chaos') return '<td class="c">1</td>';
       const rule = ARMOR_RULES[a];
       return rule.weak.includes(id) ? `<td class="s">${ARMOR_STRONG}</td>` : rule.resist.includes(id) ? `<td class="w">${ARMOR_WEAK}</td>` : '<td>1</td>';
     }).join('');
