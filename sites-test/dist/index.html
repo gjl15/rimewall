@@ -7014,38 +7014,67 @@ function updateTornado(tower,stats,dt) {
     if (tower.cooldown>0) return;
     const target=pickTarget(tower,stats);
     if (!target) return;
-    const tunnel=windTunnel(tower,target);
-    let points=[];
-    if(tunnel.length){
-      const route=windRoute(target), entrance=route.indexOf(tunnel[0]);
-      points=route.slice(0,entrance+1).reverse().map(cell=>({x:cell.c+.5,y:cell.r+.5}));
-    }else{
-      const nearby=creeps.filter(m=>m.hp>0 && m.half===target.half && Math.hypot(m.x-x,m.y-y)<=stats.range);
-      const aim=Math.atan2(target.y-y,target.x-x);
-      let best=aim, high=-1;
-      for(const offset of [0,-.1,.1,-.2,.2,-.3,.3]){
-        const angle=aim+offset, ux=Math.cos(angle),uy=Math.sin(angle);
-        let score=0;
-        for(const mob of nearby){
-          const dx=mob.x-x,dy=mob.y-y;
-          if(dx*ux+dy*uy>0) score+=Math.max(0,1-Math.abs(dx*uy-dy*ux));
-        }
-        if(score>high){high=score;best=angle;}
-      }
-      const route=target.air?[]:windRoute(target), at=windRouteIndex(route,target);
-      const next=at>=0?route[at+2]:null;
-      const bend=next?Math.max(-.3,Math.min(.3,Math.sin(Math.atan2(next.r+.5-target.y,next.c+.5-target.x)-best))):0;
-      let px=x,py=y;
-      for(let i=0;i<6;i++){
-        const angle=best+bend*i/5;
-        px+=stats.range*Math.cos(angle)/6;py+=stats.range*Math.sin(angle)/6;
-        points.push({x:px,y:py});
-      }
-    }
-    tower.tornado={points,index:0,x,y,launch:simTime+2,elapsed:0,hit:new Set(),tunnel:!!tunnel.length};
+    tower.tornado={x,y,launch:simTime+2,elapsed:0,index:0,hit:new Set()};
     return;
   }
   if (simTime<shot.launch) return;
+  if (!shot.points) {
+    const target=pickTarget(tower,stats);
+    if (!target) {tower.tornado=null;return;}
+    const route=windRoute(target);
+    // Search outwards from the tower through open cells. A wall between the
+    // muzzle and the closest lane must never become a projectile shortcut.
+    const approaches=new Map(), queue=[{r:tower.r,c:tower.c,path:[]}];
+    for(let i=0;i<queue.length;i++){
+      const {r,c,path}=queue[i];
+      if(path.length>=stats.range)continue;
+      for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+        const nr=r+dr,nc=c+dc,key=idx(nr,nc);
+        if(halfOfRow(nr)!==target.half || !cellOpen(nr,nc) || approaches.has(key))continue;
+        const next=[...path,{r:nr,c:nc}];
+        approaches.set(key,next);queue.push({r:nr,c:nc,path:next});
+      }
+    }
+    let entrance=-1, best=Infinity;
+    route.forEach(({r,c},i)=>{
+      const approach=approaches.get(idx(r,c));
+      if(!approach || i===0)return;
+      const walls=[[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
+      if(!walls.some(([rr,cc])=>towers.has(idx(rr,cc)) && (rr!==tower.r || cc!==tower.c)) ||
+         walls.filter(([rr,cc])=>!cellOpen(rr,cc)).length<2)return;
+      const score=approach.length+Math.hypot(c+.5-target.x,r+.5-target.y);
+      if(score<best){best=score;entrance=i;}
+    });
+    shot.tunnel=entrance>=0;
+    if(shot.tunnel){
+      const {r,c}=route[entrance];
+      shot.points=approaches.get(idx(r,c)).concat(route.slice(0,entrance).reverse())
+        .map(cell=>({x:cell.c+.5,y:cell.r+.5}));
+    }else{
+      const pack=creeps.filter(m=>m.hp>0 && m.half===target.half && Math.hypot(m.x-x,m.y-y)<=stats.range);
+      let heading=Math.atan2(target.y-y,target.x-x),high=-1;
+      const candidates=[target,...pack.filter((_,i)=>i%Math.ceil(pack.length/32)===0)];
+      for(const candidate of candidates){
+        const angle=Math.atan2(candidate.y-y,candidate.x-x),ux=Math.cos(angle),uy=Math.sin(angle);
+        let score=0;
+        for(const mob of pack){
+          const dx=mob.x-x,dy=mob.y-y;
+          if(dx*ux+dy*uy>=0)score+=Math.max(0,1-Math.abs(dx*uy-dy*ux));
+        }
+        if(score>high){high=score;heading=angle;}
+      }
+      const lead=pack.reduce((best,mob)=>Math.abs(Math.sin(Math.atan2(mob.y-y,mob.x-x)-heading))<
+        Math.abs(Math.sin(Math.atan2(best.y-y,best.x-x)-heading))?mob:best,target);
+      const next=lead.path?.[lead.pathStep];
+      const turn=next?Math.max(-.6,Math.min(.6,Math.sin(Math.atan2(next.r+.5-lead.y,next.c+.5-lead.x)-heading))):0;
+      const reach=Math.hypot(lead.x-x,lead.y-y);
+      shot.points=[];let px=x,py=y;
+      for(let i=1;i<=12;i++){
+        const step=stats.range/12,angle=heading+turn*Math.max(0,(i*step-reach)/Math.max(step,stats.range-reach));
+        px+=step*Math.cos(angle);py+=step*Math.sin(angle);shot.points.push({x:px,y:py});
+      }
+    }
+  }
   const elapsed=simTime-shot.launch;
   const distance=t=>8*t+(shot.tunnel?1.5*t*t:0);
   let budget=distance(elapsed)-distance(shot.elapsed);
@@ -14597,7 +14626,8 @@ function mpSnapOf(rows, flip, creepRows=null) {
           ...crystalFormation(t).members.map(m=>m.key)] : 0,
         t.rank || 0,bulwarkRank(t),(t.bulwarkCore || []).reduce((mask,id)=>mask | (1<<['health','armor','regen','thorns'].indexOf(id)),0),
         ['chill','banner','sunder'].indexOf(t.ward)+1,t.bulwarkDamageTaken || 0,
-        left(Math.max(t.glyphUntil || 0,isMine(t)?player.glyphUntil || 0:0)),Math.round(t.blockMaxHp || 0)
+        left(Math.max(t.glyphUntil || 0,isMine(t)?player.glyphUntil || 0:0)),Math.round(t.blockMaxHp || 0),
+        t.tornado?[fx(t.tornado.x),fy(t.tornado.y),left(t.tornado.launch)]:0
       ]);
     }),
     creeps:creeps.filter((c) => c.hp > 0 && (creepRows ? creepRows(c) : (flip ? c.half === ENEMY_HALF : c.half === PLAYER_HALF)))
@@ -15507,12 +15537,13 @@ function rebuildMirrorEntities(snapshot=mp.snap,seatKey=mp.viewSeat,displayHalf=
   (snapshot.towers || []).forEach((e, i) => {
     if (!Array.isArray(e)) return;
     const [r, c, raceIdx, tier, srcKey, level, boltN, buildLeft, buildTime, atkLeft,
-      blockDmg, blockLeft, beamX, beamY, laneMark, formation,rank,expertise,coreMask,wardN,absorbed,glyphLeft,maxHp] = e;
+      blockDmg, blockLeft, beamX, beamY, laneMark, formation,rank,expertise,coreMask,wardN,absorbed,glyphLeft,maxHp,funnel] = e;
     const race = races[raceIdx] || races[0];
     const blockMax = maxHp || towerMaxHp(towerDef(race.id,tier || 0),tier || 0,level || 0);
     mirrorTowers.push({
       key:srcKey != null ? srcKey : (-1000 - i),
       mirrorIdx:i, mirror:true, owner:'mirror', mapSeatKey:seatKey,
+      tornado:Array.isArray(funnel)?{x:funnel[0],y:displayHalf===ENEMY_HALF?ROWS-funnel[1]:funnel[1],launch:simTime+funnel[2]}:null,
       mirrorFormationKeys:Array.isArray(formation)?formation.slice(1):null,
       crystalBonus:Array.isArray(formation)?['damage','speed','range'][formation[0]-1] || 'damage':'damage',
       mirrorLaneColor:/^#[0-9a-f]{6}$/i.test(laneMark) ? laneMark : mpViewableSeats().find(s=>s.key===seatKey)?.lane?.color || null,

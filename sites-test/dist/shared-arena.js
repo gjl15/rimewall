@@ -147,6 +147,10 @@ function arenaEntity(entity,toWire) {
     if(out.windPath)out.windPath=out.windPath.map((coordinate,i)=>i%2?ROWS-coordinate:coordinate);
     if(out.half)out.half=out.half==='south'?'north':'south';
     if(out.allyHalf)out.allyHalf=out.allyHalf==='south'?'north':'south';}
+  if(entity.tornado){
+    const {x,y,launch}=entity.tornado;
+    out.tornado={x,y:flip?ROWS-y:y,launch};
+  }
   if(entity.beamTo)out.beamTo={x:entity.beamTo.x,y:flip?ROWS-entity.beamTo.y:entity.beamTo.y};
   if(entity.dots)out.dots=entity.dots.length?[{}]:[];
   if(Number.isInteger(out.r)&&Number.isInteger(out.c))out.key=idx(out.r,out.c);

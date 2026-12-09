@@ -32,9 +32,26 @@ test('Tornado follows a winding tunnel beyond its normal range',()=>{
     const t=testTower('wind','Tornado'),x=t.c+.5,y=t.r+.5;
     const near=testCreep(x+1,y),far=testCreep(x+8,y+2),off=testCreep(x+4,y);
     const route=[...Array.from({length:8},(_,i)=>({c:t.c+8-i,r:t.r+2})),{c:t.c+1,r:t.r+1},{c:t.c+1,r:t.r}];
-    windRoute=()=>route;windTunnel=()=>[route[route.length-1]];
+    SPAWNS.south.west=route[0];ROUTES.south.west=[route[7],route[route.length-1]];
+    for(const cell of route)terrain[idx(cell.r,cell.c)]=T.FLOOR;
+    for(const [dr,dc] of [[0,2],[1,2],[1,0]]){
+      const wall=makeTower(t.r+dr,t.c+dc,'wind',0,'player');towers.set(wall.key,wall);
+    }
+    towersVersion++;
     t.cooldown=0;updateTower(t,.01);simTime+=3.5;updateTower(t,1.5);
     return [near.hp<near.maxHp,far.hp<far.maxHp,off.hp===off.maxHp,t.tornado===null];
+  })()`);
+  assert.deepEqual(result,[true,true,true,true]);
+});
+
+test('open Tornado aims at the pack when the charge ends',()=>{
+  const result=boot().value(`(()=>{
+    const t=testTower('wind','Tornado'),x=t.c+.5,y=t.r+.5;
+    const mob=testCreep(x+2,y);t.cooldown=0;updateTower(t,.01);
+    mob.x=x;mob.y=y+2;mob.path=[{r:t.r+2,c:t.c+1}];mob.pathStep=0;
+    simTime+=2.3;updateTower(t,.3);
+    const shot=t.tornado,last=shot.points.at(-1);
+    return [mob.hp<mob.maxHp,!shot.tunnel,last.x>x,last.y>y+5];
   })()`);
   assert.deepEqual(result,[true,true,true,true]);
 });
