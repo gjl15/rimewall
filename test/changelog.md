@@ -9,6 +9,34 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 9, 2026 — Sports builder and element sounds (Claude)
+
+Gene: "Can we also add sound effects related to the elements? Can we also do a sports race that has
+basketballs with Michael Jordan shooting meteors baseballs throwing bullets bowling balls rolling down the
+lanes tennis rackets hitting splash etc". The basketball tower is an original "Slam Dunker": no real
+athlete's name or likeness in a commercial game.
+
+- **Sports** (`sports`, appended last so MP race indexes hold), six rungs, each built on a mechanic the
+  game already trusts: Tennis Ace 10g (small splash), Fastball Pitcher 50g (machine gun), Striker 120g
+  (`sportskick`: 30% to push a ground creep one cell back, Water's push and its 3s cooldown), Bowling
+  Alley 200g (the spear throw along the ground, ground only; 3+ struck is a STRIKE, all stunned 0.5s),
+  Golf Pro 260g (`golfcrit`: range 9, 25% crit 2.5×), Slam Dunker 380g (meteor, 2.5-cell 60% splash).
+  Strong against medium armour, weak against fortified.
+- **Hot streak**: hits no more than the tower's cooldown + 0.6s apart stack +4% damage to +40%
+  (`SPORTS`), with an ON FIRE label at the top.
+- **Art**: every tower is a small court in its sport's surface and markings with its kit (racket, bat,
+  goal, pins, flag, backboard), and fires its own ball (`drawSportsBall`, `drawSportsStructure`,
+  `drawSportsShot`): a hopping tennis ball, a streaking fastball, a bending kick, a ball rolling a groove,
+  a high drive with a dotted trail, a flaming basketball arc. New impacts: flying pins and a slam ring.
+- **17 reactions**, Sports with every element (153 in all, `allreact.js` PASS in both orders).
+- **Element sounds**: `SFX.shot` gives each of the 18 elements its own short synthesised voice when one of
+  your towers fires (one per ball for Sports), throttled per voice and to about 12 a second overall; rays
+  hum every 0.48s. Reactions chime; a strike clatters; a dunk thuds. Detected in the sim loop (a cooldown
+  jump larger than a retry, or a new projectile), so every attack type is covered and an idle tower is
+  silent: checked for all 18. New Settings toggle "Tower sounds".
+- Checked: live test of all six towers (damage, STRIKE, CLEARED, crits, ON FIRE), build cards, watertest,
+  modesmoke, hudc, teamboard, econtest; render 4.9 ms a frame.
+
 ## December 9, 2026 — What each tower does, on its build card (Claude)
 
 Gene: "the effects of the tower, what it does that's special, should also show on that mini menu in

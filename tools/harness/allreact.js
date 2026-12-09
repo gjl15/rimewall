@@ -1,4 +1,4 @@
-// node tools/harness/allreact.js test/index.html — every pair of the 17 elements has exactly one reaction (136),
+// node tools/harness/allreact.js test/index.html — every pair of the 18 elements has exactly one reaction (153),
 // each fires in BOTH orders and never without the other element's mark. Also opens the Elements chart.
 const fs=require('fs');const {chromium}=require('playwright');const HTML=fs.readFileSync(process.argv[2],'utf8');
 (async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox']});
@@ -15,7 +15,7 @@ await p.click('#start-button');await p.waitForTimeout(300);
 await p.evaluate(()=>{soloRules=false;document.getElementById('mode-select').value='survival';pendingSeed=3;});await p.click('#lb-ready').catch(()=>{});await p.waitForTimeout(1200);
 const r=await p.evaluate(()=>{battlePaused=true;document.querySelectorAll('.coach-card').forEach(c=>c.remove());
   const cells=mazeOrderSouth().filter(c=>isBuildableCell(c.r,c.c,PLAYER_HALF));let ci=0;const T={};
-  for(const id of ['ice','fire','poison','wind','electricity','earth','stone','gravity','tech','beam','ninja','crystal','water','chaos','gem','dark','light']){const c=cells[ci++];const t=makeTower(c.r,c.c,id,Math.min(2,TOWERS[id].length-1),'player');addTower(t);t.buildUntil=-1;T[id]=t;}
+  for(const id of ['ice','fire','poison','wind','electricity','earth','stone','gravity','tech','beam','ninja','crystal','water','chaos','gem','dark','light','sports']){const c=cells[ci++];const t=makeTower(c.r,c.c,id,Math.min(2,TOWERS[id].length-1),'player');addTower(t);t.buildUntil=-1;T[id]=t;}
   const fresh=()=>{creeps.length=0;for(let i=0;i<6;i++)spawnSend({...SENDS[3],hp:1e6,aClass:'medium'},PLAYER_HALF,'west');const cs=creeps.slice();cs.forEach((c,i)=>{c.x=cs[0].x+i*.35;c.y=cs[0].y;c.shield=0;c.shieldMax=0;});buildCreepGrid();return cs;};
   const stats=id=>{const st={...towerLiveStats(T[id])};st.dmg=100;return st;};
   const hit=(c,id)=>{const st=stats(id);applyDamage(c,st.dmg,T[id]);applyHitEffects(c,T[id],st);};
@@ -35,7 +35,7 @@ const r=await p.evaluate(()=>{battlePaused=true;document.querySelectorAll('.coac
   { const cs=fresh();const c=cs[0];hit(c,'ninja');hit(c,'crystal');const before=c.hp;applyDamage(c,100,null,true);out.resonanceNext100=Math.round(before-c.hp); }
   { const cs=fresh();const k=cs[0];k.maxHp=1000;hit(k,'gravity');k.hp=150;hit(k,'ninja');out.executeKills=k.hp<=0; }
   { const cs=fresh();const c=cs[0];for(let i=0;i<6;i++){hit(c,'electricity');c.rx_toxicshock=0;hit(c,'poison');}out.toxicVenomAfter6=Math.round(c.venom); }
-  const els=['ice','fire','poison','wind','electricity','earth','stone','gravity','tech','beam','ninja','crystal','water','chaos','gem','dark','light'];
+  const els=['ice','fire','poison','wind','electricity','earth','stone','gravity','tech','beam','ninja','crystal','water','chaos','gem','dark','light','sports'];
   const pairs=new Map();for(const r of REACTIONS)for(const p of r.primer){const k=[p,r.trigger].sort().join('|');pairs.set(k,(pairs.get(k)||0)+1);}
   const missing=[];for(let i=0;i<els.length;i++)for(let j=i+1;j<els.length;j++){const k=[els[i],els[j]].sort().join('|');if(!pairs.has(k))missing.push(k);}
   const coverage={pairs:pairs.size,missing,dupes:[...pairs].filter(([k,v])=>v>1).map(([k])=>k)};
@@ -44,5 +44,5 @@ const r=await p.evaluate(()=>{battlePaused=true;document.querySelectorAll('.coac
 await p.evaluate(()=>{battlePaused=true;});await p.click('#hud-menu-button');await p.waitForTimeout(250);await p.click('#set-elements');await p.waitForTimeout(250);
 const inMatch=await p.evaluate(()=>{const m=document.getElementById('elements-modal');return {open:!m.classList.contains('hidden'),settingsClosed:document.getElementById('settings-modal').classList.contains('hidden'),mine:[...m.querySelectorAll('.el-table tr.mine th')].map(e=>e.textContent),yours:m.querySelectorAll('.yours').length};});
 const all=Object.entries(r.out).filter(([k,v])=>v&&typeof v==='object');const bad=all.filter(([k,x])=>!x.fired||!x.noPrimerNoFire).map(([k])=>k);r.bad=bad;
-const pass=r.count===136&&r.coverage.pairs===136&&!r.coverage.missing.length&&!r.coverage.dupes.length&&!bad.length&&home.open&&home.reactions===16&&inMatch.open&&!home.overflow&&!errs.length;
+const pass=r.count===153&&r.coverage.pairs===153&&!r.coverage.missing.length&&!r.coverage.dupes.length&&!bad.length&&home.open&&home.reactions===17&&inMatch.open&&!home.overflow&&!errs.length;
 console.log(JSON.stringify({home,inMatch,...r,errs},null,1));console.log('RESULT',pass?'PASS':'FAIL');await b.close();})();

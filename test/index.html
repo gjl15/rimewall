@@ -1995,6 +1995,7 @@ body.playing.arena.mobile-panel-build .tower-row.build-choice { min-height:46px;
         <label class="set-toggle"><input type="checkbox" id="set-routes"> <span>Show creep routes</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-ranges"> <span>Show tower ranges</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-sound" checked> <span>Sound effects</span></label>
+        <label class="set-toggle"><input type="checkbox" id="set-towersfx" checked> <span>Tower sounds (each element has its own)</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-reduce"> <span>Reduce motion (calmer effects)</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-noparticles"> <span>Turn off particles (helps lag)</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-genart"> <span>New creep art (all creeps)</span></label>
@@ -2345,7 +2346,11 @@ const races = [
   { id:'chaos', name:'Chaos', title:'Fractured Spire', builder:'Chaos Weaver', symbol:'✧', color:'#b98cff', desc:'Armor-piercing shards, channels and pulses.', trait:'Chaos damage' },
   { id:'gem', name:'Gem', title:'Facet Workshop', builder:'Gemcutter', symbol:'◆', color:'#62dbb5', desc:'Touch different gems edge to edge to combine their attacks.', trait:'Gem combinations' },
   { id:'dark', name:'Dark', title:'Dusk Keep', builder:'Reaper', symbol:'☾', color:'#af8be5', desc:'Deals 40% more damage to mobs below half health.', trait:'Finishers' },
-  { id:'light', name:'Light', title:'Dawn Keep', builder:'Beacon Keeper', symbol:'☀', color:'#ffe99f', desc:'Deals 40% more damage to mobs above half health.', trait:'Opening volleys' }
+  { id:'light', name:'Light', title:'Dawn Keep', builder:'Beacon Keeper', symbol:'☀', color:'#ffe99f', desc:'Deals 40% more damage to mobs above half health.', trait:'Opening volleys' },
+  /* SPORTS (Gene, 2026-12-09: "a sports race that has basketballs ... shooting meteors baseballs throwing
+     bullets bowling balls rolling down the lanes tennis rackets hitting splash"). Original players only: no
+     real athlete's name or likeness, this is a commercial game. Appended last so MP race indexes hold. */
+  { id:'sports', name:'Sports', title:'Grand Stadium', builder:'Head Coach', symbol:'🏀', color:'#ff6470', desc:'Rackets, fastballs, kicks, bowling, golf and slam dunks. Hot streak: every hit that follows the last within a beat adds 4% damage, up to +40%.', trait:'Hot streak' }
 ];
 
 /* Six towers per race (Earth has five); each line ends on its own tower.
@@ -2601,6 +2606,17 @@ const TOWERS = {
     {name:'Dawn Spark',cost:10,dmg:9,cd:.9,range:5,special:'basic',desc:'Opening shots hit healthy enemies harder.'},
     {name:'Sun Lance',cost:100,dmg:58,cd:1.25,range:5,special:'spearthrow',desc:'Pierces a column of fresh arrivals.'}
   ],
+  /* SPORTS: one ball per rung, each borrowing a mechanic the game already trusts. Tennis splashes,
+     the fastball is a machine gun, the kick knocks back, the bowling ball is a thrown spear along the
+     ground (three or more knocked down is a STRIKE), golf crits from deep range and the dunk is a meteor. */
+  sports:[
+    {name:'Tennis Ace',cost:10,dmg:11,cd:1,range:5.5,special:'smallsplash',desc:'A hard serve that bursts on the bounce: everything within 1.2 cells takes 40%.'},
+    {name:'Fastball Pitcher',cost:50,dmg:13,cd:.25,range:6,special:'machinegun',desc:'Fastballs like bullets: four pitches a second into one target.'},
+    {name:'Striker',cost:120,dmg:120,cd:1.1,range:5,special:'sportskick',pushChance:.3,desc:'A booming kick with a 30% chance to clear a ground creep a cell back down the lane.'},
+    {name:'Bowling Alley',cost:200,dmg:240,cd:1.4,range:5.5,special:'spearthrow',strike:true,groundOnly:true,desc:'Rolls through its mark and on down the lane. Knock down three or more for a STRIKE: every one of them is stunned 0.5s. Ground only.'},
+    {name:'Golf Pro',cost:260,dmg:330,cd:1.5,range:9,special:'golfcrit',critChance:.25,critMult:2.5,desc:'Long drives from deep range, with a 25% chance of a hole-in-one for 2.5× damage.'},
+    {name:'Slam Dunker',cost:380,dmg:560,cd:1,range:6,special:'meteor',desc:'Shoots a flaming basketball in a high arc and slams it home: everything within 2.5 cells takes 60%.'}
+  ],
   chaos:[
     {name:'Rift Shard',cost:10,dmg:9,cd:1,range:5,special:'smallsplash',desc:'Fractures on impact, splashing nearby mobs.'},
     {name:'Fracture Lens',cost:100,dmg:5,cd:.08,range:5,special:'beam',desc:'Channels a sustained ray into one enemy.'},
@@ -2800,14 +2816,14 @@ function armorReduction(armor) { const k = armor * .06; return k / (1 + k); }
 const ARMOR_RULES = {
   unarmored:{ weak:['fire', 'beam', 'ninja'], resist:['electricity', 'gravity'] },
   light:{ weak:['wind', 'electricity'], resist:['earth', 'stone'] },
-  medium:{ weak:['tech', 'poison'], resist:['ice'] },
+  medium:{ weak:['tech', 'poison', 'sports'], resist:['ice'] },
   heavy:{ weak:['ice', 'gravity'], resist:['wind', 'tech', 'ninja'] },
-  fortified:{ weak:['earth', 'stone'], resist:['fire', 'beam', 'poison'] },
+  fortified:{ weak:['earth', 'stone'], resist:['fire', 'beam', 'poison', 'sports'] },
 };
 const ARMOR_STRONG = 1.5, ARMOR_WEAK = .6;
 const ARMOR_COLORS = { unarmored:'#ffb15c', light:'#7fe08a', medium:'#6ea8ff', heavy:'#ff6b6b', fortified:'#b98cff', siege:'#ffd84a' };
 const ATTACK_LABELS = { ice:'Frost', fire:'Blast', earth:'Siege', wind:'Gust', tech:'Pierce', crystal:'Chaos', poison:'Venom',
-  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water', chaos:'Chaos', gem:'Facet', dark:'Dusk', light:'Dawn' };   // Water: full damage to every class
+  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water', chaos:'Chaos', gem:'Facet', dark:'Dusk', light:'Dawn', sports:'Sport' };   // Water: full damage to every class
 const ATTACK_PROFILE = (() => {
   const out = {};
   Object.keys(ATTACK_LABELS).forEach((id) => { out[id] = { label:ATTACK_LABELS[id], vs:{} }; });
@@ -3035,6 +3051,8 @@ function specialBlurb(sp) {
     fistcombo:`Every hit has a 50% chance to land a second full hit. Both hits trigger the fitted imbuement.`,
     dagger:`Ignores 8 points of armor on every fast stab.`,
     swordcrit:`30% of hits crit for 2.5× damage. Crits print in gold.`,
+    sportskick:`A kick at one target, with a 30% chance to knock a ground creep one cell back toward its last checkpoint. Shares Water's 3s push cooldown. Bosses resist.`,
+    golfcrit:`A long drive: 25% of hits are a hole-in-one for 2.5× damage. Crits print in gold.`,
     macepulse:`A radial pulse rather than a target strike: 55% damage beside the tower, rising to 120% at the outer edge, and every hit reduces armor by 3 for 4 seconds.`,
     spearthrow:`A thrown spear: full damage to its mark, and ${pct(TRAIT.beamLineMult)} to anything it runs through — including the ${TRAIT.beamLineBehind} cells BEHIND the target.`,
     shadowcross:`An orthogonal pulse only — no diagonals and no single-target shot. Its damage pool is distributed across every creep caught in the cross.`,
@@ -4186,7 +4204,7 @@ function sendShortcutAt(index) {
    the other five are earned through play. Achievements toast when earned. */
 const SITE_DEV_BUILD = true;
 const PROFILE_KEY = 'wmw-profile-v1';
-const DEFAULT_RACES = ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'dark', 'light'];
+const DEFAULT_RACES = ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'dark', 'light', 'sports'];
 const ACHIEVEMENTS = [
   { id:'first_win', icon:'🏆', name:'First Blood', desc:'Win a match', unlocks:'earth' },
   { id:'wave_15', icon:'🌊', name:'Storm Chaser', desc:'Reach wave 15', unlocks:'electricity' },
@@ -4200,7 +4218,7 @@ const ACHIEVEMENTS = [
 let profile;
 /* ---------------- Sound (Web Audio, fully synthesized — no assets) ---------------- */
 const SFX = (() => {
-  let ctx = null, master = null, lastCoin = 0, lastZap = 0;
+  let ctx = null, master = null, lastCoin = 0, lastZap = 0, lastReact = 0, lastDunk = 0;
   function ensure() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try {
@@ -4239,11 +4257,61 @@ const SFX = (() => {
     defeat: () => { [440, 349, 262].forEach((f, i) => tone(f, 0.4, 'sawtooth', 0.26, null, ctx.currentTime + i * 0.16)); },
     zoomin: () => { tone(300, 0.14, 'sine', 0.10, 640); },
     zoomout:() => { tone(640, 0.14, 'sine', 0.10, 300); },
-    zap:    () => { const now = performance.now(); if (now - lastZap < 70) return; lastZap = now; noise(0.05, 0.10, 1800); tone(1500 + Math.random() * 500, 0.05, 'square', 0.07, 800); }
+    zap:    () => { const now = performance.now(); if (now - lastZap < 70) return; lastZap = now; noise(0.05, 0.10, 1800); tone(1500 + Math.random() * 500, 0.05, 'square', 0.07, 800); },
+    react:  () => { const now = performance.now(); if (now - lastReact < 140) return; lastReact = now; const t = ctx.currentTime; tone(660, 0.12, 'triangle', 0.08, 990, t); tone(990, 0.14, 'sine', 0.05, 1480, t + 0.04); },
+    strike: () => { const t = ctx.currentTime; noise(0.28, 0.12, 1400); for (let i = 0; i < 4; i += 1) tone(700 + Math.random() * 700, 0.04, 'square', 0.04, null, t + 0.02 + i * 0.035); },
+    dunk:   () => { const now = performance.now(); if (now - lastDunk < 220) return; lastDunk = now; tone(95, 0.22, 'sine', 0.16, 45); noise(0.1, 0.05, 700); }
   };
+  /* ELEMENT VOICES (Gene, 2026-12-09: "add sound effects related to the elements"). Each element has a
+     short synthesised voice of its own, played when one of your towers fires: frost chimes, fire whooshes,
+     earth thuds, tech clicks, crystal rings, venom bubbles, stone knocks, storms crackle, gravity wubs,
+     beams hum, blades swish, wind gusts, water splashes, chaos warbles, gems ting, dusk groans and dawn
+     shimmers. Sports gets one per ball. They are throttled per voice and to about twelve a second
+     overall, so a full board is a texture rather than a roar, and quieter than the game's own cues. */
+  const voices = {
+    ice:() => { tone(1900, 0.07, 'sine', 0.05, 2700); noise(0.04, 0.025, 5200); },
+    fire:() => { noise(0.12, 0.05, 700); tone(190, 0.1, 'sawtooth', 0.035, 90); },
+    earth:() => { tone(110, 0.12, 'triangle', 0.1, 48); noise(0.05, 0.03, 300); },
+    tech:() => { tone(980, 0.05, 'square', 0.03, 320); },
+    crystal:() => { const t = ctx.currentTime; tone(1320, 0.14, 'sine', 0.05, null, t); tone(1980, 0.12, 'sine', 0.03, null, t + 0.02); },
+    poison:() => { const t = ctx.currentTime; tone(260, 0.08, 'sine', 0.06, 520, t); tone(420, 0.06, 'sine', 0.035, 700, t + 0.05); },
+    stone:() => { tone(160, 0.06, 'square', 0.045, 70); noise(0.04, 0.04, 900); },
+    electricity:() => { noise(0.05, 0.04, 2200); tone(1600 + Math.random() * 400, 0.05, 'square', 0.03, 700); },
+    gravity:() => { tone(140, 0.18, 'sine', 0.09, 55); },
+    beam:() => { tone(720, 0.16, 'sine', 0.025, 780); },
+    ninja:() => { noise(0.07, 0.05, 3200); },
+    wind:() => { noise(0.16, 0.045, 1400); },
+    water:() => { noise(0.09, 0.045, 1100); tone(540, 0.06, 'sine', 0.04, 260); },
+    chaos:() => { tone(300, 0.09, 'square', 0.03, 600); tone(317, 0.09, 'square', 0.025, 190); },
+    gem:() => { tone(2200, 0.09, 'triangle', 0.045); tone(3300, 0.06, 'sine', 0.02); },
+    dark:() => { tone(120, 0.16, 'sawtooth', 0.04, 70); },
+    light:() => { const t = ctx.currentTime; [880, 1108, 1320].forEach((f, i) => tone(f, 0.12, 'triangle', 0.022, null, t + i * 0.015)); }
+  };
+  const sportVoices = {
+    'Tennis Ace':() => { tone(620, 0.035, 'square', 0.05, 380); noise(0.03, 0.035, 2000); },
+    'Fastball Pitcher':() => { noise(0.05, 0.045, 2600); tone(1100, 0.03, 'triangle', 0.03, 600); },
+    'Striker':() => { tone(130, 0.08, 'sine', 0.12, 70); noise(0.04, 0.035, 800); },
+    'Bowling Alley':() => { tone(70, 0.28, 'triangle', 0.08, 58); noise(0.22, 0.025, 200); },
+    'Golf Pro':() => { tone(2400, 0.05, 'sine', 0.055, 1800); noise(0.02, 0.035, 4000); },
+    'Slam Dunker':() => { noise(0.18, 0.045, 2500); tone(400, 0.12, 'triangle', 0.03, 800); }
+  };
+  const lastVoice = {}; let voiceBudget = 12, voiceAt = 0;
+  function shot(tower, continuous) {
+    if (!on() || profile.towerSfxOff || !tower) return;
+    const race = tower.raceId, name = race === 'sports' ? (TOWERS.sports[tower.tier] || {}).name : null;
+    const fn = name ? sportVoices[name] : voices[race];
+    if (!fn) return;
+    const now = performance.now(), key = (name || race) + (continuous ? ':ray' : '');
+    if (now - (lastVoice[key] || 0) < (continuous ? 480 : 90)) return;
+    voiceBudget = Math.min(12, voiceBudget + (now - voiceAt) / 1000 * 12); voiceAt = now;
+    if (voiceBudget < 1) return;
+    voiceBudget -= 1; lastVoice[key] = now;
+    try { fn(); } catch (e) {}
+  }
   return {
     unlock: ensure,
-    play(name) { if (!on()) return; const r = recipes[name]; if (r) try { r(); } catch (e) {} }
+    play(name) { if (!on()) return; const r = recipes[name]; if (r) try { r(); } catch (e) {} },
+    shot
   };
 })();
 window.addEventListener('pointerdown', () => SFX.unlock(), { once:false });
@@ -6246,6 +6314,24 @@ const REACTIONS = [
   { id:'eclipse', name:'ECLIPSE', primer:['chaos'], trigger:'light', color:'#ffd8a0', vis:'tring', fx:{ burst:1.2, true:true, stun:{ dur:.5, r:1.5, n:4 } }, desc:'The light goes wrong: 1.2× the hit through armour, and up to 4 ground creeps nearby are stunned 0.5 s.' },
   { id:'prismatic', name:'PRISMATIC', primer:['gem'], trigger:'light', color:'#f8f0ff', vis:'tshards', fx:{ chain:{ m:1, r:3, n:3 }, stun:{ dur:.3 } }, desc:'Light through a cut gem: 3 rays hit creeps within 3 tiles for the full hit, and it is dazzled 0.3 s.' },
   { id:'twilight', name:'TWILIGHT', primer:['dark'], trigger:'light', color:'#d8b8ff', vis:'tring', fx:{ burst:2, true:true, expose:{ pct:.2, dur:3 } }, desc:'Dusk and dawn at once: 2× the hit through armour, and it takes 20% more damage for 3 s.' },
+  /* SPORTS (2026-12-09): one reaction with every element, 17 of them, 153 in all. */
+  { id:'slapshot', name:'SLAPSHOT', primer:['ice'], trigger:'sports', color:'#d8f4ff', vis:'tarcs', fx:{ chain:{ m:.8, r:3, n:3 }, slow:{ pct:25, dur:2, r:3, n:4 } }, desc:'The ball skids across the ice: it slides into 3 creeps within 3 tiles for 80% of the hit, and up to 4 are slowed 25%.' },
+  { id:'heater', name:'HEATER', primer:['fire'], trigger:'sports', color:'#ffb070', vis:'tburst', fx:{ burst:.8, burn:{ m:.5, dur:3, r:1.5, n:3 } }, desc:'A fastball on fire: 0.8× the hit as bonus damage, and it and 2 creeps beside it burn for 50% of the hit a second.' },
+  { id:'curveball', name:'CURVEBALL', primer:['wind'], trigger:'sports', color:'#d8fff0', vis:'tring', fx:{ chain:{ m:.7, r:2.5, n:3 }, push:.8 }, desc:'The wind bends it round: it curves into 3 more creeps within 2.5 tiles for 70%, and the mark is blown 0.8 tiles back.' },
+  { id:'dirtyplay', name:'DIRTY PLAY', primer:['poison'], trigger:'sports', color:'#c8f080', vis:'tcloud', fx:{ venom:{ m:.6 }, expose:{ pct:.2, dur:3 } }, desc:'A foul with venom on it: 60% of the hit as stacking venom, and it takes 20% more damage for 3 s.' },
+  { id:'buzzerbeater', name:'BUZZER BEATER', primer:['electricity'], trigger:'sports', color:'#fff0a0', vis:'tarcs', fx:{ chain:{ m:1, r:2.5, n:3 }, stun:{ dur:.4 } }, desc:'The last-second shot: 3 creeps within 2.5 tiles take the full hit, and the mark is stunned 0.4 s.' },
+  { id:'slamdunk', name:'SLAM DUNK', primer:['gravity'], trigger:'sports', color:'#ffb0e0', vis:'tring', fx:{ burst:2, stun:{ dur:.5, r:1.5, n:4 } }, desc:'Gravity drives it home: 2× the hit as bonus damage, and up to 4 ground creeps within 1.5 tiles are stunned 0.5 s.' },
+  { id:'groundball', name:'GROUND BALL', primer:['earth'], trigger:'sports', color:'#e0c090', vis:'tcloud', fx:{ splash:{ m:.6, r:2, n:5 }, slow:{ pct:30, dur:2, r:2, n:5 } }, desc:'It skips along the dirt: up to 4 creeps within 2 tiles take 60% of the hit, and all of them are slowed 30%.' },
+  { id:'hardball', name:'HARDBALL', primer:['stone'], trigger:'sports', color:'#e0e4ee', vis:'tshards', fx:{ burst:1.8, shred:{ pct:.25, dur:3 } }, desc:'A rock-hard throw: 1.8× the hit as bonus damage, and 25% of its armour cracks for 3 s.' },
+  { id:'instantreplay', name:'INSTANT REPLAY', primer:['tech'], trigger:'sports', color:'#c0d0ff', vis:'tburst', fx:{ burst:1, expose:{ pct:.15, dur:3 } }, desc:'The play runs again: the full hit lands a second time, and it takes 15% more damage for 3 s.' },
+  { id:'stadiumlights', name:'STADIUM LIGHTS', primer:['beam'], trigger:'sports', color:'#f0fff8', vis:'tarcs', fx:{ splash:{ m:1.1, r:3.5, n:4, true:true } }, desc:'Under the floodlights: up to 3 creeps within 3.5 tiles take 1.1× the hit, through armour.' },
+  { id:'trickshot', name:'TRICK SHOT', primer:['ninja'], trigger:'sports', color:'#ffffff', vis:'tslash', fx:{ burst:2.2, stun:{ dur:.2 } }, desc:'Off the blade and in: 2.2× the hit as bonus damage, and it is dazed 0.2 s.' },
+  { id:'trophy', name:'TROPHY', primer:['crystal'], trigger:'sports', color:'#f0d8ff', vis:'tshards', fx:{ burst:1.5, chain:{ m:.5, r:2, n:3 } }, desc:'A crystal trophy: 1.5× the hit as bonus damage, and 3 creeps within 2 tiles take 50%.' },
+  { id:'splashzone', name:'SPLASH ZONE', primer:['water'], trigger:'sports', color:'#a0e0ff', vis:'tcloud', fx:{ splash:{ m:.5, r:2, n:6 }, slow:{ pct:30, dur:2, r:2, n:6 } }, desc:'The front rows get soaked: up to 5 creeps within 2 tiles take 50% of the hit, and all of them are slowed 30%.' },
+  { id:'wildpitch', name:'WILD PITCH', primer:['chaos'], trigger:'sports', color:'#d0a8ff', vis:'tburst', fx:{ splash:{ m:.7, r:3, n:5, true:true } }, desc:'Nobody knows where it went: up to 4 creeps within 3 tiles take 70% of the hit, through armour.' },
+  { id:'goldmedal', name:'GOLD MEDAL', primer:['gem'], trigger:'sports', color:'#ffe080', vis:'tshards', fx:{ burst:2, expose:{ pct:.2, dur:3 } }, desc:'First place: 2× the hit as bonus damage, and it takes 20% more damage for 3 s.' },
+  { id:'redcard', name:'RED CARD', primer:['dark'], trigger:'sports', color:'#ff6070', vis:'tslash', fx:{ stun:{ dur:.8 }, shred:{ pct:.2, dur:3 } }, desc:'Sent off: it is stunned 0.8 s and 20% of its armour cracks for 3 s.' },
+  { id:'spotlight', name:'SPOTLIGHT', primer:['light'], trigger:'sports', color:'#fff6c0', vis:'tring', fx:{ burst:1, expose:{ pct:.3, dur:3 } }, desc:'All eyes on it: the full hit as bonus damage, and it takes 30% more damage for 3 s.' },
   { id:'sunder', name:'SUNDER', primer:['beam'], trigger:'ninja', color:'#d8fff4', vis:'tslash', fx:{ burst:2, true:true }, desc:'A cut along the light: 2× the hit as bonus damage.' },
 ];
 const reactionPairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
@@ -6338,6 +6424,7 @@ function runReaction(rx, creep, tower, stats) {
     if (creep.hp > 0 && !creep.boss && creep.hp < creep.maxHp * .12) applyDamage(creep, creep.hp + (creep.shield || 0) + 1, tower, true, { bypassShield:true });
   }
   if (matchStats) matchStats.reactions = (matchStats.reactions || 0) + 1;
+  if (creep.half === PLAYER_HALF) SFX.play('react');
   /* THE REACTION EFFECTS PASS (2026-11-25, from the GIF audit). Every reaction used to be its name
      plus the same tinted impact ring, and seven of the fifteen were tinted near-white, so without
      the text they could not be told apart; the name sat on the health bars, and Ice+Fire printed
@@ -6993,6 +7080,9 @@ function drawWaterPuddles(ctx,seatKey){
   for(const [k,until] of waterTrail){if(until<=simTime){waterTrail.delete(k);continue;}draw(Math.floor(k/COLS),k%COLS);}
 }
 
+/* SPORTS numbers. A streak is hits from one tower no more than its own cooldown plus `streakGrace`
+   apart: a tower with targets stays hot, one that goes quiet starts again. */
+const SPORTS = { streakStep:.04, streakMax:10, streakGrace:.6, strikeMin:3, strikeStun:.5 };
 function resolveProjectileHit(projectile) {
   const { tower, stats } = projectile;
   const target = projectile.target;
@@ -7022,6 +7112,16 @@ function resolveProjectileHit(projectile) {
       if (painter && !stats.painterCredited) { stats.painterCredited = true; grantTowerXp(painter, 1); }
     }
     let dmg = stats.dmg * (projectile.damageMult || 1);
+    if (tower && tower.raceId === 'sports' && !projectile.bounced) {
+      const hot = simTime - (tower.sportLastHit ?? -99) <= (stats.cd || 1) + SPORTS.streakGrace;
+      tower.sportStreak = hot ? Math.min(SPORTS.streakMax, (tower.sportStreak || 0) + 1) : 0;
+      tower.sportLastHit = simTime;
+      dmg *= 1 + SPORTS.streakStep * tower.sportStreak;
+      if (tower.sportStreak === SPORTS.streakMax && !tower.sportOnFire) {
+        tower.sportOnFire = true;
+        pushFx({ kind:'num', x:tower.c + .5, y:tower.r - .1, text:'ON FIRE', until:simTime + 1, color:'#ffb347', big:true });
+      } else if (tower.sportStreak < SPORTS.streakMax) tower.sportOnFire = false;
+    }
     if (tower && tower.raceId === 'gem' && target) {
       const stones = new Set([stats.special]);
       for (const [dr, dc] of [[0,1],[0,-1],[1,0],[-1,0]]) {
@@ -7042,7 +7142,7 @@ function resolveProjectileHit(projectile) {
       const mult = style === 'frequent' ? 1.8 : style === 'heavy' ? 3.5 : style === 'steady' ? 2.5 : TRAIT.stoneCritMult;
       if (style === 'steady' ? (tower.stoneStrikes % 4 === 0 || (waterMistActive(target,tower)&&rng()<WATER.otherCrit/.75)) : rng() < chance) { dmg *= mult; crit = true; }
     }
-    if (stats.special === 'swordcrit' && rng() < Math.min(1,(stats.critChance || .3)+(waterMistActive(target,tower)?WATER.otherCrit:0))) { dmg *= stats.critMult || 2.5; crit = true; }
+    if ((stats.special === 'swordcrit' || stats.special === 'golfcrit') && rng() < Math.min(1,(stats.critChance || .3)+(waterMistActive(target,tower)?WATER.otherCrit:0))) { dmg *= stats.critMult || 2.5; crit = true; }
     if (stats.special === 'ion' && target.hp > 500) dmg += 500;
     /* --- per-tier specials. Each declared special does something; a tower that
        says 'basic' on its card really is basic. --- */
@@ -7057,6 +7157,7 @@ function resolveProjectileHit(projectile) {
        and not a channel. t is allowed past 1 so the line extends BEHIND the
        mark — creeps in front of it were never the thing the card promised. */
     if (stats.special === 'spearthrow') {
+      projectile.struck = [target];
       const tx = projectile.sx, ty = projectile.sy;
       const dx = impactX - tx, dy = impactY - ty;
       const len2 = dx * dx + dy * dy;
@@ -7070,6 +7171,7 @@ function resolveProjectileHit(projectile) {
           if (Math.hypot(other.x - (tx + dx * t), other.y - (ty + dy * t)) <= TRAIT.beamLineR) {
             applyDamage(other, stats.dmg * TRAIT.beamLineMult, tower);
             applyHitEffects(other, tower, stats);
+            projectile.struck.push(other);
           }
         }
       }
@@ -7111,12 +7213,25 @@ function resolveProjectileHit(projectile) {
       target.hp = Math.min(target.hp, 11);
       pushFx({ kind:'num', x:target.x, y:target.y - .6, text:'11!', until:simTime + .9, color:'#a9b3c6' });
     }
-    applyDamage(target, dmg, tower,false,{waterCritHandled:isStone||stats.special==='swordcrit'});
+    applyDamage(target, dmg, tower,false,{waterCritHandled:isStone||stats.special==='swordcrit'||stats.special==='golfcrit'});
     if (isEarth && !target.air && !projectile.bounced) earthImpact(tower, stats, projectile, target);
     // the non-pulsing gravity tiers carry their impulse on the shot instead
     if (tower && tower.raceId === 'gravity' && target.hp > 0 && rng() < TRAIT.gravSlowChance * tierPot(tower)) gravityImpulse(target, tower, stats);
     if (crit) pushFx({ kind:'num', x:target.x, y:target.y - .6, text:`${Math.round(dmg)}!`, until:simTime + .9, color:'#ffc93d', big:true });
     applyHitEffects(target, tower, stats);
+    // BOWLING: three or more down at once is a strike, and every one of them is stunned
+    if (stats.strike && (projectile.struck || []).length >= SPORTS.strikeMin) {
+      projectile.struck.forEach((o) => { if (o.hp > 0 && !o.air) tryHold(o, simTime + SPORTS.strikeStun); });
+      pushFx({ kind:'num', x:impactX, y:impactY - 1, text:'STRIKE!', until:simTime + 1, color:'#ffe066', big:true });
+      if (projectile.half === PLAYER_HALF) SFX.play('strike');
+    }
+    // THE KICK: a chance to clear a ground creep back down the lane (Water's push, and its 3 s cooldown)
+    if (stats.special === 'sportskick' && target.hp > 0 && !target.air) {
+      const x0 = target.x, y0 = target.y;
+      waterPush(target, stats.pushChance || .3, 1);
+      if (target.x !== x0 || target.y !== y0) pushFx({ kind:'num', x:target.x, y:target.y - .6, text:'CLEARED', until:simTime + .7, color:'#ff8a94' });
+    }
+    if (tower && tower.raceId === 'sports' && stats.special === 'meteor' && projectile.half === PLAYER_HALF) SFX.play('dunk');
     /* Fist Master really lands two HITS, not one hit with a damage multiplier:
        the second strike runs the complete on-hit path, including imbuements. */
     if (stats.special === 'fistcombo' && target.hp > 0 && rng() < (stats.doubleChance || .5)) {
@@ -7466,7 +7581,10 @@ function pickTarget(tower, stats) {
   if (tower.priority === 'near') return inRange.sort((a, b) => Math.hypot(a.x - tower.c - .5, a.y - tower.r - .5) - Math.hypot(b.x - tower.c - .5, b.y - tower.r - .5))[0];
   return inRange.sort((a, b) => creepProgress(b) - creepProgress(a))[0];
 }
-function projectileFlightTime(special) {
+function projectileFlightTime(special, stats) {
+  if (stats && stats.strike) return .32;     // a bowling ball rolls; it does not fly
+  if (special === 'golfcrit') return .42;    // a drive hangs in the air
+  if (special === 'sportskick') return .26;
   if (special === 'chain') return .09;
   // long enough to read as a throw, short enough that a .85s cadence still lands
   if (special === 'spearthrow') return .16;
@@ -7757,7 +7875,7 @@ function updateTower(tower, dt) {
   projectiles.push({
     tower, stats, target, half:halfOfRow(tower.r), style:stats.special || 'bolt',
     x:tower.c + .5, y:tower.r + .5, sx:tower.c + .5, sy:tower.r + .5,
-    tx:target.x, ty:target.y, t:0, dur:projectileFlightTime(stats.special)
+    tx:target.x, ty:target.y, t:0, dur:projectileFlightTime(stats.special, stats)
   });
   if (halfOfRow(tower.r) === PLAYER_HALF) mpEmitShot(tower, stats, target);   // let the room see it fire
   if (stats.special === 'chain') { pushFx({ kind:'bolt', x1:tower.c + .5, y1:tower.r + .5, x2:target.x, y2:target.y, until:simTime + .28 }); SFX.play('zap'); }
@@ -9234,7 +9352,13 @@ function simulate(dt) {
   creeps.forEach((creep) => updateCreep(creep, dt));
   for (let i = creeps.length - 1; i >= 0; i -= 1) if (creeps[i].hp <= 0) creeps.splice(i, 1);
   buildCreepGrid();   // for targeting, where the creeps now stand
-  towers.forEach((tower) => updateTower(tower, dt));
+  towers.forEach((tower) => {
+    // a shot is the cooldown jumping up by more than a retry (.08/.12) or a new projectile; a ray is beamAt
+    const cd0 = tower.cooldown || 0, n0 = projectiles.length;
+    updateTower(tower, dt);
+    const fired = (tower.cooldown || 0) > cd0 + .13 || projectiles.length > n0, ray = tower.beamAt === simTime;
+    if ((fired || ray) && halfOfRow(tower.r) === PLAYER_HALF) SFX.shot(tower, ray && !fired);
+  });
   for (let i = projectiles.length - 1; i >= 0; i -= 1) if (!updateProjectile(projectiles[i], dt)) projectiles.splice(i, 1);
   if (projectiles.length > 360) projectiles.splice(0, projectiles.length - 360);   // endless perf cap
   for (let i = effects.length - 1; i >= 0; i -= 1) if (effects[i].until <= simTime) effects.splice(i, 1);
@@ -9684,7 +9808,7 @@ function redrawBoard() { boardRedraws += 1; boardCtx.clearRect(0, 0, BOARD_W, BO
    no element is louder than another by accident. */
 const RW_ELEMENT = {
   ice:'#8adcff', fire:'#ff9068', earth:'#d9b070', tech:'#98acff', crystal:'#cf9dff', poison:'#b4e870',
-  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed', chaos:'#b98cff', gem:'#62dbb5', dark:'#af8be5', light:'#ffe99f' };
+  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed', chaos:'#b98cff', gem:'#62dbb5', dark:'#af8be5', light:'#ffe99f', sports:'#ff6470' };
 /* Plinth slabs per tier: [width, height] in cell units (cell = 20u), bottom first. */
 const RW_SLABS = [[], [[10, 2]], [[13, 2.4]], [[14, 2], [10, 2]], [[16, 2.2], [12, 2.2]], [[18, 2], [14, 2], [10, 2]]];
 const RW_SLAB_COL = ['#9aa7c2', '#b6c1d6', '#c9d3e6'];   // bottom -> top; light hits the top step
@@ -10426,7 +10550,8 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
     const kick = since < .16 ? Math.sin(since / .16 * Math.PI) * (1 - since / .16) : 0;
     ctx.translate(0, 7); ctx.scale(1 + kick * .1, 1 + breathe - kick * .14); ctx.translate(0, -7);
   }
-  const drew = race === 'water' && stats.special !== 'bulwark' ? drawWaterStructure(ctx, stats)
+  const drew = race === 'sports' && SPORTS_KIT[stats.name] ? drawSportsStructure(ctx, stats)
+    : race === 'water' && stats.special !== 'bulwark' ? drawWaterStructure(ctx, stats)
     : (BUILDER_ICON_ART[stats.name] || (race === 'wind' && WIND_ICON_ART[stats.special])) ? drawWindTowerStructure(ctx, stats)
     : race === 'ninja' && stats.weaponKind ? drawNinjaWeaponStructure(ctx, stats)
     : stats.special === 'bola' ? drawTechBolaStructure(ctx) : (drawGenTower(ctx, sid) || drawSprite(ctx, 'tower', sid, 0, -1.2, 19));
@@ -10674,7 +10799,7 @@ function rmReduced() {
 }
 function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 // map a tower/impact tint back to its element so effects can be flavored by color
-const ELEMENT_BY_COLOR = { '#8adcff':'ice', '#ff9068':'fire', '#d9b070':'earth', '#98acff':'tech', '#cf9dff':'crystal', '#b4e870':'poison', '#bcc6da':'stone', '#ffd65e':'electricity', '#dc94e4':'gravity', '#7ff0cf':'beam', '#eef1f8':'ninja', '#45b9ed':'water' };
+const ELEMENT_BY_COLOR = { '#8adcff':'ice', '#ff9068':'fire', '#d9b070':'earth', '#98acff':'tech', '#cf9dff':'crystal', '#b4e870':'poison', '#bcc6da':'stone', '#ffd65e':'electricity', '#dc94e4':'gravity', '#7ff0cf':'beam', '#eef1f8':'ninja', '#45b9ed':'water', '#ff6470':'sports' };
 /* THE WAVE HAS TO SURVIVE ITS OWN LIGHT SHOW.
    Creeps are painted first, then projectiles, then effects — so a dense volley
    buries the thing you are trying to read. Gene, on Electricity: "I love the
@@ -11128,9 +11253,16 @@ const TOWER_LOOK = {
   'Focal Array':{ beam:'pulse', hit:'nova', z:1.1 },
   'Starcutter':{ beam:'stars', hit:'star', z:1.2 },
   'Aurora Lance':{ beam:'aurora', hit:'bloom', z:1.35 },
+  // SPORTS: the ball in flight is drawSportsShot; these are what each one does when it lands
+  'Tennis Ace':{ hit:'puff', z:.85 },
+  'Fastball Pitcher':{ hit:'cross', z:.7 },
+  'Striker':{ hit:'ring', z:1 },
+  'Bowling Alley':{ hit:'pins', z:1.2 },
+  'Golf Pro':{ hit:'star', z:1 },
+  'Slam Dunker':{ hit:'slam', z:1.5 },
 };
 function towerLook(stats) { return stats && TOWER_LOOK[stats.name]; }
-const LOOK_ACCENT = { ice:'#eafcff', fire:'#ffe7a0', earth:'#f0dcae', tech:'#edf8ff', crystal:'#f6e8ff', poison:'#e9ffc8', stone:'#f2f4f8', electricity:'#fffbe0', gravity:'#f3d9ff', beam:'#effffa', ninja:'#ffffff', wind:'#f0fff8', water:'#e0f8ff' };
+const LOOK_ACCENT = { ice:'#eafcff', fire:'#ffe7a0', earth:'#f0dcae', tech:'#edf8ff', crystal:'#f6e8ff', poison:'#e9ffc8', stone:'#f2f4f8', electricity:'#fffbe0', gravity:'#f3d9ff', beam:'#effffa', ninja:'#ffffff', wind:'#f0fff8', water:'#e0f8ff', sports:'#fff1e0' };
 function lookPoly(ctx, pts, fill, stroke, lw) { ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) i ? ctx.lineTo(pts[i], pts[i + 1]) : ctx.moveTo(pts[i], pts[i + 1]); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } }
 function lookDisc(ctx, x, y, r, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); ctx.fill(); }
 function lookStar(ctx, n, r1, r2, fill) { const pts = []; for (let i = 0; i < n * 2; i += 1) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? r2 : r1; pts.push(Math.cos(a) * r, Math.sin(a) * r); } lookPoly(ctx, pts, fill); }
@@ -11231,8 +11363,182 @@ function drawLookImpact(ctx, hit, cx, cy, baseR, k, color, acc, reduced, seed) {
     case 'implode': ctx.strokeStyle = color; ctx.globalAlpha = fade; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, baseR * 1.8 * (1 - k)), 0, Math.PI * 2); ctx.stroke(); lookDisc(ctx, cx, cy, baseR * .3 * fade, acc); break;
     case 'prism': ctx.globalAlpha = fade; ctx.lineWidth = 1.3; ['#ff6b9d', '#6bffb0', '#6bb0ff'].forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(cx + (i - 1) * 1.6, cy, baseR * (.8 + i * .2), 0, Math.PI * 2); ctx.stroke(); }); break;
     case 'sparks': ctx.strokeStyle = acc; ctx.globalAlpha = fade; ctx.lineWidth = 1.2; for (let i = 0; i < (reduced ? 3 : 6); i += 1) { const a = i / 6 * Math.PI * 2 + s, r = baseR * (1.1 + (i % 2) * .4); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 2, cy + Math.sin(a) * 2); ctx.lineTo(cx + Math.cos(a + .25) * r * .6, cy + Math.sin(a + .25) * r * .6); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke(); } break;
+    case 'pins': { const P = FX_SCALE * .7; ctx.globalAlpha = fade; for (let i = 0; i < (reduced ? 3 : 6); i += 1) { const a = -Math.PI / 2 + (i - 2.5) * .55 + (s % 1) * .2, d = baseR * (.3 + k * 1.1); ctx.save(); ctx.translate(cx + Math.cos(a) * d, cy + Math.sin(a) * d - Math.sin(k * Math.PI) * 5 * P); ctx.rotate(a + k * 7 * (i % 2 ? 1 : -1)); ctx.scale(P, P); ctx.fillStyle = '#fbfbf6'; ctx.strokeStyle = '#1a1a22'; ctx.lineWidth = .5; ctx.beginPath(); ctx.ellipse(0, .9, 1.35, 2.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -1.9, .95, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#e0383e'; ctx.fillRect(-1, -1.05, 2, .6); ctx.restore(); } break; }
+    case 'slam': { ctx.globalAlpha = fade; ctx.strokeStyle = acc; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.ellipse(cx, cy, baseR * 1.5, baseR * .75, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = '#ff9a3c'; ctx.lineWidth = 1.4; for (let i = 0; i < (reduced ? 4 : 7); i += 1) { const a = i / 7 * Math.PI * 2 + s; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * baseR * .3, cy + Math.sin(a) * baseR * .15); ctx.lineTo(cx + Math.cos(a) * baseR * 1.25, cy + Math.sin(a) * baseR * .62); ctx.stroke(); } ctx.globalAlpha = fade * .8; lookDisc(ctx, cx, cy - baseR * .15, baseR * .45, '#ffd08a'); break; }
     case 'rune': ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * 2 + s); ctx.globalAlpha = fade; ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 0, baseR * 1.1, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = acc; for (let i = 0; i < 4; i += 1) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(baseR * 1.1, -2); ctx.lineTo(baseR * 1.1 + 3, 0); ctx.lineTo(baseR * 1.1, 2); ctx.stroke(); } ctx.restore(); break;
     default: return false;
+  }
+  return true;
+}
+/* SPORTS ART (2026-12-09). Each tower is a little court in its sport's own surface and markings, with its
+   kit on it, and fires its own ball: drawSportsBall paints the same ball on the tower, in flight and on the
+   build card. Every ball is a flat fill, its seams, one highlight and one shade, so it still reads at the
+   21 px the board gives a cell on a phone. */
+const SPORTS_KIT = {
+  'Tennis Ace':{ ball:'tennis', court:'#2e7d5b', line:'#e9f7ff' },
+  'Fastball Pitcher':{ ball:'baseball', court:'#b4743f', line:'#f3e6cf' },
+  'Striker':{ ball:'soccer', court:'#2c8f45', line:'#eefcef' },
+  'Bowling Alley':{ ball:'bowling', court:'#d2a468', line:'#8a5c33' },
+  'Golf Pro':{ ball:'golf', court:'#46ad57', line:'#e4ffe4' },
+  'Slam Dunker':{ ball:'basketball', court:'#c77a3d', line:'#fff0d8' },
+};
+const SPORTS_BALL_FILL = { tennis:'#d6ee3e', baseball:'#f6f1e4', soccer:'#f7f7f4', bowling:'#3446b8', golf:'#fbfbfb', basketball:'#ee8126' };
+function drawSportsBall(ctx, kind, r, spin) {
+  const TAU = Math.PI * 2;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU);
+  ctx.fillStyle = SPORTS_BALL_FILL[kind] || '#ffffff'; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.rotate(spin || 0); ctx.lineCap = 'round';
+  if (kind === 'tennis') {
+    ctx.strokeStyle = '#fbfff0'; ctx.lineWidth = r * .2;
+    ctx.beginPath(); ctx.arc(-r * 1.1, 0, r * .78, -1.1, 1.1); ctx.stroke();
+    ctx.beginPath(); ctx.arc(r * 1.1, 0, r * .78, Math.PI - 1.1, Math.PI + 1.1); ctx.stroke();
+  } else if (kind === 'baseball') {
+    ctx.strokeStyle = '#d63a3a'; ctx.lineWidth = r * .14;
+    ctx.beginPath(); ctx.arc(-r * 1.2, 0, r * .82, -1, 1); ctx.stroke();
+    ctx.beginPath(); ctx.arc(r * 1.2, 0, r * .82, Math.PI - 1, Math.PI + 1); ctx.stroke();
+  } else if (kind === 'soccer') {
+    const pent = (x0, y0, sz, rot) => { ctx.beginPath(); for (let i = 0; i < 5; i += 1) { const a = rot + i / 5 * TAU, x = x0 + Math.cos(a) * sz, y = y0 + Math.sin(a) * sz; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); ctx.fill(); };
+    ctx.fillStyle = '#1b1d24'; pent(0, 0, r * .38, -Math.PI / 2);
+    ctx.strokeStyle = '#7d818c'; ctx.lineWidth = r * .08;
+    for (let i = 0; i < 5; i += 1) {
+      const a = -Math.PI / 2 + i / 5 * TAU;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * .38, Math.sin(a) * r * .38); ctx.lineTo(Math.cos(a) * r * .74, Math.sin(a) * r * .74); ctx.stroke();
+      pent(Math.cos(a) * r * 1.04, Math.sin(a) * r * 1.04, r * .34, a + Math.PI);
+    }
+  } else if (kind === 'bowling') {
+    ctx.strokeStyle = '#6f82ff'; ctx.globalAlpha = .55; ctx.lineWidth = r * .22;
+    ctx.beginPath(); ctx.arc(r * .2, r * .3, r * .7, 2.2, 4.4); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#0b0f2a';
+    for (const [hx, hy, hr] of [[-.2, -.42, .13], [.2, -.42, .13], [0, -.02, .15]]) { ctx.beginPath(); ctx.arc(hx * r, hy * r, hr * r, 0, TAU); ctx.fill(); }
+  } else if (kind === 'golf') {
+    ctx.fillStyle = '#c9cfd9';
+    for (let gx = -2; gx <= 2; gx += 1) for (let gy = -2; gy <= 2; gy += 1) { const dx = (gx + (gy % 2 ? .5 : 0)) * r * .4, dy = gy * r * .36; if (dx * dx + dy * dy < r * r * .7) { ctx.beginPath(); ctx.arc(dx, dy, r * .09, 0, TAU); ctx.fill(); } }
+  } else if (kind === 'basketball') {
+    ctx.strokeStyle = '#2b1508'; ctx.lineWidth = r * .11;
+    ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-r * 1.35, 0, r * 1.0, -.85, .85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(r * 1.35, 0, r * 1.0, Math.PI - .85, Math.PI + .85); ctx.stroke();
+  }
+  ctx.restore();
+  // the light comes from the top left, like every other piece on the board
+  ctx.strokeStyle = 'rgba(0,0,0,.26)'; ctx.lineWidth = r * .34;
+  ctx.beginPath(); ctx.arc(0, 0, r * .82, -.25, 1.85); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(-r * .38, -r * .4, r * .22, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(14,12,24,.9)'; ctx.lineWidth = Math.max(.5, r * .13);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+function drawSportsStructure(ctx, stats) {
+  const kit = SPORTS_KIT[stats.name]; if (!kit) return false;
+  const TAU = Math.PI * 2, t = rmReduced() ? 0 : simTime;
+  const ball = (x, y, r, spin) => { ctx.save(); ctx.translate(x, y); drawSportsBall(ctx, kit.ball, r, spin); ctx.restore(); };
+  ctx.save(); ctx.translate(0, -1.2); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.fillStyle = '#0e141c'; ctx.beginPath(); ctx.arc(0, 0, 8.9, 0, TAU); ctx.fill();
+  ctx.fillStyle = kit.court; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill();
+  // the markings, clipped to the court
+  ctx.save(); ctx.clip(); ctx.strokeStyle = kit.line; ctx.lineWidth = .7; ctx.globalAlpha = .8;
+  if (kit.ball === 'tennis') { ctx.strokeRect(-5.5, -7.5, 11, 15); ctx.beginPath(); ctx.moveTo(-5.5, 0); ctx.lineTo(5.5, 0); ctx.moveTo(-5.5, -3.6); ctx.lineTo(5.5, -3.6); ctx.moveTo(-5.5, 3.6); ctx.lineTo(5.5, 3.6); ctx.moveTo(0, -3.6); ctx.lineTo(0, 3.6); ctx.stroke(); }
+  else if (kit.ball === 'baseball') { ctx.globalAlpha = 1; ctx.fillStyle = '#3f9a52'; ctx.beginPath(); ctx.moveTo(0, -4.6); ctx.lineTo(4.6, 0); ctx.lineTo(0, 4.6); ctx.lineTo(-4.6, 0); ctx.closePath(); ctx.fill(); ctx.globalAlpha = .9; ctx.stroke(); ctx.fillStyle = kit.line; for (const [bx, by] of [[0, -4.6], [4.6, 0], [0, 4.6], [-4.6, 0]]) ctx.fillRect(bx - .7, by - .7, 1.4, 1.4); }
+  else if (kit.ball === 'soccer') { ctx.fillStyle = '#ffffff14'; for (let i = -4; i < 4; i += 2) ctx.fillRect(i * 2, -9, 2, 18); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, TAU); ctx.stroke(); }
+  else if (kit.ball === 'bowling') { ctx.globalAlpha = .45; ctx.lineWidth = .45; for (let i = -7; i <= 7; i += 1.6) { ctx.beginPath(); ctx.moveTo(i, -9); ctx.lineTo(i, 9); ctx.stroke(); } ctx.globalAlpha = .9; ctx.fillStyle = kit.line; for (const ax of [-3, 0, 3]) { ctx.beginPath(); ctx.moveTo(ax, -.6); ctx.lineTo(ax + .8, .8); ctx.lineTo(ax - .8, .8); ctx.closePath(); ctx.fill(); } }
+  else if (kit.ball === 'golf') { ctx.globalAlpha = 1; ctx.fillStyle = '#6fd07a'; ctx.beginPath(); ctx.ellipse(1.5, -1, 5.6, 4.6, -.3, 0, TAU); ctx.fill(); ctx.fillStyle = '#e8d49a'; ctx.beginPath(); ctx.ellipse(-4.6, 4.8, 2.6, 1.6, .4, 0, TAU); ctx.fill(); }
+  else if (kit.ball === 'basketball') { ctx.globalAlpha = .3; ctx.strokeStyle = '#5c3416'; ctx.lineWidth = .4; for (let i = -7; i <= 7; i += 1.5) { ctx.beginPath(); ctx.moveTo(-9, i); ctx.lineTo(9, i); ctx.stroke(); } ctx.globalAlpha = .85; ctx.strokeStyle = kit.line; ctx.lineWidth = .7; ctx.strokeRect(-2.6, -8, 5.2, 7); ctx.beginPath(); ctx.arc(0, -1, 2.6, 0, Math.PI); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = '#0b1016'; ctx.lineWidth = .9; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.stroke();
+  // the kit, then the ball
+  if (kit.ball === 'tennis') {
+    ctx.save(); ctx.translate(2, .5); ctx.rotate(.55);
+    ctx.strokeStyle = '#26262e'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 2.6); ctx.lineTo(0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffffff22'; ctx.beginPath(); ctx.ellipse(0, -1.4, 2.9, 3.8, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#f2f2f2'; ctx.lineWidth = .3; ctx.globalAlpha = .75; ctx.beginPath(); for (let i = -2; i <= 2; i += 1) { ctx.moveTo(i * 1.1, -4.8); ctx.lineTo(i * 1.1, 2); ctx.moveTo(-2.8, -1.4 + i * 1.3); ctx.lineTo(2.8, -1.4 + i * 1.3); } ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#e8473f'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(0, -1.4, 2.9, 3.8, 0, 0, TAU); ctx.stroke();
+    ctx.restore();
+    ball(-4, -1.6 - Math.abs(Math.sin(t * 4.5)) * 2.4, 2, t * 3);
+  } else if (kit.ball === 'baseball') {
+    ctx.save(); ctx.translate(-1, .5); ctx.rotate(.7);
+    ctx.fillStyle = '#d9a060'; ctx.strokeStyle = '#3b2412'; ctx.lineWidth = .6;
+    ctx.beginPath(); ctx.moveTo(-.45, 6.6); ctx.lineTo(.45, 6.6); ctx.lineTo(1.25, -4.6); ctx.quadraticCurveTo(0, -6.8, -1.25, -4.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2b2b33'; ctx.fillRect(-.7, 5.2, 1.4, 1.6);
+    ctx.restore();
+    ball(4, 3.2, 1.9, t * 2);
+  } else if (kit.ball === 'soccer') {
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = .8; ctx.strokeRect(-5, -7.4, 10, 3.6);
+    ctx.globalAlpha = .45; ctx.lineWidth = .3; ctx.beginPath(); for (let i = -4; i <= 4; i += 1.3) { ctx.moveTo(i, -7.4); ctx.lineTo(i, -3.8); } ctx.moveTo(-5, -5.6); ctx.lineTo(5, -5.6); ctx.stroke(); ctx.globalAlpha = 1;
+    ball(0, 2.4 - Math.abs(Math.sin(t * 2.6)) * .8, 2.9, t * 1.5);
+  } else if (kit.ball === 'bowling') {
+    for (const [px, py] of [[-2.6, -4.4], [2.6, -4.4], [0, -6]]) {
+      ctx.save(); ctx.translate(px, py);
+      ctx.fillStyle = '#fbfbf6'; ctx.strokeStyle = '#1a1a22'; ctx.lineWidth = .45;
+      ctx.beginPath(); ctx.ellipse(0, .8, 1.25, 2.1, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -1.7, .85, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0383e'; ctx.fillRect(-.95, -1, 1.9, .55);
+      ctx.restore();
+    }
+    ball(0, 3.2, 3.2, t * 1.2);
+  } else if (kit.ball === 'golf') {
+    ctx.fillStyle = '#0a0d10'; ctx.beginPath(); ctx.ellipse(3, 1.8, 1.3, .55, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(3, 1.8); ctx.lineTo(3, -7.4); ctx.stroke();
+    const w = Math.sin(t * 5) * .6;
+    ctx.fillStyle = '#ff4d5a'; ctx.beginPath(); ctx.moveTo(3, -7.4); ctx.quadraticCurveTo(5, -7.2 + w, 7, -6.2 + w); ctx.lineTo(3, -4.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e9e2cf'; ctx.fillRect(-3.4, 4, .8, 1.8);
+    ball(-3, 2.7, 1.7, 0);
+  } else if (kit.ball === 'basketball') {
+    ctx.fillStyle = '#f6f8fb'; ctx.strokeStyle = '#1a1e26'; ctx.lineWidth = .6;
+    ctx.fillRect(-4.6, -8.2, 9.2, 4.4); ctx.strokeRect(-4.6, -8.2, 9.2, 4.4);
+    ctx.strokeStyle = '#e0383e'; ctx.strokeRect(-1.6, -7.2, 3.2, 2.3);
+    ctx.strokeStyle = '#f2f2f2'; ctx.lineWidth = .35; ctx.globalAlpha = .8; ctx.beginPath(); for (const nx of [-2, -.7, .7, 2]) { ctx.moveTo(nx, -3.4); ctx.lineTo(nx * .6, -1.2); } ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#ff6a1a'; ctx.lineWidth = .9; ctx.beginPath(); ctx.ellipse(0, -3.4, 2.5, .75, 0, 0, TAU); ctx.stroke();
+    ball(0, 3.4 - Math.abs(Math.sin(t * 3.2)) * 1.6, 2.9, t * .8);
+  }
+  ctx.restore();
+  return true;
+}
+/* The ball in flight. Tennis hops, the fastball streaks, the kick bends, the bowling ball rolls along the
+   ground, the drive hangs high, and the dunk goes up in a flaming arc and comes down hard. */
+function drawSportsShot(ctx, p, x, y, k, reduced) {
+  const kit = SPORTS_KIT[p.stats.name]; if (!kit) return false;
+  const S = FX_SCALE, t = Number.isFinite(p.t) ? p.t : 0, arc = Math.sin(Math.PI * k);
+  const dx = (p.tx - p.sx) * CELL, dy = (p.ty - p.sy) * CELL, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  const shadow = (sx, sy, w) => { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(sx, sy + 1.5 * S, Math.max(.5, w), Math.max(.3, w * .38), 0, 0, Math.PI * 2); ctx.fill(); };
+  const ball = (bx, by, r, spin) => { ctx.save(); ctx.translate(bx, by); drawSportsBall(ctx, kit.ball, r, reduced ? 0 : spin); ctx.restore(); };
+  ctx.lineCap = 'round';
+  if (kit.ball === 'tennis') {
+    const hop = Math.abs(Math.sin(Math.PI * k * 1.5)) * 7 * S;
+    shadow(x, y, 2.2 * S);
+    if (!reduced) { ctx.strokeStyle = 'rgba(214,238,62,.45)'; ctx.lineWidth = 1.4 * S; ctx.beginPath(); ctx.moveTo(x - ux * 10 * S, y - hop * .5 - uy * 10 * S); ctx.lineTo(x - ux * 3 * S, y - hop - uy * 3 * S); ctx.stroke(); }
+    ball(x, y - hop, 2.5 * S, t * 22);
+  } else if (kit.ball === 'baseball') {
+    if (!reduced) {
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = .8 * S;
+      for (const o of [-1.5, 0, 1.5]) { const nx = -uy * o * S, ny = ux * o * S, a = 4 + Math.abs(o) * 1.5, b = 13 - Math.abs(o) * 3; ctx.beginPath(); ctx.moveTo(x - ux * a * S + nx, y - uy * a * S + ny); ctx.lineTo(x - ux * b * S + nx, y - uy * b * S + ny); ctx.stroke(); }
+    }
+    ball(x, y, 2.1 * S, t * 40);
+  } else if (kit.ball === 'soccer') {
+    const bend = arc * 6 * S, gx = x - uy * bend, gy = y + ux * bend;
+    shadow(gx, gy, 2.6 * S);
+    ball(gx, gy - arc * 5 * S, 2.9 * S, t * 18);
+  } else if (kit.ball === 'bowling') {
+    if (!reduced) { const g = ctx.createLinearGradient(x - ux * 16 * S, y - uy * 16 * S, x, y); g.addColorStop(0, 'rgba(30,40,110,0)'); g.addColorStop(1, 'rgba(30,40,110,.4)'); ctx.strokeStyle = g; ctx.lineWidth = 3 * S; ctx.beginPath(); ctx.moveTo(x - ux * 16 * S, y - uy * 16 * S); ctx.lineTo(x, y); ctx.stroke(); }
+    shadow(x, y, 3.2 * S);
+    ball(x, y - .6 * S, 3.4 * S, t * 16 * (ux >= 0 ? 1 : -1));
+  } else if (kit.ball === 'golf') {
+    const H = 26 * S;
+    shadow(x, y, 1.6 * S * (1 - arc * .5));
+    if (!reduced) for (let i = 1; i <= 4; i += 1) { const kk = Math.max(0, k - i * .07), xx = (p.sx + (p.tx - p.sx) * kk) * CELL, yy = (p.sy + (p.ty - p.sy) * kk) * CELL - Math.sin(Math.PI * kk) * H; ctx.globalAlpha = .6 - i * .1; lookDisc(ctx, xx, yy, .6 * S, '#ffffff'); }
+    ctx.globalAlpha = 1;
+    ball(x, y - arc * H, 1.9 * S, t * 30);
+  } else if (kit.ball === 'basketball') {
+    const H = 30 * S, by = y - arc * H, r = 3.1 * S;
+    shadow(x, y, r * (.5 + k * .6));
+    const vx = dx, vy = dy - Math.cos(Math.PI * k) * Math.PI * H, vl = Math.hypot(vx, vy) || 1;
+    if (!reduced) {
+      const ex = x - vx / vl * r * 4.4, ey = by - vy / vl * r * 4.4, nx = -vy / vl * r * .95, ny = vx / vl * r * .95, f = Math.sin(t * 40) * S * .8;
+      const g = ctx.createLinearGradient(ex, ey, x, by); g.addColorStop(0, 'rgba(255,80,20,0)'); g.addColorStop(.6, 'rgba(255,140,40,.75)'); g.addColorStop(1, 'rgba(255,232,150,.95)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x + nx, by + ny); ctx.quadraticCurveTo(ex + nx * .3 + f, ey + ny * .3, ex, ey); ctx.quadraticCurveTo(ex - nx * .3 - f, ey - ny * .3, x - nx, by - ny); ctx.closePath(); ctx.fill();
+    }
+    fxGlow(ctx, x, by, r * 2.2, '#ff9a3c', .5);
+    ball(x, by, r, t * 9);
   }
   return true;
 }
@@ -11577,6 +11883,7 @@ function drawProjectile(ctx, p) {
     ctx.fillStyle='#d2f8ff';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();
     ctx.restore(); return;
   }
+  if (SPORTS_KIT[p.stats && p.stats.name] && drawSportsShot(ctx, p, x, y, k, reduced)) { ctx.restore(); return; }
   if (p.style === 'meteor') fxGlow(ctx, x, y - (1 - k) * 100, 12, color, .55);
   else if (p.style === 'rocket') fxGlow(ctx, x, y - Math.sin(k * Math.PI) * 34, 7, '#ffb86b', .5);
   else if (p.style !== 'macepulse') fxGlow(ctx, x, y, p.style === 'machinegun' ? 6 : 10, color, .7);
@@ -12933,9 +13240,10 @@ const BUILD_ABILITY = {
   gemruby:'splash · shares it', gemsapphire:'slows 20% · shares it', gemtopaz:'25% double · shares it', chaospulse:'pulses 3 cells',
   waterripple:'jet pierces 2', waterwhirlpool:'floods 12 cells · slows', watermist:'crit +20 · blinds', watertidal:'wave slows · pushes',
   watergeyser:'eruption line · lifts', watertorrent:'pierces 5 · 25% crit', watertsunami:'great wave · pushes 2.5', waterrainfall:'rains on all · grounds air',
-  bulwark:'wall · upgrade with lumber'
+  bulwark:'wall · upgrade with lumber', sportskick:'30% kicks it back', golfcrit:'25% crit · deep range'
 };
 function buildCardAbility(def, raceId) {
+  if (def.strike) return 'rolls a line · STRIKE';
   if (def.special === 'slow') return raceId === 'crystal' ? 'chills · splashes' : 'frost slow → freeze';
   if (def.special === 'basic') return raceId === 'dark' ? '+40% under ½ health' : raceId === 'light' ? '+40% over ½ health' : 'single shot';
   return BUILD_ABILITY[def.special] || towerSpecialLabel(def);
@@ -16891,7 +17199,7 @@ function attackSpeedText(def) {
   return `${per >= 10 ? per.toFixed(0) : per.toFixed(2)}/s (${def.cd.toFixed(2)}s)`;
 }
 function effectiveDps(def, raceId) {
-  const crit = (def.special === 'windrazor' || (raceId || def.raceId) === 'water') && def.critChance ? 1 + def.critChance * (def.critMult - 1) : 1;
+  const crit = (def.special === 'windrazor' || def.special === 'golfcrit' || (raceId || def.raceId) === 'water') && def.critChance ? 1 + def.critChance * (def.critMult - 1) : 1;
   const raw = def.dmg * crit / def.cd;
   /* Venom is keyed on the RACE now, so every poison tower carries it — the old
      check on special === 'poison' skipped Toxin Creeper, the one rung whose card
@@ -16986,7 +17294,7 @@ function showCardInfo(def, raceId, cardEl) {
 }
 /* The internal ids are one squashed word; readers get spaces. */
 const SPECIAL_NAME = { smallsplash:'small splash', frostnova:'frost nova', machinegun:'machine gun', armorshred:'armour shred',
-  warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze' };
+  warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', sportskick:'kick', golfcrit:'long drive' };
 function specialName(id) { return SPECIAL_NAME[id] || id || 'basic'; }
 function hideCardInfo() { $('card-info')?.classList.add('hidden'); }
 /* Every cell on the straight line from a to b, b included. Pointer events arrive
@@ -17106,6 +17414,12 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-09', title:'A Sports builder, and every element has its own sound', items:[
+    'New builder: Sports. Tennis Ace serves splash, Fastball Pitcher throws like a machine gun, Striker kicks creeps back down the lane, Bowling Alley rolls through a line (three down is a STRIKE that stuns them all), Golf Pro drives from deep range for hole-in-one crits, and Slam Dunker shoots a flaming basketball that slams down on a crowd.',
+    'Hot streak: a Sports tower that keeps hitting heats up, +4% a hit to +40%, and says ON FIRE when it gets there.',
+    'Sports reacts with all 17 other elements: Slapshot, Heater, Curveball, Dirty Play, Buzzer Beater, Slam Dunk, Ground Ball, Hardball, Instant Replay, Stadium Lights, Trick Shot, Trophy, Splash Zone, Wild Pitch, Gold Medal, Red Card and Spotlight. 153 reactions in all.',
+    'Every element now has its own sound when your towers fire: frost chimes, fire whooshes, stone knocks, storms crackle, water splashes and so on, plus a chime for every reaction. Turn them off in Settings with "Tower sounds" and keep the rest.',
+  ] },
   { date:'2026-12-09', title:'What each tower does, on its build card', items:[
     'Every build card now says what the tower does in a few words, under its damage and range: splash, slows, chains, pierces a line, roots, crits and so on. Hold it for the full rules.',
   ] },
@@ -18137,6 +18451,7 @@ function openSettings() {
   const np = $('set-noparticles'); if (np) np.checked = !!profile.noParticles;
   const ga = $('set-genart'); if (ga) ga.checked = !profile.classicArt;
   const snd = $('set-sound'); if (snd) snd.checked = !profile.sfxOff;
+  const tsx = $('set-towersfx'); if (tsx) tsx.checked = !profile.towerSfxOff;
   const bm = $('set-buildmode'); if (bm) bm.value = buildMode();
   $('set-dev').textContent = 'DEV TEST BUILD — everything unlocked';
   m.classList.remove('hidden');
@@ -18152,7 +18467,7 @@ function elementsChartHTML() {
   const armors = Object.keys(ARMOR_RULES);
   const short = { unarmored:'Unarm', light:'Light', medium:'Med', heavy:'Heavy', fortified:'Fort' };
   const race = (id) => races.find((r) => r.id === id) || { id, name:id, symbol:'·', color:'#ccd' };
-  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal', 'water', 'chaos', 'gem', 'dark', 'light'].filter((id) => races.some((r) => r.id === id));
+  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal', 'water', 'chaos', 'gem', 'dark', 'light', 'sports'].filter((id) => races.some((r) => r.id === id));
   const rows = order.map((id) => {
     const r = race(id);
     const cells = armors.map((a) => {
@@ -18230,6 +18545,7 @@ $('set-ranges')?.addEventListener('change', (e) => { debug.ranges = e.target.che
 $('set-reduce')?.addEventListener('change', (e) => { profile.reduceMotion = e.target.checked; saveProfile(); document.body.classList.toggle('reduce-motion', e.target.checked); });
 $('set-noparticles')?.addEventListener('change', (e) => { profile.noParticles = e.target.checked; saveProfile(); if (e.target.checked) effects.length = 0; });
 $('set-genart')?.addEventListener('change', (e) => { profile.classicArt = !e.target.checked; saveProfile(); if (canvasesReady) redrawBoard(); });
+$('set-towersfx')?.addEventListener('change', (e) => { profile.towerSfxOff = !e.target.checked; saveProfile(); });
 $('set-sound')?.addEventListener('change', (e) => { profile.sfxOff = !e.target.checked; saveProfile(); if (!profile.sfxOff) { SFX.unlock(); SFX.play('tap'); } });
 $('set-buildmode')?.addEventListener('change', (e) => { profile.buildMode = e.target.value; saveProfile(); ghost = null; barStructKey = ''; renderCommandBar(); log(e.target.value === 'confirm' ? 'Precision build: tap a cell, then ✓ to confirm.' : 'Quick build: tap a cell to place instantly.'); });
 $('set-tutorial')?.addEventListener('click', () => { profile.onboarded = false; saveProfile(); closeSettings(); if (battleRunning && !mp.active) Coach.start(); else showToast('<b>🎓 Tutorial reset</b><span>It will play on your next match.</span>'); });
