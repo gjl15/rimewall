@@ -191,7 +191,7 @@ function arenaBroadcast(forceFull=false,reliable=false) {
     creeps:creeps.filter(c=>c.hp>0).map(c=>arenaEntity(c,true)),
     shots:projectiles.slice(-120).map(p=>({...arenaEntity(p,true),towerKey:arenaEntity(p.tower,true).key,targetId:p.target?.id,stats:p.stats})),
     effects:effects.slice(-100).map(e=>arenaEntity(e,true)),players:mp.arenaPlayers,acks:mp.arenaAcks,notices:mp.arenaNotices,
-    incomes,builders,leaks:{...mp.seatLeaks,[mpMySeatKey()]:mp.myLeaks},time:simTime,wave,waveClock,incomeClock,rosterSendClock,
+    incomes,builders,leaks:{...mp.seatLeaks,[mpMySeatKey()]:mp.myLeaks},time:simTime,wave,waveClock,incomeClock,
     over:matchOver,result:mp.arenaResult,hostTeam:mp.team};
   for(const field of ['towers','creeps','shots','effects'])state[field]=arenaPack(state[field]);
   mpSend(state);
@@ -215,7 +215,7 @@ function arenaApplyState(msg) {
   const oldCreeps=new Map(creeps.map(c=>[c.id,c]));
   const elapsed=Math.max(.05,msg.time-(mp.arenaSnapshotTime??msg.time-.2));mp.arenaSnapshotTime=msg.time;
   const previousWave=wave;
-  simTime=msg.time;wave=msg.wave;waveClock=msg.waveClock;incomeClock=msg.incomeClock;rosterSendClock=msg.rosterSendClock??msg.incomeClock;
+  simTime=msg.time;wave=msg.wave;waveClock=msg.waveClock;incomeClock=msg.incomeClock;
   if(msg.full)towers.clear();
   for(const k of msg.removed||[]){const r=Math.floor(k/COLS),c=k%COLS;towers.delete(idx(mp.team==='north'?arenaFlipRow(r):r,c));}
   for(const row of msg.towers){const t=arenaEntity(row,false);if(inBounds(t.r,t.c)&&mpSeatByKey(t.mapSeatKey))towers.set(t.key,t);}

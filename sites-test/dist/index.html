@@ -1543,7 +1543,7 @@ body.playing.touch-ui.inspector-on-left .wisp-panel.wp-inspecting { left:8px !im
 
   body.playing.arena .mobile-tactical-nav {
     position:fixed; left:0; right:0; bottom:0; z-index:176;
-    display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+    display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
     min-height:58px; padding:5px max(5px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
     border-top:1px solid #314264; background:#080e1cf5;
     box-shadow:0 -10px 28px #000a; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
@@ -2129,8 +2129,8 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <button class="mobile-tactical-button" data-mobile-panel="build" aria-pressed="false"><span>♜</span><small>BUILD</small></button>
             <button class="mobile-tactical-button" data-mobile-panel="sends" aria-pressed="false"><span>⚔</span><small>SENDS</small></button>
             <button class="mobile-tactical-button roster-only" data-mobile-panel="roster" aria-pressed="false"><span>♟</span><small>ROSTER</small></button>
-            <button class="mobile-tactical-button" data-mobile-select="box" aria-label="Box select" aria-pressed="false"><span>▭</span><small>BOX SELECT</small></button>
-            <button class="mobile-tactical-button outside-roster" data-mobile-select="lasso" aria-label="Lasso select" aria-pressed="false"><span>➰</span><small>LASSO</small></button>
+            <button class="mobile-tactical-button" data-mobile-panel="upgrades" aria-pressed="false"><span>⇧</span><small>UPGRADES</small></button>
+            <button class="mobile-tactical-button" data-mobile-select="cycle" aria-label="Cycle box and lasso selection" aria-pressed="false"><span>▭</span><small>SELECT</small></button>
           </nav>
         </div>
       </section>
@@ -4751,7 +4751,6 @@ let simTime = 0, lastFrame = 0, creepSerial = 0;
 const debug = { routes:true, ranges:false, ref:false };
 let cachedRouteText = '';
 
-let rosterSendClock = ROSTER_PERIOD;
 let incomeClock = INCOME_PERIOD, waypointFxClock = 2;
 let levelPayDue = 0;   // wave-rollover gold waits for the next income tick, so gold arrives on one clock
 // Seeded PRNG (mulberry32) for the SIMULATION only — same seed => same crits/stuns/enemy pick,
@@ -4806,7 +4805,7 @@ function resetMatchState() {
     enemy.playbook = pb;
     if (pb) log(`The rival has studied ${pb.games} of your ${races.find((r) => r.id === rivalRace)?.name || rivalRace} games and is trying your maze against you.`);
   }
-  wave = 0; rosterSendClock = ROSTER_PERIOD; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false;
+  wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false;
   // a new match starts every side's pool full again
   mp.incomeSent=-999;mp.seatIncome={};mp.seatRace={};
   mp.myLeaks = 0; mp.leaksSent = -1; mp.seatLeaks = {}; mp.seatLives = {}; mp.botLivesSent = {}; mp.seatSnaps = {}; mp.viewSeat = null;mp.boardViews={};
@@ -8789,10 +8788,10 @@ function simulate(dt) {
     if (waveClock <= 0) launchNextWave();
   }
   incomeClock -= dt;
-  if (incomeClock <= 0) { incomeClock += currentIncomePeriod(); payIncome(); }
-  if (isRosterWars()) {
-    rosterSendClock -= dt;
-    if (rosterSendClock <= 0) { rosterSendClock += ROSTER_PERIOD; deployRosters(); }
+  if (incomeClock <= 0) {
+    incomeClock += currentIncomePeriod();
+    payIncome();
+    if (isRosterWars()) deployRosters();
   }
   waypointFxClock -= dt;
   if (waypointFxClock <= 0) {
@@ -9492,14 +9491,37 @@ function ninjaIdentityIconHtml(stats) {
 }
 // Shared vector paths keep menu icons and map tower marks identical.
 const WIND_ICON_ART = {"windtornado":{"color":"#a9f5e9","paths":[[["M",2,5],["L",22,5],["L",6,10],["L",19,10],["L",9,15],["L",16,15],["L",11,21]]]},"windneedle":{"color":"#a6ecd9","paths":[[["M",3,9],["L",17,9]],[["M",2,13],["L",21,13],["L",16,8]],[["M",21,13],["L",16,18]],[["M",4,17],["L",11,17]]]},"windgale":{"color":"#82d8ff","paths":[[["M",21,7],["L",8,7],["Q",4,7,4,10]],[["M",21,12],["L",3,12],["L",7,8]],[["M",3,12],["L",7,16]],[["M",20,17],["L",12,17],["Q",9,17,9,20]]]},"windrazor":{"color":"#d3ffb0","paths":[[["M",5,19],["Q",5,8,14,3],["Q",10,11,5,19]],[["M",10,21],["Q",11,12,20,7],["Q",15,16,10,21]],[["M",3,10],["L",5,8]],[["M",18,3],["L",18,6]],[["M",16.5,4.5],["L",19.5,4.5]]]},"windvortex":{"color":"#c8bdff","paths":[[["M",12,12],["L",13.0,12.0],["L",13.13,12.26],["L",13.19,12.58],["L",13.15,12.93],["L",13.01,13.29],["L",12.77,13.63],["L",12.42,13.92],["L",11.97,14.12],["L",11.46,14.22],["L",10.91,14.18],["L",10.34,14.0],["L",9.81,13.68],["L",9.34,13.21],["L",8.98,12.62],["L",8.76,11.92],["L",8.71,11.15],["L",8.84,10.36],["L",9.16,9.59],["L",9.68,8.89],["L",10.37,8.3],["L",11.21,7.87],["L",12.16,7.64],["L",13.18,7.64],["L",14.2,7.87],["L",15.18,8.35],["L",16.05,9.06],["L",16.75,9.98],["L",17.24,11.07],["L",17.47,12.28],["L",17.43,13.54],["L",17.08,14.79],["L",16.45,15.97],["L",15.53,17.0],["L",14.39,17.81],["L",13.05,18.35],["L",11.59,18.59],["L",10.07,18.48],["L",8.59,18.02],["L",7.22,17.22],["L",6.04,16.11],["L",5.12,14.72],["L",4.53,13.14],["L",4.3,11.42],["L",4.48,9.66],["L",5.05,7.95],["L",6.02,6.39],["L",7.34,5.06],["L",8.96,4.04],["L",10.8,3.4],["L",12.78,3.19],["L",14.78,3.44]]]},"windtempest":{"color":"#ffe6a0","paths":[[["M",3,12],["L",8,6],["L",12,10],["L",16,6],["L",21,12]],[["M",12,10],["L",12,3]],[["M",9,6],["L",12,3],["L",15,6]],[["M",3,16],["L",17,16],["Q",22,16,20,19],["Q",19,21,17,19]],[["M",5,20],["L",12,20]]]}};
+const BUILDER_ICON_ART = {
+  'Dusk Thorn':{color:'#d89afa',paths:[
+    [['M',5,21],['Q',13,16,17,3],['Q',19,15,5,21]],
+    [['M',11,17],['L',5,11],['L',12,13]],[['M',15,11],['L',21,7],['L',17,14]]]},
+  'Grave Bell':{color:'#b6a0ed',paths:[
+    [['M',4,17],['Q',7,14,7,10],['Q',7,3,12,4],['Q',17,3,17,10],['Q',17,14,20,17],['L',4,17]],
+    [['M',10,20],['Q',12,23,14,20]],[['M',12,1],['L',12,4]]]},
+  'Dawn Spark':{color:'#ffd778',paths:[
+    [['M',12,3],['L',14,9],['L',21,12],['L',14,14],['L',12,21],['L',10,14],['L',3,12],['L',10,9],['L',12,3]],
+    [['M',4,4],['L',6,6]],[['M',18,18],['L',20,20]]]},
+  'Sun Lance':{color:'#fff0a1',paths:[
+    [['M',3,21],['L',15,9]],[['M',12,9],['L',21,2],['L',17,13],['L',12,9]],
+    [['M',5,14],['L',10,19]],[['M',3,7],['L',7,8]],[['M',12,2],['L',12,5]]]},
+  'Ruby':{color:'#ff778c',paths:[
+    [['M',2,9],['L',7,4],['L',17,4],['L',22,9],['L',12,21],['L',2,9],['L',22,9]],
+    [['M',8,9],['L',12,20],['L',16,9]]]},
+  'Sapphire':{color:'#80bbff',paths:[
+    [['M',6,7],['L',12,2],['L',18,7],['L',18,17],['L',12,22],['L',6,17],['L',6,7]],
+    [['M',9,8],['L',12,5],['L',15,8],['L',15,16],['L',12,19],['L',9,16],['L',9,8]]]},
+  'Topaz':{color:'#ffca57',paths:[
+    [['M',12,2],['L',21,17],['L',16,21],['L',7,21],['L',3,17],['L',12,2]],
+    [['M',12,3],['L',9,16],['L',15,16],['L',12,3]],[['M',3,17],['L',9,16],['L',12,21],['L',15,16],['L',21,17]]]}
+};
 function windIconHtml(stats) {
-  const art = WIND_ICON_ART[stats.special];
+  const art = BUILDER_ICON_ART[stats.name] || WIND_ICON_ART[stats.special];
   if (!art) return '';
   const paths = art.paths.map(path => '<path d="' + path.map(command => command[0] + command.slice(1).join(' ')).join(' ') + '"/>').join('');
-  return `<svg class="wind-tower-icon" data-wind-icon="${stats.special}" viewBox="0 0 24 24" fill="none" stroke="${art.color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  return `<svg class="wind-tower-icon" ${BUILDER_ICON_ART[stats.name]?'data-builder-icon':'data-wind-icon'}="${BUILDER_ICON_ART[stats.name]?stats.name:stats.special}" viewBox="0 0 24 24" fill="none" stroke="${art.color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
 function drawWindTowerStructure(ctx, stats) {
-  const art = WIND_ICON_ART[stats.special];
+  const art = BUILDER_ICON_ART[stats.name] || WIND_ICON_ART[stats.special];
   if (!art) return false;
   ctx.save();
   ctx.translate(0, -1.2);
@@ -9663,7 +9685,7 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
      view reads as grounded when its mass sits slightly low. */
   const sid = spriteIdForTower(race, stats.spriteTier ?? tier, stats.spriteName || stats.name);
   const drew = race === 'water' && stats.special!=='bulwark' ? drawWaterStructure(ctx,stats)
-    : race === 'wind' && WIND_ICON_ART[stats.special] ? drawWindTowerStructure(ctx, stats)
+    : (BUILDER_ICON_ART[stats.name] || race === 'wind' && WIND_ICON_ART[stats.special]) ? drawWindTowerStructure(ctx, stats)
     : race === 'ninja' && stats.weaponKind ? drawNinjaWeaponStructure(ctx, stats)
     : stats.special === 'bola' ? drawTechBolaStructure(ctx) : drawSprite(ctx, 'tower', sid, 0, -1.2, 19);
   ctx.translate(0, bottom);
@@ -11432,6 +11454,7 @@ function renderRails() {
     { id:'send',   ico:'⚔', label:'SEND' },
     ...(isRosterWars() ? [{id:'roster',ico:'♟',label:'ROSTER'}] : []),
     { id:'tower',  ico:'🛠', label:'TOWER', badge:isMine(t) ? '1' : '' },
+    { id:'upgrades', ico:'⇧', label:'UPGRADES' },
     { id:'tools',  ico:'⚙', label:'TOOLS' }
   ];
   /* SELECT is a rail button, not a drawer item. Box and lasso lived in TOOLS,
@@ -11505,13 +11528,23 @@ function railTool(id) {
   else if (id === 'pause') toggleBattlePause();
   syncMapToggles();
 }
+function upgradesPanelHtml(){
+  const level=sendTrainingLevel()+1;
+  return `<div class="sheet-heading">Upgrades</div>
+    <button class="ghost-button" data-upgrade-shrine ${player.shrine>=SHRINE_MAX || player.lumber<1?'disabled':''}>Shrine L${player.shrine} · ${player.shrine>=SHRINE_MAX?'Max':'Upgrade for 1 lumber'}</button>
+    <button class="ghost-button" data-support-action="training" ${player.lumber<100*level?'disabled':''}>Send Training L${level} · ${100*level} lumber</button>` + supportPanelHtml();
+}
+document.addEventListener('click',event=>{
+  if(event.target.closest('[data-upgrade-shrine]'))upgradeShrine();
+});
 function railBody(tab) {
   const card = (attr, tint, title, sub, cost, on, poor) =>
     `<button class="rl-card ${on ? 'on' : ''} ${poor ? 'poor' : ''}" ${attr} style="--tint:${tint}">
       <b>${title}</b>${cost ? `<span class="rl-cost">${cost}</span>` : ''}${sub ? `<small>${sub}</small>` : ''}</button>`;
+  if (tab === 'upgrades') return upgradesPanelHtml();
   if (tab === 'build') {
     const raceId = currentBuildRaceId();
-    return supportPanelHtml()+`<button class="ghost-button" data-support-action="training">Send Training L${sendTrainingLevel()+1} · ${100*(sendTrainingLevel()+1)} lumber</button><div class="rl-head">Build · Hold for stats</div>` + buildTowerCards(raceId, 'rl-card');
+    return `<div class="rl-head">Build · Hold for stats</div>` + buildTowerCards(raceId, 'rl-card');
   }
   if (tab === 'roster' && isRosterWars()) return rosterPanelMarkup();
   if (tab === 'send') {
@@ -11547,8 +11580,7 @@ function railBody(tab) {
     + card('data-rail-tool="target"', '#ffd86b', `🎯 ${globalPriority.toUpperCase()}`, 'all your towers', '', false, false)
     + card('data-rail-tool="ranges"', '#77d6ff', '◎ Ranges', debug.ranges ? 'showing' : 'hidden', '', debug.ranges, false)
     + card('data-rail-tool="routes"', '#8fe6b8', '🧭 Routes', debug.routes ? 'showing' : 'hidden', '', debug.routes, false)
-    + (isRosterWars() ? card('data-rail-tool="cycle"', '#bcd2ff', 'Box / Lasso', selectMode || 'Select', '', !!selectMode, false) : card('data-rail-tool="box"', '#bcd2ff', '▭ Box select', selectMode === 'box' ? 'armed' : '', '', selectMode === 'box', false)
-    + card('data-rail-tool="lasso"', '#bcd2ff', '➰ Lasso', selectMode === 'lasso' ? 'armed' : '', '', selectMode === 'lasso', false))
+    + card('data-rail-tool="cycle"', '#bcd2ff', 'Box / Lasso', selectMode || 'Select', '', !!selectMode, false)
     + card('data-rail-tool="lumber"', '#c9a06a', '🪵 Lumber', `you have ${player.lumber}`, `${LUMBER_PRICE}g`, false, player.gold < LUMBER_PRICE)
     + card('data-rail-tool="lumber-all"', '#c9a06a', '🪵 Convert All', `${LUMBER_PRICE}g per lumber`, `+${Math.floor(player.gold / LUMBER_PRICE)}🪵`, false, player.gold < LUMBER_PRICE)
     /* THE SECOND ELEMENT WAS DESKTOP-ONLY. Licensing lives in the side panel,
@@ -11690,7 +11722,7 @@ function renderHud() {
   const incomeEta = $('income-eta');
   if (incomeEta) {
     const left = Math.max(0, Math.ceil(incomeClock));
-    incomeEta.textContent = isRosterWars() ? `Income ${left}s · Roster ${Math.ceil(Math.max(0,rosterSendClock))}s` : `${left}s`;
+    incomeEta.textContent = isRosterWars() ? `Eco + Roster ${left}s` : `${left}s`;
     incomeEta.classList.toggle('due', left <= 3);
   }
   const incomePeriodCopy = $('income-period-copy');
@@ -15803,20 +15835,18 @@ let sheetTab = 'sends', sheetKey = '';
 let barTab = 'build', barKey = '', barStructKey = '', autoSend = { on:false, last:null };
 let barBuildCollapsed = false, barSendCollapsed = false;
 let mobileTacticalPanel = 'map';
-const MOBILE_TACTICAL_CLASSES = ['mobile-panel-build','mobile-panel-sends','mobile-panel-roster','mobile-panel-tower','mobile-panel-enemy'];
+const MOBILE_TACTICAL_CLASSES = ['mobile-panel-build','mobile-panel-sends','mobile-panel-roster','mobile-panel-tower','mobile-panel-enemy','mobile-panel-upgrades'];
 function usesMobileTacticalShell() {
   return window.innerWidth <= 900 && document.body.classList.contains('arena');
 }
 function syncMobileTacticalNav() {
   $('mobile-tactical-nav')?.querySelectorAll('[data-mobile-panel],[data-mobile-select]').forEach((button) => {
-    const combined = isRosterWars() && button.dataset.mobileSelect === 'box';
-    const on = button.dataset.mobileSelect
-      ? combined ? !!selectMode : selectMode === button.dataset.mobileSelect
+    const on = button.dataset.mobileSelect ? !!selectMode
       : !selectMode && button.dataset.mobilePanel === mobileTacticalPanel;
-    if (button.dataset.mobileSelect === 'box') {
-      button.querySelector('small').textContent = combined ? (selectMode || 'Select').toUpperCase() : 'BOX SELECT';
-      button.querySelector('span').textContent = combined && selectMode === 'lasso' ? '➰' : '▭';
-      button.setAttribute('aria-label',combined ? `Selection ${selectMode || 'off'}. Tap to cycle box, lasso, off.` : 'Box select');
+    if (button.dataset.mobileSelect) {
+      button.querySelector('small').textContent = (selectMode || 'Select').toUpperCase();
+      button.querySelector('span').textContent = selectMode === 'lasso' ? '➰' : '▭';
+      button.setAttribute('aria-label',`Selection ${selectMode || 'off'}. Tap to cycle box, lasso, off.`);
     }
     button.classList.toggle('active', on);
     button.setAttribute('aria-pressed', String(on));
@@ -15857,7 +15887,7 @@ function setMobileTacticalPanel(requested, force = false) {
   if (!nav) return;
   let next = requested || 'map';
   if (!force && next !== 'map' && next === mobileTacticalPanel) next = 'map';
-  if (!['map','build','sends','tower','enemy','roster'].includes(next) || (next === 'roster' && !isRosterWars())) next = 'map';
+  if (!['map','build','sends','tower','enemy','roster','upgrades'].includes(next) || (next === 'roster' && !isRosterWars())) next = 'map';
   if (next === 'roster') desktopSendTab = 'roster';
   if (next === 'sends' && desktopSendTab === 'roster') desktopSendTab = 'sends';
   selectMode = null; marquee = null;
@@ -15866,11 +15896,13 @@ function setMobileTacticalPanel(requested, force = false) {
   if (next !== 'map') document.body.classList.add(`mobile-panel-${next}`);
   if (next === 'roster') document.body.classList.add('mobile-panel-sends');
   syncMobileTacticalNav();
-  if (next !== 'map') { closeCommandSheet(); closeWispMenus(); railClose(); }
+  if (next === 'map' && sheetTab === 'upgrades') closeCommandSheet();
+  if (next !== 'map') { if(next!=='upgrades') closeCommandSheet(); closeWispMenus(); railClose(); }
   syncInspectorPlacement();
   if (next === 'build') { renderTowerList(); renderTowerDetails(); }
   if (next === 'sends' || next === 'roster') renderTacticalDock();
   if (next === 'tower') renderTowerDetails();
+  if (next === 'upgrades') openCommandSheet('upgrades');
   if (next === 'enemy') renderSelectedEnemyPanel();
   requestAnimationFrame(fitBoardToViewport);
 }
@@ -16230,7 +16262,12 @@ function openCommandSheet(tab) {
   sheetKey = '';
   renderCommandSheet();
 }
-function closeCommandSheet() { $('command-sheet').classList.add('hidden'); }
+function closeCommandSheet() {
+  $('command-sheet').classList.add('hidden');
+  if(mobileTacticalPanel==='upgrades'){
+    mobileTacticalPanel='map';document.body.classList.remove('mobile-panel-upgrades');syncMobileTacticalNav();
+  }
+}
 function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? profile.sheetOpacity : 95; }
 /* The Records tab: every match this browser has played, and the per-race audit
    rolled up from them. "First leak" is the column that matters — the average
@@ -16660,8 +16697,9 @@ function renderCommandSheet() {
   if (key === sheetKey) return;
   sheetKey = key;
   let body = '';
-  if (sheetTab === 'towers') {
-    body = supportPanelHtml()+`<button class="ghost-button" data-support-action="training">Send Training L${sendTrainingLevel()+1} · ${100*(sendTrainingLevel()+1)} lumber</button><div class="sheet-grid">${buildTowerCards(raceId, 'sheet-chip')}</div>
+  if (sheetTab === 'upgrades') body=upgradesPanelHtml();
+  else if (sheetTab === 'towers') {
+    body = `<div class="sheet-grid">${buildTowerCards(raceId, 'sheet-chip')}</div>
       <p class="sheet-hint">Tap a tower to select it. Hold for stats.</p>`;
   } else if (sheetTab === 'roster' && isRosterWars()) {
     body = rosterPanelMarkup();
@@ -16718,6 +16756,7 @@ function renderCommandSheet() {
       <button class="sheet-tab tab-build ${sheetTab === 'towers' ? 'on' : ''}" data-sheet-tab="towers"><span class="ti">⛫</span><span class="tl">Build</span></button>
       <button class="sheet-tab tab-send ${sheetTab === 'sends' ? 'on' : ''}" data-sheet-tab="sends"><span class="ti">⚔</span><span class="tl">Send</span></button>
       ${isRosterWars() ? `<button class="sheet-tab tab-send ${sheetTab === 'roster' ? 'on' : ''}" data-sheet-tab="roster"><span class="ti">♟</span><span class="tl">Roster</span></button>` : ''}
+      <button class="sheet-tab ${sheetTab==='upgrades'?'on':''}" data-sheet-tab="upgrades"><span class="ti">⇧</span><span class="tl">Upgrades</span></button>
       <button class="sheet-tab tab-inspect ${sheetTab === 'tower' ? 'on' : ''}" data-sheet-tab="tower"><span class="ti">🛠</span><span class="tl">Inspect</span></button>
       <button class="sheet-tab tab-learn ${sheetTab === 'learn' ? 'on' : ''}" data-sheet-tab="learn"><span class="ti">🎓</span><span class="tl">Learn</span></button>
       <button class="sheet-tab tab-log ${sheetTab === 'log' ? 'on' : ''}" data-sheet-tab="log"><span class="ti">📈</span><span class="tl">Records</span></button>
@@ -16727,8 +16766,7 @@ function renderCommandSheet() {
       <button id="sheet-lumber" class="econ-chip" ${player.gold < LUMBER_PRICE ? 'disabled' : ''}>🪵 ×${player.lumber} <i>buy • ${LUMBER_PRICE}g</i></button>
       <button id="sheet-lumber-all" class="econ-chip" title="${LUMBER_PRICE}g per lumber" ${player.gold < LUMBER_PRICE ? 'disabled' : ''}>Convert All <i>+${Math.floor(player.gold / LUMBER_PRICE)}🪵</i></button>
       ${player.shrine < SHRINE_MAX ? `<button id="sheet-shrine" class="econ-chip" ${player.lumber < 1 ? 'disabled' : ''}>⛩ Shrine L${player.shrine} <i>upgrade • 1🪵</i></button>` : `<span class="econ-chip econ-max">⛩ Shrine MAX</span>`}
-      ${isRosterWars() ? `<button type="button" id="sheet-cycle-select" class="econ-chip">▭ <i>${selectMode || 'Select'}</i></button>` : `<button id="sheet-boxsel" class="econ-chip ${selectMode === 'box' ? 'econ-on' : ''}">▭ <i>box</i></button>
-      <button id="sheet-lasso" class="econ-chip ${selectMode === 'lasso' ? 'econ-on' : ''}">➰ <i>lasso</i></button>`}
+      <button type="button" id="sheet-cycle-select" class="econ-chip">▭ <i>${selectMode || 'Select'}</i></button>
       <button id="sheet-exit" class="econ-chip">✕ <i>close</i></button>
       <button id="sheet-quit" class="econ-chip econ-quit">⏏ <i>leave match</i></button>
       <label class="sheet-opacity" title="Slide left to see the board through this panel">◐<input id="sheet-opacity" type="range" min="25" max="100" value="${sheetOpacity()}" /></label>
@@ -16820,16 +16858,7 @@ function renderCommandSheet() {
   $('sheet-exit').addEventListener('click', closeCommandSheet);
   $('sheet-quit')?.addEventListener('click', () => { closeCommandSheet(); leaveMatch(); });
   $('sheet-cycle-select')?.addEventListener('click',()=>toggleMobileSelection('cycle'));
-  $('sheet-boxsel')?.addEventListener('click', () => {
-    selectMode = selectMode === 'box' ? null : 'box';
-    if (selectMode) { closeCommandSheet(); log('Box select armed — drag a rectangle over your towers. It stays armed until it catches some.'); }
-    sheetKey = ''; renderCommandSheet();
-  });
-  $('sheet-lasso')?.addEventListener('click', () => {
-    selectMode = selectMode === 'lasso' ? null : 'lasso';
-    if (selectMode) { closeCommandSheet(); log('Lasso armed — draw freehand around your towers.'); }
-    sheetKey = ''; renderCommandSheet();
-  });
+
 }
 function closeWispMenus() { $('wisp-radial')?.classList.add('hidden'); $('wisp-panel')?.classList.add('hidden'); }
 let wispTab = 'build';
@@ -17113,7 +17142,7 @@ $('build-mode-button').addEventListener('click', () => {
 $('mobile-tactical-nav')?.addEventListener('click', (event) => {
   const button = event.target.closest('[data-mobile-panel],[data-mobile-select]');
   if (!button) return;
-  if (button.dataset.mobileSelect) return toggleMobileSelection(isRosterWars() ? 'cycle' : button.dataset.mobileSelect);
+  if (button.dataset.mobileSelect) return toggleMobileSelection('cycle');
   if (button.dataset.mobilePanel === 'map') dismissMapPanels();
   setMobileTacticalPanel(button.dataset.mobilePanel);
 });

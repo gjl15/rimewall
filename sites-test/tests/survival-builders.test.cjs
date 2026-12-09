@@ -2,17 +2,17 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {boot}=require('../audit/runtime.cjs');
 
-test('Survival roster and income clocks fire independently on the defended half',()=>{
+test('Survival roster and income share one tick on the defended half',()=>{
   const result=boot().value(`(()=>{
     $('mode-select').value='survival';resetMatchState();
     player.gold=1000;applyRosterAction(player,'recruit',{slot:0,id:'miner'});
-    rosterSendClock=.01;incomeClock=5;const before=player.gold;
+    incomeClock=5;const before=player.gold;
     simulate(.02);const first=[player.gold===before,creeps.filter(c=>c.sent && c.half===PLAYER_HALF).length];
     incomeClock=.01;simulate(.02);
     queueRosterWave(waveDefFor(1));
     return [...first,player.gold>before,creeps.filter(c=>c.sent).length,pendingSpawns.every(s=>s.half===PLAYER_HALF)];
   })()`);
-  assert.deepEqual(result,[true,1,true,1,true]);
+  assert.deepEqual(result,[true,0,true,1,true]);
 });
 
 test('adjacent same-owner gems mix splash, slow and critical damage',()=>{

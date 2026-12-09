@@ -2397,7 +2397,7 @@ test('Roster Wars deploys every ten seconds and selling ends income without desp
     const unit = player.rosterSlots[0];
     const upgrade = applyRosterAction(player,'upgrade',{slot:0,unitId:unit.id,id:'health',rank:1});
     const before = player.gold, payout = goldIncomePerCycle(2);
-    incomeClock = rosterSendClock = .01;
+    incomeClock = .01;
     simulate(.02);
     const deployed = creeps.filter(c=>c.half===ENEMY_HALF).length;
     const refund = Math.floor(send.cost / 2);
@@ -2461,7 +2461,7 @@ test('a shared Roster Wars guest can recruit, upgrade, and deploy from their own
   flush();
   assert.deepEqual(guest.value('[player.income,player.woodIncome,player.lumber]'),[2,3.125,0]);
   assert.equal(host.run('player.income'),0);
-  host.run('incomeClock=rosterSendClock=.01;simulate(.02);arenaBroadcast(true)');
+  host.run('incomeClock=.01;simulate(.02);arenaBroadcast(true)');
   flush();
   assert.equal(guest.run('creeps.filter(c=>c.sent && c.half===ENEMY_HALF).length'),1);
   assert.equal(guest.run('wave'),0);
