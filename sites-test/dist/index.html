@@ -2503,18 +2503,15 @@ function towerListFor(raceId) {
   const wall = raceId === 'ninja' ? { ...BULWARK_TOWER, hpTier:7 } : BULWARK_TOWER;
   return [...(TOWERS[raceId] || TOWERS.ice), wall];
 }
-/* WHAT YOU CAN PLACE ON AN EMPTY CELL, which is not the same as what exists.
-   Gene: "thers ballista here which is not what we wanted on the selct tower we
-   want to build a bolt tower, and then on the right panel teher should be an
-   easy to navigate way to change into ballista or multi shot."
-
-   A weapon rack means the RACK is a fitting, not a purchase — you buy a chassis
-   and then decide what it becomes, in front of the wave you are actually
-   looking at. Listing all six as separate builds made the decision happen on an
-   empty cell before you knew what was coming, which is the opposite of the
-   point, and buried the two cheap rungs under four you cannot afford yet. */
+function buildTowerDef(raceId, tier) {
+  const def = towerDef(raceId, tier);
+  if (!def.weapon) return def;
+  const chassisTier = TOWERS[raceId].findIndex(tower => tower.chassis);
+  const chassis = { raceId, tier:chassisTier };
+  return { ...def, cost:TOWERS[raceId][chassisTier].cost + weaponCost(chassis, tier) };
+}
 function buildableListFor(raceId) {
-  return towerListFor(raceId).map((def, tier) => ({ def, tier })).filter(({ def }) => !def.weapon);
+  return towerListFor(raceId).map((def, tier) => ({ def, tier }));
 }
 /* The weapons a placed tower can be fitted with. A chassis takes any of them; a
    tower that already carries one can swap, because the alternative is selling a
@@ -11106,7 +11103,7 @@ function renderRing() {
     : { right:[RAD, 0], left:[-RAD, 0], top:[0, -RAD], bottom:[0, RAD], topleft:[-DIAG, -DIAG], bottomright:[DIAG, DIAG] };
   let btns = [], label = '';
   if (mode === 'ghost') {
-    const def = towerDef(currentBuildRaceId(), selectedTowerTier);
+    const def = buildTowerDef(currentBuildRaceId(), selectedTowerTier);
     btns = [
       { slot:'right', glyph:'✓', tag:'BUILD', color:'#8fe6b8', act:'g-build' },
       { slot:'left', glyph:'✖', tag:'', color:'#ff9faf', act:'g-cancel' },
@@ -11880,9 +11877,9 @@ function buildTowerEmblem(def) {
 }
 function buildTowerCards(raceId, cardClass) {
   return buildableListFor(raceId).map(({ tier }) => {
-    const def = towerDef(raceId, tier);
+    const def = buildTowerDef(raceId, tier);
     const poor = player.gold < def.cost || player.lumber < (def.lumber || 0);
-    return `<button type="button" class="${cardClass} build-choice${poor ? ' poor' : ''}" data-build-race="${raceId}" data-build-tier="${tier}" aria-pressed="${tier === selectedTowerTier}" aria-haspopup="dialog" aria-keyshortcuts="F2" aria-description="Hold for tower stats or press F2." style="--tint:${def.color}">${buildTowerEmblem(def)}<span class="build-name">${escapeHTML(def.name)}</span></button>`;
+    return `<button type="button" class="${cardClass} build-choice${poor ? ' poor' : ''}" data-build-race="${raceId}" data-build-tier="${tier}" data-gold="${def.cost}" data-lumber="${def.lumber || 0}" aria-pressed="${tier === selectedTowerTier}" aria-haspopup="dialog" aria-keyshortcuts="F2" aria-description="Hold for tower stats or press F2." style="--tint:${def.color}">${buildTowerEmblem(def)}<span class="build-name">${escapeHTML(def.name)}</span></button>`;
   }).join('');
 }
 function selectBuildTower(card) {
@@ -13076,7 +13073,7 @@ function buildAt(cell) {
   if (terrainAt(cell.r, cell.c) !== T.FLOOR || !isPlayerBuildRow(cell.r) || protectedCells.has(key)) return log('That spot cannot hold a tower.');
   if (creeps.some((creep) => creep.hp > 0 && Math.floor(creep.x) === cell.c && Math.floor(creep.y) === cell.r)) return log('A creep is standing there — wait for it to pass.');
   const raceId = currentBuildRaceId();
-  const def = towerDef(raceId, selectedTowerTier);
+  const def = buildTowerDef(raceId, selectedTowerTier);
   if (player.gold < def.cost) return log(`Not enough gold — ${def.name} costs ${def.cost}g.`);
   const lumberCost = def.lumber || 0;
   if (lumberCost && player.lumber < lumberCost) return log(`${def.name} costs ${def.cost}g + ${lumberCost} lumber.`);
@@ -13102,6 +13099,7 @@ function buildAt(cell) {
   if (lumberCost) { player.lumber -= lumberCost; player.lumberSpent += lumberCost; if (player.lumberSpent >= 3) award('lumberjack'); renderTowerList(); }
   questEvent('architect');
   const placed = makeTower(cell.r, cell.c, raceId, selectedTowerTier, 'player');
+  placed.invested = def.cost;
   placed.seq = ++buildSeq;
   addTower(placed);
   logBuild(cell.r, cell.c, selectedTowerTier);   // feeds the playbook
@@ -15932,7 +15930,7 @@ function renderCommandBar() {
   setCbCollapsed('cb-send', barSendCollapsed);
   // ---- BUILD bar (or the ghost confirm while staging) ----
   if (ghost) {
-    const def = towerDef(raceId, selectedTowerTier);
+    const def = buildTowerDef(raceId, selectedTowerTier);
     buildBody.innerHTML = `<button id="bar-ghost-build" class="bar-card bar-wide toggle-on ${player.gold < def.cost ? 'poor' : ''}"><span>✓</span><small>BUILD ${def.name}</small><b>−${def.cost}g</b></button>
       <button id="bar-ghost-cancel" class="bar-card bar-wide"><span>✖</span><small>CANCEL</small><b>free</b></button>`;
     setCbCollapsed('cb-build', false);
@@ -15977,8 +15975,7 @@ function barRefreshAffordable() {
     if (label) label.textContent = `+${quantity}🪵`;
   }
   document.querySelectorAll('#cb-build-body [data-build-tier]').forEach((el) => {
-    const def = towerListFor(el.dataset.buildRace)[Number(el.dataset.buildTier)];
-    if (def) el.classList.toggle('poor', player.gold < def.cost || player.lumber < (def.lumber || 0));
+    el.classList.toggle('poor', player.gold < Number(el.dataset.gold) || player.lumber < Number(el.dataset.lumber));
     el.setAttribute('aria-pressed', String(Number(el.dataset.buildTier) === selectedTowerTier));
   });
   document.querySelectorAll('#cb-send-body [data-bar-send]').forEach((el) => {
@@ -16085,7 +16082,7 @@ function setupBuildChoices() {
     press = null;
   }
   function inspect(card) {
-    showCardInfo(towerDef(card.dataset.buildRace, Number(card.dataset.buildTier)));
+    showCardInfo(buildTowerDef(card.dataset.buildRace, Number(card.dataset.buildTier)));
   }
   // Delegate to a stable ancestor. The HUD can replace a card between the
   // initial touch and the timer, so check which tower is still under the finger.
@@ -16196,7 +16193,7 @@ function wireTowerCard(card) {
           const key = idx(c.r, c.c);
           if (painted.has(key)) return;
           painted.add(key);
-          if (player.gold < towerDef(currentBuildRaceId(), tier).cost) return;
+          if (player.gold < buildTowerDef(currentBuildRaceId(), tier).cost) return;
           const wasTier = selectedTowerTier; selectedTowerTier = tier;
           buildAt(c);
           selectedTowerTier = wasTier;

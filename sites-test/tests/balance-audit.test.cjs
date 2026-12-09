@@ -52,7 +52,7 @@ test('Initiate offers all seven Master fittings at the same initial price and ca
   towerAction('weapon:'+fist);const fitted=[towerDef(t.raceId,t.tier).name,player.gold,t.invested,t.level,t.rank,t.rankBank,t.bolt,t.kills];
   towerAction('weapon:1');towerAction('weapon:'+fist);
   return {starter,options,refused,fitted,swapped:[towerDef(t.raceId,t.tier).name,player.gold,t.invested,t.level,t.rank,t.rankBank,t.bolt,t.kills]};})()`);
- assert.deepEqual(out.starter,{name:'Initiate',damage:8,gold:5,builds:['Initiate','Bulwark Stake']});
+ assert.deepEqual(out.starter,{name:'Initiate',damage:8,gold:5,builds:['Initiate',...out.options.map(([name])=>name),'Bulwark Stake']});
  assert.equal(out.options.length,7);assert.ok(out.options.every(([,cost])=>cost===5));
  assert.deepEqual(new Set(out.options.map(([name])=>name)),new Set(['Fist Master','Dagger Master','Sword Master','Mace Master','Spear Master','Shadow Master','Shuriken Master']));
  assert.deepEqual(out.refused,[0,4]);
@@ -255,4 +255,17 @@ test('Multishot fills distinct target slots with attackers before ordinary creep
   for(let i=0;i<5;i++)testCreep(t.c+1,t.r+.5,{cpIndex:8});
   for(let i=0;i<3;i++)testCreep(t.c+2+i*.2,t.r+.5,{attacker:true,cpIndex:0});
   t.cooldown=0;updateTower(t,.01);return [projectiles.length,new Set(projectiles.map(p=>p.target.id)).size,projectiles.every(p=>p.target.attacker)];})()`),[3,3,true]);
+});
+
+test('Wind, Ninja and Tech specialists can be selected and built directly by a guest',async()=>{
+ for(const [race,name,price] of [['wind','Tornado',350],['ninja','Fist Master',10],['tech','Ballista',135]]){
+  const {host,guest,flush}=await fundedArena();
+  const [cell]=arenaCells(host);
+  host.run(`for(const p of Object.values(mp.arenaPlayers))p.races=['${race}'];arenaBroadcast(true);`);flush();
+  const tier=guest.run(`buildableListFor('${race}').find(t=>t.def.name==='${name}').tier`);
+  guest.run(`selectBuildTower({dataset:{buildRace:'${race}',buildTier:'${tier}'}});buildAt(${JSON.stringify(cell)});`);flush();
+  for(const client of [host,guest])assert.deepEqual(client.value("Array.from(towers.values(),t=>[towerDef(t.raceId,t.tier).name,t.invested])"),[[name,price]]);
+  assert.equal(guest.run('player.gold'),100000-price);
+  assert.equal(host.run('player.gold'),100000);
+ }
 });
