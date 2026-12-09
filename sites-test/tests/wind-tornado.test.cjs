@@ -33,3 +33,23 @@ test('open tornado stays in flight for two seconds after its charge',()=>{
   })()`);
   assert.deepEqual(result,[true,true,true]);
 });
+
+test('maze launch expires two seconds after crossing into open ground before a distant spawn',()=>{
+  const result=boot().value(`(()=>{
+    const t=testTower('wind','Tornado'),r=t.r,c=t.c;
+    for(let row=r-1;row<=r+1;row++)for(let col=c+1;col<COLS;col++)terrain[idx(row,col)]=T.FLOOR;
+    SPAWNS.south.west={r,c:COLS-1};ROUTES.south.west=[{r,c:c+1}];
+    for(let col=c+1;col<=c+4;col++)for(const row of [r-1,r+1]){
+      const wall=makeTower(row,col,'wind',0,'player');towers.set(wall.key,wall);
+    }
+    towersVersion++;testCreep(c+1.5,r+.5);
+    const within=testCreep(c+20,r+.5),beyond=testCreep(c+23,r+.5);
+    t.cooldown=0;updateTower(t,.01);simTime=t.tornado.launch;updateTower(t,0);
+    const shot=t.tornado,exit=shot.exitTime;
+    simTime=shot.launch+exit+1.99;updateTower(t,2);
+    const flying=!!t.tornado;
+    simTime+=.1;updateTower(t,.1);
+    return [exit>0,flying,t.tornado===null,within.hp<within.maxHp,beyond.hp===beyond.maxHp];
+  })()`);
+  assert.deepEqual(result,[true,true,true,true,true]);
+});

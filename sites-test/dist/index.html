@@ -2426,7 +2426,7 @@ const TOWERS = {
     { name:'Razorwind', weapon:true, cost:100, dmg:80, cd:1.15, range:5, special:'windrazor', airBonus:1.25, critChance:.15, critMult:1.75, desc:'A piercing gust with a 15% chance to deal 1.75× damage.' },
     { name:'Vortex', weapon:true, cost:100, dmg:105, cd:1.20, range:3.2, special:'windvortex', airBonus:1.25, desc:'An expanding ring deals 105 damage close up and 52.5 at the edge. The slow grows from 10% to 25% with distance.' },
     { name:'Tempest', weapon:true, cost:285, dmg:250, cd:.90, range:5.5, special:'windtempest', airBonus:1.80, desc:'Directional wind with +80% air damage, a stronger air slow, and more frequent air stuns.' },
-    { name:'Tornado', weapon:true, cost:350, dmg:300, cd:1.2, range:6, special:'windtornado', desc:'A 3-cell storm contracts for 2 seconds. Its funnel flies for 2 seconds in the open and accelerates up maze corridors. Each hit has a 30% chance to launch ground enemies for 0.75s or ground fliers for 2s.' }
+    { name:'Tornado', weapon:true, cost:350, dmg:300, cd:1.2, range:6, special:'windtornado', desc:'A 3-cell storm contracts for 2 seconds. Its funnel accelerates inside a Wind Tunnel and lasts up to 2 seconds on open ground after exiting. Each hit has a 30% chance to launch ground enemies for 0.75s or ground fliers for 2s.' }
   ],
   water:[
     {name:'Ripple',cost:5,dmg:8,cd:1,range:3,special:'waterripple',desc:'Small water jet pierces up to two enemies. Air at half range, full range with Mist.',groundOnly:true},
@@ -7007,6 +7007,11 @@ function projectileFlightTime(special) {
   return .22;
 }
 const TORNADO_OPEN_SECONDS=2, TORNADO_SPEED=8;
+function isTornadoCorridor(r,c,tower){
+  const sides=[[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
+  return sides.some(([rr,cc])=>towers.has(idx(rr,cc)) && (rr!==tower.r || cc!==tower.c)) &&
+    sides.filter(([rr,cc])=>!cellOpen(rr,cc)).length>=2;
+}
 function updateTornado(tower,stats,dt) {
   const x=tower.c+.5, y=tower.r+.5;
   let shot=tower.tornado;
@@ -7040,16 +7045,27 @@ function updateTornado(tower,stats,dt) {
     route.forEach(({r,c},i)=>{
       const approach=approaches.get(idx(r,c));
       if(!approach || i===0)return;
-      const walls=[[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
-      if(!walls.some(([rr,cc])=>towers.has(idx(rr,cc)) && (rr!==tower.r || cc!==tower.c)) ||
-         walls.filter(([rr,cc])=>!cellOpen(rr,cc)).length<2)return;
+      if(!isTornadoCorridor(r,c,tower))return;
       const score=approach.length+Math.hypot(c+.5-target.x,r+.5-target.y);
       if(score<best){best=score;entrance=i;}
     });
     shot.tunnel=entrance>=0;
     if(shot.tunnel){
       const {r,c}=route[entrance];
-      shot.points=approaches.get(idx(r,c)).concat(route.slice(0,entrance).reverse())
+      const approach=approaches.get(idx(r,c));
+      let tunnelDistance=approach.length;
+      for(let i=entrance;i>0;i--){
+        const from=route[i],to=route[i-1];
+        const length=Math.hypot(to.r-from.r,to.c-from.c);
+        if(!isTornadoCorridor(to.r,to.c,tower)){
+          // The funnel crosses the cell boundary halfway between the centers.
+          tunnelDistance+=length/2;
+          shot.exitTime=2*tunnelDistance/(TORNADO_SPEED+Math.sqrt(TORNADO_SPEED**2+6*tunnelDistance));
+          break;
+        }
+        tunnelDistance+=length;
+      }
+      shot.points=approach.concat(route.slice(0,entrance).reverse())
         .map(cell=>({x:cell.c+.5,y:cell.r+.5}));
     }else{
       const pack=creeps.filter(m=>m.hp>0 && m.half===target.half && Math.hypot(m.x-x,m.y-y)<=stats.range);
@@ -7078,7 +7094,12 @@ function updateTornado(tower,stats,dt) {
     }
   }
   const elapsed=simTime-shot.launch;
-  const distance=t=>TORNADO_SPEED*t+(shot.tunnel?1.5*t*t:0);
+  const distance=t=>{
+    if(!shot.tunnel)return TORNADO_SPEED*Math.min(t,TORNADO_OPEN_SECONDS);
+    const inside=Math.min(t,shot.exitTime??Infinity);
+    const outside=Math.min(t-inside,TORNADO_OPEN_SECONDS);
+    return TORNADO_SPEED*(inside+outside)+1.5*inside*inside;
+  };
   let budget=distance(elapsed)-distance(shot.elapsed);
   shot.elapsed=elapsed;
   while(budget>0 && shot.index<shot.points.length){
@@ -7103,7 +7124,7 @@ function updateTornado(tower,stats,dt) {
     shot.x+=ux*step;shot.y+=uy*step;budget-=step;
     if(step===length)shot.index++;
   }
-  if (shot.tunnel ? shot.index>=shot.points.length : elapsed>=TORNADO_OPEN_SECONDS) {tower.tornado=null;tower.cooldown=stats.cd;}
+  if (shot.tunnel ? (shot.index>=shot.points.length || elapsed>=(shot.exitTime??Infinity)+TORNADO_OPEN_SECONDS) : elapsed>=TORNADO_OPEN_SECONDS) {tower.tornado=null;tower.cooldown=stats.cd;}
 }
 function updateTower(tower, dt) {
   if (underConstruction(tower)) return;   // still building — inert but blocks the maze
