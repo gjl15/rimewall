@@ -65,3 +65,27 @@ test('Tidal and Tsunami push distances and chance differ on ground, without affe
  rng=()=>.2;const start=a.x;waterPush(a,.15,1);waterPush(b,.4,2.5);waterPush(f,.4,2.5);findPath=oldFind;
  return [start-a.x,start-b.x,start-f.x];
 `),[0,2.5,0]));
+
+test('Mist criticals on Wind projectiles leave finite HP and lethal hits retire the mob',()=>{
+  for(const [weapon,multiplier] of [['Wind Needle',2],['Gale',2],['Tempest',2],['Razorwind',1.75]]){
+    const result=scenario(`
+      const wind=testTower('wind',${JSON.stringify(weapon)}),mist=testTower('water','Mist');
+      const c=testCreep(wind.c+1.5,wind.r+.5);
+      testHit(wind,c);const normal=c.maxHp-c.hp;
+      waterMistMark(c,mist);rng=()=>0;
+      const before=c.hp;testHit(wind,c);const ratio=(before-c.hp)/normal;
+      c.hp=1;const kills=player.kills,lives=player.lives;
+      testHit(wind,c);simulate(.02);
+      return [ratio,creeps.includes(c),player.kills-kills,player.lives===lives];
+    `);
+    assert.deepEqual(result,[multiplier,false,1,true],weapon);
+  }
+});
+
+test('invalid damage cannot corrupt a shield or prevent a later killing blow',()=>{
+  assert.deepEqual(scenario(`
+    const t=testTower('wind','Gale'),c=testCreep(t.c+1,t.r,{hp:10,shield:4});
+    for(const amount of [NaN,Infinity,-Infinity])applyDamage(c,amount,t);
+    const before=[c.hp,c.shield];applyDamage(c,100,t);return [...before,c.hp];
+  `),[10,4,0]);
+});

@@ -5507,7 +5507,7 @@ function creditDamagedEnemy(tower,creep,damage) {
   hitCreditScope.victims.add(creep.id);grantTowerXp(tower,1);
 }
 function applyDamage(creep, amount, tower, isDot = false, opts) {
-  if (creep.hp <= 0) return;
+  if (creep.hp <= 0 || !Number.isFinite(amount)) return;
   let raw = amount;
   if ((tower?.raceId==='dark' && creep.hp<creep.maxHp*.5) ||
       (tower?.raceId==='light' && creep.hp>creep.maxHp*.5)) raw*=1.4;
@@ -5575,6 +5575,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
   // NON-LETHAL: chips a creep down but can never land the killing blow, so it
   // never steals a bounty or a kill credit from the tower that earned it.
   if (opts && opts.nonLethal) dmg = Math.min(dmg, Math.max(0, creep.hp - 1));
+  if (!Number.isFinite(dmg)) return;
   creditDamagedEnemy(tower,creep,Math.min(creep.hp,dmg));
   if(arenaActive()&&tower)creep.damageSeat=mpTowerSeatKey(tower);
   creep.hp -= dmg;
@@ -6247,7 +6248,7 @@ function resolveWindShot(projectile) {
   const weights = new Map(cells.filter(([r,c]) => inBounds(r,c)).map(([r,c,weight]) => [idx(r,c),weight]));
   const critChance = Math.min(1,(stats.critChance||0)+(waterMistActive(target,tower)?WATER.otherCrit:0));
   const crit = critChance>0 && rng()<critChance;
-  const damage = stats.dmg * (crit ? stats.critMult : 1) * (inTunnel ? WIND.tunnelDamage : 1);
+  const damage = stats.dmg * (crit ? (stats.critMult ?? 2) : 1) * (inTunnel ? WIND.tunnelDamage : 1);
   const slow = inTunnel ? WIND.tunnelSlow : 1;
   const victims = [];
   for (const other of creeps) {
