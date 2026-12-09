@@ -1930,9 +1930,10 @@ body.mode-roster #send-dock-tabs:empty { display:none; }
 .el-rx p { margin:0; font-size:12.5px; line-height:1.4; color:#a6b5d2; }
 .el-fine { margin:14px 0 0; font-size:12px; line-height:1.5; color:#8494b6; }
 /* BUILD MENU: art, name, price; two to a row on a phone (Abdy's sites-test 0fbda53) */
-.tower-row.build-choice { display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto auto auto; align-items:center; column-gap:8px; row-gap:0; text-align:left;
+.tower-row.build-choice { display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto auto auto auto; align-items:center; column-gap:8px; row-gap:0; text-align:left;
   min-height:48px; padding:5px 8px !important; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-.tower-row.build-choice .build-emblem { grid-row:1 / span 3; }
+.tower-row.build-choice .build-emblem { grid-row:1 / span 4; }
+.tower-row.build-choice .build-ability { font:600 9.5px/1.2 'DM Sans',system-ui,sans-serif; letter-spacing:0; text-transform:none; white-space:normal; opacity:.95; filter:brightness(1.15); }
 .tower-row.build-choice .build-line { display:flex; align-items:baseline; gap:6px; line-height:1.15; }
 .tower-row.build-choice .build-tag { font:700 8.5px/1 'DM Mono',monospace; font-style:normal; color:#ffb86b; letter-spacing:.04em; border:1px solid #ffb86b66; border-radius:4px; padding:2px 3px; }
 .tower-row.build-choice .build-stats { font:500 10px/1.2 'DM Mono',monospace; color:#9fb0d4; letter-spacing:0; text-transform:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -12872,7 +12873,7 @@ function renderTowerList() {
     const lum = def.lumber || 0;
     const poor = player && (player.gold < def.cost || (player.lumber || 0) < lum);
     return `<button type="button" class="tower-row build-choice ${tier === selectedTowerTier ? 'selected' : ''}${poor ? ' poor' : ''}" data-tower="${tier}" aria-pressed="${tier === selectedTowerTier}" aria-haspopup="dialog" aria-keyshortcuts="F2" title="Hold for stats" style="--race:${def.color}">
-      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}</span><span class="build-line"><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b>${def.groundOnly ? '<em class="build-tag">NO AIR</em>' : def.airOnly ? '<em class="build-tag">AIR ONLY</em>' : ''}</span><small class="build-stats">${buildCardStats(def, raceId)}</small></button>`;
+      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}</span><span class="build-line"><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b>${def.groundOnly ? '<em class="build-tag">NO AIR</em>' : def.airOnly ? '<em class="build-tag">AIR ONLY</em>' : ''}</span><small class="build-stats">${buildCardStats(def, raceId)}</small><small class="build-ability" style="color:${def.color}">${buildCardAbility(def, raceId)}</small></button>`;
   }).join('');
   document.querySelectorAll('#tower-list [data-tower]').forEach((button) => button.addEventListener('click', () => {
     if (towerInfoSuppressClick) { towerInfoSuppressClick = false; return; }
@@ -12912,6 +12913,32 @@ function buildCardStats(def, raceId) {
   if (def.special === 'targetpainter') return `marks · ${rng}`;
   const dps = effectiveDps(def, raceId);
   return `${dps >= 10 ? Math.round(dps) : dps.toFixed(1)} dps · ${rng}`;
+}
+/* WHAT IT DOES, IN A FEW WORDS, ON THE CARD (Gene, 2026-12-09: "the effects of the tower, what it does
+   that's special, should also show on that mini menu in addition to the damage. Like splash, slow").
+   One short phrase per special; the hold still opens the full rules text. */
+const BUILD_ABILITY = {
+  snowball:'frost splash', deepfreeze:'triple frost · fast freeze', frostnova:'frost nova splash', shatter:'frost · shatters frozen',
+  smallsplash:'small splash', splash:'splash', meteor:'huge area blast', machinegun:'rapid fire', entangle:'roots 1.6s · bosses first',
+  snipe:'+40% to the lead', multishot:'3 targets a volley', bola:'splash · roots 3rd hit', ion:'+500 on fresh targets',
+  rocket:'city-block splash', targetpainter:'marks a target', splinter:'splinters to a 2nd', focus:'ramps on one target',
+  resonate:'every 5th: 2× area', poison:'stacking venom', halve:'halves current HP', crit:'crits for double',
+  armorshred:'strips armour', paralyze:'finisher under 35%', chain:'chains to nearby', overcharge:'every 4th hit 2×',
+  thunder:'area shock · may stun', skyhunter:'+60% vs air', discharge:'2.5× after a lull', beam:'nonstop ray',
+  beamline:'ray pierces a line', fistcombo:'50% double hit', dagger:'ignores 8 armour', swordcrit:'30% crit for 2.5×',
+  macepulse:'radial pulse · shreds', spearthrow:'pierces a line', shadowcross:'hits a + cross', shurikenbounce:'hits air · bounces',
+  warp:'heavy slow', gravslam:'pulls and slams', warppulse:'area warp pulse', repulse:'shoves them back', liftoff:'hurls into the air',
+  blackhole:'slow · slam · lift · shove', windneedle:'pierces · tunnels', windgale:'15% shove back', windrazor:'pierces · 15% crit',
+  windvortex:'ring slows 10–25%', windtempest:'+80% vs air · stuns air', windtornado:'charged lane funnel',
+  gemruby:'splash · shares it', gemsapphire:'slows 20% · shares it', gemtopaz:'25% double · shares it', chaospulse:'pulses 3 cells',
+  waterripple:'jet pierces 2', waterwhirlpool:'floods 12 cells · slows', watermist:'crit +20 · blinds', watertidal:'wave slows · pushes',
+  watergeyser:'eruption line · lifts', watertorrent:'pierces 5 · 25% crit', watertsunami:'great wave · pushes 2.5', waterrainfall:'rains on all · grounds air',
+  bulwark:'wall · upgrade with lumber'
+};
+function buildCardAbility(def, raceId) {
+  if (def.special === 'slow') return raceId === 'crystal' ? 'chills · splashes' : 'frost slow → freeze';
+  if (def.special === 'basic') return raceId === 'dark' ? '+40% under ½ health' : raceId === 'light' ? '+40% over ½ health' : 'single shot';
+  return BUILD_ABILITY[def.special] || towerSpecialLabel(def);
 }
 let towerInfoSuppressClick = false;
 function towerInfoHtml(def, raceId) {
@@ -17079,6 +17106,9 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-09', title:'What each tower does, on its build card', items:[
+    'Every build card now says what the tower does in a few words, under its damage and range: splash, slows, chains, pierces a line, roots, crits and so on. Hold it for the full rules.',
+  ] },
   { date:'2026-12-09', title:"Abdy's latest: Tornado, four new builders, Survival rosters", items:[
     'Wind gets Tornado (350g): it charges a storm for 2 seconds, then a funnel runs down the nearest maze lane, hitting everything it passes, with a 30% chance to throw creeps up or ground fliers.',
     'New builders to try: Chaos (shards, a channelled ray, a pulse), Gem (Ruby, Sapphire and Topaz share their splash, slow and double-hit with gems touching them), Dark (+40% to creeps under half health) and Light (+40% to creeps over half). They do not react with other elements yet.',

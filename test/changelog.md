@@ -9,6 +9,16 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 9, 2026 — What each tower does, on its build card (Claude)
+
+Gene: "the effects of the tower, what it does that's special, should also show on that mini menu in
+addition to the damage. Like splash, slow".
+
+- A fourth line on every build card, in the element's colour: a few words for its special
+  (`BUILD_ABILITY`, `buildCardAbility`): "splash", "frost slow → freeze", "chains to nearby", "pierces a
+  line", "roots 1.6s · bosses first", "+40% under ½ health" and so on, for all 62 specials. Checked at
+  320/360/390 px across all 17 elements: 110 cards, nothing clips, two lines at most.
+
 ## December 9, 2026 — Abdy's latest: Tornado, Chaos / Gem / Dark / Light, Survival rosters; 136 reactions (Claude)
 
 Gene: "can u add in abdys latest changes quickly for a test run" and "make sure to add interactions for new
