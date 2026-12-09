@@ -1943,6 +1943,8 @@ body.mode-roster #send-dock-tabs:empty { display:none; }
 .tower-row.build-choice .build-name { font:600 12.5px/1.15 'DM Sans',system-ui,sans-serif; color:#eef5ff; overflow-wrap:anywhere; letter-spacing:0; text-transform:none; }
 .playing .tower-row.build-choice b.build-cost { font:700 11px/1.1 'DM Mono',monospace; color:#ffd45c; align-self:start; }
 .tower-row.build-choice.poor { opacity:.55; }
+.tower-row.build-choice.build-locked { opacity:.5; filter:grayscale(.7); cursor:default; border-style:dashed; }
+.build-combo { font-style:normal; font-size:8px; letter-spacing:.08em; padding:1px 4px; border-radius:4px; background:#45b9ed33; color:#9fe2ff; vertical-align:middle; }
 .tower-row.build-choice:focus-visible { outline:2px solid #ffd86b; outline-offset:-3px; }
 .build-emblem { display:grid; place-items:center; width:34px; height:34px; font-size:20px; line-height:1; }
 .build-emblem img { width:34px; height:34px; image-rendering:auto; }
@@ -2615,7 +2617,12 @@ const TOWERS = {
     {name:'Striker',cost:120,dmg:120,cd:1.1,range:5,special:'sportskick',pushChance:.3,desc:'A booming kick with a 30% chance to clear a ground creep a cell back down the lane.'},
     {name:'Bowling Alley',cost:200,dmg:240,cd:1.4,range:5.5,special:'spearthrow',strike:true,groundOnly:true,desc:'Rolls through its mark and on down the lane. Knock down three or more for a STRIKE: every one of them is stunned 0.5s. Ground only.'},
     {name:'Golf Pro',cost:260,dmg:330,cd:1.5,range:9,special:'golfcrit',critChance:.25,critMult:2.5,desc:'Long drives from deep range, with a 25% chance of a hole-in-one for 2.5× damage.'},
-    {name:'Slam Dunker',cost:380,dmg:560,cd:1,range:6,special:'meteor',desc:'Shoots a flaming basketball in a high arc and slams it home: everything within 2.5 cells takes 60%.'}
+    {name:'Slam Dunker',cost:380,dmg:560,cd:1,range:6,special:'meteor',desc:'Shoots a flaming basketball in a high arc and slams it home: everything within 2.5 cells takes 60%.'},
+    /* WATER POLO, the first COMBO tower (Gene, 2026-12-09: "sports and water can unlock water polo").
+       It is in the Sports line but only buildable while you also hold Water; it never comes from a tier-up
+       and the AI never climbs into it (combo:true). It passes the ball creep to creep, soaks each one and
+       marks it with Water as well as Sports, so it primes reactions for both of your elements. */
+    {name:'Water Polo',cost:320,dmg:210,cd:1.1,range:5.5,special:'waterpolo',combo:true,needs:'water',passes:3,passMult:.75,desc:'Passes the ball: hits its mark, then bounces to up to 3 more creeps within 2.5 cells for 75% each. Every creep it touches is soaked (slowed 25% for 1.5s) and marked with Water too, and one standing in a puddle takes +50%. Needs Sports and Water.'}
   ],
   chaos:[
     {name:'Rift Shard',cost:10,dmg:9,cd:1,range:5,special:'smallsplash',desc:'Fractures on impact, splashing nearby mobs.'},
@@ -2713,7 +2720,13 @@ function towerListFor(raceId) { return [...(TOWERS[raceId] || TOWERS.ice), BULWA
 const BUILD_ALL_WEAPONS = new Set(['tech', 'ninja', 'wind']);
 function buildableListFor(raceId) {
   const all = BUILD_ALL_WEAPONS.has(raceId);
-  return towerListFor(raceId).map((def, tier) => ({ def, tier })).filter(({ def }) => all || !def.weapon);
+  return towerListFor(raceId).map((def, tier) => ({ def, tier })).filter(({ def }) => (all || !def.weapon) && !comboLocked(def));
+}
+/* A combo tower (Water Polo) needs its second element licensed by whoever is building. */
+function comboLocked(def, who) {
+  if (!def || !def.needs) return false;
+  const p = who || (typeof player === 'object' ? player : null);
+  return !(p && (p.races || []).includes(def.needs));
 }
 /* The weapons a placed tower can be fitted with. A chassis takes any of them; a
    tower that already carries one can swap, because the alternative is selling a
@@ -3053,6 +3066,7 @@ function specialBlurb(sp) {
     swordcrit:`30% of hits crit for 2.5× damage. Crits print in gold.`,
     sportskick:`A kick at one target, with a 30% chance to knock a ground creep one cell back toward its last checkpoint. Shares Water's 3s push cooldown. Bosses resist.`,
     golfcrit:`A long drive: 25% of hits are a hole-in-one for 2.5× damage. Crits print in gold.`,
+    waterpolo:`A COMBO tower: buildable only while you hold Sports and Water. The ball hits its mark, then passes to up to 3 more creeps within 2.5 cells, each for 75% of the last. Every creep it touches is slowed 25% for 1.5s and marked with Water as well as Sports, and a creep in a puddle takes +50%.`,
     macepulse:`A radial pulse rather than a target strike: 55% damage beside the tower, rising to 120% at the outer edge, and every hit reduces armor by 3 for 4 seconds.`,
     spearthrow:`A thrown spear: full damage to its mark, and ${pct(TRAIT.beamLineMult)} to anything it runs through — including the ${TRAIT.beamLineBehind} cells BEHIND the target.`,
     shadowcross:`An orthogonal pulse only — no diagonals and no single-target shot. Its damage pool is distributed across every creep caught in the cross.`,
@@ -3473,7 +3487,7 @@ function towerTierUp(tower) {
      would march a bolt through the ballista into the siege tank one press at a
      time. Tiering now only ever steps between chassis rungs; everything else is
      the weapon rack on the panel. */
-  if (next.weapon) return null;
+  if (next.weapon || next.combo) return null;
   return { next, cost:next.cost };   // full price — you pay for the space; the old tower's value is forfeit
 }
 function underConstruction(tower) { return typeof simTime === 'number' && simTime < (tower.buildUntil ?? 0); }
@@ -4293,7 +4307,8 @@ const SFX = (() => {
     'Striker':() => { tone(130, 0.08, 'sine', 0.12, 70); noise(0.04, 0.035, 800); },
     'Bowling Alley':() => { tone(70, 0.28, 'triangle', 0.08, 58); noise(0.22, 0.025, 200); },
     'Golf Pro':() => { tone(2400, 0.05, 'sine', 0.055, 1800); noise(0.02, 0.035, 4000); },
-    'Slam Dunker':() => { noise(0.18, 0.045, 2500); tone(400, 0.12, 'triangle', 0.03, 800); }
+    'Slam Dunker':() => { noise(0.18, 0.045, 2500); tone(400, 0.12, 'triangle', 0.03, 800); },
+    'Water Polo':() => { noise(0.1, 0.045, 1100); tone(480, 0.05, 'square', 0.035, 300); }
   };
   const lastVoice = {}; let voiceBudget = 12, voiceAt = 0;
   function shot(tower, continuous) {
@@ -7083,6 +7098,12 @@ function drawWaterPuddles(ctx,seatKey){
 /* SPORTS numbers. A streak is hits from one tower no more than its own cooldown plus `streakGrace`
    apart: a tower with targets stays hot, one that goes quiet starts again. */
 const SPORTS = { streakStep:.04, streakMax:10, streakGrace:.6, strikeMin:3, strikeStun:.5 };
+// soaked: slowed 25% for 1.5 s, and marked with Water so the next element to land reacts with it as Water
+function poloSoak(creep) {
+  creep.slowPct = Math.max((creep.slowUntil || 0) > simTime ? (creep.slowPct || 0) : 0, 25);
+  creep.slowUntil = Math.max(creep.slowUntil || 0, simTime + 1.5);
+  creep.marks = creep.marks || {}; creep.marks.water = simTime + ELEMENT_MARK_DUR;
+}
 function resolveProjectileHit(projectile) {
   const { tower, stats } = projectile;
   const target = projectile.target;
@@ -7112,6 +7133,7 @@ function resolveProjectileHit(projectile) {
       if (painter && !stats.painterCredited) { stats.painterCredited = true; grantTowerXp(painter, 1); }
     }
     let dmg = stats.dmg * (projectile.damageMult || 1);
+    if (stats.special === 'waterpolo' && !target.air && waterPuddleCell(Math.floor(target.y), Math.floor(target.x), target.half)) dmg *= 1.5;
     if (tower && tower.raceId === 'sports' && !projectile.bounced) {
       const hot = simTime - (tower.sportLastHit ?? -99) <= (stats.cd || 1) + SPORTS.streakGrace;
       tower.sportStreak = hot ? Math.min(SPORTS.streakMax, (tower.sportStreak || 0) + 1) : 0;
@@ -7224,6 +7246,21 @@ function resolveProjectileHit(projectile) {
       projectile.struck.forEach((o) => { if (o.hp > 0 && !o.air) tryHold(o, simTime + SPORTS.strikeStun); });
       pushFx({ kind:'num', x:impactX, y:impactY - 1, text:'STRIKE!', until:simTime + 1, color:'#ffe066', big:true });
       if (projectile.half === PLAYER_HALF) SFX.play('strike');
+    }
+    // WATER POLO: soak and mark the mark, then pass to the next creep it has not touched
+    if (stats.special === 'waterpolo') {
+      if (target.hp > 0) poloSoak(target);
+      const seen = projectile.poloSeen || new Set();
+      seen.add(target.id);
+      const left = projectile.bounced ? (projectile.poloLeft || 0) : (stats.passes || 3);
+      if (left > 0) {
+        const near = creepsNear(impactX, impactY, 3.5).filter((o) => o.hp > 0 && o.half === projectile.half && !seen.has(o.id)
+          && Math.hypot(o.x - impactX, o.y - impactY) <= 2.5)
+          .sort((a, b) => Math.hypot(a.x - impactX, a.y - impactY) - Math.hypot(b.x - impactX, b.y - impactY))[0];
+        if (near) projectiles.push({ tower, stats, target:near, half:projectile.half, style:'waterpolo', bounced:true,
+          damageMult:(projectile.damageMult || 1) * (stats.passMult || .75), poloLeft:left - 1, poloSeen:seen,
+          x:impactX, y:impactY, sx:impactX, sy:impactY, tx:near.x, ty:near.y, t:0, dur:.2 });
+      }
     }
     // THE KICK: a chance to clear a ground creep back down the lane (Water's push, and its 3 s cooldown)
     if (stats.special === 'sportskick' && target.hp > 0 && !target.air) {
@@ -8575,7 +8612,7 @@ function aiUpgradeTower(ai,half,maxTier) {
   const mine=[...towers.values()].filter(t=>aiOwnsTower(ai,half,t) && !underConstruction(t));
   if(!mine.length)return false;
   const rack=!!towerListFor(ai.raceId)[0].chassis;
-  const ceiling=Math.min(maxTier,towerListFor(ai.raceId).length-2);
+  const ceiling=Math.min(maxTier,(TOWERS[ai.raceId]||TOWERS.ice).filter(d=>!d.combo).length-1);
   if(rack && maxTier>0){
     for(const tower of mine.filter(t=>!t.aiWeaponChosen)){
       const tier=aiWeaponTier(ai,tower);
@@ -11260,6 +11297,7 @@ const TOWER_LOOK = {
   'Bowling Alley':{ hit:'pins', z:1.2 },
   'Golf Pro':{ hit:'star', z:1 },
   'Slam Dunker':{ hit:'slam', z:1.5 },
+  'Water Polo':{ hit:'splat', z:1 },
 };
 function towerLook(stats) { return stats && TOWER_LOOK[stats.name]; }
 const LOOK_ACCENT = { ice:'#eafcff', fire:'#ffe7a0', earth:'#f0dcae', tech:'#edf8ff', crystal:'#f6e8ff', poison:'#e9ffc8', stone:'#f2f4f8', electricity:'#fffbe0', gravity:'#f3d9ff', beam:'#effffa', ninja:'#ffffff', wind:'#f0fff8', water:'#e0f8ff', sports:'#fff1e0' };
@@ -11381,8 +11419,9 @@ const SPORTS_KIT = {
   'Bowling Alley':{ ball:'bowling', court:'#d2a468', line:'#8a5c33' },
   'Golf Pro':{ ball:'golf', court:'#46ad57', line:'#e4ffe4' },
   'Slam Dunker':{ ball:'basketball', court:'#c77a3d', line:'#fff0d8' },
+  'Water Polo':{ ball:'waterpolo', court:'#1f78b8', line:'#d8f4ff' },
 };
-const SPORTS_BALL_FILL = { tennis:'#d6ee3e', baseball:'#f6f1e4', soccer:'#f7f7f4', bowling:'#3446b8', golf:'#fbfbfb', basketball:'#ee8126' };
+const SPORTS_BALL_FILL = { tennis:'#d6ee3e', baseball:'#f6f1e4', soccer:'#f7f7f4', bowling:'#3446b8', golf:'#fbfbfb', basketball:'#ee8126', waterpolo:'#ffd23a' };
 function drawSportsBall(ctx, kind, r, spin) {
   const TAU = Math.PI * 2;
   ctx.save();
@@ -11414,6 +11453,11 @@ function drawSportsBall(ctx, kind, r, spin) {
   } else if (kind === 'golf') {
     ctx.fillStyle = '#c9cfd9';
     for (let gx = -2; gx <= 2; gx += 1) for (let gy = -2; gy <= 2; gy += 1) { const dx = (gx + (gy % 2 ? .5 : 0)) * r * .4, dy = gy * r * .36; if (dx * dx + dy * dy < r * r * .7) { ctx.beginPath(); ctx.arc(dx, dy, r * .09, 0, TAU); ctx.fill(); } }
+  } else if (kind === 'waterpolo') {
+    ctx.strokeStyle = '#1d3d8f'; ctx.lineWidth = r * .28;
+    ctx.beginPath(); ctx.arc(-r * 1.25, 0, r * .95, -.9, .9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(r * 1.25, 0, r * .95, Math.PI - .9, Math.PI + .9); ctx.stroke();
+    ctx.lineWidth = r * .1; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
   } else if (kind === 'basketball') {
     ctx.strokeStyle = '#2b1508'; ctx.lineWidth = r * .11;
     ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
@@ -11443,6 +11487,7 @@ function drawSportsStructure(ctx, stats) {
   else if (kit.ball === 'soccer') { ctx.fillStyle = '#ffffff14'; for (let i = -4; i < 4; i += 2) ctx.fillRect(i * 2, -9, 2, 18); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, TAU); ctx.stroke(); }
   else if (kit.ball === 'bowling') { ctx.globalAlpha = .45; ctx.lineWidth = .45; for (let i = -7; i <= 7; i += 1.6) { ctx.beginPath(); ctx.moveTo(i, -9); ctx.lineTo(i, 9); ctx.stroke(); } ctx.globalAlpha = .9; ctx.fillStyle = kit.line; for (const ax of [-3, 0, 3]) { ctx.beginPath(); ctx.moveTo(ax, -.6); ctx.lineTo(ax + .8, .8); ctx.lineTo(ax - .8, .8); ctx.closePath(); ctx.fill(); } }
   else if (kit.ball === 'golf') { ctx.globalAlpha = 1; ctx.fillStyle = '#6fd07a'; ctx.beginPath(); ctx.ellipse(1.5, -1, 5.6, 4.6, -.3, 0, TAU); ctx.fill(); ctx.fillStyle = '#e8d49a'; ctx.beginPath(); ctx.ellipse(-4.6, 4.8, 2.6, 1.6, .4, 0, TAU); ctx.fill(); }
+  else if (kit.ball === 'waterpolo') { ctx.globalAlpha = .35; ctx.strokeStyle = '#bfefff'; ctx.lineWidth = .4; for (let i = -6; i <= 6; i += 2.4) { ctx.beginPath(); for (let x = -9; x <= 9; x += 1.5) { const y = i + Math.sin(x * .9 + t * 2 + i) * .5; x === -9 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); } ctx.globalAlpha = 1; for (const ly of [-4.4, 4.4]) for (let x = -8; x <= 8; x += 1.6) { ctx.fillStyle = Math.round((x + 8) / 1.6) % 2 ? '#ffffff' : '#e0383e'; ctx.beginPath(); ctx.arc(x, ly, .55, 0, TAU); ctx.fill(); } }
   else if (kit.ball === 'basketball') { ctx.globalAlpha = .3; ctx.strokeStyle = '#5c3416'; ctx.lineWidth = .4; for (let i = -7; i <= 7; i += 1.5) { ctx.beginPath(); ctx.moveTo(-9, i); ctx.lineTo(9, i); ctx.stroke(); } ctx.globalAlpha = .85; ctx.strokeStyle = kit.line; ctx.lineWidth = .7; ctx.strokeRect(-2.6, -8, 5.2, 7); ctx.beginPath(); ctx.arc(0, -1, 2.6, 0, Math.PI); ctx.stroke(); }
   ctx.restore();
   ctx.strokeStyle = '#0b1016'; ctx.lineWidth = .9; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.stroke();
@@ -11483,6 +11528,14 @@ function drawSportsStructure(ctx, stats) {
     ctx.fillStyle = '#ff4d5a'; ctx.beginPath(); ctx.moveTo(3, -7.4); ctx.quadraticCurveTo(5, -7.2 + w, 7, -6.2 + w); ctx.lineTo(3, -4.8); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#e9e2cf'; ctx.fillRect(-3.4, 4, .8, 1.8);
     ball(-3, 2.7, 1.7, 0);
+  } else if (kit.ball === 'waterpolo') {
+    // a floating goal, and the ball riding the swell with a ring of ripples
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = .8; ctx.strokeRect(-4, -7.6, 8, 2.6);
+    ctx.globalAlpha = .45; ctx.lineWidth = .3; ctx.beginPath(); for (let i = -3; i <= 3; i += 1.2) { ctx.moveTo(i, -7.6); ctx.lineTo(i, -5); } ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffb020'; ctx.fillRect(-4.6, -5.4, 1.2, 1.2); ctx.fillRect(3.4, -5.4, 1.2, 1.2);
+    const bob = Math.sin(t * 2.4) * .6;
+    ctx.strokeStyle = '#d8f4ff'; ctx.lineWidth = .5; ctx.globalAlpha = .7; ctx.beginPath(); ctx.ellipse(0, 4.4, 4 + Math.sin(t * 2.4) * .4, 1.3, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+    ball(0, 1.8 + bob, 2.8, t * .6);
   } else if (kit.ball === 'basketball') {
     ctx.fillStyle = '#f6f8fb'; ctx.strokeStyle = '#1a1e26'; ctx.lineWidth = .6;
     ctx.fillRect(-4.6, -8.2, 9.2, 4.4); ctx.strokeRect(-4.6, -8.2, 9.2, 4.4);
@@ -11528,6 +11581,12 @@ function drawSportsShot(ctx, p, x, y, k, reduced) {
     if (!reduced) for (let i = 1; i <= 4; i += 1) { const kk = Math.max(0, k - i * .07), xx = (p.sx + (p.tx - p.sx) * kk) * CELL, yy = (p.sy + (p.ty - p.sy) * kk) * CELL - Math.sin(Math.PI * kk) * H; ctx.globalAlpha = .6 - i * .1; lookDisc(ctx, xx, yy, .6 * S, '#ffffff'); }
     ctx.globalAlpha = 1;
     ball(x, y - arc * H, 1.9 * S, t * 30);
+  } else if (kit.ball === 'waterpolo') {
+    // a lob, then a skip: splash rings where it leaves and where it lands
+    const H = (p.bounced ? 7 : 14) * S;
+    if (!reduced) { ctx.strokeStyle = 'rgba(160,224,255,' + (.7 * (1 - k)).toFixed(2) + ')'; ctx.lineWidth = .8 * S; ctx.beginPath(); ctx.ellipse(p.sx * CELL, p.sy * CELL, (2 + k * 5) * S, (1 + k * 2) * S, 0, 0, Math.PI * 2); ctx.stroke(); }
+    shadow(x, y, 2.4 * S);
+    ball(x, y - arc * H, 2.6 * S, t * 20);
   } else if (kit.ball === 'basketball') {
     const H = 30 * S, by = y - arc * H, r = 3.1 * S;
     shadow(x, y, r * (.5 + k * .6));
@@ -13180,7 +13239,10 @@ function renderTowerList() {
     const lum = def.lumber || 0;
     const poor = player && (player.gold < def.cost || (player.lumber || 0) < lum);
     return `<button type="button" class="tower-row build-choice ${tier === selectedTowerTier ? 'selected' : ''}${poor ? ' poor' : ''}" data-tower="${tier}" aria-pressed="${tier === selectedTowerTier}" aria-haspopup="dialog" aria-keyshortcuts="F2" title="Hold for stats" style="--race:${def.color}">
-      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}</span><span class="build-line"><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b>${def.groundOnly ? '<em class="build-tag">NO AIR</em>' : def.airOnly ? '<em class="build-tag">AIR ONLY</em>' : ''}</span><small class="build-stats">${buildCardStats(def, raceId)}</small><small class="build-ability" style="color:${def.color}">${buildCardAbility(def, raceId)}</small></button>`;
+      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}${def.combo ? ' <em class="build-combo">COMBO</em>' : ''}</span><span class="build-line"><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b>${def.groundOnly ? '<em class="build-tag">NO AIR</em>' : def.airOnly ? '<em class="build-tag">AIR ONLY</em>' : ''}</span><small class="build-stats">${buildCardStats(def, raceId)}</small><small class="build-ability" style="color:${def.color}">${buildCardAbility(def, raceId)}</small></button>`;
+  }).join('') + towerListFor(raceId).map((d, tier) => (comboLocked(d) ? towerDef(raceId, tier) : null)).filter(Boolean).map((def) => {
+    const need = races.find((r) => r.id === def.needs);
+    return `<div class="tower-row build-choice build-locked" aria-disabled="true">${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)} <em class="build-combo">COMBO</em></span><span class="build-line"><b class="build-cost">🔒 ${def.cost}g</b></span><span class="build-ability">needs ${need ? need.symbol + ' ' + need.name : def.needs} too</span></div>`;
   }).join('');
   document.querySelectorAll('#tower-list [data-tower]').forEach((button) => button.addEventListener('click', () => {
     if (towerInfoSuppressClick) { towerInfoSuppressClick = false; return; }
@@ -13240,7 +13302,7 @@ const BUILD_ABILITY = {
   gemruby:'splash · shares it', gemsapphire:'slows 20% · shares it', gemtopaz:'25% double · shares it', chaospulse:'pulses 3 cells',
   waterripple:'jet pierces 2', waterwhirlpool:'floods 12 cells · slows', watermist:'crit +20 · blinds', watertidal:'wave slows · pushes',
   watergeyser:'eruption line · lifts', watertorrent:'pierces 5 · 25% crit', watertsunami:'great wave · pushes 2.5', waterrainfall:'rains on all · grounds air',
-  bulwark:'wall · upgrade with lumber', sportskick:'30% kicks it back', golfcrit:'25% crit · deep range'
+  bulwark:'wall · upgrade with lumber', sportskick:'30% kicks it back', golfcrit:'25% crit · deep range', waterpolo:'passes to 3 · soaks'
 };
 function buildCardAbility(def, raceId) {
   if (def.strike) return 'rolls a line · STRIKE';
@@ -14450,6 +14512,7 @@ function buildAt(cell) {
   if (creeps.some((creep) => creep.hp > 0 && Math.floor(creep.x) === cell.c && Math.floor(creep.y) === cell.r)) return log('A creep is standing there — wait for it to pass.');
   const raceId = currentBuildRaceId();
   const def = towerDef(raceId, selectedTowerTier);
+  if (comboLocked(def)) return log(`${def.name} needs ${races.find((r) => r.id === def.needs)?.name || def.needs} as well.`);
   if (player.gold < def.cost) return log(`Not enough gold — ${def.name} costs ${def.cost}g.`);
   const lumberCost = def.lumber || 0;
   if (lumberCost && player.lumber < lumberCost) return log(`${def.name} costs ${def.cost}g + ${lumberCost} lumber.`);
@@ -17294,7 +17357,7 @@ function showCardInfo(def, raceId, cardEl) {
 }
 /* The internal ids are one squashed word; readers get spaces. */
 const SPECIAL_NAME = { smallsplash:'small splash', frostnova:'frost nova', machinegun:'machine gun', armorshred:'armour shred',
-  warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', sportskick:'kick', golfcrit:'long drive' };
+  warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', sportskick:'kick', golfcrit:'long drive', waterpolo:'water polo' };
 function specialName(id) { return SPECIAL_NAME[id] || id || 'basic'; }
 function hideCardInfo() { $('card-info')?.classList.add('hidden'); }
 /* Every cell on the straight line from a to b, b included. Pointer events arrive
@@ -17414,6 +17477,10 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-09', title:'Water Polo: the first combo tower', items:[
+    'Hold both Sports and Water and the Sports line unlocks Water Polo (320g). It passes the ball from creep to creep, up to 3 passes at 75% each, soaks everything it touches (slowed 25%), hits +50% on a creep standing in a puddle, and marks each one with Water as well as Sports, so it sets up its own Splash Zone and every Water reaction.',
+    'Without Water it sits at the end of the Sports line, locked, so you know it is there.',
+  ] },
   { date:'2026-12-09', title:'A Sports builder, and every element has its own sound', items:[
     'New builder: Sports. Tennis Ace serves splash, Fastball Pitcher throws like a machine gun, Striker kicks creeps back down the lane, Bowling Alley rolls through a line (three down is a STRIKE that stuns them all), Golf Pro drives from deep range for hole-in-one crits, and Slam Dunker shoots a flaming basketball that slams down on a crowd.',
     'Hot streak: a Sports tower that keeps hitting heats up, +4% a hit to +40%, and says ON FIRE when it gets there.',
@@ -18325,6 +18392,7 @@ document.addEventListener('keydown', (event) => {
   const towerIdx = towerKeys.indexOf(key);
   if (towerIdx >= 0) {
     const list = towerListFor(currentBuildRaceId());
+    if (comboLocked(list[towerIdx])) { event.preventDefault(); return; }
     selectedTowerTier = Math.min(towerIdx, list.length - 1);
     selectedTowerKey = null; selectedGroupKeys = [];
     renderTowerList(); renderTowerDetails();

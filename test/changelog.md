@@ -9,6 +9,24 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 9, 2026 — Water Polo, the first combo tower (Claude)
+
+Gene: "Holy shit sports and water can unlock water polo".
+
+- `Water Polo` is the last entry in `TOWERS.sports` with `combo:true, needs:'water'`: 320g, 210 dmg, 1.1s,
+  range 5.5, special `waterpolo`. Buildable only while you hold Water too (`comboLocked`, applied to the
+  build lists, `buildAt` and the hotkeys); it never comes from a tier-up and the AI's tier ceiling stops
+  below it. Without Water a dashed, locked card at the end of the Sports line says what it needs.
+- The ball passes to the nearest untouched creep within 2.5 cells, up to 3 times at 75% each, as real
+  bounce projectiles you can watch skip. Every creep touched is soaked (25% slow, 1.5s) and marked with
+  Water, so a Water Polo tower primes Splash Zone on its own and every Water reaction for the next
+  element. +50% on a creep standing in a Water puddle.
+- Art: a pool court with lane ropes, a floating goal and a yellow-and-navy ball riding the swell; the shot
+  is a lob, then skips with splash rings. Its own sound.
+- Checked: hidden and unbuildable with Sports alone, listed with Sports + Water, Slam Dunker does not
+  tier into it; live, 21 passes in 8s, 6 creeps soaked, SPLASH ZONE fired from the tower alone.
+  allreact, modesmoke, watertest, hudc, buildmenu all clean.
+
 ## December 9, 2026 — Sports builder and element sounds (Claude)
 
 Gene: "Can we also add sound effects related to the elements? Can we also do a sports race that has
