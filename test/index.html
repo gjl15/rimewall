@@ -8318,7 +8318,7 @@ const SYN_PAIR_RULES = {
     "desc": "Crystal-marked ground targets and up to 3 nearby ground enemies lose 16% armor for 2.5s."
   },
   "earth>crystal:damage": {
-    "name": "Geode Breaker",
+    "name": "Geode Splitter",
     "when": "pairMarked",
     "mark": "crystal",
     "qualifier": "exposed",
@@ -9029,6 +9029,8 @@ const SYN_PAIR_RULES = {
     "desc": "+30% direct damage against Crystal-marked enemies with active exposure; +15% against other Crystal-marked enemies."
   }
 };
+/* Hand names for specialists with no pair signature of their own (signatures carry their own names). */
+const SYN_SPECIALIST_NAMES = {"ice>earth":"Frostbreaker Ram","ice>beam":"Cryo Lance","ice>ninja":"Icicle Assassin","ice>gem":"Sapphire Shard Cannon","ice>dark":"Black Ice Reaper","ice>light":"Glint Spear","ice>sports":"Slapshot Blaster","fire>tech":"Smoke Screen Rig","fire>crystal":"Slag Glass Snare","fire>gravity":"Magma Pull Well","fire>beam":"Heat Mirage Lens","fire>chaos":"Bewildering Bonfire","fire>gem":"Garnet Glare","fire>dark":"Brimstone Fog","fire>light":"Dazzle Flare","fire>sports":"Hot Potato Toss","earth>ice":"Frozen Mudflat","tech>crystal":"Refraction Net","tech>poison":"Tranquilizer Turret","tech>stone":"Rivet Gun Battery","tech>gem":"Diamond Cutter Clamp","tech>dark":"Night-Vision Sniper","tech>light":"Arc Lamp Barrage","tech>sports":"Pitching Net","crystal>tech":"Laser Prism Array","crystal>poison":"Venom Glass Trap","crystal>gravity":"Dense Crystal Well","crystal>ninja":"Mirror Blade","crystal>wind":"Glitter Squall","crystal>chaos":"Shattered Glass Storm","crystal>dark":"Obsidian Spear","crystal>light":"Prism Flash","crystal>sports":"Trophy Shelf Snare","poison>tech":"Nerve Gas Cannon","poison>crystal":"Acid Geode","poison>electricity":"Battery Acid Spray","poison>beam":"Fallout Ray","poison>chaos":"Mutation Burst","poison>light":"Fever Glare","poison>sports":"Muddy Pitch","stone>ice":"Glacier Fault","stone>earth":"Quicksand Pit","stone>tech":"Hydraulic Press Trap","stone>poison":"Tar Pit","stone>electricity":"Lodestone Field","stone>beam":"Basalt Prism Wall","stone>wind":"Sandblast Barrier","stone>gem":"Geode Snare","stone>dark":"Gargoyle Talon","stone>light":"Sundial Lock","stone>sports":"Curling Stone Block","electricity>poison":"Galvanic Bog","electricity>beam":"Plasma Lamp","electricity>ninja":"Lightning Shuriken","electricity>dark":"Black Bolt","electricity>sports":"Electric Fence Serve","gravity>fire":"Falling Star","gravity>crystal":"Shard Collapse","gravity>ninja":"Gravity Kick","gravity>water":"Crushing Depths","gravity>dark":"Void Collapse","gravity>light":"Focused Sunfall","beam>ice":"Freeze Ray","beam>fire":"Scorch Lens","beam>poison":"Sickness Beam","beam>electricity":"Ion Tether","beam>ninja":"Laser Kunai","beam>wind":"Heat Shimmer Ray","beam>water":"Fog Lamp","beam>chaos":"Static Ray","beam>gem":"Facet Tractor","beam>dark":"Umbral Ray","beam>light":"Blinding Spotlight","beam>sports":"Laser Line Judge","ninja>ice":"Frost Caltrops","ninja>tech":"Taser Shuriken","ninja>crystal":"Glass Caltrops","ninja>electricity":"Shock Wire","ninja>gravity":"Weighted Bola","ninja>beam":"Tripwire Grid","ninja>water":"Undertow Net","ninja>chaos":"Smoke Bomb Rift","ninja>gem":"Jade Shackle","ninja>dark":"Shadow Bind","ninja>light":"Flash Powder","ninja>sports":"Leg Sweep","wind>crystal":"Shard Gale","wind>beam":"Sun Cyclone","wind>chaos":"Rift Tornado","wind>gem":"Gem Hailstorm","wind>dark":"Night Gale","wind>light":"Solar Gust","wind>sports":"Hurricane Kick","water>gravity":"Undertow Pull","water>beam":"Steam Lance","water>ninja":"Tsunami Strike","water>gem":"Pearl Cannon","water>dark":"Abyssal Jet","water>light":"Prism Geyser","chaos>fire":"Rift Blaze","chaos>tech":"Glitch Field","chaos>crystal":"Warped Prism","chaos>poison":"Rot Field","chaos>beam":"Scramble Field","chaos>ninja":"Phantom Strike","chaos>wind":"Dizzy Vortex","chaos>gem":"Hex Opal","chaos>dark":"Void Snare","chaos>light":"Corrupted Glare","chaos>sports":"Screwball Trap","gem>ice":"Diamond Frost Trap","gem>tech":"Sapphire Railgun","gem>stone":"Amethyst Hold","gem>beam":"Sapphire Lance","gem>ninja":"Jade Blade","gem>wind":"Crystal Sling Snare","gem>water":"Tide Pearl","gem>chaos":"Cursed Shard","gem>dark":"Onyx Edge","gem>light":"Crown Jewel Beam","gem>sports":"Ring Toss Cannon","dark>ice":"Frost Shroud","dark>fire":"Ember Wraith","dark>tech":"Signal Jammer","dark>crystal":"Shadow Lattice","dark>stone":"Grave Grip","dark>electricity":"Night Static","dark>gravity":"Horizon Hold","dark>beam":"Dimming Ray","dark>ninja":"Night Assassin","dark>wind":"Wailing Shroud","dark>water":"Drowning Grip","dark>chaos":"Nightmare Rift","dark>gem":"Black Diamond Hold","dark>sports":"Overtime Lock","light>ice":"Sundog Snare","light>fire":"Solar Flare","light>tech":"Blinding Floodlight","light>crystal":"Halo Prism","light>poison":"Cleansing Lamp","light>stone":"Sun Obelisk Strike","light>gravity":"Dawn Anchor","light>beam":"Searchlight Lance","light>ninja":"Radiant Blade","light>wind":"Aurora Veil","light>water":"Glare Pool","light>chaos":"Eclipse Strike","light>gem":"Radiant Snare","light>sports":"Spotlight Freeze","sports>ice":"Penalty Box","sports>fire":"Flaming Fastball","sports>tech":"Serve Machine Barrage","sports>crystal":"Glass Court Smash","sports>poison":"Dirty Slide Tackle","sports>stone":"Shot Put Slam","sports>electricity":"Buzzer Beater","sports>beam":"Laser Tag Blast","sports>ninja":"Dodgeball Barrage","sports>wind":"Windup Pitch","sports>chaos":"Wild Pitch Smash","sports>gem":"Championship Hold","sports>dark":"Night Game Slam","sports>light":"Floodlit Smash"};
 const SYNERGY = new Map();     // `${lead}|${tier}` -> def
 (function buildSynergy() {
   const raceName = (id) => (races.find((r) => r.id === id) || { name:id }).name;
@@ -9058,7 +9060,7 @@ const SYNERGY = new Map();     // `${lead}|${tier}` -> def
     const primaryName = SYN_NAMES[L + '>' + P] || `${raceName(L)}-${raceName(P)}`;
     const customSpecialist = { 'water>electricity':'Conductive Torrent', 'electricity>water':'Static Lagoon', 'water>sports':'Riptide Striker', 'sports>water':'Aquatic Goalkeeper', 'ice>wind':'Glacial Barrage', 'wind>ice':'Whiteout Funnel', 'fire>wind':'Ember Screen', 'wind>fire':'Inferno Jet' };
     const pairRule = SYN_PAIR_RULES[L + '>' + P + ':' + role];
-    const name = pairRule?.name || (specialist ? (customSpecialist[L + '>' + P] || `${primaryName} ${role === 'control' ? 'Ward' : 'Assault'}`) : primaryName);
+    const name = pairRule?.name || (specialist ? (customSpecialist[L + '>' + P] || SYN_SPECIALIST_NAMES[L + '>' + P] || `${primaryName} ${role === 'control' ? 'Ward' : 'Assault'}`) : primaryName);
     SYNERGY.set(L + '|' + tier, { ...base, name,
       cost:role === 'control' ? SYN.costControl : SYN.costDamage, dmg, cd:k.cd, range, special:'synergy',
       armorPierce:(main.armorPierce || 0) + (pk.minor.armorPierce || 0) || undefined,
@@ -20875,6 +20877,12 @@ const RELEASE_NOTES = [
     'Glow & smoke turns itself off, and says so, if it is slowing your device down.',
     'Fixed: broken text on the Buy-lumber button and in the send list, a defeat with no kills scoring thousands of points, and the summary\'s way home (now ⌂ Home).',
   ] },
+  { date:'2026-12-12', title:'Synergy specialists and pair signatures (from Abdy)', items:[
+    'Every element now leads a second synergy tower with your other element: a SPECIALIST in the opposite role, so each pair has four. 612 synergy towers in all, every one with its own name.',
+    '320 of them carry a PAIR SIGNATURE, a named bonus that fires on a condition. Earth and Stone add fault lines (a straight-line slow), fracture (slow and armour shred) and stagger (a brief hold).',
+    'Builds next to creeps are checked faster, AI builders retry a spot a creep is standing on, and an ordinary creep that was forced to attack a tower walks on again as soon as a sale or a teammate reopens its route.',
+    'Learn and the Elements chart list all four towers of every pair.',
+  ] },
   { date:'2026-12-12', title:'Learn and the Elements chart catch up', items:[
     'Learn is rebuilt in sections that fold: Basics, Elements (with each one\'s trait), Every tower (with what it does), Reactions, Synergy towers, Creep types, Armour by wave, Every wave, Every send, Imbuings and Rules of thumb. It keeps your place while your gold ticks up.',
     'Every reaction in the Elements chart now shows its pair\'s two synergy towers, and the legend says which elements hit every armour the same.',
@@ -21344,9 +21352,11 @@ function learnContent() {
           .sort((a, b) => rName(a.other).localeCompare(rName(b.other)));
         return `<details class="learn-sub"><summary>${head(race)}<i>${list.length} reactions</i></summary>${list.map(({ rx, other }) => row(`<b style="color:${rx.color}">${rx.name}</b> + ${rName(other)}`, rx.desc)).join('')}</details>`;
       }).join('')),
-    learnSec('synergy', `SYNERGY TOWERS — ${SYNERGY.size}, two for every pair`, `<div class="learn-list">
+    learnSec('synergy', `SYNERGY TOWERS — ${SYNERGY.size}, four for every pair`, `<div class="learn-list">
       ${row('Unlock', 'Hold two elements. Each element\'s build line gains the tower it leads with your other element, just before the Bulwark Stake.')}
       ${row('Roles', 'Every pair has a CONTROL tower (◆, led by the more control-minded element) and a DAMAGE tower (★, led by the other).')}
+      ${row('Specialists', `Each element also leads a SPECIALIST with your other element: the opposite role to its main synergy tower, at 90% of the damage. Control costs ${SYN.costControl}g, damage ${SYN.costDamage}g. So every pair has four.`)}
+      ${row('Signatures', `${Object.keys(SYN_PAIR_RULES).length} of them carry a PAIR SIGNATURE: a named extra that fires on a condition (a wet creep, a slowed one, one in a line), shown in its card.`)}
       ${row('Control', `SET UP: a creep it hits takes +${Math.round(SYN.setupPct * 100)}% from your towers of either element for ${SYN.setupDur}s.`)}
       ${row('Damage', `FOLLOW THROUGH: +${Math.round(SYN.follow * 100)}% on a slowed, stunned, frozen or rooted creep. RALLY: your towers of either element within 2 cells deal +${Math.round(SYN.rally * 100)}%.`)}
       ${row('Both', `Every hit marks the creep with both elements, so the tower sets off its pair's reaction on its own (at most once every ${SYN.selfRxCd}s) and primes both for your other towers.`)}
@@ -21354,7 +21364,7 @@ function learnContent() {
       ${races.filter((r) => SYN_KIT[r.id]).map((r) => row(`${r.symbol} ${r.name}`, SYN_KIT[r.id].mtext, r.color)).join('')}
     </div>` + races.filter((r) => SYN_KIT[r.id]).map((race) => {
         const list = synergyListFor(race.id).map(({ def }) => def).sort((a, b) => rName(a.partner).localeCompare(rName(b.partner)));
-        return `<details class="learn-sub"><summary>${head(race)}<i>leads ${list.length}</i></summary>${list.map((d) => row(`${d.role === 'control' ? '◆' : '★'} ${d.name}`, `with ${rName(d.partner)} · ${d.cost}g · ${d.dmg} dmg · ${d.range} range · ${d.syn ? d.syn.short : buildCardAbility(d, race.id)}${d.syn && SYN_KIT[d.partner] ? ` · <b>+ ${rName(d.partner)}:</b> ${SYN_KIT[d.partner].mtext}` : ''}`)).join('')}</details>`;
+        return `<details class="learn-sub"><summary>${head(race)}<i>leads ${list.length}</i></summary>${list.map((d) => row(`${d.role === 'control' ? '◆' : '★'} ${d.name}${d.specialist ? ' <em>specialist</em>' : ''}`, `with ${rName(d.partner)} · ${d.cost}g · ${d.dmg} dmg · ${d.range} range · ${d.syn ? d.syn.short : buildCardAbility(d, race.id)}${d.syn && SYN_KIT[d.partner] ? ` · <b>+ ${rName(d.partner)}:</b> ${SYN_KIT[d.partner].mtext}` : ''}`)).join('')}</details>`;
       }).join('')),
     learnSec('creeps', 'CREEP TYPES — what each one asks of you', `<div class="learn-list">${roles.map((k) => row(`<span style="color:${roleColors[k] || '#fff'}">${(roleStyle[k] || {}).symbol || '•'}</span> ${k}`, LEARN_ROLES[k])).join('')}</div>`),
     learnSec('armor', 'ARMOUR BY WAVE — plan your build and time your sends', `<div class="learn-list">${Object.entries(classWaves).map(([cls, waves]) => row(cls, `waves ${waves.join(', ')}`, ARMOR_COLORS[cls.split(' ')[0]])).join('')}</div>`),
@@ -22041,10 +22051,10 @@ function elementsChartMine() {
 /* Under each reaction in the chart: the pair's two synergy towers (Gene, 2026-12-12: "does the chart
    reflect all of these things"). */
 function chartSynergyLine(a, b) {
-  const t = (L, P) => towerDefRaw(L, SYN_BASE + races.findIndex((r) => r.id === P));
-  const one = (d) => d && d.synergy ? `<span class="el-syn-t"><b>${d.role === 'control' ? '◆' : '★'} ${d.name}</b> <i>${d.syn ? d.syn.short : 'passes to 3 · soaks'}</i></span>` : '';
-  const x = one(t(a, b)), y = one(t(b, a));
-  return x || y ? `<div class="el-syn"><small>SYNERGY</small>${x}${y}</div>` : '';
+  const t = (L, P, base) => towerDefRaw(L, base + races.findIndex((r) => r.id === P));
+  const one = (d) => d && d.synergy ? `<span class="el-syn-t"><b>${d.role === 'control' ? '◆' : '★'} ${d.name}</b>${d.specialist ? ' <em>specialist</em>' : ''} <i>${d.syn ? d.syn.short : 'passes to 3 · soaks'}</i></span>` : '';
+  const all = [t(a, b, SYN_BASE), t(b, a, SYN_BASE), t(a, b, SYN_SPECIALIST_BASE), t(b, a, SYN_SPECIALIST_BASE)].map(one).join('');
+  return all ? `<div class="el-syn"><small>SYNERGY</small>${all}</div>` : '';
 }
 function elementsChartHTML() {
   const mine = elementsChartMine();
