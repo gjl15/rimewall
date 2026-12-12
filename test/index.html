@@ -7000,6 +7000,441 @@ const SYN_PAIR_RULES = {
     "when": "gravity",
     "bonus": 0.25,
     "desc": "+25% direct damage against Gravity-marked enemies."
+  },
+  "gravity>ice:control": {
+    "when": "chilled",
+    "action": "slowArea",
+    "pct": 45,
+    "duration": 2,
+    "radius": 1.6,
+    "max": 4,
+    "desc": "Chilled ground targets emit a gravity frost pulse: 45% slow for 2s on the target and up to four nearby ground enemies."
+  },
+  "gravity>ice:damage": {
+    "name": "Permafrost Collapse",
+    "when": "frozen",
+    "bonus": 0.24,
+    "desc": "+24% direct damage against frozen targets, +12% against chilled targets; separate current-HP term unchanged."
+  },
+  "ice>gravity:control": {
+    "name": "Zero Point Cage",
+    "when": "gravity",
+    "action": "freeze",
+    "duration": 0.7,
+    "desc": "Gravity-marked ground targets freeze for 0.7s; immune targets and bosses receive a 50% slow instead."
+  },
+  "ice>gravity:damage": {
+    "when": "gravityControlled",
+    "bonus": 0.3,
+    "desc": "+30% direct damage to Gravity-marked controlled enemies; +15% if Gravity-marked but uncontrolled."
+  },
+  "gravity>beam:control": {
+    "when": "marked",
+    "action": "expose",
+    "mark": "beam",
+    "pct": 0.16,
+    "duration": 2.5,
+    "desc": "Beam-marked targets receive 16% exposure for 2.5s."
+  },
+  "gravity>beam:damage": {
+    "name": "Photon Collapse",
+    "when": "marked",
+    "bonus": 0.22,
+    "mark": "beam",
+    "desc": "+22% direct damage to Beam-marked targets, before the separate current-HP term."
+  },
+  "beam>gravity:control": {
+    "name": "Lens Lock",
+    "when": "gravity",
+    "action": "hold",
+    "duration": 0.55,
+    "desc": "Gravity-marked ground targets are held for 0.55s."
+  },
+  "beam>gravity:damage": {
+    "when": "gravityControlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Gravity-marked controlled targets; +14% against other Gravity-marked targets."
+  },
+  "gravity>poison:control": {
+    "when": "poisoned",
+    "action": "slowArea",
+    "pct": 40,
+    "duration": 2.5,
+    "radius": 1.7,
+    "max": 4,
+    "desc": "Poisoned ground targets emit a compression cloud slowing the target and up to four neighbors by 40% for 2.5s."
+  },
+  "gravity>poison:damage": {
+    "name": "Venom Collapse",
+    "when": "poisoned",
+    "bonus": 0.22,
+    "desc": "+22% direct damage against poisoned enemies; no multiplication of existing venom."
+  },
+  "poison>gravity:control": {
+    "name": "Toxic Anchor",
+    "when": "gravity",
+    "action": "shove",
+    "cells": 0.6,
+    "desc": "Pushes Gravity-marked ground enemies back 0.6 cells, excluding bosses."
+  },
+  "poison>gravity:damage": {
+    "when": "gravityControlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Gravity-marked controlled enemies; +14% against other Gravity-marked enemies."
+  },
+  "gravity>wind:control": {
+    "when": "wind",
+    "action": "hold",
+    "duration": 0.6,
+    "desc": "Wind-affected targets, including air, are held for 0.6s, subject to immunity.",
+    "airAllowed": true
+  },
+  "gravity>wind:damage": {
+    "name": "Pressure Collapse",
+    "when": "wind",
+    "bonus": 0.22,
+    "desc": "+22% direct damage against Wind-affected enemies before the separate current-HP term."
+  },
+  "wind>gravity:control": {
+    "name": "Pressure Lock",
+    "when": "gravity",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Gravity-marked targets emit a pressure burst slowing the target and up to three neighbors, including air, by 35% for 2s."
+  },
+  "wind>gravity:damage": {
+    "when": "gravityAir",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Gravity-marked air units; +15% against marked ground units."
+  },
+  "ice>fire:control": {
+    "when": "burn",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 4,
+    "desc": "Burning ground targets release steam slowing the target and up to four neighbors by 35% for 2s."
+  },
+  "ice>fire:damage": {
+    "name": "Thermal Lance",
+    "when": "burnFrozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against burning frozen enemies; +15% against burning chilled enemies."
+  },
+  "fire>ice:control": {
+    "name": "Thermal Curtain",
+    "when": "chilled",
+    "action": "expose",
+    "pct": 0.15,
+    "duration": 2,
+    "desc": "Chilled targets become exposed to 15% extra incoming damage for 2s."
+  },
+  "fire>ice:damage": {
+    "when": "frozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against frozen targets; +15% against chilled targets."
+  },
+  "ice>electricity:control": {
+    "when": "electric",
+    "action": "freeze",
+    "duration": 0.6,
+    "desc": "Electrically marked ground targets freeze for 0.6s; bosses and immune enemies receive a 50% slow instead."
+  },
+  "ice>electricity:damage": {
+    "name": "Cryo Discharge",
+    "when": "electricFrozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against electrically marked frozen targets; +15% against electrically marked chilled targets."
+  },
+  "electricity>ice:control": {
+    "name": "Cryogenic Grid",
+    "when": "chilled",
+    "action": "shred",
+    "pct": 0.2,
+    "duration": 3,
+    "desc": "Chilled targets lose 20% armor for 3s."
+  },
+  "electricity>ice:damage": {
+    "when": "frozen",
+    "bonus": 0.25,
+    "desc": "+25% direct damage on each arc against frozen targets; +12.5% against chilled targets."
+  },
+  "ice>stone:control": {
+    "when": "stone",
+    "action": "freeze",
+    "duration": 0.65,
+    "desc": "Stone-marked ground targets freeze for 0.65s, or receive a 50% slow if immune or a boss."
+  },
+  "ice>stone:damage": {
+    "name": "Glacial Splinter",
+    "when": "stoneArmor",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Stone-marked enemies with at least 5 armor; +14% against other Stone-marked enemies."
+  },
+  "stone>ice:control": {
+    "name": "Frostfault Ward",
+    "when": "chilled",
+    "action": "shred",
+    "pct": 0.18,
+    "duration": 3,
+    "desc": "Chilled enemies lose 18% armor for 3s."
+  },
+  "stone>ice:damage": {
+    "when": "frozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against frozen targets; +15% against chilled targets."
+  },
+  "ice>poison:control": {
+    "when": "poisoned",
+    "action": "slow",
+    "pct": 50,
+    "duration": 2.5,
+    "desc": "Poisoned enemies receive a 50% slow for 2.5s, including during freeze immunity."
+  },
+  "ice>poison:damage": {
+    "name": "Cryotoxic Shard",
+    "when": "poisonFrozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against poisoned frozen enemies; +15% against poisoned chilled enemies."
+  },
+  "poison>ice:control": {
+    "name": "Cryotoxic Mire",
+    "when": "chilled",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Chilled ground targets release a toxic frost cloud slowing the target and up to four neighbors by 35% for 2.5s."
+  },
+  "poison>ice:damage": {
+    "when": "frozen",
+    "bonus": 0.25,
+    "desc": "+25% direct damage against frozen enemies; +12.5% against chilled enemies; no multiplication of existing venom."
+  },
+  "electricity>fire:control": {
+    "when": "burn",
+    "action": "hold",
+    "duration": 0.45,
+    "airAllowed": true,
+    "desc": "Burning enemies, including air, are held for 0.45s, subject to immunity."
+  },
+  "electricity>fire:damage": {
+    "name": "Plasma Conductor",
+    "when": "burn",
+    "bonus": 0.25,
+    "desc": "+25% direct damage on each arc against burning or Fire-marked targets."
+  },
+  "fire>electricity:control": {
+    "name": "Ionized Smoke",
+    "when": "electric",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Electrically marked targets emit ionized smoke slowing the target and up to three neighbors, including air, by 35% for 2s."
+  },
+  "fire>electricity:damage": {
+    "when": "electricShield",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against electrically marked shielded enemies; +15% against other electrically marked enemies."
+  },
+  "stone>fire:control": {
+    "when": "burn",
+    "action": "shred",
+    "pct": 0.2,
+    "duration": 3,
+    "desc": "Burning enemies lose 20% armor for 3s."
+  },
+  "stone>fire:damage": {
+    "name": "Obsidian Maul",
+    "when": "burnArmor",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against burning enemies with at least 5 armor; +15% against other burning enemies."
+  },
+  "fire>stone:control": {
+    "name": "Basalt Vent",
+    "when": "stone",
+    "action": "slowArea",
+    "pct": 40,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Stone-marked ground targets release molten debris slowing the target and up to three neighbors by 40% for 2s."
+  },
+  "fire>stone:damage": {
+    "when": "stoneArmor",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Stone-marked enemies with at least 5 armor; +14% against other Stone-marked enemies."
+  },
+  "fire>ninja:control": {
+    "when": "marked",
+    "action": "expose",
+    "mark": "ninja",
+    "pct": 0.15,
+    "duration": 2,
+    "desc": "Ninja-marked targets receive 15% exposure for 2s."
+  },
+  "fire>ninja:damage": {
+    "name": "Crimson Shuriken",
+    "when": "ninjaWounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ninja-marked enemies below 50% health."
+  },
+  "ninja>fire:control": {
+    "name": "Ember Ambush",
+    "when": "burn",
+    "action": "hold",
+    "duration": 0.5,
+    "desc": "Burning ground targets are held for 0.5s."
+  },
+  "ninja>fire:damage": {
+    "when": "burnWounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against burning enemies below 50% HP; +15% against healthier burning enemies."
+  },
+  "wind>ninja:control": {
+    "when": "marked",
+    "action": "shove",
+    "mark": "ninja",
+    "cells": 0.65,
+    "desc": "Pushes Ninja-marked ground enemies back 0.65 cells, excluding bosses."
+  },
+  "wind>ninja:damage": {
+    "name": "Gale Shuriken",
+    "when": "ninjaAir",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ninja-marked air units; +15% against marked ground units."
+  },
+  "ninja>wind:control": {
+    "name": "Silent Gust",
+    "when": "wind",
+    "action": "slowArea",
+    "pct": 40,
+    "duration": 1.5,
+    "radius": 1.2,
+    "max": 3,
+    "desc": "Wind-affected ground targets trigger a gust slowing the target and up to three neighbors by 40% for 1.5s."
+  },
+  "ninja>wind:damage": {
+    "when": "wind",
+    "bonus": 0.25,
+    "desc": "+25% direct damage against Wind-affected enemies."
+  },
+  "wind>poison:control": {
+    "when": "poisoned",
+    "action": "slowArea",
+    "pct": 40,
+    "duration": 2,
+    "radius": 1.7,
+    "max": 4,
+    "airAllowed": true,
+    "desc": "Poisoned targets release a spore gust slowing the target and up to four neighbors, including air, by 40% for 2s."
+  },
+  "wind>poison:damage": {
+    "name": "Venom Jet",
+    "when": "poisonAir",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against poisoned air units; +15% against poisoned ground units."
+  },
+  "poison>wind:control": {
+    "name": "Miasma Screen",
+    "when": "wind",
+    "action": "expose",
+    "pct": 0.12,
+    "duration": 2,
+    "desc": "Wind-affected enemies receive 12% exposure for 2s."
+  },
+  "poison>wind:damage": {
+    "when": "wind",
+    "bonus": 0.25,
+    "desc": "+25% direct damage against Wind-affected targets; existing venom is unchanged."
+  },
+  "electricity>light:control": {
+    "when": "lightHealthy",
+    "action": "hold",
+    "duration": 0.45,
+    "airAllowed": true,
+    "desc": "Light-marked enemies above 50% HP, including air, are held for 0.45s."
+  },
+  "electricity>light:damage": {
+    "name": "Radiant Coil",
+    "when": "lightHealthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage on each arc against Light-marked enemies above 50% health."
+  },
+  "light>electricity:control": {
+    "name": "Halo Grid",
+    "when": "electric",
+    "action": "expose",
+    "pct": 0.15,
+    "duration": 2.5,
+    "desc": "Electrically marked targets receive 15% exposure for 2.5s."
+  },
+  "light>electricity:damage": {
+    "when": "electricHealthy",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against electrically marked enemies above 50% health; +15% against other electrically marked enemies."
+  },
+  "poison>dark:control": {
+    "when": "darkWounded",
+    "action": "slow",
+    "pct": 50,
+    "duration": 2.5,
+    "desc": "Dark-marked targets below 50% HP receive a 50% slow for 2.5s."
+  },
+  "poison>dark:damage": {
+    "name": "Necrotic Fang",
+    "when": "darkWounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies below 50% health."
+  },
+  "dark>poison:control": {
+    "name": "Grave Miasma",
+    "when": "poisoned",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 4,
+    "desc": "Poisoned ground targets release dread slowing the target and up to four nearby ground enemies by 35% for 2s."
+  },
+  "dark>poison:damage": {
+    "when": "poisonWounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against poisoned targets below 50% health; +15% against healthier poisoned enemies."
+  },
+  "water>sports:control": {
+    "when": "marked",
+    "action": "puddle",
+    "mark": "sports",
+    "duration": 3,
+    "desc": "Sports-marked ground targets leave puddles for 3s."
+  },
+  "water>sports:damage": {
+    "name": "Riptide Striker",
+    "when": "sportWet",
+    "bonus": 0.25,
+    "desc": "+25% direct damage against wet Sports-marked targets; +12.5% against other Sports-marked targets."
+  },
+  "sports>water:control": {
+    "name": "Aquatic Goalkeeper",
+    "when": "wet",
+    "action": "shove",
+    "cells": 0.75,
+    "desc": "Pushes wet ground enemies back 0.75 cells, excluding bosses."
+  },
+  "sports>water:damage": {
+    "when": "wet",
+    "bonus": 0.15,
+    "desc": "Each pass deals +15% direct damage to a target already wet before the hit, in addition to the original puddle bonus."
   }
 };
 const SYNERGY = new Map();     // `${lead}|${tier}` -> def
@@ -7015,7 +7450,10 @@ const SYNERGY = new Map();     // `${lead}|${tier}` -> def
     const k = SYN_KIT[L], pk = SYN_KIT[P];
     const rx = REACTION_BY_PAIR.get(reactionPairKey(L, P));
     const base = { synergy:true, needs:P, lead:L, partner:P, role, ...(specialist ? { specialist:true } : {}) };
-    if (!specialist && L === 'sports' && P === 'water') { SYNERGY.set(L + '|' + tier, { ...WATER_POLO, ...base }); continue; }
+    if (!specialist && L === 'sports' && P === 'water') {
+      const pairRule=SYN_PAIR_RULES[L + '>' + P + ':' + role];
+      SYNERGY.set(L + '|' + tier, { ...WATER_POLO, ...base, pairRule, desc:WATER_POLO.desc + (pairRule ? ' PAIR SIGNATURE: ' + pairRule.desc : '') }); continue;
+    }
     const range = k.range + (pk.minor.range || 0);
     const rangeMult = range >= 8 ? .9 : range <= 3 ? 1.25 : range <= 4.5 ? 1.1 : 1;
     // Specialists trade some raw DPS for an alternate role; no straight power upgrade.
@@ -7119,6 +7557,22 @@ function synPairCondition(c, tower, rule) {
     case 'electric': return mark('electricity') ? 1 : 0;
     case 'wet': return wet() ? 1 : 0;
     case 'marked': return mark(rule.mark) ? 1 : 0;
+    case 'gravityControlled': return mark('gravity') ? (synControlled(c) ? 1 : .5) : 0;
+    case 'gravityAir': return mark('gravity') ? (c.air ? 1 : .5) : 0;
+    case 'burnFrozen': return burn ? (frozen ? 1 : chilled ? .5 : 0) : 0;
+    case 'electricFrozen': return mark('electricity') ? (frozen ? 1 : chilled ? .5 : 0) : 0;
+    case 'stoneArmor': return mark('stone') ? (armored ? 1 : .5) : 0;
+    case 'poisonFrozen': return poisoned ? (frozen ? 1 : chilled ? .5 : 0) : 0;
+    case 'electricShield': return mark('electricity') ? ((c.shield || 0)>0 ? 1 : .5) : 0;
+    case 'burnArmor': return burn ? (armored ? 1 : .5) : 0;
+    case 'burnWounded': return burn ? (c.hp<c.maxHp*.5 ? 1 : .5) : 0;
+    case 'ninjaAir': return mark('ninja') ? (c.air ? 1 : .5) : 0;
+    case 'poisonAir': return poisoned ? (c.air ? 1 : .5) : 0;
+    case 'lightHealthy': return mark('light') && c.hp>c.maxHp*.5 ? 1 : 0;
+    case 'electricHealthy': return mark('electricity') ? (c.hp>c.maxHp*.5 ? 1 : .5) : 0;
+    case 'darkWounded': return mark('dark') && c.hp<c.maxHp*.5 ? 1 : 0;
+    case 'poisonWounded': return poisoned ? (c.hp<c.maxHp*.5 ? 1 : .5) : 0;
+    case 'sportWet': return mark('sports') ? (wet() ? 1 : .5) : 0;
     case 'wetFrozen': return wet() ? (frozen ? 1 : chilled ? .5 : 0) : 0;
     case 'wetWind': return wet() && wind ? 1 : 0;
     case 'wetAir': return wet() ? (c.air ? 1 : .5) : 0;
@@ -8130,7 +8584,10 @@ function resolveProjectileHit(projectile) {
       if (painter && !stats.painterCredited) { stats.painterCredited = true; grantTowerXp(painter, 1); }
     }
     let dmg = stats.dmg * (projectile.damageMult || 1);
-    if (stats.special === 'waterpolo' && !target.air && waterPuddleCell(Math.floor(target.y), Math.floor(target.x), target.half)) dmg *= 1.5;
+    if (stats.special === 'waterpolo') {
+      if (!target.air && waterPuddleCell(Math.floor(target.y), Math.floor(target.x), target.half)) dmg *= 1.5;
+      if (tower && stats.pairRule?.bonus) dmg *= 1 + stats.pairRule.bonus * synPairCondition(target,tower,stats.pairRule);
+    }
     if (tower && tower.raceId === 'sports' && !projectile.bounced) {
       const hot = simTime - (tower.sportLastHit ?? -99) <= (stats.cd || 1) + SPORTS.streakGrace;
       tower.sportStreak = hot ? Math.min(SPORTS.streakMax, (tower.sportStreak || 0) + 1) : 0;
