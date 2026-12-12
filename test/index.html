@@ -10444,9 +10444,9 @@ const SYN_PAIR_RULES = {
   "ninja>water:damage": {
     "when": "pairMarked",
     "mark": "water",
-    "qualifier": "wet",
+    "qualifier": "controlled",
     "bonus": 0.3,
-    "desc": "+30% direct damage against Water-marked enemies that are wet; +15% against other Water-marked enemies."
+    "desc": "+30% direct damage against Water-marked enemies under crowd control; +15% against other Water-marked enemies."
   },
   "chaos>ninja:control": {
     "when": "marked",
@@ -11019,8 +11019,8 @@ function synergyStrike(tower, stats, hits) {
       if (h.primary) {
         if (k.stun && !c.air && rng() < k.stun[1]) tryHold(c, simTime + k.stun[0]);
         if (k.stunOver && !c.air && c.hp > c.maxHp * .5 && rng() < k.stunOver[1]) tryHold(c, simTime + k.stunOver[0]);
-        if (k.push && rng() < k.push[1]) synShove(c, k.push[0]);
-        if (k.pushUnder && c.hp < c.maxHp * .5 && rng() < k.pushUnder[1]) synShove(c, k.pushUnder[0]);
+        if (k.push && rng() < k.push[1] && !(pairRule?.action==='rebound' && (c.synPairShoveUntil||0)>simTime)) synShove(c, k.push[0]);
+        if (k.pushUnder && c.hp < c.maxHp * .5 && rng() < k.pushUnder[1] && !(pairRule?.action==='rebound' && (c.synPairShoveUntil||0)>simTime)) synShove(c, k.pushUnder[0]);
         if (k.expose) { c.exposedPct = Math.max((c.exposedUntil || 0) > simTime ? (c.exposedPct || 0) : 0, k.expose[0]); c.exposedUntil = Math.max(c.exposedUntil || 0, simTime + k.expose[1]); }
         if (k.shred) { c.bulwarkArmorShredPct = Math.max((c.bulwarkArmorShredUntil || 0) > simTime ? (c.bulwarkArmorShredPct || 0) : 0, k.shred[0]); c.bulwarkArmorShredUntil = Math.max(c.bulwarkArmorShredUntil || 0, simTime + k.shred[1]); }
         if (k.freezeEvery && tower.synShots % k.freezeEvery === 0) {
