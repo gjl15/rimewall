@@ -4750,6 +4750,7 @@ function deployRosters() {
   for (const bot of allies) deployRoster(bot, bot.half);
   rosterNextLane = rosterNextLane === 'west' ? 'east' : 'west';
 }
+function synHealingMult(creep, now = simTime) { return (creep.synMortalUntil||0)>now ? 1-Math.min(.5,Math.max(0,creep.synMortalPct||0)) : 1; }
 function rosterHealingPaused(creep, now = simTime) { return creep.frostUntil > now || creep.stunUntil > now || creep.frozenUntil > now; }
 function applyRosterAuras(dt) {
   const sources = creeps.filter(c=>c.hp > 0 && (c.healingAuraRate || c.shieldAuraRate || c.auraKind));
@@ -4767,7 +4768,7 @@ function applyRosterAuras(dt) {
     }
     if (haste) { creep.auraHaste = haste; creep.auraHasteUntil = simTime + .3; }
     if (armor) { creep.auraArmor = armor; creep.auraArmorUntil = simTime + .3; }
-    if (healing) creep.hp = Math.min(creep.maxHp,creep.hp + creep.maxHp * healing * dt);
+    if (healing) creep.hp = Math.min(creep.maxHp,creep.hp + creep.maxHp * healing * dt * synHealingMult(creep));
     if (shielding) {
       const amount = Math.max(1,Math.round(creep.maxHp * shielding));
       creep.rosterAuraShieldGiven = true;
@@ -5717,9 +5718,9 @@ function updateCreep(creep, dt) {
   } else if (creep.shieldMax && creep.shield < creep.shieldMax && now - creep.shieldHitAt >= TRAIT.shieldRegenDelay) creep.shield = creep.shieldMax;
   // HP regen — frozen by Frost slow and stuns, but NOT by Electricity stasis
   const regenLocked = creep.frostUntil > now || creep.stunUntil > now || creep.frozenUntil > now;
-  if (creep.regen && !regenLocked && creep.hp < creep.maxHp) creep.hp = Math.min(creep.maxHp, creep.hp + creep.maxHp * creep.regen * dt);
+  if (creep.regen && !regenLocked && creep.hp < creep.maxHp) creep.hp = Math.min(creep.maxHp, creep.hp + creep.maxHp * creep.regen * dt * synHealingMult(creep,now));
   // warden heals nearby friendly creeps a trickle
-  if (creep.healAura && !regenLocked) creeps.forEach((o) => { if (o !== creep && o.hp > 0 && o.half === creep.half && o.hp < o.maxHp && Math.hypot(o.x - creep.x, o.y - creep.y) <= 3) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * .008 * dt); });
+  if (creep.healAura && !regenLocked) creeps.forEach((o) => { if (o !== creep && o.hp > 0 && o.half === creep.half && o.hp < o.maxHp && Math.hypot(o.x - creep.x, o.y - creep.y) <= 3) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * .008 * dt * synHealingMult(o,now)); });
   if (creep.stunUntil > now || creep.stasisUntil > now) return;
   // A root prevents walking, not regeneration or an adjacent attacker's swing.
   if ((creep.rootUntil || 0) > now && creep.state !== 'attack') return;
@@ -6108,7 +6109,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
       creeps.forEach((other) => {
         if (other === creep || other.hp <= 0 || other.half !== creep.half) return;
         if (Math.hypot(other.x - creep.x, other.y - creep.y) > rad) return;
-        if (creep.onDeath === 'heal') other.hp = Math.min(other.maxHp, other.hp + other.maxHp * TRAIT.deathHealPct);
+        if (creep.onDeath === 'heal') other.hp = Math.min(other.maxHp, other.hp + other.maxHp * TRAIT.deathHealPct * synHealingMult(other));
         else {
           const add = Math.round(other.maxHp * TRAIT.deathShieldPct);
           other.shieldMax = Math.max(other.shieldMax || 0, add);
@@ -8823,6 +8824,921 @@ const SYN_PAIR_RULES = {
     "qualifier": "exposed",
     "bonus": 0.3,
     "desc": "+30% direct damage against Crystal-marked enemies with active exposure; +15% against other Crystal-marked enemies."
+  },
+  "light>ice:control": {
+    "when": "chilled",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.14,
+    "slowPct": 30,
+    "duration": 2.5,
+    "desc": "Chilled targets above 50% HP receive a radiant seal: 14% exposure and 30% slow for 2.5s, affecting ground and air."
+  },
+  "light>ice:damage": {
+    "name": "Aurora Lance",
+    "when": "pairMarked",
+    "mark": "ice",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Ice-marked enemies above 50% HP; +14% against other Ice-marked enemies."
+  },
+  "ice>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "freeze",
+    "duration": 0.6,
+    "desc": "Light-marked ground targets freeze for 0.6s; bosses and immune targets receive a 50% slow instead."
+  },
+  "ice>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "frozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Light-marked enemies that are frozen; +15% against other Light-marked enemies."
+  },
+  "light>fire:control": {
+    "when": "burn",
+    "action": "exposeArea",
+    "pct": 0.14,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Burning ground or air targets and up to 3 nearby ground or air enemies receive 14% exposure for 2s."
+  },
+  "light>fire:damage": {
+    "name": "Solar Flare Lance",
+    "when": "pairMarked",
+    "mark": "fire",
+    "qualifier": "healthy",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Fire-marked enemies above 50% HP; +15% against other Fire-marked enemies."
+  },
+  "fire>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Light-marked ground targets slow the target and up to 4 nearby ground enemies by 35% for 2s."
+  },
+  "fire>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "exposed",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Light-marked enemies with active exposure; +14% against other Light-marked enemies."
+  },
+  "light>tech:control": {
+    "when": "marked",
+    "mark": "tech",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.16,
+    "slowPct": 25,
+    "duration": 2.5,
+    "desc": "Tech-marked targets above 50% HP receive a radiant seal: 16% exposure and 25% slow for 2.5s, affecting ground and air."
+  },
+  "light>tech:damage": {
+    "name": "Photonic Rail",
+    "when": "pairMarked",
+    "mark": "tech",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Tech-marked enemies above 50% HP; +14% against other Tech-marked enemies."
+  },
+  "tech>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "shredArea",
+    "pct": 0.18,
+    "duration": 2.5,
+    "radius": 1.3,
+    "max": 3,
+    "desc": "Light-marked ground targets and up to 3 nearby ground enemies lose 18% armor for 2.5s."
+  },
+  "tech>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "shielded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Light-marked enemies with an active shield; +15% against other Light-marked enemies."
+  },
+  "light>crystal:control": {
+    "when": "marked",
+    "mark": "crystal",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.18,
+    "slowPct": 25,
+    "duration": 2.5,
+    "desc": "Crystal-marked targets above 50% HP receive a radiant seal: 18% exposure and 25% slow for 2.5s, affecting ground and air."
+  },
+  "light>crystal:damage": {
+    "name": "Radiant Spectrum",
+    "when": "pairMarked",
+    "mark": "crystal",
+    "qualifier": "healthy",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Crystal-marked enemies above 50% HP; +15% against other Crystal-marked enemies."
+  },
+  "crystal>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "exposeArea",
+    "pct": 0.15,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Light-marked ground or air targets and up to 3 nearby ground or air enemies receive 15% exposure for 2.5s."
+  },
+  "crystal>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "exposed",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Light-marked enemies with active exposure; +14% against other Light-marked enemies."
+  },
+  "light>poison:control": {
+    "when": "poisoned",
+    "healthBand": "healthy",
+    "action": "mortal",
+    "pct": 0.45,
+    "duration": 2.5,
+    "desc": "Poisoned targets above 50% HP receive 45% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "light>poison:damage": {
+    "name": "Purifying Ray",
+    "when": "pairMarked",
+    "mark": "poison",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Poison-marked enemies above 50% HP; +14% against other Poison-marked enemies."
+  },
+  "poison>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "exposeArea",
+    "pct": 0.12,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Light-marked ground targets and up to 3 nearby ground enemies receive 12% exposure for 2s."
+  },
+  "poison>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "mortal",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Light-marked enemies with active healing suppression; +15% against other Light-marked enemies. Existing venom pool is not multiplied."
+  },
+  "light>stone:control": {
+    "when": "stone",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.14,
+    "slowPct": 30,
+    "duration": 2.5,
+    "desc": "Stone-marked targets above 50% HP receive a radiant seal: 14% exposure and 30% slow for 2.5s, affecting ground and air."
+  },
+  "light>stone:damage": {
+    "name": "Sunstone Lance",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Stone-marked enemies above 50% HP; +14% against other Stone-marked enemies."
+  },
+  "stone>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "fracture",
+    "pct": 0.18,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Light-marked ground targets lose 18% armor and are slowed 35% for 2.5s."
+  },
+  "stone>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Light-marked enemies with at least 5 armor; +15% against other Light-marked enemies."
+  },
+  "light>gravity:control": {
+    "when": "gravity",
+    "action": "stagger",
+    "duration": 0.45,
+    "pct": 40,
+    "desc": "Gravity-marked ground targets are held for 0.45s; bosses or hard-control-immune targets receive a 40% slow for 0.9s instead."
+  },
+  "light>gravity:damage": {
+    "name": "Stellar Spear",
+    "when": "pairMarked",
+    "mark": "gravity",
+    "qualifier": "healthy",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Gravity-marked enemies above 50% HP; +15% against other Gravity-marked enemies."
+  },
+  "gravity>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "shove",
+    "cells": 0.65,
+    "desc": "Light-marked ground targets are pushed back 0.65 cells, excluding bosses."
+  },
+  "gravity>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "controlled",
+    "bonus": 0.22,
+    "desc": "+22% direct damage against Light-marked enemies under crowd control; +11% against other Light-marked enemies. Separate current-HP term is not directly multiplied."
+  },
+  "light>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.18,
+    "slowPct": 25,
+    "duration": 2,
+    "desc": "Beam-marked targets above 50% HP receive a radiant seal: 18% exposure and 25% slow for 2s, affecting ground and air."
+  },
+  "light>beam:damage": {
+    "name": "Helios Array",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Beam-marked enemies above 50% HP; +14% against other Beam-marked enemies."
+  },
+  "beam>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "exposeArea",
+    "pct": 0.14,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Light-marked ground or air targets and up to 3 nearby ground or air enemies receive 14% exposure for 2s."
+  },
+  "beam>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "exposed",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Light-marked enemies with active exposure; +15% against other Light-marked enemies."
+  },
+  "light>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.14,
+    "slowPct": 30,
+    "duration": 2,
+    "desc": "Ninja-marked targets above 50% HP receive a radiant seal: 14% exposure and 30% slow for 2s, affecting ground and air."
+  },
+  "light>ninja:damage": {
+    "name": "Radiant Shuriken",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Ninja-marked enemies above 50% HP; +14% against other Ninja-marked enemies."
+  },
+  "ninja>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "stagger",
+    "duration": 0.45,
+    "pct": 40,
+    "desc": "Light-marked ground targets are held for 0.45s; bosses or hard-control-immune targets receive a 40% slow for 0.9s instead."
+  },
+  "ninja>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Light-marked enemies below 50% HP; +15% against other Light-marked enemies."
+  },
+  "light>wind:control": {
+    "when": "wind",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 4,
+    "airAllowed": true,
+    "desc": "Wind-affected ground or air targets slow the target and up to 4 nearby ground or air enemies by 35% for 2s."
+  },
+  "light>wind:damage": {
+    "name": "Solar Wind Lance",
+    "when": "pairMarked",
+    "mark": "wind",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Wind-marked enemies above 50% HP; +14% against other Wind-marked enemies."
+  },
+  "wind>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Light-marked targets and up to 2 nearby ground or air enemies are held for 0.35s, subject to immunity."
+  },
+  "wind>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "air",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Light-marked enemies that are flying; +15% against other Light-marked enemies."
+  },
+  "light>water:control": {
+    "when": "wet",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.15,
+    "slowPct": 30,
+    "duration": 2.5,
+    "desc": "Wet targets above 50% HP receive a radiant seal: 15% exposure and 30% slow for 2.5s, affecting ground and air."
+  },
+  "light>water:damage": {
+    "name": "Rainbow Lance",
+    "when": "pairMarked",
+    "mark": "water",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Water-marked enemies above 50% HP; +14% against other Water-marked enemies."
+  },
+  "water>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "mist",
+    "desc": "Light-marked targets receive normal owner-specific Water Mist."
+  },
+  "water>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "wet",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Light-marked enemies that are wet; +15% against other Light-marked enemies."
+  },
+  "light>chaos:control": {
+    "when": "marked",
+    "mark": "chaos",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.14,
+    "slowPct": 35,
+    "duration": 2,
+    "desc": "Chaos-marked targets above 50% HP receive a radiant seal: 14% exposure and 35% slow for 2s, affecting ground and air."
+  },
+  "light>chaos:damage": {
+    "name": "Paradox Sun",
+    "when": "pairMarked",
+    "mark": "chaos",
+    "qualifier": "healthy",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Chaos-marked enemies above 50% HP; +15% against other Chaos-marked enemies."
+  },
+  "chaos>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "stasis",
+    "duration": 0.5,
+    "airAllowed": true,
+    "desc": "Light-marked ground or air targets enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "chaos>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "shielded",
+    "bonus": 0.26,
+    "desc": "+26% direct damage against Light-marked enemies with an active shield; +13% against other Light-marked enemies."
+  },
+  "light>gem:control": {
+    "when": "marked",
+    "mark": "gem",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.17,
+    "slowPct": 25,
+    "duration": 2.5,
+    "desc": "Gem-marked targets above 50% HP receive a radiant seal: 17% exposure and 25% slow for 2.5s, affecting ground and air."
+  },
+  "light>gem:damage": {
+    "name": "Brilliant Facet Ray",
+    "when": "pairMarked",
+    "mark": "gem",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Gem-marked enemies above 50% HP; +14% against other Gem-marked enemies."
+  },
+  "gem>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Light-marked targets and up to 2 nearby ground or air enemies are held for 0.35s, subject to immunity."
+  },
+  "gem>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "dazzled",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Light-marked enemies with an active radiant seal; +15% against other Light-marked enemies."
+  },
+  "light>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "healthBand": "healthy",
+    "action": "radiantSeal",
+    "pct": 0.14,
+    "slowPct": 30,
+    "duration": 2,
+    "desc": "Sports-marked targets above 50% HP receive a radiant seal: 14% exposure and 30% slow for 2s, affecting ground and air."
+  },
+  "light>sports:damage": {
+    "name": "Champion's Ray",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Sports-marked enemies above 50% HP; +14% against other Sports-marked enemies."
+  },
+  "sports>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "shove",
+    "cells": 0.7,
+    "desc": "Light-marked ground targets are pushed back 0.7 cells, excluding bosses."
+  },
+  "sports>light:damage": {
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Light-marked enemies under crowd control; +14% against other Light-marked enemies."
+  },
+  "dark>ice:control": {
+    "when": "chilled",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.5,
+    "duration": 2.5,
+    "desc": "Chilled targets below 50% HP receive 50% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>ice:damage": {
+    "name": "Black Frost Blade",
+    "when": "pairMarked",
+    "mark": "ice",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ice-marked enemies below 50% HP; +15% against other Ice-marked enemies."
+  },
+  "ice>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "freeze",
+    "duration": 0.65,
+    "desc": "Dark-marked ground targets freeze for 0.65s; bosses and immune targets receive a 50% slow instead."
+  },
+  "ice>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "frozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies that are frozen; +15% against other Dark-marked enemies."
+  },
+  "dark>fire:control": {
+    "when": "burn",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.45,
+    "duration": 2.5,
+    "desc": "Burning targets below 50% HP receive 45% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>fire:damage": {
+    "name": "Hellfire Reaper",
+    "when": "pairMarked",
+    "mark": "fire",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Fire-marked enemies below 50% HP; +15% against other Fire-marked enemies."
+  },
+  "fire>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "slowArea",
+    "pct": 40,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Dark-marked ground targets slow the target and up to 4 nearby ground enemies by 40% for 2s."
+  },
+  "fire>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies below 50% HP; +15% against other Dark-marked enemies."
+  },
+  "dark>tech:control": {
+    "when": "marked",
+    "mark": "tech",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.5,
+    "duration": 2.5,
+    "desc": "Tech-marked targets below 50% HP receive 50% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>tech:damage": {
+    "name": "Shadow Rail",
+    "when": "pairMarked",
+    "mark": "tech",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Tech-marked enemies below 50% HP; +14% against other Tech-marked enemies."
+  },
+  "tech>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "shredArea",
+    "pct": 0.17,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Dark-marked ground targets and up to 3 nearby ground enemies lose 17% armor for 2.5s."
+  },
+  "tech>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies below 50% HP; +15% against other Dark-marked enemies."
+  },
+  "dark>crystal:control": {
+    "when": "marked",
+    "mark": "crystal",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.45,
+    "duration": 2.5,
+    "desc": "Crystal-marked targets below 50% HP receive 45% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>crystal:damage": {
+    "name": "Corrupted Spectrum",
+    "when": "pairMarked",
+    "mark": "crystal",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Crystal-marked enemies below 50% HP; +15% against other Crystal-marked enemies."
+  },
+  "crystal>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "exposeArea",
+    "pct": 0.15,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 3,
+    "desc": "Dark-marked ground targets and up to 3 nearby ground enemies receive 15% exposure for 2.5s."
+  },
+  "crystal>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "exposed",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Dark-marked enemies with active exposure; +14% against other Dark-marked enemies."
+  },
+  "dark>stone:control": {
+    "when": "stone",
+    "action": "fracture",
+    "pct": 0.2,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Stone-marked ground targets lose 20% armor and are slowed 35% for 2.5s."
+  },
+  "dark>stone:damage": {
+    "name": "Obsidian Reaper",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Stone-marked enemies below 50% HP; +15% against other Stone-marked enemies."
+  },
+  "stone>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "stagger",
+    "duration": 0.55,
+    "pct": 45,
+    "desc": "Dark-marked ground targets are held for 0.55s; bosses or hard-control-immune targets receive a 45% slow for 1.1s instead."
+  },
+  "stone>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies below 50% HP; +15% against other Dark-marked enemies."
+  },
+  "dark>electricity:control": {
+    "when": "electric",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.5,
+    "duration": 2,
+    "desc": "Electrically marked targets below 50% HP receive 50% less HP healing for 2s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>electricity:damage": {
+    "name": "Black Arc Reaper",
+    "when": "pairMarked",
+    "mark": "electricity",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Electricity-marked enemies below 50% HP; +14% against other Electricity-marked enemies."
+  },
+  "electricity>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Dark-marked targets and up to 2 nearby ground or air enemies are held for 0.35s, subject to immunity."
+  },
+  "electricity>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies below 50% HP; +15% against other Dark-marked enemies."
+  },
+  "dark>gravity:control": {
+    "when": "gravity",
+    "action": "stagger",
+    "duration": 0.55,
+    "pct": 45,
+    "desc": "Gravity-marked ground targets are held for 0.55s; bosses or hard-control-immune targets receive a 45% slow for 1.1s instead."
+  },
+  "dark>gravity:damage": {
+    "name": "Dark Matter Scythe",
+    "when": "pairMarked",
+    "mark": "gravity",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Gravity-marked enemies below 50% HP; +15% against other Gravity-marked enemies."
+  },
+  "gravity>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "shove",
+    "cells": 0.75,
+    "desc": "Dark-marked ground targets are pushed back 0.75 cells, excluding bosses."
+  },
+  "gravity>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.22,
+    "desc": "+22% direct damage against Dark-marked enemies below 50% HP; +11% against other Dark-marked enemies. Separate current-HP term is not directly multiplied."
+  },
+  "dark>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.45,
+    "duration": 2.5,
+    "desc": "Beam-marked targets below 50% HP receive 45% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>beam:damage": {
+    "name": "Void Spectrum",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Beam-marked enemies below 50% HP; +15% against other Beam-marked enemies."
+  },
+  "beam>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "exposeArea",
+    "pct": 0.14,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Dark-marked ground or air targets and up to 3 nearby ground or air enemies receive 14% exposure for 2.5s."
+  },
+  "beam>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies below 50% HP; +15% against other Dark-marked enemies."
+  },
+  "dark>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.5,
+    "duration": 2.5,
+    "desc": "Ninja-marked targets below 50% HP receive 50% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>ninja:damage": {
+    "name": "Midnight Assassin",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ninja-marked enemies below 50% HP; +15% against other Ninja-marked enemies."
+  },
+  "ninja>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "stagger",
+    "duration": 0.5,
+    "pct": 40,
+    "desc": "Dark-marked ground targets are held for 0.5s; bosses or hard-control-immune targets receive a 40% slow for 1s instead."
+  },
+  "ninja>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies below 50% HP; +15% against other Dark-marked enemies."
+  },
+  "dark>wind:control": {
+    "when": "wind",
+    "action": "slowArea",
+    "pct": 45,
+    "duration": 2,
+    "radius": 1.6,
+    "max": 4,
+    "airAllowed": true,
+    "desc": "Wind-affected ground or air targets slow the target and up to 4 nearby ground or air enemies by 45% for 2s."
+  },
+  "dark>wind:damage": {
+    "name": "Phantom Scythe",
+    "when": "pairMarked",
+    "mark": "wind",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Wind-marked enemies below 50% HP; +14% against other Wind-marked enemies."
+  },
+  "wind>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "faultLine",
+    "pct": 40,
+    "duration": 2,
+    "reach": 2.5,
+    "max": 4,
+    "desc": "Dark-marked ground targets start a 2.5-cell fault line behind the target, slowing the target and up to 4 ground enemies by 40% for 2s."
+  },
+  "wind>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "air",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies that are flying; +15% against other Dark-marked enemies."
+  },
+  "dark>water:control": {
+    "when": "wet",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.45,
+    "duration": 2.5,
+    "desc": "Wet targets below 50% HP receive 45% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>water:damage": {
+    "name": "Abyssal Reaper",
+    "when": "pairMarked",
+    "mark": "water",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Water-marked enemies below 50% HP; +15% against other Water-marked enemies."
+  },
+  "water>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "mist",
+    "desc": "Dark-marked targets receive normal owner-specific Water Mist."
+  },
+  "water>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wet",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Dark-marked enemies that are wet; +14% against other Dark-marked enemies."
+  },
+  "dark>chaos:control": {
+    "when": "marked",
+    "mark": "chaos",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.5,
+    "duration": 2.5,
+    "desc": "Chaos-marked targets below 50% HP receive 50% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>chaos:damage": {
+    "name": "Entropy Reaper",
+    "when": "pairMarked",
+    "mark": "chaos",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Chaos-marked enemies below 50% HP; +15% against other Chaos-marked enemies."
+  },
+  "chaos>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "stasis",
+    "duration": 0.5,
+    "airAllowed": true,
+    "desc": "Dark-marked ground or air targets enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "chaos>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.26,
+    "desc": "+26% direct damage against Dark-marked enemies below 50% HP; +13% against other Dark-marked enemies."
+  },
+  "dark>gem:control": {
+    "when": "marked",
+    "mark": "gem",
+    "healthBand": "wounded",
+    "action": "mortal",
+    "pct": 0.45,
+    "duration": 2.5,
+    "desc": "Gem-marked targets below 50% HP receive 45% less HP healing for 2.5s (regeneration, healing auras and death-heals); shield recovery is unaffected."
+  },
+  "dark>gem:damage": {
+    "name": "Cursed Facet Blade",
+    "when": "pairMarked",
+    "mark": "gem",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Gem-marked enemies below 50% HP; +15% against other Gem-marked enemies."
+  },
+  "gem>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "stasis",
+    "duration": 0.5,
+    "airAllowed": false,
+    "desc": "Dark-marked ground targets enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "gem>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "mortal",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies with active healing suppression; +15% against other Dark-marked enemies."
+  },
+  "dark>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "stagger",
+    "duration": 0.55,
+    "pct": 45,
+    "desc": "Sports-marked ground targets are held for 0.55s; bosses or hard-control-immune targets receive a 45% slow for 1.1s instead."
+  },
+  "dark>sports:damage": {
+    "name": "Midnight Striker",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Sports-marked enemies below 50% HP; +15% against other Sports-marked enemies."
+  },
+  "sports>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "shove",
+    "cells": 0.75,
+    "desc": "Dark-marked ground targets are pushed back 0.75 cells, excluding bosses."
+  },
+  "sports>dark:damage": {
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Dark-marked enemies below 50% HP; +14% against other Dark-marked enemies."
   }
 };
 const SYNERGY = new Map();     // `${lead}|${tier}` -> def
@@ -8933,6 +9849,8 @@ function synShove(o, cells) { if (o.air || o.boss || o.hp <= 0) return; const g 
 // Pair signatures only read pre-hit conditions, never trigger recursively.
 // Extra control is limited to the first eligible primary hit per tower per 1.5s.
 function synPairCondition(c, tower, rule) {
+  if (rule.healthBand==='healthy' && !(c.hp>c.maxHp*.5)) return 0;
+  if (rule.healthBand==='wounded' && !(c.hp<c.maxHp*.5)) return 0;
   const mark = id => (c.marks?.[id] || 0) > simTime;
   const chilled = mark('ice') || (c.frostUntil || 0) > simTime || (c.frozenUntil || 0) > simTime;
   const wind = mark('wind') || !!c.windSlows?.some(x => x.until > simTime);
@@ -8950,7 +9868,8 @@ function synPairCondition(c, tower, rule) {
       if (!mark(rule.mark)) return 0;
       const qualified = { armored, air:!!c.air, shielded:(c.shield||0)>0, wounded:c.hp<c.maxHp*.5,
         exposed:(c.exposedUntil||0)>simTime, frozen, healthy:c.hp>c.maxHp*.5,
-        shredded:(c.bulwarkArmorShredUntil||0)>simTime && (c.bulwarkArmorShredPct||0)>0 }[rule.qualifier];
+        shredded:(c.bulwarkArmorShredUntil||0)>simTime && (c.bulwarkArmorShredPct||0)>0,
+        mortal:(c.synMortalUntil||0)>simTime, dazzled:(c.synRadiantUntil||0)>simTime }[rule.qualifier];
       if (rule.qualifier==='wet') return wet() ? 1 : .5;
       if (rule.qualifier==='controlled') return synControlled(c) ? 1 : .5;
       return qualified ? 1 : .5;
@@ -9009,6 +9928,26 @@ function synPairControl(c,tower,rule,strength) {
       const key=idx(r,col); waterTrail.set(key,Math.max(waterTrail.get(key)||0,simTime+rule.duration)); break;
     }
     case 'hold': if ((c.air && !rule.airAllowed) || !tryHold(c,simTime+rule.duration)) return false; break;
+    case 'radiantSeal': {
+      synSlow(c,rule.slowPct,rule.duration);
+      if ((c.exposedUntil||0)<=simTime || (c.exposedPct||0)<=rule.pct) {
+        const same=(c.exposedUntil||0)>simTime && c.exposedPct===rule.pct;
+        c.exposedPct=rule.pct;
+        c.exposedUntil=same?Math.max(c.exposedUntil,simTime+rule.duration):simTime+rule.duration;
+      }
+      c.synRadiantUntil=Math.max(c.synRadiantUntil||0,simTime+rule.duration);
+      break;
+    }
+    case 'mortal': {
+      // Incoming HP recovery only; no shield reduction or direct damage.
+      const pct=Math.min(.5,Math.max(0,rule.pct));
+      if ((c.synMortalUntil||0)<=simTime || (c.synMortalPct||0)<=pct) {
+        const same=(c.synMortalUntil||0)>simTime && c.synMortalPct===pct;
+        c.synMortalPct=pct;
+        c.synMortalUntil=same?Math.max(c.synMortalUntil,simTime+rule.duration):simTime+rule.duration;
+      }
+      break;
+    }
     case 'stagger':
       if (c.air && !rule.airAllowed) return false;
       if (c.boss || (c.frozenUntil||0)>simTime || (c.rootUntil||0)>simTime || !tryHold(c,simTime+rule.duration)) synSlow(c,rule.pct,rule.duration*2);
