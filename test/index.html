@@ -7435,6 +7435,608 @@ const SYN_PAIR_RULES = {
     "when": "wet",
     "bonus": 0.15,
     "desc": "Each pass deals +15% direct damage to a target already wet before the hit, in addition to the original puddle bonus."
+  },
+  "ice>tech:control": {
+    "when": "marked",
+    "action": "freeze",
+    "mark": "tech",
+    "duration": 0.65,
+    "desc": "Tech-marked ground enemies freeze for 0.65s; immune enemies and bosses receive a 50% slow instead."
+  },
+  "ice>tech:damage": {
+    "name": "Cryo Rail",
+    "when": "pairMarked",
+    "bonus": 0.28,
+    "mark": "tech",
+    "qualifier": "armored",
+    "desc": "+28% direct damage to Tech-marked targets with at least 5 armor; +14% otherwise if marked."
+  },
+  "tech>ice:control": {
+    "name": "Cryo Mine",
+    "when": "chilled",
+    "action": "shredArea",
+    "pct": 0.16,
+    "duration": 2.5,
+    "radius": 1.25,
+    "max": 2,
+    "desc": "Chilled targets and up to two nearby ground enemies lose 16% armor for 2.5s; ground trigger only."
+  },
+  "tech>ice:damage": {
+    "when": "frozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against frozen enemies; +15% against chilled enemies."
+  },
+  "tech>fire:control": {
+    "when": "burn",
+    "action": "shred",
+    "pct": 0.2,
+    "duration": 3,
+    "desc": "Burning targets lose 20% armor for 3s."
+  },
+  "tech>fire:damage": {
+    "name": "Thermite Rail",
+    "when": "burnArmor",
+    "bonus": 0.3,
+    "desc": "+30% direct damage to burning targets with at least 5 armor; +15% otherwise if burning."
+  },
+  "fire>tech:control": {
+    "when": "marked",
+    "action": "slowArea",
+    "mark": "tech",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Tech-marked ground targets trigger a smoke burst slowing the target and up to four nearby ground enemies by 35% for 2s."
+  },
+  "fire>tech:damage": {
+    "name": "Napalm Battery",
+    "when": "pairMarked",
+    "bonus": 0.28,
+    "mark": "tech",
+    "qualifier": "shielded",
+    "desc": "+28% direct damage to shielded Tech-marked targets; +14% otherwise if marked."
+  },
+  "wind>tech:control": {
+    "when": "marked",
+    "action": "hold",
+    "mark": "tech",
+    "duration": 0.45,
+    "airAllowed": true,
+    "desc": "Tech-marked ground and air enemies are held for 0.45s, subject to immunity."
+  },
+  "wind>tech:damage": {
+    "name": "Jetstream Rail",
+    "when": "pairMarked",
+    "bonus": 0.3,
+    "mark": "tech",
+    "qualifier": "air",
+    "desc": "+30% direct damage to Tech-marked air units; +15% to marked ground units."
+  },
+  "tech>wind:control": {
+    "name": "Airbrake Grid",
+    "when": "wind",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Wind-affected targets trigger an airbrake burst slowing the target and up to three nearby enemies including air by 35% for 2s."
+  },
+  "tech>wind:damage": {
+    "when": "wind",
+    "bonus": 0.25,
+    "desc": "+25% direct damage against Wind-affected enemies."
+  },
+  "water>tech:control": {
+    "when": "marked",
+    "action": "puddle",
+    "mark": "tech",
+    "duration": 3.5,
+    "desc": "Tech-marked ground targets leave a puddle for 3.5s."
+  },
+  "water>tech:damage": {
+    "name": "Hydraulic Cutter",
+    "when": "pairMarked",
+    "bonus": 0.28,
+    "mark": "tech",
+    "qualifier": "armored",
+    "desc": "+28% direct damage to Tech-marked targets with at least 5 armor; +14% otherwise if marked."
+  },
+  "tech>water:control": {
+    "name": "Hydraulic Clamp",
+    "when": "wet",
+    "action": "hold",
+    "duration": 0.6,
+    "desc": "Wet ground enemies are held for 0.6s, subject to immunity."
+  },
+  "tech>water:damage": {
+    "when": "armoredWet",
+    "bonus": 0.3,
+    "desc": "+30% direct damage to wet targets with at least 5 armor."
+  },
+  "tech>ninja:control": {
+    "when": "marked",
+    "action": "expose",
+    "mark": "ninja",
+    "pct": 0.16,
+    "duration": 2.5,
+    "desc": "Ninja-marked enemies receive 16% exposure for 2.5s."
+  },
+  "tech>ninja:damage": {
+    "name": "Precision Drone",
+    "when": "ninjaWounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ninja-marked enemies below half health."
+  },
+  "ninja>tech:control": {
+    "when": "marked",
+    "action": "hold",
+    "mark": "tech",
+    "duration": 0.5,
+    "desc": "Tech-marked ground enemies are held for 0.5s, subject to immunity."
+  },
+  "ninja>tech:damage": {
+    "name": "Cyber Katana",
+    "when": "pairMarked",
+    "bonus": 0.3,
+    "mark": "tech",
+    "qualifier": "wounded",
+    "desc": "+30% direct damage to Tech-marked targets below half health; +15% otherwise if marked."
+  },
+  "tech>beam:control": {
+    "when": "marked",
+    "action": "shredArea",
+    "mark": "beam",
+    "pct": 0.15,
+    "duration": 2.5,
+    "radius": 1.3,
+    "max": 3,
+    "desc": "Beam-marked ground targets and up to three nearby ground enemies lose 15% armor for 2.5s."
+  },
+  "tech>beam:damage": {
+    "name": "Photon Railgun",
+    "when": "pairMarked",
+    "bonus": 0.3,
+    "mark": "beam",
+    "qualifier": "armored",
+    "desc": "+30% direct damage against Beam-marked targets with at least 5 armor; +15% otherwise if marked."
+  },
+  "beam>tech:control": {
+    "name": "Targeting Array",
+    "when": "marked",
+    "action": "expose",
+    "mark": "tech",
+    "pct": 0.18,
+    "duration": 2,
+    "desc": "Tech-marked targets receive 18% exposure for 2s."
+  },
+  "beam>tech:damage": {
+    "when": "pairMarked",
+    "bonus": 0.28,
+    "mark": "tech",
+    "qualifier": "exposed",
+    "desc": "+28% direct damage to exposed Tech-marked enemies; +14% otherwise if marked."
+  },
+  "gravity>tech:control": {
+    "when": "marked",
+    "action": "shove",
+    "mark": "tech",
+    "cells": 0.7,
+    "desc": "Tech-marked ground targets are pushed back 0.7 cells, excluding bosses."
+  },
+  "gravity>tech:damage": {
+    "name": "Mass Driver Core",
+    "when": "pairMarked",
+    "bonus": 0.22,
+    "mark": "tech",
+    "qualifier": "armored",
+    "desc": "+22% direct damage to Tech-marked enemies with at least 5 armor; +11% otherwise if marked, before separate current-HP damage."
+  },
+  "tech>gravity:control": {
+    "name": "Inertial Clamp",
+    "when": "gravity",
+    "action": "hold",
+    "duration": 0.6,
+    "desc": "Gravity-marked ground enemies are held for 0.6s."
+  },
+  "tech>gravity:damage": {
+    "when": "gravityControlled",
+    "bonus": 0.3,
+    "desc": "+30% direct damage to controlled Gravity-marked targets; +15% otherwise if marked."
+  },
+  "tech>chaos:control": {
+    "when": "marked",
+    "action": "exposeArea",
+    "mark": "chaos",
+    "pct": 0.12,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Chaos-marked targets and up to three nearby enemies including air receive 12% exposure for 2s."
+  },
+  "tech>chaos:damage": {
+    "name": "Antimatter Rail",
+    "when": "pairMarked",
+    "bonus": 0.3,
+    "mark": "chaos",
+    "qualifier": "shielded",
+    "desc": "+30% direct damage to shielded Chaos-marked targets; +15% otherwise if marked."
+  },
+  "chaos>tech:control": {
+    "when": "marked",
+    "action": "stasis",
+    "mark": "tech",
+    "duration": 0.5,
+    "desc": "Tech-marked ground targets enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "chaos>tech:damage": {
+    "name": "Null Reactor",
+    "when": "pairMarked",
+    "bonus": 0.25,
+    "mark": "tech",
+    "qualifier": "armored",
+    "desc": "+25% direct damage to Tech-marked targets with at least 5 armor; +12.5% otherwise if marked."
+  },
+  "electricity>crystal:control": {
+    "when": "marked",
+    "action": "holdArea",
+    "mark": "crystal",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Crystal-marked targets trigger a short stun on the target and up to two nearby enemies including air; each must pass hold immunity."
+  },
+  "electricity>crystal:damage": {
+    "name": "Piezo Arc",
+    "when": "pairMarked",
+    "bonus": 0.28,
+    "mark": "crystal",
+    "qualifier": "exposed",
+    "desc": "+28% direct damage to exposed Crystal-marked enemies; +14% otherwise if marked."
+  },
+  "crystal>electricity:control": {
+    "name": "Charge Lattice",
+    "when": "electric",
+    "action": "expose",
+    "pct": 0.18,
+    "duration": 2.5,
+    "desc": "Electrically marked targets receive 18% exposure for 2.5s."
+  },
+  "crystal>electricity:damage": {
+    "when": "electricShield",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against electrically marked shielded targets; +15% otherwise if marked."
+  },
+  "ice>crystal:control": {
+    "when": "marked",
+    "action": "freeze",
+    "mark": "crystal",
+    "duration": 0.65,
+    "desc": "Crystal-marked ground enemies freeze for 0.65s, or receive the immunity fallback slow."
+  },
+  "ice>crystal:damage": {
+    "name": "Diamond Frost",
+    "when": "pairMarked",
+    "bonus": 0.3,
+    "mark": "crystal",
+    "qualifier": "frozen",
+    "desc": "+30% direct damage to frozen Crystal-marked targets; +15% otherwise if marked."
+  },
+  "crystal>ice:control": {
+    "name": "Frost Lattice",
+    "when": "chilled",
+    "action": "exposeArea",
+    "pct": 0.13,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Chilled ground targets and up to three nearby ground enemies receive 13% exposure for 2.5s."
+  },
+  "crystal>ice:damage": {
+    "when": "frozen",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to frozen targets; +14% against chilled targets."
+  },
+  "crystal>fire:control": {
+    "when": "burn",
+    "action": "exposeArea",
+    "pct": 0.14,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Burning ground targets and up to three nearby ground enemies receive 14% exposure for 2s."
+  },
+  "crystal>fire:damage": {
+    "name": "Solar Prism",
+    "when": "burnArmor",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against burning enemies with at least 5 armor; +14% otherwise if burning."
+  },
+  "fire>crystal:control": {
+    "when": "marked",
+    "action": "shred",
+    "mark": "crystal",
+    "pct": 0.18,
+    "duration": 3,
+    "desc": "Crystal-marked targets lose 18% armor for 3s."
+  },
+  "fire>crystal:damage": {
+    "name": "Ruby Flare",
+    "when": "pairMarked",
+    "bonus": 0.3,
+    "mark": "crystal",
+    "qualifier": "exposed",
+    "desc": "+30% direct damage to exposed Crystal-marked targets; +15% otherwise if marked."
+  },
+  "water>crystal:control": {
+    "when": "marked",
+    "action": "mist",
+    "mark": "crystal",
+    "desc": "Crystal-marked targets receive the normal owner-specific Water Mist effect."
+  },
+  "water>crystal:damage": {
+    "name": "Prism Torrent",
+    "when": "pairMarked",
+    "bonus": 0.28,
+    "mark": "crystal",
+    "qualifier": "wet",
+    "desc": "+28% direct damage against wet Crystal-marked targets; +14% otherwise if marked."
+  },
+  "crystal>water:control": {
+    "name": "Hydro Lattice",
+    "when": "wet",
+    "action": "expose",
+    "pct": 0.16,
+    "duration": 2.5,
+    "desc": "Wet targets receive 16% exposure for 2.5s."
+  },
+  "crystal>water:damage": {
+    "when": "armoredWet",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against wet enemies with at least 5 armor."
+  },
+  "gem>electricity:control": {
+    "when": "electric",
+    "action": "stasis",
+    "duration": 0.45,
+    "airAllowed": true,
+    "desc": "Electrically marked ground and air enemies enter stasis for 0.45s, excluding bosses and hold-immune enemies."
+  },
+  "gem>electricity:damage": {
+    "name": "Charged Topaz",
+    "when": "electricShield",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against electrically marked shielded enemies; +15% otherwise if marked."
+  },
+  "electricity>gem:control": {
+    "name": "Facet Relay",
+    "when": "marked",
+    "action": "holdArea",
+    "mark": "gem",
+    "duration": 0.35,
+    "radius": 1.25,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Gem-marked targets and up to two nearby enemies including air are stunned for 0.35s, subject to immunity."
+  },
+  "electricity>gem:damage": {
+    "when": "gemShield",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against shielded Gem-marked targets; +14% otherwise if marked."
+  },
+  "gem>fire:control": {
+    "when": "burn",
+    "action": "shredArea",
+    "pct": 0.15,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Burning ground targets and up to three nearby ground enemies lose 15% armor for 2.5s."
+  },
+  "gem>fire:damage": {
+    "name": "Ruby Detonation",
+    "when": "burnArmor",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against burning enemies with at least 5 armor; +15% otherwise if burning."
+  },
+  "fire>gem:control": {
+    "name": "Ruby Ward",
+    "when": "marked",
+    "action": "slowArea",
+    "mark": "gem",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 3,
+    "desc": "Gem-marked ground targets trigger a burst slowing the target and up to three nearby ground enemies by 35% for 2s."
+  },
+  "fire>gem:damage": {
+    "when": "pairMarked",
+    "bonus": 0.28,
+    "mark": "gem",
+    "qualifier": "exposed",
+    "desc": "+28% direct damage to exposed Gem-marked enemies; +14% otherwise if marked."
+  },
+  "gem>poison:control": {
+    "when": "poisoned",
+    "action": "stasis",
+    "duration": 0.45,
+    "desc": "Poisoned ground targets enter stasis for 0.45s, excluding bosses and hold-immune enemies."
+  },
+  "gem>poison:damage": {
+    "name": "Emerald Venom",
+    "when": "poisonWounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against poisoned targets below half health; +15% otherwise if poisoned."
+  },
+  "poison>gem:control": {
+    "name": "Emerald Mire",
+    "when": "marked",
+    "action": "exposeArea",
+    "mark": "gem",
+    "pct": 0.12,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Gem-marked ground targets and up to three nearby ground enemies receive 12% exposure for 2.5s."
+  },
+  "poison>gem:damage": {
+    "when": "pairMarked",
+    "bonus": 0.28,
+    "mark": "gem",
+    "qualifier": "controlled",
+    "desc": "+28% direct damage to controlled Gem-marked enemies; +14% otherwise if marked; existing venom is unchanged."
+  },
+  "gravity>gem:control": {
+    "when": "marked",
+    "action": "slowArea",
+    "mark": "gem",
+    "pct": 45,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Gem-marked ground targets release a compression pulse slowing the target and up to four nearby ground enemies by 45% for 2s."
+  },
+  "gravity>gem:damage": {
+    "name": "Facet Collapse",
+    "when": "pairMarked",
+    "bonus": 0.22,
+    "mark": "gem",
+    "qualifier": "armored",
+    "desc": "+22% direct damage to Gem-marked armored targets; +11% otherwise if marked, before separate current-HP damage."
+  },
+  "gem>gravity:control": {
+    "name": "Diamond Stasis",
+    "when": "gravity",
+    "action": "stasis",
+    "duration": 0.55,
+    "desc": "Gravity-marked ground enemies enter stasis for 0.55s, excluding bosses and hold-immune enemies."
+  },
+  "gem>gravity:damage": {
+    "when": "gravityControlled",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against controlled Gravity-marked enemies; +15% otherwise if marked."
+  },
+  "fire>chaos:control": {
+    "when": "marked",
+    "action": "exposeArea",
+    "mark": "chaos",
+    "pct": 0.12,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Chaos-marked ground targets and up to four nearby ground enemies receive 12% exposure for 2s."
+  },
+  "fire>chaos:damage": {
+    "name": "Entropy Furnace",
+    "when": "pairMarked",
+    "bonus": 0.28,
+    "mark": "chaos",
+    "qualifier": "wounded",
+    "desc": "+28% direct damage against Chaos-marked targets below half health; +14% otherwise if marked."
+  },
+  "chaos>fire:control": {
+    "name": "Cinder Rift",
+    "when": "burn",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.25,
+    "max": 2,
+    "desc": "Burning ground targets and up to two nearby ground enemies are held for 0.35s, subject to immunity."
+  },
+  "chaos>fire:damage": {
+    "when": "burnWounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to burning targets below half health; +14% otherwise if burning."
+  },
+  "ice>chaos:control": {
+    "when": "marked",
+    "action": "freeze",
+    "mark": "chaos",
+    "duration": 0.7,
+    "desc": "Chaos-marked ground enemies freeze for 0.7s, or receive the immunity fallback slow."
+  },
+  "ice>chaos:damage": {
+    "name": "Fractured Glacier",
+    "when": "pairMarked",
+    "bonus": 0.3,
+    "mark": "chaos",
+    "qualifier": "frozen",
+    "desc": "+30% direct damage against frozen Chaos-marked targets; +15% otherwise if marked."
+  },
+  "chaos>ice:control": {
+    "name": "Glitch Frost",
+    "when": "chilled",
+    "action": "stasis",
+    "duration": 0.5,
+    "desc": "Chilled ground enemies enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "chaos>ice:damage": {
+    "when": "frozen",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against frozen enemies; +14% against chilled enemies."
+  },
+  "electricity>chaos:control": {
+    "when": "marked",
+    "action": "holdArea",
+    "mark": "chaos",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Chaos-marked targets and up to two nearby ground or air enemies are held for 0.35s, subject to immunity."
+  },
+  "electricity>chaos:damage": {
+    "name": "Unstable Arc",
+    "when": "pairMarked",
+    "bonus": 0.3,
+    "mark": "chaos",
+    "qualifier": "shielded",
+    "desc": "+30% direct damage to shielded Chaos-marked enemies; +15% otherwise if marked."
+  },
+  "chaos>electricity:control": {
+    "name": "Flux Cage",
+    "when": "electric",
+    "action": "stasis",
+    "duration": 0.5,
+    "airAllowed": true,
+    "desc": "Electrically marked ground and air enemies enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "chaos>electricity:damage": {
+    "when": "electricShield",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against electrically marked shielded enemies; +14% otherwise if marked."
+  },
+  "water>chaos:control": {
+    "when": "marked",
+    "action": "puddle",
+    "mark": "chaos",
+    "duration": 3,
+    "desc": "Chaos-marked ground targets leave puddles for 3s."
+  },
+  "water>chaos:damage": {
+    "name": "Abyssal Torrent",
+    "when": "pairMarked",
+    "bonus": 0.3,
+    "mark": "chaos",
+    "qualifier": "wet",
+    "desc": "+30% direct damage against wet Chaos-marked enemies; +15% otherwise if marked."
+  },
+  "chaos>water:control": {
+    "name": "Abyssal Snare",
+    "when": "wet",
+    "action": "shove",
+    "cells": 0.7,
+    "desc": "Wet ground targets are pushed back 0.7 cells, excluding bosses."
+  },
+  "chaos>water:damage": {
+    "when": "wet",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against wet enemies."
   }
 };
 const SYNERGY = new Map();     // `${lead}|${tier}` -> def
@@ -7557,6 +8159,15 @@ function synPairCondition(c, tower, rule) {
     case 'electric': return mark('electricity') ? 1 : 0;
     case 'wet': return wet() ? 1 : 0;
     case 'marked': return mark(rule.mark) ? 1 : 0;
+    // Partner mark is required; a secondary target trait doubles the half-strength bonus.
+    case 'pairMarked': {
+      if (!mark(rule.mark)) return 0;
+      const qualified = { armored, air:!!c.air, shielded:(c.shield||0)>0, wounded:c.hp<c.maxHp*.5,
+        exposed:(c.exposedUntil||0)>simTime, frozen }[rule.qualifier];
+      if (rule.qualifier==='wet') return wet() ? 1 : .5;
+      if (rule.qualifier==='controlled') return synControlled(c) ? 1 : .5;
+      return qualified ? 1 : .5;
+    }
     case 'gravityControlled': return mark('gravity') ? (synControlled(c) ? 1 : .5) : 0;
     case 'gravityAir': return mark('gravity') ? (c.air ? 1 : .5) : 0;
     case 'burnFrozen': return burn ? (frozen ? 1 : chilled ? .5 : 0) : 0;
@@ -7611,6 +8222,32 @@ function synPairControl(c,tower,rule,strength) {
       const key=idx(r,col); waterTrail.set(key,Math.max(waterTrail.get(key)||0,simTime+rule.duration)); break;
     }
     case 'hold': if ((c.air && !rule.airAllowed) || !tryHold(c,simTime+rule.duration)) return false; break;
+    case 'stasis':
+      if (c.boss || (c.air && !rule.airAllowed) || (c.freezeImmuneUntil||0)>simTime && (c.frozenUntil||0)>simTime || !tryStasis(c,simTime+rule.duration)) return false;
+      break;
+    case 'holdArea': {
+      if (c.air && !rule.airAllowed) return false;
+      let held=0;
+      const targets=[c,...synNear(c.x,c.y,rule.radius,c.half,new Set([c]),!rule.airAllowed).slice(0,rule.max)];
+      for (const o of targets) if (o.hp>0 && !o.boss && (o.frozenUntil||0)<=simTime && tryHold(o,simTime+rule.duration)) held++;
+      if (!held) return false;
+      break;
+    }
+    case 'shredArea':
+    case 'exposeArea': {
+      if (c.air && !rule.airAllowed) return false;
+      const targets=[c,...synNear(c.x,c.y,rule.radius,c.half,new Set([c]),!rule.airAllowed).slice(0,rule.max)];
+      const pctKey=rule.action==='shredArea'?'bulwarkArmorShredPct':'exposedPct';
+      const untilKey=rule.action==='shredArea'?'bulwarkArmorShredUntil':'exposedUntil';
+      for (const o of targets) {
+        if (o.hp<=0) continue;
+        // A weaker refresh cannot extend a stronger debuff.
+        if ((o[untilKey]||0)>simTime && (o[pctKey]||0)>rule.pct) continue;
+        o[pctKey]=rule.pct;
+        o[untilKey]=Math.max(o[untilKey]||0,simTime+rule.duration);
+      }
+      break;
+    }
     case 'freeze':
       if (c.air) return false;
       if (c.boss || (c.freezeImmuneUntil || 0) > simTime || (c.holdGate || 0) > simTime) synSlow(c,50,rule.duration*2);
