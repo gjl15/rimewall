@@ -9,6 +9,37 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 12, 2026 — Towers no longer self-destruct in a busy maze (Claude)
+
+Gene: "In the last game, it seems like when building too many towers or mazing into my teammates base
+the towers start to self destruct".
+
+They were not self-destructing: hard-blocked creeps were breaking them (`updateCreep`, "destroyed by a
+hard-blocked …"). A creep is hard-blocked when it has no path to its next flag, and three things put
+creeps there without the lane ever being sealed:
+
+- **Crowd jostling pushed creeps into tower cells.** `spreadCreep` refused terrain but not towers, so a
+  wave packed into a dense maze shoved walkers into towers; boxed in by the corner rule, they attacked.
+  This is why it scaled with the number of towers. Now a walker is never shoved into a tower's cell.
+- **A tower could go down on the cell a creep was stepping into.** The build check compared
+  `floor(x), floor(y)`; a creep halfway across an edge counted only for its centre's cell.
+  `creepOverlapsCell` now refuses any ground creep within 0.8 of the cell centre (the player's build, the
+  quick and precision paths, and a teammate's synced tower).
+- **A tower could close a pocket around creeps already in the maze.** The seal check only asked about the
+  route from the spawns. `towerTrapsCreep` refuses a tower that leaves a creep able to reach its next flag
+  without it and unable with it (player builds, AI allies, synced teammate towers, which wait for the next
+  sync). Toast: "That would trap a …".
+- **Fallback:** a creep with no path first tries `creepUnstick`, a step to the nearest open neighbouring
+  cell (up to two out if it is inside a tower's cell) that still leads to its flag. Only a creep truly
+  sealed into a pocket attacks, which keeps the designed behaviour for a sealed lane (`sealtest`: the wall
+  is still broken open) and for attacker sends.
+- **Teammate towers' hit points:** a synced tower whose tier changed was set to `4 + tier` HP, a sliver of
+  `towerMaxHp`; it now keeps its real maximum and its damage ratio.
+- Measured: building a maze in order with creeps on it destroyed 3 towers in 4 minutes (skirmish) before;
+  0 after in skirmish, survival and classic, 0 in a 6-minute double-density stress run, and 0 on either
+  board in a two-client team match with the host mazing across the guest's zone. `sealtest`,
+  `blockbuild`, `wallvsends`, `teamboard`, `modesmoke`, `hudc`, `watertest` all as before.
+
 ## December 12, 2026 — Synergy towers: two for every pair of elements (Claude)
 
 Gene: "create 2 towers for every builder/race/element combo ... one tower resembles water more, and one

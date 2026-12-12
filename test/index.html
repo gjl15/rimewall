@@ -3901,6 +3901,55 @@ function routeLength(half, side) {
   }
   return total;
 }
+/* A TOWER MAY NOT SHUT A CREEP IN (Gene, 2026-12-12: "when building too many towers or mazing into my
+   teammates base the towers start to self destruct"). The seal check only asked whether the lane is open
+   from the spawns. A creep already on the board could still be walled into a pocket by the tower that
+   closed it (extending a maze while a wave walks it does exactly that), and a creep with no way to its next
+   flag is hard-blocked: it tears down the nearest tower in its way. Measured, building a maze in order with
+   creeps on it destroyed three towers in four minutes. Returns the first creep this tower (already on the
+   board, key `key`) would trap: one that can reach its next flag without it and cannot with it. */
+/* A creep is a body, not a point. The old check compared floor(x), floor(y) with the cell, so a creep
+   halfway across an edge counted only for the cell its centre was in, and a tower could go down on the
+   cell it was stepping into. It ended up wedged against (or inside) the new tower with no legal step,
+   was hard-blocked, and broke the tower: the "self destruct". Any ground creep overlapping the cell
+   now refuses the build. */
+function creepOverlapsCell(r, c, half) {
+  return creeps.some((cr) => cr.hp > 0 && !cr.air && (half == null || cr.half === half)
+    && Math.abs(cr.x - (c + .5)) < .8 && Math.abs(cr.y - (r + .5)) < .8);
+}
+/* ...and if one is wedged anyway (a teammate's tower synced in, a shove), it steps to the nearest open
+   neighbouring cell that still leads to its flag instead of tearing a tower down. Only a creep with no
+   such cell next to it, one truly sealed into a pocket, attacks. */
+function creepUnstick(creep) {
+  const goal = creepGoals(creep)[creep.cpIndex];
+  if (!goal) return false;
+  const here = creepCell(creep), goalKey = idx(goal.r, goal.c);
+  // inside a tower's own cell it may step up to two cells out; otherwise to a neighbour beside it
+  const inside = towers.has(idx(here.r, here.c)), R = inside ? 2 : 1, reach = inside ? 2.6 : 1.25;
+  let best = null, bd = Infinity;
+  for (let dr = -R; dr <= R; dr += 1) for (let dc = -R; dc <= R; dc += 1) {
+    if (!dr && !dc) continue;
+    const r = here.r + dr, c = here.c + dc;
+    if (!cellOpen(r, c, null, false, goalKey)) continue;
+    const d = Math.hypot(c + .5 - creep.x, r + .5 - creep.y);
+    if (d > reach || d >= bd || !findPath({ r, c }, goal)) continue;
+    best = { r, c }; bd = d;
+  }
+  if (!best) return false;
+  creep.x = best.c + .5; creep.y = best.r + .5; creep.path = null; creep._noPathKey = null;
+  return true;
+}
+function towerTrapsCreep(key, half) {
+  for (const c of creeps) {
+    if (c.hp <= 0 || c.air || c.half !== half || c.state === 'attack') continue;
+    const goal = creepGoals(c)[c.cpIndex];
+    if (!goal) continue;
+    const here = creepCell(c);
+    if (findPath(here, goal)) continue;
+    if (findPath(here, goal, key)) return c;
+  }
+  return null;
+}
 function routesAreOpen() {
   return ['north', 'south'].every((half) => ['west', 'east'].every((side) => routeLength(half, side) !== null));
 }
@@ -5820,6 +5869,7 @@ function updateCreep(creep, dt) {
     }
   }
   if (!ensurePath(creep)) {
+    if (!creep.air && creepUnstick(creep)) return;
     const blocker = nearestBlockingTower(creep);
     if (blocker) {
       if (creep.state !== 'attack') log(`${creep.name} is hard-blocked and attacking ${towerDef(blocker.raceId, blocker.tier).name} (${Math.max(0, Math.round(blocker.blockHp))} HP left).`);
@@ -5931,8 +5981,10 @@ function spreadCreep(creep, dt) {
   if (m < 1e-4) return;
   const shove = Math.min(SPREAD_PUSH, creep.spd * .6) * dt;
   const nx = creep.x + px / m * shove, ny = creep.y + py / m * shove;
-  // never shove a walker into terrain it could not have walked into itself
-  if (creep.air || isWalkable(Math.floor(ny), Math.floor(nx))) { creep.x = nx; creep.y = ny; }
+  // never shove a walker into terrain it could not have walked into itself, nor into a TOWER: crowds in a
+  // dense maze used to jostle creeps into tower cells, where they were hard-blocked and broke the tower
+  const tr = Math.floor(ny), tc = Math.floor(nx), sameCell = tr === Math.floor(creep.y) && tc === Math.floor(creep.x);
+  if (creep.air || (isWalkable(tr, tc) && (sameCell || !towers.has(idx(tr, tc))))) { creep.x = nx; creep.y = ny; }
 }
 function resolveLeak(creep) {
   if(creep.hp<=0 || creep.leaked)return;
@@ -9058,7 +9110,7 @@ function updateComputer(ai,half,dt) {
         t.aiBuildOrder=repair?repair.order:(ai.towersBuilt || 0);
         if(ai!==enemy){t.allyHalf=half;t.allySeat=ai.seat;}
         addTower(t);
-        if(routeLength(half,'west')==null || routeLength(half,'east')==null)removeTower(t.key);
+        if(routeLength(half,'west')==null || routeLength(half,'east')==null || towerTrapsCreep(t.key,half))removeTower(t.key);
         else {
           aiSpend(ai,def.cost);
           if(repair)ai.repairs=(ai.repairs || 0)+1;
@@ -14858,7 +14910,7 @@ function handleBoardTap(event) {
   if (t !== T.FLOOR) return log(t === T.CLIFF ? 'That is cliff wall — creeps and towers cannot use it.' : t === T.RIVER ? 'The river cannot hold towers.' : 'Gates and harbors stay open for the creeps.');
   if (!isPlayerBuildRow(cell.r)) return log('That is the rival half. Build on your half — south of the river.');
   if (protectedCells.has(key)) return log('Route flags and gates are protected. Maze around them.');
-  if (creeps.some((creep) => creep.hp > 0 && Math.floor(creep.x) === cell.c && Math.floor(creep.y) === cell.r)) return log('A creep is standing there — wait for it to pass.');
+  if (creepOverlapsCell(cell.r, cell.c)) return log('A creep is standing there — wait for it to pass.');
   // Quick build: a tap on a clear cell builds immediately (undo/cancel grace makes mistakes cheap)
   if (buildMode() === 'quick' && !ghost) {
     buildAt(cell);
@@ -14884,7 +14936,7 @@ function buildAt(cell) {
   const key = idx(cell.r, cell.c);
   if (towers.has(key)) return log('That spot is taken.');
   if (terrainAt(cell.r, cell.c) !== T.FLOOR || !isPlayerBuildRow(cell.r) || protectedCells.has(key)) return log('That spot cannot hold a tower.');
-  if (creeps.some((creep) => creep.hp > 0 && Math.floor(creep.x) === cell.c && Math.floor(creep.y) === cell.r)) return log('A creep is standing there — wait for it to pass.');
+  if (creepOverlapsCell(cell.r, cell.c)) return log('A creep is standing there — wait for it to pass.');
   const raceId = currentBuildRaceId();
   const def = towerDef(raceId, selectedTowerTier);
   if (comboLocked(def)) return log(`${def.name} needs ${races.find((r) => r.id === def.needs)?.name || def.needs} as well.`);
@@ -14901,7 +14953,14 @@ function buildAt(cell) {
   addTower(probe);
   const lanes = PLAYER_HALF;
   const seals = routeLength(lanes, 'west') == null || routeLength(lanes, 'east') == null;
+  const traps = seals ? null : towerTrapsCreep(key, lanes);
   removeTower(key);
+  if (traps) {
+    pushFx({ kind:'num', x:cell.c + .5, y:cell.r + .25, text:'wait', until:simTime + 1, color:'#ff6b81' });
+    showToast(`<b>That would trap a ${escapeHTML(traps.name || 'creep')}</b><span>It would be walled in and break a tower to get out — build it once it has walked past</span>`);
+    if (navigator.vibrate) navigator.vibrate(25);
+    return log(`That tower would wall a ${traps.name || 'creep'} in where it stands, and it would tear a tower down to get out. Nothing was built and nothing was spent; build it once the creep has passed.`);
+  }
   if (seals) {
     pushFx({ kind:'num', x:cell.c + .5, y:cell.r + .25, text:'blocked', until:simTime + 1, color:'#ff6b81' });
     showToast('<b>That would seal your lane</b><span>Creeps must always have a way through — leave a gap</span>');
@@ -17414,7 +17473,8 @@ function mpSyncTeammateTowers(key, rows) {
     if (t.remoteSeat !== key) continue;
     const w = want.get(t.key);
     if (!w) { removeTower(t.key); changed = true; continue; }
-    if (w.tier !== t.tier) { t.tier = w.tier; t.tierAt = simTime; t.blockHp = t.blockMaxHp = 4 + w.tier; }
+    // a teammate's upgraded tower keeps its real hit points here (this set 4 + tier, a sliver of them)
+    if (w.tier !== t.tier) { const ratio = Math.max(0, t.blockHp || 0) / (t.blockMaxHp || 1); t.tier = w.tier; t.tierAt = simTime; t.blockMaxHp = towerMaxHp(towerDef(t.raceId, w.tier), w.tier, w.level || 0); t.blockHp = Math.round(ratio * t.blockMaxHp); }
     t.level = w.level; t.bolt = w.bolt;
     want.delete(t.key); stat.kept++;
   }
@@ -17426,7 +17486,9 @@ function mpSyncTeammateTowers(key, rows) {
     t.buildTime = w.buildTime; t.buildUntil = w.buildLeft > 0 ? simTime + w.buildLeft : simTime - 1;
     addTower(t);
     // their board let it through, but next to my wall it may seal a lane here; theirs stands, my copy waits
-    if (routeLength(PLAYER_HALF, 'west') == null || routeLength(PLAYER_HALF, 'east') == null) { removeTower(k); stat.blocked++; return; }
+    // ...or wall in a creep walking here, or land on one: it waits for the next sync, when the creep has passed
+    if (routeLength(PLAYER_HALF, 'west') == null || routeLength(PLAYER_HALF, 'east') == null || towerTrapsCreep(k, PLAYER_HALF)
+      || creepOverlapsCell(w.r, w.c, PLAYER_HALF)) { removeTower(k); stat.blocked++; return; }
     changed = true; stat.placed++;
   });
   (mp.syncStats || (mp.syncStats = {}))[key] = stat;
@@ -17852,6 +17914,12 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-12', title:'Towers no longer break themselves in a busy maze', items:[
+    'Fixed: in a dense maze, crowds of creeps could be jostled into a tower\'s cell, find no way out, and tear that tower down. Creeps now never get pushed into towers, and one that is wedged steps out to the nearest open cell instead of breaking anything.',
+    'Fixed: a tower could be placed on the cell a creep was stepping into, or close a pocket around creeps already walking the maze. Both are refused now, with a message: build it once the creep has walked past.',
+    'Fixed: a teammate\'s upgraded tower copied onto your board with a sliver of its hit points; it keeps its real health now. A teammate\'s tower that would trap a creep on your board waits a moment instead.',
+    'A lane that really is sealed still gets broken open by the creeps, as before, and attacker sends still tear into towers on purpose.',
+  ] },
   { date:'2026-12-12', title:'Synergy towers: two for every pair of elements', items:[
     'Hold two elements and each of your build lines gains a SYNERGY tower built from both: 306 of them, two for every pair. One leans on each element: it fires like that element and stands on its art, with a ring and bead in the partner\'s colour.',
     'Every pair has one CONTROL tower and one DAMAGE tower. The control one is led by the more control-minded element (Gravity, Ice, Water and Wind most; Fire and Ninja least). Water + Electricity is Shock Tide (soaks and washes back) and Electric Eel (full-strength arcs).',
