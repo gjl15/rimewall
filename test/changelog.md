@@ -9,6 +9,26 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 12, 2026 — The iOS app project (Claude)
+
+Gene: "Can we make it an iOS app?" Yes: `ios-app/` wraps the single-file game in Capacitor 9 (a native
+WKWebView shell, Swift Package Manager, no CocoaPods). Setup and the remaining store checklist are in
+`ios-app/README.md`.
+
+- `build-www.js` builds the bundle from `test/` (or the root with `SRC=..`): copies the game and its
+  sprite sheets and icons, vendors mqtt 5.17.0 and supabase-js 2.120.0, downloads the Google Fonts into
+  `www/fonts`, and turns `SITE_DEV_BUILD` off for the store build.
+- `ios/` is the generated Xcode project: portrait only, export-compliance flag set, a 1024 icon (upscaled
+  from icon-512; needs a real master) and a dark splash. `../codemagic.yaml` builds it on a rented Mac and
+  uploads to TestFlight when a tag `ios-v*` is pushed.
+- In the game, harmless on the web: `IN_APP` loads the online-play libraries from the bundle first (CDN
+  copies are now version-pinned); `haptic()` uses the native Haptics plugin (the 7 `navigator.vibrate`
+  calls did nothing on any iPhone); a solo match pauses itself when the app is backgrounded; uncaught
+  errors and rejected promises are recorded in the telemetry log.
+- Checked in Chromium posing as the app: no network request at all, bundled fonts and libraries load,
+  haptics reach the plugin, the match pauses on backgrounding, a crash is recorded. Not yet compiled or
+  run on an iPhone: that needs a Mac or the first Codemagic build.
+
 ## December 12, 2026 — A WebGL glow and smoke layer (Claude)
 
 Gene, after a 3D demolition demo: "why can't we do that in terms of the graphics?" Photoreal 3D is a

@@ -1,0 +1,45 @@
+# Builds the Rimewall iOS app (ios-app/) on a Codemagic Mac and uploads it to TestFlight.
+# Setup is in ios-app/README.md: connect this repo in Codemagic, add an App Store Connect API key
+# integration named "rimewall-asc", and set the bundle id below to the one you registered.
+workflows:
+  rimewall-ios:
+    name: Rimewall iOS (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: rimewall-asc
+    environment:
+      node: 24
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.rimewall.game
+      vars:
+        XCODE_PROJECT: "ios-app/ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+    triggering:
+      events: [tag]
+      tag_patterns:
+        - pattern: 'ios-v*'
+    scripts:
+      - name: Install and build the web bundle
+        script: |
+          cd ios-app
+          npm ci
+          node build-www.js
+          npx cap sync ios
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Build number
+        script: |
+          cd ios-app/ios/App
+          agvtool new-version -all $(($BUILD_NUMBER + 1))
+      - name: Build the .ipa
+        script: |
+          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

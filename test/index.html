@@ -3539,7 +3539,7 @@ function undoSell() {
   const n = list.length;
   log(`Restored ${n > 1 ? `${n} towers` : name} for ${refund}g. ${cachedRouteText}.`);
   showToast(`<b>Sell undone</b><span>${n > 1 ? `${n} towers` : name} back on the board — ${refund}g returned</span>`);
-  if (navigator.vibrate) navigator.vibrate(18);
+  haptic(18);
   renderHud(); renderTowerDetails(); sheetKey = ''; renderCommandSheet();
   return true;
 }
@@ -4454,6 +4454,28 @@ function track(event, props) {
     if (typeof window !== 'undefined' && window.__rwIngest) window.__rwIngest(e);
   } catch (err) { /* telemetry must never break the game */ }
 }
+/* CRASHES ARE RECORDED (store readiness). An uncaught error or rejected promise lands in the same local
+   telemetry ring as everything else, so a tester's export says what broke and where. */
+window.addEventListener('error', (e) => { track('error', { msg:String(e.message || '').slice(0, 200), src:String(e.filename || '').slice(-60), line:e.lineno || 0 }); });
+window.addEventListener('unhandledrejection', (e) => { const r = e.reason; track('error', { msg:String((r && r.message) || r).slice(0, 200), kind:'promise' }); });
+/* HAPTICS: native taps in the iOS app (Capacitor's Haptics plugin), the Vibration API on Android browsers;
+   iPhone Safari has neither, which is why every navigator.vibrate in here did nothing on an iPhone. */
+function haptic(ms) {
+  try {
+    const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+    if (H) { H.impact({ style:ms >= 25 ? 'MEDIUM' : 'LIGHT' }); return; }
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch (err) { /* a missing buzz is never an error */ }
+}
+/* Scripts from the app bundle first when running as the iOS app, then a version-pinned CDN copy. */
+function loadScriptChain(urls) {
+  return urls.reduce((prev, url) => prev.catch(() => new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = url;
+    s.onload = resolve; s.onerror = () => { s.remove(); reject(new Error('could not load ' + url)); };
+    document.head.appendChild(s);
+  })), Promise.reject(new Error('start')));
+}
+const IN_APP = typeof window !== 'undefined' && !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 // Commander level from cumulative XP (progressive curve). Cosmetic only — never grants power.
 function commanderLevel(xp) {
   xp = xp == null ? (profile.xp || 0) : xp;
@@ -14321,7 +14343,7 @@ function towerAction(kind) {
       const worth = group.reduce((s, t) => s + towerSellValue(t), 0);
       log(`Sell ${group.length} towers for ${worth}g? Press sell again within ${SELL_CONFIRM_WINDOW}s to confirm.`);
       showToast(`<b>Sell ${group.length} towers?</b><span>Press sell again to confirm • +${worth}g</span>`);
-      if (navigator.vibrate) navigator.vibrate(30);
+      haptic(30);
       renderTowerDetails(); sheetKey = ''; renderCommandSheet();
       if (touchUI()) renderWispPanel('inspect');
       return;
@@ -15021,7 +15043,7 @@ function sellTowerAt(cell) {
   feedbackPulse(cell.c + .5, cell.r + .5, '#ff9faf', 1.0, .3);
   hudTick('gold-label');
   removeTower(key);
-  if (navigator.vibrate) navigator.vibrate(25);
+  haptic(25);
   log(`${name} ${full ? 'build undone' : 'sold'} for ${refund}g${full ? ' (full refund)' : ' (75%)'}. ${cachedRouteText}.`);
   showToast(`<b>${full ? 'Canceled' : 'Sold'} ${name}</b><span>+${refund}g${full ? ' — full refund' : ''}</span>`);
   renderHud(); renderTowerDetails();
@@ -15207,13 +15229,13 @@ function buildAt(cell) {
   if (traps) {
     pushFx({ kind:'num', x:cell.c + .5, y:cell.r + .25, text:'wait', until:simTime + 1, color:'#ff6b81' });
     showToast(`<b>That would trap a ${escapeHTML(traps.name || 'creep')}</b><span>It would be walled in and break a tower to get out — build it once it has walked past</span>`);
-    if (navigator.vibrate) navigator.vibrate(25);
+    haptic(25);
     return log(`That tower would wall a ${traps.name || 'creep'} in where it stands, and it would tear a tower down to get out. Nothing was built and nothing was spent; build it once the creep has passed.`);
   }
   if (seals) {
     pushFx({ kind:'num', x:cell.c + .5, y:cell.r + .25, text:'blocked', until:simTime + 1, color:'#ff6b81' });
     showToast('<b>That would seal your lane</b><span>Creeps must always have a way through — leave a gap</span>');
-    if (navigator.vibrate) navigator.vibrate(25);
+    haptic(25);
     return log('That tower would close the last way through your maze — nothing was built and nothing was spent.');
   }
   player.gold -= def.cost;
@@ -15595,7 +15617,7 @@ function setupMapZoom() {
           if (!towers.has(key)) return;
           selectedTowerKey = key; selectedGroupKeys = [key];
           inspectEntity = { kind:'tower' };
-          if (navigator.vibrate) navigator.vibrate(15);
+          haptic(15);
           renderTowerDetails(); renderRing();
         }, 650);
       }
@@ -17070,13 +17092,8 @@ function mpMakeMqttTransport(code, onMessage, onOpen, onFail) {
     };
   };
   if (window.mqtt) return boot();
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js';
-    script.onload = () => resolve(boot());
-    script.onerror = () => reject(new Error('mqtt failed to load'));
-    document.head.appendChild(script);
-  });
+  return loadScriptChain([...(IN_APP ? ['vendor/mqtt.min.js'] : []), 'https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js'])
+    .then(() => boot(), () => { throw new Error('mqtt failed to load'); });
 }
 function mpMakeSupabaseTransport(code, onMessage, onOpen) {
   const boot = () => {
@@ -17087,13 +17104,8 @@ function mpMakeSupabaseTransport(code, onMessage, onOpen) {
     return { kind:'supabase', send:(msg) => channel.send({ type:'broadcast', event:'msg', payload:msg }), close:() => client.removeChannel(channel) };
   };
   if (window.supabase) return boot();
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-    script.onload = () => resolve(boot());
-    script.onerror = () => reject(new Error('supabase-js failed to load'));
-    document.head.appendChild(script);
-  });
+  return loadScriptChain([...(IN_APP ? ['vendor/supabase.min.js'] : []), 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js'])
+    .then(() => boot(), () => { throw new Error('supabase-js failed to load'); });
 }
 function mpStatus(text) { const el = $('mp-status'); if (el) el.innerHTML = text; }
 function mpPlayerName() {
@@ -18983,7 +18995,7 @@ function setupWisp() {
         wisp._lastTapAt = 0;
         drag = null;
         resetEverything('View reset — zoom, pan and panels cleared.');
-        if (navigator.vibrate) navigator.vibrate(18);
+        haptic(18);
         return;
       }
       wisp._lastTapAt = now;
@@ -19050,6 +19062,17 @@ $('drawpad-back-button').addEventListener('click', closeDrawpad);
 $('back-button').addEventListener('click', leaveMatch);
 $('push-wave-button').addEventListener('click', pushWaveForTesting);
 $('pause-button').addEventListener('click', toggleBattlePause);
+/* THE APP GOES TO THE BACKGROUND. iOS suspends a backgrounded app's web view outright, so a solo match pauses
+   itself rather than coming back to a board that has jumped or leaked, and the clock is re-based on return
+   so the first frame back is not one enormous step. Multiplayer cannot pause; the room keeps running. */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (battleRunning && !battlePaused && !mp.active) { battlePaused = true; renderHud(); log('Paused while the app was in the background. Tap ▶ to carry on.'); }
+  } else {
+    lastFrame = performance.now();
+    if (battleRunning) renderHud();
+  }
+});
 $('restart-button').addEventListener('click', restartMatch);
 $('build-mode-button').addEventListener('click', () => {
   log('Tap any open tile on your half (south of the river) to place the selected tower.');
