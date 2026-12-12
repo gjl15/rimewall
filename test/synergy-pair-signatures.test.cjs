@@ -5,15 +5,16 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 function cut(a,b){const i=html.indexOf(a),j=html.indexOf(b,i);assert(i>=0&&j>i);return html.slice(i,j);}
 const rules=new Function(cut('const SYN_PAIR_RULES =','const SYNERGY = new Map();')+'return SYN_PAIR_RULES;')();
-const state=`let simTime=10; const TRAIT={frostFreezeImmune:3.5}; const neighbors=[]; const synNear=(x,y,r,h,skip,groundOnly)=>neighbors.filter(c=>c.hp>0&&c.half===h&&!skip.has(c)&&(!groundOnly||!c.air)&&Math.hypot(c.x-x,c.y-y)<=r); const synShove=(c,n)=>{c.pushed=n}; const waterMistMark=(c,t)=>{c.misted=true}; const waterTrail=new Map(); const idx=(r,c)=>r*100+c; const waterTerrain=(r,c,h)=>r>=0&&c>=0; const waterPuddleCell=(r,c,h)=>r===2; const waterMistActive=c=>!!c.misted; const windTunnel=(t,c)=>c.tunnel?[1]:[]; const synControlled=c=>!!c.controlled; const synSlow=(c,p,d)=>{c.slowPct=p;c.slowUntil=simTime+d}; const tryHold=(c,u)=>{if(c.boss||c.holdGate>simTime)return false;c.stunUntil=u;c.holdGate=u+1;return true;};`;
+const state=`let simTime=10; const TRAIT={frostFreezeImmune:3.5}; const neighbors=[]; const synNear=(x,y,r,h,skip,groundOnly)=>neighbors.filter(c=>c.hp>0&&c.half===h&&!skip.has(c)&&(!groundOnly||!c.air)&&Math.hypot(c.x-x,c.y-y)<=r); const synShove=(c,n)=>{c.pushed=n}; const waterMistMark=(c,t)=>{c.misted=true}; const waterTrail=new Map(); const idx=(r,c)=>r*100+c; const waterTerrain=(r,c,h)=>r>=0&&c>=0; const waterPuddleCell=(r,c,h)=>r===2; const waterMistActive=c=>!!c.misted; const windTunnel=(t,c)=>c.tunnel?[1]:[]; const synControlled=c=>!!c.controlled; const synSlow=(c,p,d)=>{c.slowPct=p;c.slowUntil=simTime+d}; const tryStasis=(c,u)=>{if(c.holdGate>simTime)return false;c.stasisUntil=u;c.holdGate=u+1;return true;}; const tryHold=(c,u)=>{if(c.boss||c.holdGate>simTime)return false;c.stunUntil=u;c.holdGate=u+1;return true;};`;
 const {synPairCondition:cond,synPairControl:control,waterTrail,neighbors,setTime}=new Function(state+cut('function synPairCondition(','/* One synergy hit on a list of creeps:')+'return {synPairCondition,synPairControl,waterTrail,neighbors,setTime:t=>simTime=t};')();
 const base={hp:75,maxHp:100,x:3,y:4,half:0,marks:{}};
 const examples={electric:{marks:{electricity:12}},wet:{marks:{water:12}},burn:{marks:{fire:12}},tunnelBurn:{marks:{fire:12},tunnel:true},wind:{windSlows:[{until:11}]},chilled:{frostUntil:12},frozen:{frozenUntil:12},stone:{marks:{stone:12}},gravity:{marks:{gravity:12}},controlled:{controlled:true},healthy:{},wounded:{hp:40},darkHealthy:{marks:{dark:12}},lightWounded:{hp:40,marks:{light:12}}};
 Object.assign(examples,{marked:{},wetFrozen:{marks:{water:12},frozenUntil:12},wetWind:{marks:{water:12,wind:12}},wetAir:{marks:{water:12},air:true},poisoned:{venom:10,venomUntil:12},wetPoison:{marks:{water:12,poison:12}},earth:{marks:{earth:12}},armoredWet:{marks:{water:12},armor:5},electricAir:{marks:{electricity:12},air:true},shielded:{shield:10},electricArmor:{marks:{electricity:12},armor:5},earthArmor:{marks:{earth:12},armor:5},ninjaWounded:{marks:{ninja:12},hp:40},exposed:{exposedUntil:12},gemShield:{marks:{gem:12},shield:10}});
 Object.assign(examples,{gravityControlled:{marks:{gravity:12},controlled:true},gravityAir:{marks:{gravity:12},air:true},burnFrozen:{marks:{fire:12},frozenUntil:12},electricFrozen:{marks:{electricity:12},frozenUntil:12},stoneArmor:{marks:{stone:12},armor:5},poisonFrozen:{marks:{poison:12},frozenUntil:12},electricShield:{marks:{electricity:12},shield:10},burnArmor:{marks:{fire:12},armor:5},burnWounded:{marks:{fire:12},hp:40},ninjaAir:{marks:{ninja:12},air:true},poisonAir:{marks:{poison:12},air:true},lightHealthy:{marks:{light:12}},electricHealthy:{marks:{electricity:12}},darkWounded:{marks:{dark:12},hp:40},poisonWounded:{marks:{poison:12},hp:40},sportWet:{marks:{sports:12,water:12}}});
-assert.equal(Object.keys(rules).length,144);
+const qualifiers={armored:{armor:5},air:{air:true},shielded:{shield:10},wounded:{hp:40},exposed:{exposedUntil:12},frozen:{frozenUntil:12},wet:{misted:true},controlled:{controlled:true}};
+assert.equal(Object.keys(rules).length,224);
 for(const [key,r] of Object.entries(rules)){
-  setTime(10); waterTrail.clear(); const c={...base,...examples[r.when]},t={}; if(r.when==='marked') c.marks={[r.mark]:12};
+  setTime(10); waterTrail.clear(); const c={...base,...examples[r.when]},t={}; if(r.when==='marked') c.marks={[r.mark]:12}; if(r.when==='pairMarked'){Object.assign(c,qualifiers[r.qualifier]);c.marks={[r.mark]:12};assert.equal(cond({...base,marks:{[r.mark]:12}},t,r),.5,key+' half bonus');assert.equal(cond({...c,marks:{[r.mark]:9}},t,r),0,key+' expired mark');}
   assert.equal(cond(c,t,r),1,key);
   if(r.action){
     assert(control(c,t,r,1),key);
@@ -32,6 +33,16 @@ for(const [key,r] of Object.entries(rules)){
     }
     if(r.action==='shove'){assert.equal(c.pushed,r.cells); assert(!control(c,{},r,1)); assert(!control({...base,boss:true},{},r,1)); assert(!control({...base,air:true},{},r,1));}
     if(r.action==='mist') assert(c.misted);
+    if(r.action==='stasis'){
+      assert.equal(c.stasisUntil,10+r.duration);
+      assert(!control({...base,boss:true},{},r,1));
+      assert(!control({...base,holdGate:11},{},r,1));
+      assert(!control({...base,freezeImmuneUntil:14,frozenUntil:11},{},r,1));
+      assert.equal(control({...base,air:true},{},r,1),!!r.airAllowed);
+    }
+    if(r.action==='holdArea') assert.equal(c.stunUntil,10+r.duration);
+    if(r.action==='shredArea') assert.equal(c.bulwarkArmorShredPct,r.pct);
+    if(r.action==='exposeArea') assert.equal(c.exposedPct,r.pct);
   }
 }
 assert.equal(cond({...base,marks:{fire:12}},{},{when:'tunnelBurn'}),.5);
@@ -60,4 +71,14 @@ assert.equal(polo.bonus,.15);
 assert.equal(cond({...base,marks:{water:12}},{},polo),1);
 assert.equal(cond(base,{},polo),0);
 assert(html.includes("stats.pairRule.bonus * synPairCondition(target,tower,stats.pairRule)"),'Water Polo resolver wiring');
-console.log('PASS: 144 pair signatures; conditional bonuses, bounded area, displacement, freeze and control immunity (mocked engine); Water Polo resolver wiring.');
+neighbors.length=0;
+neighbors.push(...Array.from({length:5},()=>({...base,x:3.5})),{...base,x:3.5,half:1},{...base,x:3.5,air:true});
+const anchor={...base};
+assert(control(anchor,{}, {action:'holdArea',duration:.35,radius:1.3,max:2},1));
+assert.equal(neighbors.filter(c=>c.stunUntil>10).length,2);
+assert.equal(neighbors[5].stunUntil,undefined); assert.equal(neighbors[6].stunUntil,undefined);
+const stronger={...base,exposedPct:.25,exposedUntil:11};
+assert(control(stronger,{}, {action:'exposeArea',pct:.12,duration:3,radius:1.3,max:2},1));
+assert.equal(stronger.exposedPct,.25);assert.equal(stronger.exposedUntil,11);
+assert.equal(neighbors.filter(c=>c.exposedPct===.12).length,2);
+console.log('PASS: 224 signatures, conditional bonuses, bounded area, displacement, freeze, stasis and hold immunity (mocked engine); Water Polo wiring.');
