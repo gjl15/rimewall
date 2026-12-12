@@ -9,6 +9,52 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 12, 2026 — Synergy towers: two for every pair of elements (Claude)
+
+Gene: "create 2 towers for every builder/race/element combo ... one tower resembles water more, and one
+tower that represents electricity more ... group these towers together as synergy towers ... think
+critically about each builder ... whether it is more control-focused like slows, stuns, knockup/down
+and more damage-focused." Same-element supers (water + water) are set aside, as asked.
+
+- **306 towers**, built from data (`SYN_KIT`, `buildSynergy`) and named by hand (`SYN_NAMES`); the full
+  list, with what each does, is `test/synergy-towers.md`.
+- **Roles from each element's identity.** `SYN_CONTROL_SCORE` ranks the 18 from Gravity (0.95) to Ninja
+  (0.05). In every pair the higher scorer leads the CONTROL tower and the other leads the DAMAGE tower, so
+  each pair offers one of each, and every element has both a control and a damage voice
+  (`SYN_KIT[el].control` / `.damage`): Ice slows and freezes / punishes the slowed, Fire smokes and blinds /
+  burns, Earth roots / shreds, Tech roots three / pierces armour and snipes, Crystal exposes / true damage,
+  Poison slows with venom / heavy venom, Stone petrifies / crits, Electricity arcs and stuns / full arcs
+  and overcharge, Gravity slams and shoves / crushes by current HP, Beam slows a line / ramps, Ninja
+  hamstrings / crits and executes, Wind slows and blows back / anti-air, Water soaks and washes back /
+  bounces and crits, Chaos confuses / true damage, Gem slows and stuns / doubles, Dark dreads the wounded
+  / finishes them, Light dazzles the fresh / opens on them, Sports kicks and strikes / hot streak.
+- **Lead shapes**: splash (Ice, Fire, Earth, Poison, Chaos), chain (Crystal, Electricity), pierce line
+  (Tech, Beam, Wind, Light), bounce (Water, Sports, as real hops), pulse around the tower (Gravity,
+  Ninja), single (Stone, Gem, Dark). Damage is budgeted per shape and range: control ~200 dps at 300g,
+  damage ~330 at 340g on one target.
+- **The synergy part**: every hit marks both elements (`elementHit` for the lead, a mark for the
+  partner), CONTROL towers apply SETUP (+15% from your towers of either element, 2.5s), DAMAGE towers
+  FOLLOW THROUGH (+35% on a controlled creep) and RALLY (+10% to your towers of either element within 2
+  cells, cached per board change), and each borrows its partner's `minor` signature.
+- **Self-reactions are rate-limited**: a tower setting off its own pair reaction from its own partner
+  mark can do so once every 2.5s (`SYN.selfRxCd`). Without it an area tower reacted on every creep it
+  touched every shot and measured ~5× its budget (Sinkhole dealt 20,884 in a 4s test; now 5,486).
+- **Plumbing**: tier codes `100 + partner index` (`towerDefRaw`/`towerDef`), so no TOWERS index moved;
+  listed by `buildableListFor` only while the partner is held, before the Bulwark Stake; never reached by a
+  tier-up or the AI; built like a top rung for HP. Own fire path (`updateSynergyTower`) and resolver
+  (`resolveSynergyShot`, `synergyStrike`).
+- **Art**: the lead's own rung art (control and damage use different rungs) under a crest: a broken
+  ring and an orbiting bead in the partner's colour, a blue diamond for control or an amber star for
+  damage. Shots fly in the lead's look with the partner's accent and land with the partner's impact.
+  Cards carry a SYNERGY tag and "◆ control · …" / "★ damage · …"; with one element a dashed card says a
+  second unlocks one.
+- **Water Polo** moved off the Sports ladder to be the Sports + Water damage tower; Wave Pool is its
+  control partner.
+- Checked: all 306 placed live against a pack: every one deals damage, every control tower controls,
+  every one leaves both marks, no errors; gating (Water alone lists none; Water + Electricity lists Shock
+  Tide and Electric Eel); allreact 153, watertest, modesmoke, hudc, econtest, teamboard, Sports tower
+  numbers unchanged; render 4.7 ms a frame.
+
 ## December 9, 2026 — Water Polo, the first combo tower (Claude)
 
 Gene: "Holy shit sports and water can unlock water polo".

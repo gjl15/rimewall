@@ -2617,12 +2617,7 @@ const TOWERS = {
     {name:'Striker',cost:120,dmg:120,cd:1.1,range:5,special:'sportskick',pushChance:.3,desc:'A booming kick with a 30% chance to clear a ground creep a cell back down the lane.'},
     {name:'Bowling Alley',cost:200,dmg:240,cd:1.4,range:5.5,special:'spearthrow',strike:true,groundOnly:true,desc:'Rolls through its mark and on down the lane. Knock down three or more for a STRIKE: every one of them is stunned 0.5s. Ground only.'},
     {name:'Golf Pro',cost:260,dmg:330,cd:1.5,range:9,special:'golfcrit',critChance:.25,critMult:2.5,desc:'Long drives from deep range, with a 25% chance of a hole-in-one for 2.5× damage.'},
-    {name:'Slam Dunker',cost:380,dmg:560,cd:1,range:6,special:'meteor',desc:'Shoots a flaming basketball in a high arc and slams it home: everything within 2.5 cells takes 60%.'},
-    /* WATER POLO, the first COMBO tower (Gene, 2026-12-09: "sports and water can unlock water polo").
-       It is in the Sports line but only buildable while you also hold Water; it never comes from a tier-up
-       and the AI never climbs into it (combo:true). It passes the ball creep to creep, soaks each one and
-       marks it with Water as well as Sports, so it primes reactions for both of your elements. */
-    {name:'Water Polo',cost:320,dmg:210,cd:1.1,range:5.5,special:'waterpolo',combo:true,needs:'water',passes:3,passMult:.75,desc:'Passes the ball: hits its mark, then bounces to up to 3 more creeps within 2.5 cells for 75% each. Every creep it touches is soaked (slowed 25% for 1.5s) and marked with Water too, and one standing in a puddle takes +50%. Needs Sports and Water.'}
+    {name:'Slam Dunker',cost:380,dmg:560,cd:1,range:6,special:'meteor',desc:'Shoots a flaming basketball in a high arc and slams it home: everything within 2.5 cells takes 60%.'}
   ],
   chaos:[
     {name:'Rift Shard',cost:10,dmg:9,cd:1,range:5,special:'smallsplash',desc:'Fractures on impact, splashing nearby mobs.'},
@@ -2718,9 +2713,17 @@ function towerListFor(raceId) { return [...(TOWERS[raceId] || TOWERS.ice), BULWA
    on a placed tower still swaps it later, keeping levels, ranks and imbuing. Wind joined on 2026-12-02
    (Gene: "yes to all"); its upgrades were already priced all-in. */
 const BUILD_ALL_WEAPONS = new Set(['tech', 'ninja', 'wind']);
+/* WATER POLO (Gene, 2026-12-09: "sports and water can unlock water polo"), the first synergy tower and the
+   one with its own engine: it passes the ball creep to creep, soaks each one and marks it with Water. It is
+   the Sports + Water pair's damage tower (SYNERGY), not a rung of the Sports ladder. */
+const WATER_POLO = {name:'Water Polo',cost:320,dmg:210,cd:1.1,range:5.5,special:'waterpolo',passes:3,passMult:.75,desc:'Passes the ball: hits its mark, then bounces to up to 3 more creeps within 2.5 cells for 75% each. Every creep it touches is soaked (slowed 25% for 1.5s) and marked with Water too, and one standing in a puddle takes +50%. A synergy tower: needs Sports and Water.'};
 function buildableListFor(raceId) {
   const all = BUILD_ALL_WEAPONS.has(raceId);
-  return towerListFor(raceId).map((def, tier) => ({ def, tier })).filter(({ def }) => (all || !def.weapon) && !comboLocked(def));
+  const base = towerListFor(raceId).map((def, tier) => ({ def, tier })).filter(({ def }) => (all || !def.weapon) && !comboLocked(def));
+  // SYNERGY towers this player can build go just before the Bulwark Stake
+  const syn = synergyListFor(raceId).filter(({ def }) => !comboLocked(def));
+  const wall = base.findIndex(({ def }) => def.special === 'bulwark');
+  return wall < 0 ? [...base, ...syn] : [...base.slice(0, wall), ...syn, ...base.slice(wall)];
 }
 /* A combo tower (Water Polo) needs its second element licensed by whoever is building. */
 function comboLocked(def, who) {
@@ -2774,7 +2777,7 @@ function bannerBonus(tower) {
 }
 function wardHpMult(tower) { return bulwarkHas(tower, 'health') ? bulwarkRankValue(tower, WARD.health, 1) : 1; }
 function towerMaxHp(def, tier, level) {
-  const base = (4 + tier) * SWING_DMG * (def && def.hpMult ? def.hpMult : 1);
+  const base = (4 + (tier >= 100 ? 6 : tier)) * SWING_DMG * (def && def.hpMult ? def.hpMult : 1);   // a synergy tower is built like a top rung
   return Math.round(base * (1 + .35 * (level || 0)));
 }
 function bulwarkMaxHp(tower) {
@@ -3087,10 +3090,11 @@ const specialBlurbs = new Proxy({}, { get:(_, k) => (typeof k === 'string' ? spe
 const RACE_BY_ID = new Map();
 /* The table entry itself, for read-only questions like "is this a stake" asked of every tower
    every tick; towerDef() builds a fresh copy and is for callers that keep or change it. */
-function towerDefRaw(raceId, tier) { const base = TOWERS[raceId] || TOWERS.ice; return tier < base.length ? base[Math.max(0, tier)] : BULWARK_TOWER; }
+function towerDefRaw(raceId, tier) { if (tier >= 100) return SYNERGY.get(raceId + '|' + tier) || BULWARK_TOWER; const base = TOWERS[raceId] || TOWERS.ice; return tier < base.length ? base[Math.max(0, tier)] : BULWARK_TOWER; }
 function towerDef(raceId, tier) {
   const base = TOWERS[raceId] || TOWERS.ice;
-  const def = tier < base.length ? base[Math.max(0, tier)] : BULWARK_TOWER;   // the same as towerListFor(raceId)[min(tier, last)]
+  const def = tier >= 100 ? (SYNERGY.get(raceId + '|' + tier) || BULWARK_TOWER)   // a synergy tower: 100 + its partner's index
+    : tier < base.length ? base[Math.max(0, tier)] : BULWARK_TOWER;   // the same as towerListFor(raceId)[min(tier, last)]
   let race = RACE_BY_ID.get(raceId);
   if (!race) { race = races.find((item) => item.id === raceId) || races[0]; RACE_BY_ID.set(raceId, race); }
   const isWall = def === BULWARK_TOWER;
@@ -4313,8 +4317,8 @@ const SFX = (() => {
   const lastVoice = {}; let voiceBudget = 12, voiceAt = 0;
   function shot(tower, continuous) {
     if (!on() || profile.towerSfxOff || !tower) return;
-    const race = tower.raceId, name = race === 'sports' ? (TOWERS.sports[tower.tier] || {}).name : null;
-    const fn = name ? sportVoices[name] : voices[race];
+    const race = tower.raceId, name = race === 'sports' ? towerDefRaw('sports', tower.tier).name : null;
+    const fn = (name && sportVoices[name]) || voices[race] || sportVoices.Striker;
     if (!fn) return;
     const now = performance.now(), key = (name || race) + (continuous ? ':ray' : '');
     if (now - (lastVoice[key] || 0) < (continuous ? 480 : 90)) return;
@@ -5988,6 +5992,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     raw *= 1 + Math.min(.15, count * .03);
   }
   if ((creep.exposedUntil || 0) > simTime) raw *= 1 + (creep.exposedPct || 0);   // RESONANCE
+  if (tower && !isDot && tower.r !== undefined) raw *= synergyDamageMult(creep, tower);   // SYNERGY: setup and rally
   // shields absorb first at raw value — armor and the matrix do NOT apply to the shield layer
   if (creep.shield > 0 && !(opts && opts.bypassShield)) {
     creep.shieldHitAt = simTime;
@@ -6352,6 +6357,366 @@ const REACTIONS = [
 const reactionPairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const REACTION_BY_PAIR = new Map();
 for (const rx of REACTIONS) for (const pr of rx.primer) REACTION_BY_PAIR.set(reactionPairKey(pr, rx.trigger), rx);
+/* =========================================================================
+   SYNERGY TOWERS (Gene and Abdy, 2026-12-12: "create 2 towers for every builder/element combo ... one
+   tower resembles water more, and one that represents electricity more ... think critically about each
+   element, whether it is more control-focused (slows, stuns, knock up/down) or damage-focused").
+
+   Every pair of elements has two. Each is LED by one element: it fires the way that element fires,
+   stands on that element's art, and sits in that element's build line, unlocked while you also hold the
+   partner. Every pair gets one CONTROL tower and one DAMAGE tower: the control one is led by whichever of
+   the two is the more control-minded (SYN_CONTROL_SCORE, gravity most, ninja least), the damage one by
+   the other. So Water + Electricity is Shock Tide (Water-led, soaks and washes back) and Electric Eel
+   (Electricity-led, full-strength arcs and overcharge).
+
+   What makes them SYNERGY towers rather than more towers:
+   - every hit marks the creep with BOTH elements, so the tower sets off its pair's reaction by itself
+     and primes both for your other towers;
+   - CONTROL towers SET UP: a creep they hit takes +15% from your towers of either element for 2.5s;
+   - DAMAGE towers FOLLOW THROUGH (+35% on a slowed, stunned, frozen or rooted creep) and RALLY (your
+     towers of either element within 2 cells deal +10%);
+   - each borrows one signature from its partner (SYN_KIT[partner].minor).
+   Tier codes are 100 + the partner's index in `races`, outside TOWERS, so no existing tier, the Bulwark
+   Stake's index, a saved playbook or the AI's ladder moves. Water Polo (Sports-led, with Water) keeps
+   its own hand-made engine and is that pair's damage tower.
+   ========================================================================= */
+const SYN_BASE = 100;
+const SYN = { selfRxCd:2.5, setupPct:.15, setupDur:2.5, follow:.35, rally:.10, rallyR:2.2, costControl:300, costDamage:340, dpsControl:200, dpsDamage:330 };
+const SYN_CONTROL_SCORE = { gravity:.95, ice:.9, water:.85, wind:.75, earth:.65, gem:.55, sports:.5, poison:.45, electricity:.38,
+  crystal:.32, tech:.27, light:.22, beam:.18, stone:.15, dark:.12, chaos:.1, fire:.08, ninja:.05 };
+const SYN_SHAPE_MULT = { single:1, splash:.78, chain:.78, pierce:.82, bounce:.8, pulse:.72 };
+/* Each element as a LEAD: how it delivers (shape), the art it stands on (rep: [control, damage] rung),
+   what it controls with, what it kills with. As a PARTNER it lends `minor`. */
+const SYN_KIT = {
+  ice:{ shape:{ kind:'splash', r:1.4, m:.5 }, cd:1, range:5.5, rep:[2, 5], look:{ shot:'snowball', trail:'frost', hit:'flakes', lob:5 },
+    control:{ slow:[40, 2], freezeEvery:4, freeze:.8 }, damage:{ slow:[20, 1.5], vsSlowed:.8 }, minor:{ slow:[15, 1.5] },
+    ctext:'slows everything it hits 40% for 2s, and every 4th hit freezes its mark solid for 0.8s', cshort:'slows 40% · freezes',
+    dtext:'chills 20%, and +80% against a slowed or frozen creep', dshort:'chills · +80% vs slowed', mtext:'a 15% chill' },
+  fire:{ shape:{ kind:'splash', r:1.6, m:.5 }, cd:.9, range:5.5, rep:[1, 5], look:{ shot:'comet', trail:'embers', hit:'flash' },
+    control:{ slow:[25, 1.5], stunAll:[.25, .2] }, damage:{ burn:[.35, 3] }, minor:{ burn:[.12, 3] },
+    ctext:'blinding smoke: everything it hits is slowed 25%, and 1 in 5 is stunned 0.25s', cshort:'smoke slows · blinds',
+    dtext:'sets everything it hits burning for 35% of the hit a second, for 3s', dshort:'burns 35%/s', mtext:'a 12%-a-second burn' },
+  earth:{ shape:{ kind:'splash', r:1.5, m:.6 }, cd:1.2, range:4.2, rep:[5, 4], look:{ shot:'rock', trail:'dust', hit:'quake' },
+    control:{ slow:[20, 1.5], rootEvery:3, root:.9 }, damage:{ shred:[.25, 3], stun:[.3, .15] }, minor:{ stun:[.3, .12] },
+    ctext:'slows 20%, and every 3rd hit roots its mark 0.9s', cshort:'roots every 3rd',
+    dtext:'cracks 25% of its armour for 3s, with a 15% chance to stun 0.3s', dshort:'shreds armour · stuns', mtext:'a 12% chance to stun 0.3s' },
+  tech:{ shape:{ kind:'pierce', behind:2, m:.6 }, cd:1.6, range:9, rep:[3, 1], look:{ shot:'heavybolt', trail:'none', hit:'star' },
+    control:{ rootEvery:3, root:1, rootN:3 }, damage:{ armorPierce:8, snipe:.4 }, minor:{ armorPierce:4 },
+    ctext:'every 3rd shot roots up to 3 creeps around its mark for 1s', cshort:'roots 3 every 3rd',
+    dtext:'ignores 8 armour, and +40% on the creep furthest along', dshort:'pierces · +40% leader', mtext:'ignores 4 armour' },
+  crystal:{ shape:{ kind:'chain', n:2, r:2, m:.5 }, cd:.8, range:5.5, rep:[3, 4], look:{ shot:'prism', trail:'glint', hit:'prism' },
+    control:{ slow:[30, 2], expose:[.15, 2.5] }, damage:{ trueFrac:.25, every:[4, 2] }, minor:{ trueFrac:.12 },
+    ctext:'slows 30% for 2s, and its mark takes 15% more damage for 2.5s', cshort:'slows 30% · exposes',
+    dtext:'a quarter of every hit again through armour, and every 4th hit lands double', dshort:'25% true · 4th 2×', mtext:'12% of the hit through armour' },
+  poison:{ shape:{ kind:'splash', r:1.4, m:.45 }, cd:1, range:7, rep:[2, 5], look:{ shot:'glob', trail:'drip', hit:'splat', lob:7 },
+    control:{ slow:[35, 2.5], venom:.15 }, damage:{ venom:.45 }, minor:{ venom:.12 },
+    ctext:'slows 35% for 2.5s and lays a light venom', cshort:'slows 35% · venom',
+    dtext:'stacks venom worth 45% of the hit', dshort:'heavy venom', mtext:'a light venom' },
+  stone:{ shape:{ kind:'single' }, cd:1, range:4.5, rep:[5, 4], look:{ shot:'boulder', trail:'dust', hit:'dust' },
+    control:{ slow:[20, 1.5], stun:[.6, .25], shred:[.15, 3] }, damage:{ crit:[.3, 2.3] }, minor:{ crit:[.12, 2] },
+    ctext:'slows 20% under falling rubble, with a 25% chance to petrify its mark for 0.6s, and cracks 15% of its armour', cshort:'slows · 25% petrify',
+    dtext:'a 30% chance to crit for 2.3×', dshort:'30% crit 2.3×', mtext:'a 12% chance to crit for 2×' },
+  electricity:{ shape:{ kind:'chain', n:3, r:2.5, m:.6 }, cd:.7, range:4.8, rep:[3, 5], look:{ shot:'plasma', trail:'sparks', hit:'sparks' },
+    control:{ slow:[20, 1.5], stun:[.35, .35] }, damage:{ chainFull:true, every:[4, 2] }, minor:{ arc:[.3, 2.2] },
+    ctext:'arcs to 3 more creeps and slows them all 20%, with a 35% chance to stun its mark 0.35s', cshort:'arcs · 35% stun',
+    dtext:'arcs to 3 more at FULL strength, and every 4th shot is overcharged for 2×', dshort:'full arcs · 4th 2×', mtext:'arcs 30% to one more creep' },
+  gravity:{ shape:{ kind:'pulse', n:6, m:.6 }, cd:1.3, range:4, rep:[5, 4], look:{ shot:'void', trail:'rings', hit:'implode', pulse:'horizon' },
+    control:{ stun:[.5, 1], push:[.8, .35] }, damage:{ curHp:.04 }, minor:{ push:[.6, .15] },
+    ctext:'pulses around itself and slams its mark down for 0.5s, with a 35% chance to shove it 0.8 cells back', cshort:'slams · shoves back',
+    dtext:'crushes: +4% of each creep\'s current health on top of the hit (capped at 3× the hit)', dshort:'+4% current HP', mtext:'a 15% chance to shove it 0.6 cells back' },
+  beam:{ shape:{ kind:'pierce', behind:3, m:.5 }, cd:.5, range:9, rep:[2, 5], look:{ shot:'needle', trail:'glint', hit:'ring' },
+    control:{ slow:[25, 1], expose:[.1, 1.5] }, damage:{ focus:[.1, .6] }, minor:{ range:1 },
+    ctext:'slows everything along its line 25%, and its mark takes 10% more damage', cshort:'line slows 25%',
+    dtext:'each hit on the same creep ramps +10%, to +60%', dshort:'ramps to +60%', mtext:'+1 range' },
+  ninja:{ shape:{ kind:'pulse', n:4, m:.7 }, cd:.6, range:2.4, rep:[3, 2], look:{ shot:'shard', trail:'ghost', hit:'cross', pulse:'shove' },
+    control:{ slow:[35, 2], stun:[.3, .25] }, damage:{ crit:[.35, 2.5], execute:.12 }, minor:{ crit:[.12, 2.2] },
+    ctext:'hamstrings everything in reach: slowed 35% for 2s, with a 25% chance to stun its mark 0.3s', cshort:'hamstrings · stuns',
+    dtext:'a 35% chance to crit for 2.5×, and finishes a creep under 12% health outright (not bosses)', dshort:'35% crit · executes', mtext:'a 12% chance to crit for 2.2×' },
+  wind:{ shape:{ kind:'pierce', behind:2, m:.6 }, cd:1, range:5.5, rep:[1, 2], look:{ shot:'needle', trail:'ribbon', hit:'ring' },
+    control:{ slow:[25, 2], push:[1, .25] }, damage:{ vsAir:.8 }, minor:{ slow:[10, 1.5], vsAir:.25 },
+    ctext:'slows everything it passes 25% for 2s, with a 25% chance to blow its mark a cell back', cshort:'slows · blows back',
+    dtext:'+80% against fliers', dshort:'+80% vs air', mtext:'a 10% slow and +25% against fliers' },
+  water:{ shape:{ kind:'bounce', n:2, m:.7 }, cd:1, range:5, rep:[3, 5], look:{ shot:'orb', trail:'drip', hit:'splat' },
+    control:{ slow:[30, 2], push:[1, .2] }, damage:{ crit:[.25, 2.5] }, minor:{ slow:[15, 1.5] },
+    ctext:'bounces to 2 more creeps and soaks them all (slowed 30% for 2s), with a 20% chance to wash its mark a cell back', cshort:'soaks 30% · washes back',
+    dtext:'bounces to 2 more creeps, with a 25% chance to crit for 2.5×', dshort:'bounces · 25% crit', mtext:'a 15% soak' },
+  chaos:{ shape:{ kind:'splash', r:1.3, m:.5 }, cd:.9, range:5, rep:[0, 2], look:{ shot:'splinter', trail:'ghost', hit:'shards' },
+    control:{ slow:[15, 1.5], stunAll:[.4, .3], push:[.5, .2] }, damage:{ trueFrac:.4 }, minor:{ trueFrac:.2 },
+    ctext:'confuses: everything it hits is slowed 15%, 3 in 10 are stunned 0.4s, and its mark may stumble back', cshort:'confuses · stuns 30%',
+    dtext:'40% of every hit again, straight through armour', dshort:'+40% true damage', mtext:'20% of the hit through armour' },
+  gem:{ shape:{ kind:'single' }, cd:1, range:5.5, rep:[1, 2], look:{ shot:'gem', trail:'glint', hit:'star' },
+    control:{ slow:[25, 1.5], stun:[.3, .25] }, damage:{ double:.3 }, minor:{ double:.15 },
+    ctext:'sapphire-cut: slows 25%, with a 25% chance to stun 0.3s', cshort:'slows · 25% stun',
+    dtext:'a 30% chance to strike twice', dshort:'30% double', mtext:'a 15% chance to strike twice' },
+  dark:{ shape:{ kind:'single' }, cd:1, range:5.5, rep:[0, 1], look:{ shot:'wisp', trail:'ghost', hit:'implode' },
+    control:{ slow:[15, 1.5], slowUnder:[40, 2], pushUnder:[1, .25] }, damage:{ underHalf:.6, execute:.1 }, minor:{ underHalf:.25 },
+    ctext:'dread: slows 15%, and a creep under half health is slowed 40% with a 25% chance to flee a cell back', cshort:'dread slows wounded',
+    dtext:'+60% against a creep under half health, and finishes one under 10% outright (not bosses)', dshort:'+60% wounded · executes', mtext:'+25% against the wounded' },
+  light:{ shape:{ kind:'pierce', behind:2, m:.5 }, cd:1, range:6, rep:[0, 1], look:{ shot:'comet', trail:'glint', hit:'star' },
+    control:{ slow:[15, 1.5], stunOver:[.35, .5] }, damage:{ overHalf:.6 }, minor:{ overHalf:.25 },
+    ctext:'dazzles: everything it passes is slowed 15%, and a creep over half health has a 50% chance to be stunned 0.35s', cshort:'dazzles fresh creeps',
+    dtext:'+60% against a creep over half health', dshort:'+60% vs fresh', mtext:'+25% against fresh creeps' },
+  sports:{ shape:{ kind:'bounce', n:2, m:.7 }, cd:.9, range:5.5, rep:[2, 5], kit:['Striker', 'Slam Dunker'],
+    control:{ push:[1, .3], strike:.4 }, damage:{ streak:[.06, .6] }, minor:{ streak:[.03, .3] },
+    ctext:'passes to 2 more creeps, a 30% chance to kick its mark a cell back, and when all 3 are hit they are stunned 0.4s', cshort:'kicks back · strikes',
+    dtext:'passes to 2 more creeps, on a hot streak of +6% a hit, to +60%', dshort:'hot streak +60%', mtext:'a hot streak of +3% a hit, to +30%' },
+};
+const SYN_SHAPE_TEXT = { single:'one target', splash:'bursts on its mark', chain:'arcs between creeps', pierce:'runs through a line', bounce:'bounces between creeps', pulse:'pulses around itself' };
+const SYN_NAMES = {"ice>fire": "Steam Vent", "fire>ice": "Frostfire Brazier", "ice>earth": "Permafrost Spire", "earth>ice": "Glacier Ram", "ice>tech": "Cryo Turret", "tech>ice": "Icebreaker Rail", "ice>crystal": "Rime Prism", "crystal>ice": "Frost Geode", "ice>poison": "Cold Venom Well", "poison>ice": "Frostbite Spitter", "ice>stone": "Hailstone Keep", "stone>ice": "Avalanche Maul", "ice>electricity": "Freezing Coil", "electricity>ice": "Hailstorm Conductor", "ice>gravity": "Black Ice Lance", "gravity>ice": "Glacial Well", "ice>beam": "Frostlight Pylon", "beam>ice": "Cryo Laser", "ice>ninja": "Snowblind Dojo", "ninja>ice": "Icicle Blade", "ice>wind": "Blizzard Spire", "wind>ice": "Sleet Razor", "ice>water": "Ice Floe", "water>ice": "Hail Torrent", "ice>chaos": "Fractured Frost", "chaos>ice": "Rime Rift", "ice>gem": "Frozen Sapphire", "gem>ice": "Diamond Dust", "ice>dark": "Winter Night", "dark>ice": "Frost Reaper", "ice>light": "Snowglare Beacon", "light>ice": "Parhelion Lance", "ice>sports": "Hockey Rink", "sports>ice": "Slapshot Cannon", "fire>earth": "Volcano", "earth>fire": "Magma Bog", "fire>tech": "Flamethrower Rig", "tech>fire": "Thermite Snare", "fire>crystal": "Molten Glass Kiln", "crystal>fire": "Heat Mirage Prism", "fire>poison": "Toxic Inferno", "poison>fire": "Choking Smoke", "fire>stone": "Magma Hammer", "stone>fire": "Lava Crust", "fire>electricity": "Plasma Torch", "electricity>fire": "Plasma Net", "fire>gravity": "Meteor Forge", "gravity>fire": "Star Core", "fire>beam": "Solar Burner", "beam>fire": "Heat Haze Lens", "fire>ninja": "Smoke Bomb Den", "ninja>fire": "Flame Katana", "fire>wind": "Fire Tornado", "wind>fire": "Wildfire Gust", "fire>water": "Boiling Kettle", "water>fire": "Steam Geyser", "fire>chaos": "Chaos Pyre", "chaos>fire": "Warpflame Snare", "fire>gem": "Ruby Furnace", "gem>fire": "Smoldering Facet", "fire>dark": "Hellfire Brand", "dark>fire": "Ashen Dread", "fire>light": "Sunfire Crown", "light>fire": "Blinding Flare", "fire>sports": "Fireball Pitcher", "sports>fire": "Fire Drill", "earth>tech": "Tremor Mine", "tech>earth": "Drill Rig", "earth>crystal": "Geode Trap", "crystal>earth": "Quartz Quake", "earth>poison": "Tar Pit", "poison>earth": "Rot Garden", "earth>stone": "Landslide", "stone>earth": "Bedrock Crusher", "earth>electricity": "Grounding Rod", "electricity>earth": "Seismic Coil", "earth>gravity": "Tectonic Fist", "gravity>earth": "Sinkhole", "earth>beam": "Root Lantern", "beam>earth": "Core Drill Laser", "earth>ninja": "Bamboo Snare", "ninja>earth": "Stonefist Monk", "earth>wind": "Sandblaster", "wind>earth": "Dust Devil", "earth>water": "Riverbed Ram", "water>earth": "Mudslide", "earth>chaos": "Fault Line", "chaos>earth": "Rift Quake", "earth>gem": "Crystal Cavern", "gem>earth": "Gemstone Avalanche", "earth>dark": "Grasping Grave", "dark>earth": "Barrow Reaper", "earth>light": "Sunbaked Clay", "light>earth": "Dawnbreaker Hammer", "earth>sports": "Sand Trap", "sports>earth": "Rock Bowler", "tech>crystal": "Prism Rail", "crystal>tech": "Refractor Grid", "tech>poison": "Venom Dart Launcher", "poison>tech": "Gas Canister", "tech>stone": "Pneumatic Clamp", "stone>tech": "Wrecking Ball", "tech>electricity": "Railgun", "electricity>tech": "Taser Grid", "tech>gravity": "Mass Driver", "gravity>tech": "Tractor Beam", "tech>beam": "Laser Fence", "beam>tech": "Orbital Laser", "tech>ninja": "Grapple Launcher", "ninja>tech": "Cyber Ronin", "tech>wind": "Jet Cannon", "wind>tech": "Turbine Fan", "tech>water": "Torpedo Bay", "water>tech": "Water Cannon", "tech>chaos": "Glitch Trap", "chaos>tech": "Antimatter Gun", "tech>gem": "Diamond Drill", "gem>tech": "Stasis Sapphire", "tech>dark": "Blackout Jammer", "dark>tech": "Night Sniper", "tech>light": "Flashbang Mortar", "light>tech": "Solar Cannon", "tech>sports": "Pitching Cannon", "sports>tech": "Tennis Ball Machine", "crystal>poison": "Venom Prism", "poison>crystal": "Toxic Geode", "crystal>stone": "Petrified Lattice", "stone>crystal": "Diamond Hammer", "crystal>electricity": "Lightning Prism", "electricity>crystal": "Quartz Oscillator", "crystal>gravity": "Neutron Shard", "gravity>crystal": "Crystal Singularity", "crystal>beam": "Refraction Web", "beam>crystal": "Prism Laser", "crystal>ninja": "Mirror Dojo", "ninja>crystal": "Glass Blade", "crystal>wind": "Shard Storm", "wind>crystal": "Chime Spire", "crystal>water": "Hydro Prism", "water>crystal": "Crystal Spring", "crystal>chaos": "Broken Mirror", "chaos>crystal": "Void Crystal", "crystal>gem": "Gem Lattice", "gem>crystal": "Faceted Snare", "crystal>dark": "Obsidian Mirror", "dark>crystal": "Shadow Shard", "crystal>light": "Kaleidoscope", "light>crystal": "Sunstone Prism", "crystal>sports": "Trophy Cannon", "sports>crystal": "Glass Court", "poison>stone": "Sulfur Pit", "stone>poison": "Acid Boulder", "poison>electricity": "Galvanic Sludge", "electricity>poison": "Toxic Coil", "poison>gravity": "Crushing Miasma", "gravity>poison": "Plague Vortex", "poison>beam": "Sickly Glow", "beam>poison": "Radiation Ray", "poison>ninja": "Blowgun Nest", "ninja>poison": "Venom Fang", "poison>wind": "Toxic Gust", "wind>poison": "Spore Cloud", "poison>water": "Acid Rain", "water>poison": "Swamp", "poison>chaos": "Mutagen Vat", "chaos>poison": "Entropy Spore", "poison>gem": "Poisoned Emerald", "gem>poison": "Jade Snare", "poison>dark": "Nightshade", "dark>poison": "Plague Reaper", "poison>light": "Fever Lamp", "light>poison": "Purifier", "poison>sports": "Spitball Pitcher", "sports>poison": "Dirty Tackle", "stone>electricity": "Thunderstone", "electricity>stone": "Lodestone Coil", "stone>gravity": "Asteroid Slinger", "gravity>stone": "Gravestone Anchor", "stone>beam": "Sunstone Crusher", "beam>stone": "Petrifying Gaze", "stone>ninja": "Stone Garden", "ninja>stone": "Rock Fist", "stone>wind": "Gravel Cyclone", "wind>stone": "Sandstorm", "stone>water": "Riverstone Sling", "water>stone": "Rapids", "stone>chaos": "Cursed Statue", "chaos>stone": "Shattered Rune", "stone>gem": "Gemstone Crusher", "gem>stone": "Amethyst Ward", "stone>dark": "Gargoyle", "dark>stone": "Tombstone", "stone>light": "Solar Monolith", "light>stone": "Sunlit Obelisk", "stone>sports": "Shot Put", "sports>stone": "Curling Sheet", "electricity>gravity": "Railstorm", "gravity>electricity": "Magnetar", "electricity>beam": "Tesla Lamp", "beam>electricity": "Arc Laser", "electricity>ninja": "Shock Dojo", "ninja>electricity": "Thunder Blade", "electricity>wind": "Storm Front", "wind>electricity": "Thunderhead", "electricity>water": "Electric Eel", "water>electricity": "Shock Tide", "electricity>chaos": "Overload Field", "chaos>electricity": "Chaos Lightning", "electricity>gem": "Topaz Tesla", "gem>electricity": "Piezo Crystal", "electricity>dark": "Blackout", "dark>electricity": "Black Lightning", "electricity>light": "Strobe", "light>electricity": "Sunbolt", "electricity>sports": "Power Serve", "sports>electricity": "Buzzer", "gravity>beam": "Event Lens", "beam>gravity": "Lensing Ray", "gravity>ninja": "Weighted Chains", "ninja>gravity": "Falling Star Kick", "gravity>wind": "Cyclone Core", "wind>gravity": "Pressure Front", "gravity>water": "Maelstrom", "water>gravity": "Tidal Force", "gravity>chaos": "Void Anchor", "chaos>gravity": "Singularity Shard", "gravity>gem": "Dense Diamond", "gem>gravity": "Neutron Gem", "gravity>dark": "Abyss", "dark>gravity": "Event Reaper", "gravity>light": "Lens of Dawn", "light>gravity": "Supernova", "gravity>sports": "Zero-G Court", "sports>gravity": "Moonshot", "beam>ninja": "Laser Tripwire", "ninja>beam": "Photon Blade", "beam>wind": "Sunwind Ray", "wind>beam": "Mirage Wind", "beam>water": "Refraction Jet", "water>beam": "Rainbow Mist", "beam>chaos": "Scrambler Ray", "chaos>beam": "Disintegrator", "beam>gem": "Gem Laser", "gem>beam": "Spotlight Sapphire", "beam>dark": "Shadow Lamp", "dark>beam": "Night Ray", "beam>light": "Sunbeam Lance", "light>beam": "Lighthouse", "beam>sports": "Laser Pitch", "sports>beam": "Laser Tag Arena", "ninja>wind": "Gale Blade", "wind>ninja": "Wind Walker Shrine", "ninja>water": "Rain Blade", "water>ninja": "Riptide Dojo", "ninja>chaos": "Chaos Blade", "chaos>ninja": "Shadow Clone Rift", "ninja>gem": "Diamond Edge", "gem>ninja": "Jade Dojo", "ninja>dark": "Assassin's Shade", "dark>ninja": "Night Terror", "ninja>light": "Dawn Blade", "light>ninja": "Dazzling Dojo", "ninja>sports": "Karate Kick", "sports>ninja": "Dodgeball Dojo", "wind>water": "Squall", "water>wind": "Monsoon", "wind>chaos": "Chaos Cyclone", "chaos>wind": "Warp Gust", "wind>gem": "Wind Chimes", "gem>wind": "Gem Sling", "wind>dark": "Howling Night", "dark>wind": "Banshee", "wind>light": "Solar Sail", "light>wind": "Dawn Gust", "wind>sports": "Kite Field", "sports>wind": "Curveball Ace", "water>chaos": "Whirlpool Rift", "chaos>water": "Black Tide", "water>gem": "Pearl Lagoon", "gem>water": "Aquamarine", "water>dark": "Drowned Depths", "dark>water": "Kraken", "water>light": "Rainbow Falls", "light>water": "Sunlit Wave", "water>sports": "Wave Pool", "sports>water": "Water Polo", "chaos>gem": "Shattered Opal", "gem>chaos": "Cursed Gem", "chaos>dark": "Void Reaper", "dark>chaos": "Nightmare", "chaos>light": "Corrupted Sun", "light>chaos": "Eclipse Lamp", "chaos>sports": "Knuckleball", "sports>chaos": "Wild Pitch Mound", "gem>dark": "Onyx Ward", "dark>gem": "Black Diamond", "gem>light": "Prism Crown", "light>gem": "Radiant Cut", "gem>sports": "Diamond Field", "sports>gem": "Championship Ring", "dark>light": "Eclipse Blade", "light>dark": "Twilight Lantern", "dark>sports": "Sudden Death", "sports>dark": "Night Game", "light>sports": "Golden Goal", "sports>light": "Floodlit Field"};
+const SYNERGY = new Map();     // `${lead}|${tier}` -> def
+(function buildSynergy() {
+  const raceName = (id) => (races.find((r) => r.id === id) || { name:id }).name;
+  for (const L of Object.keys(SYN_KIT)) for (const P of Object.keys(SYN_KIT)) {
+    if (L === P || !TOWERS[L] || !TOWERS[P]) continue;
+    const tier = SYN_BASE + races.findIndex((r) => r.id === P);
+    const role = SYN_CONTROL_SCORE[L] > SYN_CONTROL_SCORE[P] ? 'control' : 'damage';
+    const k = SYN_KIT[L], pk = SYN_KIT[P];
+    const rx = REACTION_BY_PAIR.get(reactionPairKey(L, P));
+    const base = { synergy:true, needs:P, lead:L, partner:P, role };
+    if (L === 'sports' && P === 'water') { SYNERGY.set(L + '|' + tier, { ...WATER_POLO, ...base }); continue; }
+    const range = k.range + (pk.minor.range || 0);
+    const rangeMult = range >= 8 ? .9 : range <= 3 ? 1.25 : range <= 4.5 ? 1.1 : 1;
+    const dmg = Math.round((role === 'control' ? SYN.dpsControl : SYN.dpsDamage) * k.cd * SYN_SHAPE_MULT[k.shape.kind] * rangeMult);
+    const what = role === 'control' ? k.ctext : k.dtext;
+    const shapeLead = /bounce|arc|pass|pulse|line/.test(what) ? '' : `it ${SYN_SHAPE_TEXT[k.shape.kind]}; `;
+    const main = k[role], trait = role === 'control'
+      ? `SETUP: a creep it hits takes +${SYN.setupPct * 100}% from your ${raceName(L)} and ${raceName(P)} towers for ${SYN.setupDur}s.`
+      : `FOLLOW-THROUGH: +${SYN.follow * 100}% on a slowed, stunned, frozen or rooted creep. RALLY: your ${raceName(L)} and ${raceName(P)} towers within 2 cells deal +${SYN.rally * 100}%.`;
+    SYNERGY.set(L + '|' + tier, { ...base, name:SYN_NAMES[L + '>' + P] || `${raceName(L)}-${raceName(P)}`,
+      cost:role === 'control' ? SYN.costControl : SYN.costDamage, dmg, cd:k.cd, range, special:'synergy',
+      armorPierce:(main.armorPierce || 0) + (pk.minor.armorPierce || 0) || undefined,
+      repTier:k.rep[role === 'control' ? 0 : 1], kitName:k.kit ? k.kit[role === 'control' ? 0 : 1] : undefined,
+      syn:{ lead:L, partner:P, role, shape:k.shape, main, minor:pk.minor, short:role === 'control' ? k.cshort : k.dshort },
+      desc:`${role === 'control' ? 'CONTROL' : 'DAMAGE'} synergy of ${raceName(L)} and ${raceName(P)}; needs both. ${raceName(L)}-led: ${shapeLead}${role === 'control' ? k.ctext : k.dtext}. From ${raceName(P)}: ${pk.mtext}. Marks every creep with both elements, so it sets off ${rx ? rx.name : 'their reaction'} by itself. ${trait}` });
+  }
+})();
+function synergyListFor(raceId) {
+  const out = [];
+  for (const [key, def] of SYNERGY) { const [L, t] = key.split('|'); if (L === raceId) out.push({ def, tier:Number(t) }); }
+  return out;
+}
+/* RALLY, cached per board change: damage synergy towers buff their two elements' towers nearby. */
+let synRallyV = -1, synRallyList = [];
+function synRallyMult(tower) {
+  if (synRallyV !== towersVersion) {
+    synRallyV = towersVersion;
+    synRallyList = [...towers.values()].filter((t) => t.tier >= SYN_BASE && towerDefRaw(t.raceId, t.tier).role === 'damage');
+  }
+  if (!synRallyList.length) return 1;
+  if (tower._rallyV !== towersVersion) {
+    tower._rallyV = towersVersion;
+    tower._rally = synRallyList.some((s) => {
+      if (s === tower || s.owner !== tower.owner || underConstruction(s)) return false;
+      const d = towerDefRaw(s.raceId, s.tier);
+      return (tower.raceId === d.lead || tower.raceId === d.partner) && Math.hypot(s.r - tower.r, s.c - tower.c) <= SYN.rallyR;
+    }) ? 1 + SYN.rally : 1;
+  }
+  return tower._rally;
+}
+/* Called from applyDamage for every direct hit: SETUP on the creep and RALLY on the tower. */
+function synergyDamageMult(creep, tower) {
+  let m = 1;
+  if ((creep.synSetupUntil || 0) > simTime && (tower.raceId === creep.synSetupA || tower.raceId === creep.synSetupB)) m *= 1 + SYN.setupPct;
+  if (towers.size) m *= synRallyMult(tower);
+  return m;
+}
+function synControlled(c) {
+  return (c.slowUntil || 0) > simTime || (c.stunUntil || 0) > simTime || (c.frozenUntil || 0) > simTime || (c.rootUntil || 0) > simTime || (c.frostUntil || 0) > simTime;
+}
+function synNear(x, y, r, half, skip, groundOnly) {
+  return creepsNear(x, y, r + 1).filter((o) => o.hp > 0 && o.half === half && !skip.has(o) && !(groundOnly && o.air) && Math.hypot(o.x - x, o.y - y) <= r)
+    .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+}
+/* Who a synergy shot touches, by its lead's shape. A bounce is real projectiles (resolveSynergyShot). */
+function synergyTargets(tower, stats, target, half, ix, iy) {
+  const sh = stats.syn.shape, out = [{ c:target, m:1, primary:true }], seen = new Set([target]);
+  if (sh.kind === 'splash') synNear(ix, iy, sh.r, half, seen, stats.groundOnly).slice(0, 7).forEach((o) => out.push({ c:o, m:sh.m }));
+  else if (sh.kind === 'chain') {
+    let from = target;
+    for (let i = 0; i < sh.n; i += 1) {
+      const nx = synNear(from.x, from.y, sh.r, half, seen, stats.groundOnly)[0]; if (!nx) break;
+      seen.add(nx); out.push({ c:nx, m:stats.syn.main.chainFull ? 1 : sh.m });
+      pushFx({ kind:'bolt', x1:from.x, y1:from.y, x2:nx.x, y2:nx.y, until:simTime + .22 });
+      from = nx;
+    }
+  } else if (sh.kind === 'pierce') {
+    const tx = tower.c + .5, ty = tower.r + .5, dx = ix - tx, dy = iy - ty, len2 = dx * dx + dy * dy;
+    if (len2 > 1e-6) {
+      const len = Math.sqrt(len2), reach = 1 + sh.behind / len;
+      for (const o of synNear(ix, iy, sh.behind + 1.5, half, seen, stats.groundOnly)) {
+        const t = Math.max(0, Math.min(reach, ((o.x - tx) * dx + (o.y - ty) * dy) / len2));
+        if (Math.hypot(o.x - (tx + dx * t), o.y - (ty + dy * t)) <= .55) out.push({ c:o, m:sh.m });
+      }
+    }
+  } else if (sh.kind === 'pulse') {
+    synNear(tower.c + .5, tower.r + .5, stats.range, half, seen, stats.groundOnly)
+      .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y))
+      .slice(0, sh.n - 1).forEach((o) => out.push({ c:o, m:sh.m }));
+  }
+  return out;
+}
+function synSlow(o, pct, dur) { o.slowPct = Math.max((o.slowUntil || 0) > simTime ? (o.slowPct || 0) : 0, pct); o.slowUntil = Math.max(o.slowUntil || 0, simTime + dur); }
+function synShove(o, cells) { if (o.air || o.boss || o.hp <= 0) return; const g = creepGoals(o); shoveCreep(o, g[Math.max(0, o.cpIndex - 1)], cells); }
+/* One synergy hit on a list of creeps: damage with the lead's role kit and the partner's minor, then
+   the control, then the two marks and SETUP. */
+function synergyStrike(tower, stats, hits) {
+  const syn = stats.syn, main = syn.main, minor = syn.minor, kits = [main, minor];
+  const any = (f) => main[f] !== undefined || minor[f] !== undefined;
+  tower.synShots = (tower.synShots || 0) + 1;
+  const every = main.every && tower.synShots % main.every[0] === 0 ? main.every[1] : 1;
+  const primary = hits[0].c;
+  if (main.focus || minor.focus) {
+    if (tower.synFocusId === primary.id) tower.synFocus = (tower.synFocus || 0) + 1; else { tower.synFocusId = primary.id; tower.synFocus = 0; }
+  }
+  if (any('streak')) {
+    const hot = simTime - (tower.synLastHit ?? -99) <= stats.cd + .6;
+    tower.synStreak = hot ? (tower.synStreak || 0) + 1 : 0; tower.synLastHit = simTime;
+  }
+  let lead = null;
+  if (main.snipe) lead = creeps.filter((c) => c.hp > 0 && c.half === primary.half).sort((a, b) => creepProgress(b) - creepProgress(a))[0];
+  let crit = false, rooted = 0;
+  for (const h of hits) {
+    const c = h.c; if (c.hp <= 0) continue;
+    let dmg = stats.dmg * h.m * every;
+    for (const k of kits) {
+      if (k.vsSlowed && synControlled(c)) dmg *= 1 + k.vsSlowed;
+      if (k.vsAir && c.air) dmg *= 1 + k.vsAir;
+      if (k.underHalf && c.hp < c.maxHp * .5) dmg *= 1 + k.underHalf;
+      if (k.overHalf && c.hp > c.maxHp * .5) dmg *= 1 + k.overHalf;
+      if (k.crit && rng() < k.crit[0]) { dmg *= k.crit[1]; if (h.primary) crit = true; }
+      if (k.double && rng() < k.double) { dmg *= 2; if (h.primary) crit = true; }
+      if (k.focus && h.primary) dmg *= 1 + Math.min(k.focus[1], k.focus[0] * tower.synFocus);
+      if (k.streak) dmg *= 1 + Math.min(k.streak[1], k.streak[0] * tower.synStreak);
+      if (k.curHp) dmg += Math.min(stats.dmg * 3, c.hp * k.curHp);
+    }
+    if (main.snipe && c === lead) dmg *= 1 + main.snipe;
+    if (syn.role === 'damage' && synControlled(c)) dmg *= 1 + SYN.follow;
+    applyDamage(c, dmg, tower, false, { waterCritHandled:true });
+    for (const k of kits) if (k.trueFrac && c.hp > 0) applyDamage(c, dmg * k.trueFrac, tower, true);
+    if (c.hp <= 0) continue;
+    for (const k of kits) {
+      if (k.execute && !c.boss && c.hp < c.maxHp * k.execute) { applyDamage(c, c.hp + (c.shield || 0) + 1, tower, true, { bypassShield:true }); break; }
+    }
+    if (c.hp <= 0) continue;
+    // control
+    for (const k of kits) {
+      if (k.slow) synSlow(c, k.slow[0], k.slow[1]);
+      if (k.slowUnder && c.hp < c.maxHp * .5) synSlow(c, k.slowUnder[0], k.slowUnder[1]);
+      if (k.stunAll && !c.air && rng() < k.stunAll[1]) tryHold(c, simTime + k.stunAll[0]);
+      if (k.burn) pushDot(c, dmg * k.burn[0], k.burn[1]);
+      if (k.venom) { c.venom = (c.venom || 0) + dmg * k.venom; c.venomUntil = simTime + TRAIT.poisonDur; }
+      if (h.primary) {
+        if (k.stun && !c.air && rng() < k.stun[1]) tryHold(c, simTime + k.stun[0]);
+        if (k.stunOver && !c.air && c.hp > c.maxHp * .5 && rng() < k.stunOver[1]) tryHold(c, simTime + k.stunOver[0]);
+        if (k.push && rng() < k.push[1]) synShove(c, k.push[0]);
+        if (k.pushUnder && c.hp < c.maxHp * .5 && rng() < k.pushUnder[1]) synShove(c, k.pushUnder[0]);
+        if (k.expose) { c.exposedPct = Math.max((c.exposedUntil || 0) > simTime ? (c.exposedPct || 0) : 0, k.expose[0]); c.exposedUntil = Math.max(c.exposedUntil || 0, simTime + k.expose[1]); }
+        if (k.shred) { c.bulwarkArmorShredPct = Math.max((c.bulwarkArmorShredUntil || 0) > simTime ? (c.bulwarkArmorShredPct || 0) : 0, k.shred[0]); c.bulwarkArmorShredUntil = Math.max(c.bulwarkArmorShredUntil || 0, simTime + k.shred[1]); }
+        if (k.freezeEvery && tower.synShots % k.freezeEvery === 0) {
+          if (c.boss) synSlow(c, 50, k.freeze * 2); else c.frozenUntil = Math.max(c.frozenUntil || 0, simTime + k.freeze);
+        }
+        if (k.rootEvery && tower.synShots % k.rootEvery === 0) {
+          [c, ...(k.rootN ? synNear(c.x, c.y, 1, c.half, new Set([c]), true).slice(0, k.rootN - 1) : [])].forEach((o) => {
+            if (o.air) return;
+            if (o.boss) synSlow(o, 60, k.root); else if (tryHold(o, simTime + k.root)) { o.knockKind = 'root'; o.knockUntil = o.stunUntil; rooted += 1; }
+          });
+        }
+        if (k.arc) {
+          const o = synNear(c.x, c.y, k.arc[1], c.half, new Set([c]), false)[0];
+          if (o) { applyDamage(o, dmg * k.arc[0], tower); pushFx({ kind:'bolt', x1:c.x, y1:c.y, x2:o.x, y2:o.y, until:simTime + .2 }); }
+        }
+      }
+    }
+    // both elements: the lead through the ordinary path (it reacts with what is there), the partner as a mark
+    /* A synergy tower may set off its own pair's reaction (its partner mark, left by itself) once every
+       selfRxCd seconds; a mark left by a real partner tower always reacts. Without this an area tower
+       reacted on every creep it touched, every shot, and the reaction's own splash compounded it. */
+    const own = c.synMarkKey === tower.key && ((c.marks && c.marks[syn.partner]) || 0) > simTime;
+    if (own && (tower.synRxAt ?? -99) + SYN.selfRxCd > simTime) {
+      const keep = c.marks[syn.partner]; c.marks[syn.partner] = 0;
+      elementHit(c, tower, stats);
+      if (c.marks) c.marks[syn.partner] = Math.max(c.marks[syn.partner] || 0, keep);
+    } else {
+      if (own) tower.synRxAt = simTime;
+      elementHit(c, tower, stats);
+    }
+    if (c.hp > 0) {
+      c.marks = c.marks || {}; c.marks[syn.partner] = simTime + ELEMENT_MARK_DUR; c.synMarkKey = tower.key;
+      if (syn.role === 'control') { c.synSetupA = syn.lead; c.synSetupB = syn.partner; c.synSetupUntil = simTime + SYN.setupDur; }
+    }
+  }
+  if (main.strike && hits.length >= 3) {
+    hits.forEach((h) => { if (h.c.hp > 0 && !h.c.air) tryHold(h.c, simTime + main.strike); });
+    pushFx({ kind:'num', x:primary.x, y:primary.y - 1, text:'STRIKE!', until:simTime + 1, color:'#ffe066', big:true });
+  }
+  if (crit && primary.hp > 0) pushFx({ kind:'num', x:primary.x, y:primary.y - .6, text:'✦', until:simTime + .6, color:'#ffc93d' });
+  if (rooted) pushFx({ kind:'num', x:primary.x, y:primary.y - .6, text:'⩗', until:simTime + .7, color:'#8fe6b8' });
+}
+function updateSynergyTower(tower, stats, dt) {
+  tower.cooldown -= dt;
+  if (tower.cooldown > 0) return;
+  const target = pickTarget(tower, stats);
+  if (!target) { tower.cooldown = .08; return; }
+  tower.cooldown = stats.cd;
+  const live = towerLiveStats(tower), half = halfOfRow(tower.r), cx = tower.c + .5, cy = tower.r + .5;
+  if (live.syn.shape.kind === 'pulse') {
+    creditAttack(tower, live);
+    synergyStrike(tower, live, synergyTargets(tower, live, target, half, target.x, target.y));
+    pushFx({ kind:'pulse', x:cx, y:cy, radius:live.range, color:live.color, until:simTime + .45, look:live.name });
+  } else {
+    projectiles.push({ tower, stats:live, target, half, style:'synergy', x:cx, y:cy, sx:cx, sy:cy, tx:target.x, ty:target.y, t:0,
+      dur:live.syn.shape.kind === 'pierce' ? .18 : SYN_KIT[live.lead].look && SYN_KIT[live.lead].look.lob ? .34 : .24 });
+  }
+  if (half === PLAYER_HALF) mpEmitShot(tower, live, target);
+}
+function resolveSynergyShot(projectile) {
+  const { tower, stats, half } = projectile;
+  let target = projectile.target;
+  const ix = target && target.hp > 0 ? target.x : projectile.tx, iy = target && target.hp > 0 ? target.y : projectile.ty;
+  const sh = stats.syn.shape;
+  pushFx({ kind:'impact', x:ix, y:iy, color:stats.color, big:sh.kind === 'splash', until:simTime + .35, look:stats.name });
+  if (half === PLAYER_HALF && tower) mpEmit([FX_HIT, r2(ix), r2(iy), races.findIndex((x) => x.id === tower.raceId), sh.kind === 'splash' ? 1 : 0]);
+  if (!target || target.hp <= 0) target = synNear(ix, iy, .9, half, new Set(), stats.groundOnly)[0];
+  if (!target || !tower) return;
+  if (!projectile.bounced) creditAttack(tower, stats);
+  if (projectile.synHop) {
+    synergyStrike(tower, { ...stats, dmg:stats.dmg * (projectile.damageMult || 1), syn:{ ...stats.syn, main:{ ...stats.syn.main, every:null, strike:null } } }, [{ c:target, m:1, primary:true }]);
+    projectile.synSeen.push(target);
+  } else synergyStrike(tower, stats, synergyTargets(tower, stats, target, half, ix, iy));
+  if (sh.kind === 'bounce') {
+    const seen = projectile.synSeen || [target], left = projectile.synHop ? projectile.synLeft : sh.n;
+    if (left > 0) {
+      const nx = synNear(ix, iy, 2.5, half, new Set(seen), stats.groundOnly)[0];
+      if (nx) projectiles.push({ tower, stats, target:nx, half, style:'synergy', bounced:true, synHop:true, synLeft:left - 1, synSeen:seen,
+        damageMult:(projectile.damageMult || 1) * sh.m, x:ix, y:iy, sx:ix, sy:iy, tx:nx.x, ty:nx.y, t:0, dur:.2 });
+      else if (!projectile.synHop && stats.syn.main.strike) { /* fewer than 3 in reach: no strike */ }
+    }
+    // a strike needs all three: checked when the last hop lands
+    if (projectile.synHop && stats.syn.main.strike && seen.length >= 3 && left <= 1) {
+      seen.forEach((o) => { if (o.hp > 0 && !o.air) tryHold(o, simTime + stats.syn.main.strike); });
+      pushFx({ kind:'num', x:ix, y:iy - 1, text:'STRIKE!', until:simTime + 1, color:'#ffe066', big:true });
+    }
+  }
+}
+/* The crest over a synergy tower's lead art: a broken ring and an orbiting bead in the partner's colour,
+   and the role at the top right (a blue diamond for control, an amber star for damage). */
+function drawSynergyCrest(ctx, stats) {
+  const pc = RW_ELEMENT[stats.partner] || '#ffffff', t = rmReduced() ? 0 : simTime, TAU = Math.PI * 2;
+  ctx.save(); ctx.translate(0, -1.2); ctx.lineCap = 'round';
+  ctx.strokeStyle = '#0b1016'; ctx.lineWidth = 2.4; ctx.globalAlpha = .55;
+  for (let i = 0; i < 2; i += 1) { const a = t * .8 + i * Math.PI; ctx.beginPath(); ctx.arc(0, 0, 9.4, a, a + 2.3); ctx.stroke(); }
+  ctx.strokeStyle = pc; ctx.lineWidth = 1.2; ctx.globalAlpha = .95;
+  for (let i = 0; i < 2; i += 1) { const a = t * .8 + i * Math.PI; ctx.beginPath(); ctx.arc(0, 0, 9.4, a, a + 2.3); ctx.stroke(); }
+  const a = -t * 1.5, bx = Math.cos(a) * 9.4, by = Math.sin(a) * 9.4;
+  ctx.globalAlpha = 1; ctx.fillStyle = pc; ctx.strokeStyle = '#0b1016'; ctx.lineWidth = .7;
+  ctx.beginPath(); ctx.arc(bx, by, 2, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffffaa'; ctx.beginPath(); ctx.arc(bx - .6, by - .6, .6, 0, TAU); ctx.fill();
+  ctx.translate(7, -7.6);
+  if (stats.role === 'control') { lookPoly(ctx, [0, -2.4, 2, 0, 0, 2.4, -2, 0], '#8fd8ff', '#0b1016', .7); }
+  else { lookStar(ctx, 5, 2.6, 1.1, '#ffb347'); ctx.strokeStyle = '#0b1016'; ctx.lineWidth = .5; }
+  ctx.restore();
+}
+
 // the 52 built from parts: each part is one line of the effect, applied in this order
 function runReactionParts(rx, creep, tower, base, ep, rxTargets) {
   const f = rx.fx, around = (o) => [creep, ...nearbyCreeps(creep, o.r, Math.max(0, (o.n || 1) - 1))];
@@ -7107,6 +7472,7 @@ function poloSoak(creep) {
 function resolveProjectileHit(projectile) {
   const { tower, stats } = projectile;
   const target = projectile.target;
+  if (stats && stats.syn) return resolveSynergyShot(projectile);
   if (tower?.raceId === 'wind') return resolveWindShot(projectile);
   if (tower?.raceId === 'water') return resolveWaterShot(projectile);
   const impactX = target && target.hp > 0 ? target.x : projectile.tx;
@@ -7783,6 +8149,7 @@ function updateTower(tower, dt) {
     return;
   }
   const beamStats = towerStatsRO(tower);   // read-only; a projectile below gets its own copy
+  if (beamStats.syn) return updateSynergyTower(tower, beamStats, dt);
   if (beamStats.special === 'chaospulse') {
     tower.cooldown -= dt;
     if (tower.cooldown > 0 || !pickTarget(tower, beamStats)) return;
@@ -10576,7 +10943,9 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
      top of, so the sprite is drawn here, on the cell's own centre, with the
      plinth behind it. A hair above true centre because a top-down three-quarter
      view reads as grounded when its mass sits slightly low. */
-  const sid = spriteIdForTower(race, stats.spriteTier ?? tier, stats.spriteName || stats.name);
+  // a synergy tower stands on its lead element's art (one rung for control, one for damage), with a crest
+  const art = stats.synergy && stats.repTier != null ? towerDef(race, stats.repTier) : stats;
+  const sid = art === stats ? spriteIdForTower(race, stats.spriteTier ?? tier, stats.spriteName || stats.name) : spriteIdForTower(race, art.spriteTier ?? art.tier, art.spriteName || art.name);
   ctx.save(); ctx.scale(mass, mass);
   /* BREATHE AND KICK (motion pass 2). Idle, a tower rises and settles a little out of step
      with its neighbours; when it fires it squashes into its base and springs back over 0.16s.
@@ -10587,11 +10956,11 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
     const kick = since < .16 ? Math.sin(since / .16 * Math.PI) * (1 - since / .16) : 0;
     ctx.translate(0, 7); ctx.scale(1 + kick * .1, 1 + breathe - kick * .14); ctx.translate(0, -7);
   }
-  const drew = race === 'sports' && SPORTS_KIT[stats.name] ? drawSportsStructure(ctx, stats)
-    : race === 'water' && stats.special !== 'bulwark' ? drawWaterStructure(ctx, stats)
-    : (BUILDER_ICON_ART[stats.name] || (race === 'wind' && WIND_ICON_ART[stats.special])) ? drawWindTowerStructure(ctx, stats)
-    : race === 'ninja' && stats.weaponKind ? drawNinjaWeaponStructure(ctx, stats)
-    : stats.special === 'bola' ? drawTechBolaStructure(ctx) : (drawGenTower(ctx, sid) || drawSprite(ctx, 'tower', sid, 0, -1.2, 19));
+  const drew = race === 'sports' && SPORTS_KIT[art.name] ? drawSportsStructure(ctx, art)
+    : race === 'water' && art.special !== 'bulwark' ? drawWaterStructure(ctx, art)
+    : (BUILDER_ICON_ART[art.name] || (race === 'wind' && WIND_ICON_ART[art.special])) ? drawWindTowerStructure(ctx, art)
+    : race === 'ninja' && art.weaponKind ? drawNinjaWeaponStructure(ctx, art)
+    : art.special === 'bola' ? drawTechBolaStructure(ctx) : (drawGenTower(ctx, sid) || drawSprite(ctx, 'tower', sid, 0, -1.2, 19));
   if (!drew) {
     ctx.save(); ctx.translate(0, bottom);
     ctx.fillStyle = hex; ctx.strokeStyle = '#0c122099'; ctx.lineWidth = .9; ctx.lineJoin = 'round';
@@ -10599,6 +10968,7 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
     rwBody(ctx, race, 5, bottom + 8.5, simTime + (tower.key % 97) * .61, tier);
     ctx.restore();
   }
+  if (stats.synergy) drawSynergyCrest(ctx, stats);
   // the key light: a rim on the lit side, a shade on the far side, same for every piece on the board
   ctx.lineWidth = 1.1; ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(255,255,255,.30)';
@@ -11299,6 +11669,12 @@ const TOWER_LOOK = {
   'Slam Dunker':{ hit:'slam', z:1.5 },
   'Water Polo':{ hit:'splat', z:1 },
 };
+/* SYNERGY looks: the lead element's shot and trail, the partner's impact, the partner's colour as the accent. */
+for (const def of SYNERGY.values()) {
+  if (!def.lead || TOWER_LOOK[def.name]) continue;
+  const lk = SYN_KIT[def.lead].look || {}, pl = SYN_KIT[def.partner].look || {};
+  TOWER_LOOK[def.name] = { ...lk, hit:pl.hit || lk.hit || 'splat', acc:RW_ELEMENT[def.partner], z:1.15 };
+}
 function towerLook(stats) { return stats && TOWER_LOOK[stats.name]; }
 const LOOK_ACCENT = { ice:'#eafcff', fire:'#ffe7a0', earth:'#f0dcae', tech:'#edf8ff', crystal:'#f6e8ff', poison:'#e9ffc8', stone:'#f2f4f8', electricity:'#fffbe0', gravity:'#f3d9ff', beam:'#effffa', ninja:'#ffffff', wind:'#f0fff8', water:'#e0f8ff', sports:'#fff1e0' };
 function lookPoly(ctx, pts, fill, stroke, lw) { ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) i ? ctx.lineTo(pts[i], pts[i + 1]) : ctx.moveTo(pts[i], pts[i + 1]); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } }
@@ -11367,7 +11743,7 @@ function drawLookTrail(ctx, trail, shape, ink, acc, t, flight, reduced, ph) {
 }
 function drawLookShot(ctx, p, look, race, color, x, y, k, reduced) {
   const t = Number.isFinite(p.t) ? p.t : 0, flight = Math.sin(Math.PI * Math.max(0, Math.min(1, k)));
-  const ink = color || '#ffffff', acc = LOOK_ACCENT[race] || '#ffffff', ph = p.sx * 4.7 + p.sy * 8.3;
+  const ink = color || '#ffffff', acc = look.acc || LOOK_ACCENT[race] || '#ffffff', ph = p.sx * 4.7 + p.sy * 8.3;
   ctx.save();
   ctx.translate(x, y - (look.lob ? flight * look.lob * (CELL / 20) * 2 : 0));
   ctx.rotate(Math.atan2(p.ty - p.sy, p.tx - p.sx));
@@ -11550,7 +11926,7 @@ function drawSportsStructure(ctx, stats) {
 /* The ball in flight. Tennis hops, the fastball streaks, the kick bends, the bowling ball rolls along the
    ground, the drive hangs high, and the dunk goes up in a flaming arc and comes down hard. */
 function drawSportsShot(ctx, p, x, y, k, reduced) {
-  const kit = SPORTS_KIT[p.stats.name]; if (!kit) return false;
+  const kit = SPORTS_KIT[p.stats.name] || SPORTS_KIT[p.stats.kitName]; if (!kit) return false;
   const S = FX_SCALE, t = Number.isFinite(p.t) ? p.t : 0, arc = Math.sin(Math.PI * k);
   const dx = (p.tx - p.sx) * CELL, dy = (p.ty - p.sy) * CELL, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
   const shadow = (sx, sy, w) => { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(sx, sy + 1.5 * S, Math.max(.5, w), Math.max(.3, w * .38), 0, 0, Math.PI * 2); ctx.fill(); };
@@ -11942,7 +12318,7 @@ function drawProjectile(ctx, p) {
     ctx.fillStyle='#d2f8ff';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();
     ctx.restore(); return;
   }
-  if (SPORTS_KIT[p.stats && p.stats.name] && drawSportsShot(ctx, p, x, y, k, reduced)) { ctx.restore(); return; }
+  if (p.stats && (SPORTS_KIT[p.stats.name] || SPORTS_KIT[p.stats.kitName]) && drawSportsShot(ctx, p, x, y, k, reduced)) { ctx.restore(); return; }
   if (p.style === 'meteor') fxGlow(ctx, x, y - (1 - k) * 100, 12, color, .55);
   else if (p.style === 'rocket') fxGlow(ctx, x, y - Math.sin(k * Math.PI) * 34, 7, '#ffb86b', .5);
   else if (p.style !== 'macepulse') fxGlow(ctx, x, y, p.style === 'machinegun' ? 6 : 10, color, .7);
@@ -12099,7 +12475,7 @@ function drawEffect(ctx, effect) {
     fxGlow(ctx, cx, cy, baseR * 1.25 + 5, effect.color, (1 - k) * .75);
     if (effect.big) fxGlow(ctx, cx, cy, 6, '#ffffff', (1 - k * 2.5) * .45);
     const lk = effect.look && TOWER_LOOK[effect.look];
-    if (lk && lk.hit) drawLookImpact(ctx, lk.hit, cx, cy, baseR * Math.min(1.5, lk.z || 1), k, effect.color, LOOK_ACCENT[el] || '#ffffff', reduced, effect.x * 7 + effect.y * 3);
+    if (lk && lk.hit) drawLookImpact(ctx, lk.hit, cx, cy, baseR * Math.min(1.5, lk.z || 1), k, effect.color, lk.acc || LOOK_ACCENT[el] || '#ffffff', reduced, effect.x * 7 + effect.y * 3);
     else {
     // base expanding ring (always drawn)
     ctx.strokeStyle = effect.color; ctx.globalAlpha = clamp01(1 - k); ctx.lineWidth = 2;
@@ -12251,7 +12627,7 @@ function drawEffect(ctx, effect) {
       for (let i = 0; i < n; i += 1) { const a = i / n * Math.PI * 2 + k * 3; const r1 = Math.max(0, R - 4), r2 = Math.max(0, R + 4 + (reduced ? 0 : Math.random() * 4)); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke(); }
       ctx.globalAlpha = clamp01((1 - k) * .15); ctx.fillStyle = effect.color;
       ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, R), 0, Math.PI * 2); ctx.fill();
-    } else if (effect.look && TOWER_LOOK[effect.look] && TOWER_LOOK[effect.look].pulse && drawLookPulse(ctx, TOWER_LOOK[effect.look].pulse, cx, cy, R, k, effect.color, LOOK_ACCENT.gravity, reduced)) {
+    } else if (effect.look && TOWER_LOOK[effect.look] && TOWER_LOOK[effect.look].pulse && drawLookPulse(ctx, TOWER_LOOK[effect.look].pulse, cx, cy, R, k, effect.color, TOWER_LOOK[effect.look].acc || LOOK_ACCENT.gravity, reduced)) {
       // a Gravity tower's own pulse
     } else {
       // gravity/warp: concentric rings that ripple inward around a dark core
@@ -13239,11 +13615,9 @@ function renderTowerList() {
     const lum = def.lumber || 0;
     const poor = player && (player.gold < def.cost || (player.lumber || 0) < lum);
     return `<button type="button" class="tower-row build-choice ${tier === selectedTowerTier ? 'selected' : ''}${poor ? ' poor' : ''}" data-tower="${tier}" aria-pressed="${tier === selectedTowerTier}" aria-haspopup="dialog" aria-keyshortcuts="F2" title="Hold for stats" style="--race:${def.color}">
-      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}${def.combo ? ' <em class="build-combo">COMBO</em>' : ''}</span><span class="build-line"><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b>${def.groundOnly ? '<em class="build-tag">NO AIR</em>' : def.airOnly ? '<em class="build-tag">AIR ONLY</em>' : ''}</span><small class="build-stats">${buildCardStats(def, raceId)}</small><small class="build-ability" style="color:${def.color}">${buildCardAbility(def, raceId)}</small></button>`;
-  }).join('') + towerListFor(raceId).map((d, tier) => (comboLocked(d) ? towerDef(raceId, tier) : null)).filter(Boolean).map((def) => {
-    const need = races.find((r) => r.id === def.needs);
-    return `<div class="tower-row build-choice build-locked" aria-disabled="true">${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)} <em class="build-combo">COMBO</em></span><span class="build-line"><b class="build-cost">🔒 ${def.cost}g</b></span><span class="build-ability">needs ${need ? need.symbol + ' ' + need.name : def.needs} too</span></div>`;
-  }).join('');
+      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}${def.synergy ? ' <em class="build-combo">SYNERGY</em>' : ''}</span><span class="build-line"><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b>${def.groundOnly ? '<em class="build-tag">NO AIR</em>' : def.airOnly ? '<em class="build-tag">AIR ONLY</em>' : ''}</span><small class="build-stats">${buildCardStats(def, raceId)}</small><small class="build-ability" style="color:${def.color}">${buildCardAbility(def, raceId)}</small></button>`;
+  }).join('') + (player && (player.races || []).length < 2 && licenseAllowed()
+    ? `<div class="tower-row build-choice build-locked" aria-disabled="true"><span class="build-emblem" aria-hidden="true">⚗</span><span class="build-name">Synergy tower <em class="build-combo">SYNERGY</em></span><span class="build-line"><b class="build-cost">🔒</b></span><span class="build-ability">add a second element: every pair unlocks one here</span></div>` : '');
   document.querySelectorAll('#tower-list [data-tower]').forEach((button) => button.addEventListener('click', () => {
     if (towerInfoSuppressClick) { towerInfoSuppressClick = false; return; }
     selectedTowerTier = Number(button.dataset.tower);
@@ -13305,6 +13679,7 @@ const BUILD_ABILITY = {
   bulwark:'wall · upgrade with lumber', sportskick:'30% kicks it back', golfcrit:'25% crit · deep range', waterpolo:'passes to 3 · soaks'
 };
 function buildCardAbility(def, raceId) {
+  if (def.syn) return (def.role === 'control' ? '◆ control · ' : '★ damage · ') + def.syn.short;
   if (def.strike) return 'rolls a line · STRIKE';
   if (def.special === 'slow') return raceId === 'crystal' ? 'chills · splashes' : 'frost slow → freeze';
   if (def.special === 'basic') return raceId === 'dark' ? '+40% under ½ health' : raceId === 'light' ? '+40% over ½ health' : 'single shot';
@@ -17477,6 +17852,13 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-12', title:'Synergy towers: two for every pair of elements', items:[
+    'Hold two elements and each of your build lines gains a SYNERGY tower built from both: 306 of them, two for every pair. One leans on each element: it fires like that element and stands on its art, with a ring and bead in the partner\'s colour.',
+    'Every pair has one CONTROL tower and one DAMAGE tower. The control one is led by the more control-minded element (Gravity, Ice, Water and Wind most; Fire and Ninja least). Water + Electricity is Shock Tide (soaks and washes back) and Electric Eel (full-strength arcs).',
+    'Control towers SET UP: a creep they hit takes +15% from your towers of either element. Damage towers FOLLOW THROUGH (+35% on a slowed, stunned or rooted creep) and RALLY (your towers of either element within 2 cells deal +10%).',
+    'Every synergy tower marks creeps with both elements, so it sets off its pair\'s reaction on its own (once every 2.5s) and primes both for your other towers. Each borrows one touch from its partner: a chill, a burn, a crit, extra reach.',
+    'Water Polo is now the Sports + Water damage tower; Wave Pool is its control partner.',
+  ] },
   { date:'2026-12-09', title:'Water Polo: the first combo tower', items:[
     'Hold both Sports and Water and the Sports line unlocks Water Polo (320g). It passes the ball from creep to creep, up to 3 passes at 75% each, soaks everything it touches (slowed 25%), hits +50% on a creep standing in a puddle, and marks each one with Water as well as Sports, so it sets up its own Splash Zone and every Water reaction.',
     'Without Water it sits at the end of the Sports line, locked, so you know it is there.',
