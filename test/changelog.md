@@ -9,6 +9,19 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 12, 2026 — IP scrub for the store build (Claude)
+
+From the independent review: the build still shipped a third-party asset and the old working title.
+
+- **Removed the embedded reference route map** (a 256×256 PNG, 170 KB of base64) from `test/index.html`,
+  root `index.html` and `arena/index.html`. It looked like a minimap of the map this project began as,
+  which the house rule forbids. It was only drawn in debug mode and the drawpad; both now show no
+  backdrop. It remains in git history; removing it from history would take a force-push.
+- **Renamed the `wmw-*` storage keys and room channels** to `rimewall-*` (profile, telemetry, map sketch,
+  collaboration tasks, multiplayer config, BroadcastChannel, MQTT topic, Supabase channel, download file
+  names). Old saves are copied to the new keys the first time the new build runs (checked: a profile with
+  42 wins survives a reload). Test builds before and after this change cannot join each other's rooms.
+
 ## December 12, 2026 — Towers no longer self-destruct in a busy maze (Claude)
 
 Gene: "In the last game, it seems like when building too many towers or mazing into my teammates base
