@@ -3942,15 +3942,32 @@ function creepUnstick(creep) {
   return true;
 }
 function towerTrapsCreep(key, half) {
+  // A crowded cell shares the same reachability result for a given flag.
+  // Cache only for this probe: the tower layout can change on the next build.
+  const checked = new Set();
   for (const c of creeps) {
     if (c.hp <= 0 || c.air || c.half !== half || c.state === 'attack') continue;
     const goal = creepGoals(c)[c.cpIndex];
     if (!goal) continue;
     const here = creepCell(c);
+    const pair = idx(here.r, here.c) * (ROWS * COLS) + idx(goal.r, goal.c);
+    if (checked.has(pair)) continue;
+    checked.add(pair);
     if (findPath(here, goal)) continue;
     if (findPath(here, goal, key)) return c;
   }
   return null;
+}
+// A speculative build is not a real tower: no version bump, route HUD refresh,
+// animation, selection changes or repath until the placement actually succeeds.
+function probeTowerPlacement(tower, half) {
+  const key = tower.key;
+  if (towers.has(key)) return { seals:true, traps:null };
+  towers.set(key, tower);
+  try {
+    const seals = routeLength(half, 'west') == null || routeLength(half, 'east') == null;
+    return { seals, traps:seals ? null : towerTrapsCreep(key, half) };
+  } finally { towers.delete(key); }
 }
 function routesAreOpen() {
   return ['north', 'south'].every((half) => ['west', 'east'].every((side) => routeLength(half, side) !== null));
@@ -5810,6 +5827,16 @@ function updateCreep(creep, dt) {
   if ((creep.rootUntil || 0) > now && creep.state !== 'attack') return;
 
   if (creep.state === 'attack') {
+    // Ordinary creeps should resume walking if a sale or teammate update
+    // opens their route. Deliberate siege attackers keep their attack orders.
+    if (!creep.attacker && creep._attackRouteVersion !== towersVersion) {
+      creep._attackRouteVersion = towersVersion;
+      if (ensurePath(creep) || (!creep.air && creepUnstick(creep))) {
+        creep.state = 'walk'; creep.blockTargetKey = null;
+        creep._atkKey = null; creep._atkPath = null;
+        return;
+      }
+    }
     const tower = towers.get(creep.blockTargetKey);
     if (!tower) { creep.state = 'walk'; creep.blockTargetKey = null; creep.path = null; return; }
     const dist = Math.hypot(tower.c + .5 - creep.x, tower.r + .5 - creep.y);
@@ -5911,6 +5938,7 @@ function updateCreep(creep, dt) {
     if (blocker) {
       if (creep.state !== 'attack') log(`${creep.name} is hard-blocked and attacking ${towerDef(blocker.raceId, blocker.tier).name} (${Math.max(0, Math.round(blocker.blockHp))} HP left).`);
       creep.state = 'attack'; creep.blockTargetKey = blocker.key; creep.attackClock = .4;
+      creep._attackRouteVersion = towersVersion;
       blocker.blockingAt = simTime;   // drives the red blocking marker on the board
     }
     return;
@@ -9161,13 +9189,14 @@ function updateComputer(ai,half,dt) {
       let tier=list[0].chassis || (ai.towersBuilt || 0)<aiBreadthTarget()?0:maxTier;
       while(tier>0 && list[tier].cost>budget*.7)tier--;   // was half the purse; a tier-5 tower needed 700g in hand
       const def=towerDef(ai.raceId,tier);
-      if(budget>=def.cost){
+      // An occupied spot is temporary: retry it rather than permanently skipping it.
+      if(budget>=def.cost && !creepOverlapsCell(spot.r,spot.c,half)){
         const t=makeTower(spot.r,spot.c,ai.raceId,tier,half===PLAYER_HALF?'player':'enemy');
         t.aiBuildOrder=repair?repair.order:(ai.towersBuilt || 0);
         if(ai!==enemy){t.allyHalf=half;t.allySeat=ai.seat;}
-        addTower(t);
-        if(routeLength(half,'west')==null || routeLength(half,'east')==null || towerTrapsCreep(t.key,half))removeTower(t.key);
-        else {
+        const probe = probeTowerPlacement(t, half);
+        if (!probe.seals && !probe.traps) {
+          addTower(t);
           aiSpend(ai,def.cost);
           if(repair)ai.repairs=(ai.repairs || 0)+1;
           else {
@@ -11322,7 +11351,7 @@ function drawCrystalLinks(ctx,tower) {
       for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if((dr||dc)&&crystalLegalCell(tower.r+dr,tower.c+dc)) crystalPreviewCells.push({r:tower.r+dr,c:tower.c+dc});
     }
     if(f.members.length<4) for(const cell of crystalPreviewCells) {
-      if(creeps.some(c=>c.hp>0 && Math.floor(c.x)===cell.c && Math.floor(c.y)===cell.r)) continue;
+      if(creepOverlapsCell(cell.r,cell.c,PLAYER_HALF)) continue;
       ctx.fillStyle='#cf9dff';ctx.globalAlpha=.22;ctx.fillRect(cell.c*CELL,cell.r*CELL,CELL,CELL);
       ctx.globalAlpha=.85;ctx.strokeRect(cell.c*CELL+1,cell.r*CELL+1,CELL-2,CELL-2);
     }
@@ -15221,11 +15250,7 @@ function buildAt(cell) {
      lays a tower, checks its lanes, and pulls it back if they closed); the
      person playing had no such check. Probe first, refuse before charging. */
   const probe = makeTower(cell.r, cell.c, raceId, selectedTowerTier, 'player');
-  addTower(probe);
-  const lanes = PLAYER_HALF;
-  const seals = routeLength(lanes, 'west') == null || routeLength(lanes, 'east') == null;
-  const traps = seals ? null : towerTrapsCreep(key, lanes);
-  removeTower(key);
+  const { seals, traps } = probeTowerPlacement(probe, PLAYER_HALF);
   if (traps) {
     pushFx({ kind:'num', x:cell.c + .5, y:cell.r + .25, text:'wait', until:simTime + 1, color:'#ff6b81' });
     showToast(`<b>That would trap a ${escapeHTML(traps.name || 'creep')}</b><span>It would be walled in and break a tower to get out — build it once it has walked past</span>`);
@@ -15249,7 +15274,7 @@ function buildAt(cell) {
   Coach.notify('build');
   lastPlaced = { key, r:cell.r, c:cell.c, at:simTime, name:def.name, cost:def.cost };
   if (!touchUI() || raceId === 'crystal') { selectedTowerKey = key; selectedGroupKeys = [selectedTowerKey]; chipAutoHideAt = performance.now() + 2600; }
-  creeps.forEach((creep) => { if (creep.half === PLAYER_HALF) creep.path = null; });
+  // Ground paths already invalidate via towersVersion; air paths need not be discarded.
   log(`${def.name} placed. ${cachedRouteText}.`);
   if(raceId==='crystal') log('Adjacent crystal links unlock +15% damage, +15% attack speed, or +1 range. Chaos ignores armor; no armor reduction. Tap a connected crystal to choose freely.');
   renderHud();
@@ -17746,15 +17771,15 @@ function mpSyncTeammateTowers(key, rows) {
     t.allyHalf = PLAYER_HALF; t.allySeat = seat.index; t.remoteSeat = key;
     t.level = w.level; t.bolt = w.bolt; t.invested = 0;
     t.buildTime = w.buildTime; t.buildUntil = w.buildLeft > 0 ? simTime + w.buildLeft : simTime - 1;
+    // Their board let it through; defer this copy until it is safe on this board.
+    if (creepOverlapsCell(w.r, w.c, PLAYER_HALF)) { stat.blocked++; return; }
+    const probe = probeTowerPlacement(t, PLAYER_HALF);
+    if (probe.seals || probe.traps) { stat.blocked++; return; }
     addTower(t);
-    // their board let it through, but next to my wall it may seal a lane here; theirs stands, my copy waits
-    // ...or wall in a creep walking here, or land on one: it waits for the next sync, when the creep has passed
-    if (routeLength(PLAYER_HALF, 'west') == null || routeLength(PLAYER_HALF, 'east') == null || towerTrapsCreep(k, PLAYER_HALF)
-      || creepOverlapsCell(w.r, w.c, PLAYER_HALF)) { removeTower(k); stat.blocked++; return; }
     changed = true; stat.placed++;
   });
   (mp.syncStats || (mp.syncStats = {}))[key] = stat;
-  if (changed) creeps.forEach((creep) => { if (creep.half === PLAYER_HALF) creep.path = null; });
+  // Committed adds/removes bump towersVersion; no explicit path reset is needed.
 }
 function drawOpponentMirror(ctx) {
   if (!mp.active) return;
