@@ -9,6 +9,25 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 12, 2026 — A WebGL glow and smoke layer (Claude)
+
+Gene, after a 3D demolition demo: "why can't we do that in terms of the graphics?" Photoreal 3D is a
+different engine and would not read at a 21 px board cell, but the things that give that demo weight
+carry over. `GFX` is a hand-written WebGL 1 layer (no library) on a third canvas over `fx-canvas`:
+
+- **Bloom.** Each frame the effects canvas is drawn into a quarter-size copy, thresholded (bright and
+  saturated pixels weigh most), blurred in two GPU passes and laid back over the board premultiplied, so
+  shots, impacts, reactions and creep rings glow like light.
+- **Smoke and debris.** Soft value-noise puffs and hard rubble chunks with gravity and a bounce: dust on
+  big blasts (`impact` with `big`), tinted puffs on reactions, rubble on boss-sized deaths, and on a tower
+  being broken 24 puffs and 18 chunks in its element's colour. Hooked in `pushFx` (every effect source in
+  one place) and the tower-destroyed path. Capped at 700 particles.
+- **Shake.** A short decaying shake for heavy blasts and a broken tower on your own half.
+- **Switches.** Settings → "Glow & smoke (WebGL)" (`profile.gfxOff`); off automatically without WebGL,
+  with particles off, or on context loss; Reduce motion keeps the glow and drops the shake.
+- Measured: 1.8 ms a frame for the whole layer under SwiftShader (software GL in the sandbox, so an upper
+  bound; a phone GPU does this work in a fraction of that). modesmoke, hudc, allreact unchanged.
+
 ## December 12, 2026 — No two synergy towers alike (Claude)
 
 The review found 16 pairs of synergy towers that were the same machine with different names: Ice and
