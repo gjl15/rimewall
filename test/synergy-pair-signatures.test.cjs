@@ -10,7 +10,8 @@ const {synPairCondition:cond,synPairControl:control,waterTrail,neighbors,setTime
 const base={hp:75,maxHp:100,x:3,y:4,half:0,marks:{}};
 const examples={electric:{marks:{electricity:12}},wet:{marks:{water:12}},burn:{marks:{fire:12}},tunnelBurn:{marks:{fire:12},tunnel:true},wind:{windSlows:[{until:11}]},chilled:{frostUntil:12},frozen:{frozenUntil:12},stone:{marks:{stone:12}},gravity:{marks:{gravity:12}},controlled:{controlled:true},healthy:{},wounded:{hp:40},darkHealthy:{marks:{dark:12}},lightWounded:{hp:40,marks:{light:12}}};
 Object.assign(examples,{marked:{},wetFrozen:{marks:{water:12},frozenUntil:12},wetWind:{marks:{water:12,wind:12}},wetAir:{marks:{water:12},air:true},poisoned:{venom:10,venomUntil:12},wetPoison:{marks:{water:12,poison:12}},earth:{marks:{earth:12}},armoredWet:{marks:{water:12},armor:5},electricAir:{marks:{electricity:12},air:true},shielded:{shield:10},electricArmor:{marks:{electricity:12},armor:5},earthArmor:{marks:{earth:12},armor:5},ninjaWounded:{marks:{ninja:12},hp:40},exposed:{exposedUntil:12},gemShield:{marks:{gem:12},shield:10}});
-assert.equal(Object.keys(rules).length,80);
+Object.assign(examples,{gravityControlled:{marks:{gravity:12},controlled:true},gravityAir:{marks:{gravity:12},air:true},burnFrozen:{marks:{fire:12},frozenUntil:12},electricFrozen:{marks:{electricity:12},frozenUntil:12},stoneArmor:{marks:{stone:12},armor:5},poisonFrozen:{marks:{poison:12},frozenUntil:12},electricShield:{marks:{electricity:12},shield:10},burnArmor:{marks:{fire:12},armor:5},burnWounded:{marks:{fire:12},hp:40},ninjaAir:{marks:{ninja:12},air:true},poisonAir:{marks:{poison:12},air:true},lightHealthy:{marks:{light:12}},electricHealthy:{marks:{electricity:12}},darkWounded:{marks:{dark:12},hp:40},poisonWounded:{marks:{poison:12},hp:40},sportWet:{marks:{sports:12,water:12}}});
+assert.equal(Object.keys(rules).length,144);
 for(const [key,r] of Object.entries(rules)){
   setTime(10); waterTrail.clear(); const c={...base,...examples[r.when]},t={}; if(r.when==='marked') c.marks={[r.mark]:12};
   assert.equal(cond(c,t,r),1,key);
@@ -49,4 +50,14 @@ neighbors.push(...Array.from({length:6},()=>({...base,x:3.5})),{...base,x:3.5,ai
 const center={...base}; assert(control(center,{}, {action:'slowArea',pct:40,duration:2,radius:1.5,max:3},1));
 assert.equal(neighbors.filter(c=>c.slowPct===40).length,3);
 assert.equal(neighbors[6].slowPct,undefined); assert.equal(neighbors[7].slowPct,undefined); assert.equal(neighbors[8].slowPct,undefined);
-console.log('PASS: 80 pair signatures; conditional bonuses, bounded area, displacement, freeze and control immunity (mocked engine).');
+assert.equal(cond({...base,marks:{gravity:12}},{},{when:'gravityControlled'}),.5);
+assert.equal(cond({...base,marks:{fire:12,ice:12}},{},{when:'burnFrozen'}),.5);
+assert.equal(cond({...base,marks:{electricity:12}},{},{when:'electricShield'}),.5);
+assert.equal(cond({...base,marks:{sports:12}},{},{when:'sportWet'}),.5);
+assert.equal(cond({...base,marks:{dark:12}},{},{when:'darkWounded'}),0);
+const polo=rules['sports>water:damage'];
+assert.equal(polo.bonus,.15);
+assert.equal(cond({...base,marks:{water:12}},{},polo),1);
+assert.equal(cond(base,{},polo),0);
+assert(html.includes("stats.pairRule.bonus * synPairCondition(target,tower,stats.pairRule)"),'Water Polo resolver wiring');
+console.log('PASS: 144 pair signatures; conditional bonuses, bounded area, displacement, freeze and control immunity (mocked engine); Water Polo resolver wiring.');
