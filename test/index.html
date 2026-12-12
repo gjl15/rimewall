@@ -8037,6 +8037,792 @@ const SYN_PAIR_RULES = {
     "when": "wet",
     "bonus": 0.28,
     "desc": "+28% direct damage against wet enemies."
+  },
+  "earth>ice:control": {
+    "when": "chilled",
+    "action": "fracture",
+    "pct": 0.16,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Ice-chilled ground targets lose 16% armor and are slowed 35% for 2.5s."
+  },
+  "earth>ice:damage": {
+    "name": "Permafrost Breaker",
+    "when": "pairMarked",
+    "mark": "ice",
+    "qualifier": "frozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ice-chilled enemies that are frozen; +15% against other Ice-chilled enemies."
+  },
+  "ice>earth:control": {
+    "name": "Frostbound Fault",
+    "when": "earth",
+    "action": "freeze",
+    "duration": 0.65,
+    "desc": "Earth-marked ground targets freeze for 0.65s; bosses and immune targets receive a 50% slow instead."
+  },
+  "ice>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "shredded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Earth-marked enemies with active armor reduction; +14% against other Earth-marked enemies."
+  },
+  "earth>tech:control": {
+    "when": "marked",
+    "mark": "tech",
+    "action": "faultLine",
+    "pct": 40,
+    "duration": 2,
+    "reach": 2.5,
+    "max": 4,
+    "desc": "Tech-marked ground targets start a fault line extending 2.5 cells behind the target along the shot direction, slowing the target and up to 4 ground enemies on the line by 40% for 2s."
+  },
+  "earth>tech:damage": {
+    "name": "Seismic Piledriver",
+    "when": "pairMarked",
+    "mark": "tech",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Tech-marked enemies with at least 5 armor; +15% against other Tech-marked enemies."
+  },
+  "tech>earth:control": {
+    "name": "Seismic Sensor",
+    "when": "earth",
+    "action": "shredArea",
+    "pct": 0.17,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Earth-marked ground targets and up to 3 nearby ground enemies lose 17% armor for 2.5s."
+  },
+  "tech>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "shredded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Earth-marked enemies with active armor reduction; +14% against other Earth-marked enemies."
+  },
+  "earth>crystal:control": {
+    "when": "marked",
+    "mark": "crystal",
+    "action": "shredArea",
+    "pct": 0.16,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 3,
+    "desc": "Crystal-marked ground targets and up to 3 nearby ground enemies lose 16% armor for 2.5s."
+  },
+  "earth>crystal:damage": {
+    "name": "Geode Breaker",
+    "when": "pairMarked",
+    "mark": "crystal",
+    "qualifier": "exposed",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Crystal-marked enemies with active exposure; +14% against other Crystal-marked enemies."
+  },
+  "crystal>earth:control": {
+    "name": "Geode Lattice",
+    "when": "earth",
+    "action": "exposeArea",
+    "pct": 0.14,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Earth-marked ground targets and up to 3 nearby ground enemies receive 14% exposure for 2.5s."
+  },
+  "crystal>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Earth-marked enemies with at least 5 armor; +15% against other Earth-marked enemies."
+  },
+  "earth>poison:control": {
+    "when": "poisoned",
+    "action": "slowArea",
+    "pct": 45,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Poisoned ground targets release a burst slowing the target and up to 4 nearby ground enemies by 45% for 2.5s."
+  },
+  "earth>poison:damage": {
+    "name": "Blight Quake",
+    "when": "pairMarked",
+    "mark": "poison",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against poisoned enemies under crowd control; +14% against other poisoned enemies."
+  },
+  "poison>earth:control": {
+    "name": "Toxic Sinkhole",
+    "when": "earth",
+    "action": "fracture",
+    "pct": 0.14,
+    "slowPct": 30,
+    "duration": 2.5,
+    "desc": "Earth-marked ground targets lose 14% armor and are slowed 30% for 2.5s."
+  },
+  "poison>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Earth-marked enemies below 50% HP; +15% against other Earth-marked enemies. Existing venom pool is not multiplied."
+  },
+  "earth>stone:control": {
+    "when": "stone",
+    "action": "faultLine",
+    "pct": 45,
+    "duration": 2,
+    "reach": 3,
+    "max": 4,
+    "desc": "Stone-marked ground targets start a fault line extending 3 cells behind the target along the shot direction, slowing the target and up to 4 ground enemies on the line by 45% for 2s."
+  },
+  "earth>stone:damage": {
+    "name": "Faultbreaker",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "shredded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Stone-marked enemies with active armor reduction; +15% against other Stone-marked enemies."
+  },
+  "stone>earth:control": {
+    "name": "Tectonic Ward",
+    "when": "earth",
+    "action": "fracture",
+    "pct": 0.2,
+    "slowPct": 30,
+    "duration": 2.5,
+    "desc": "Earth-marked ground targets lose 20% armor and are slowed 30% for 2.5s."
+  },
+  "stone>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Earth-marked enemies with at least 5 armor; +15% against other Earth-marked enemies."
+  },
+  "earth>electricity:control": {
+    "when": "electric",
+    "action": "stagger",
+    "duration": 0.5,
+    "pct": 45,
+    "desc": "Electrically marked ground targets are held for 0.5s; bosses or hard-control-immune targets receive a 45% slow for 1s instead."
+  },
+  "earth>electricity:damage": {
+    "name": "Grounded Hammer",
+    "when": "pairMarked",
+    "mark": "electricity",
+    "qualifier": "shielded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against electrically marked enemies with an active shield; +14% against other electrically marked enemies."
+  },
+  "electricity>earth:control": {
+    "name": "Grounding Grid",
+    "when": "earth",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 1.75,
+    "radius": 1.4,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Earth-marked ground or air targets release a burst slowing the target and up to 3 nearby ground or air enemies by 35% for 1.75s."
+  },
+  "electricity>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Earth-marked enemies under crowd control; +14% against other Earth-marked enemies."
+  },
+  "gravity>earth:control": {
+    "when": "earth",
+    "action": "shove",
+    "cells": 0.7,
+    "desc": "Earth-marked ground targets are pushed back 0.7 cells, excluding bosses."
+  },
+  "gravity>earth:damage": {
+    "name": "Mantle Collapse",
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "armored",
+    "bonus": 0.22,
+    "desc": "+22% direct damage against Earth-marked enemies with at least 5 armor; +11% against other Earth-marked enemies. Separate current-HP term is not directly multiplied."
+  },
+  "earth>gravity:control": {
+    "name": "Crust Clamp",
+    "when": "gravity",
+    "action": "fracture",
+    "pct": 0.18,
+    "slowPct": 40,
+    "duration": 2.5,
+    "desc": "Gravity-marked ground targets lose 18% armor and are slowed 40% for 2.5s."
+  },
+  "earth>gravity:damage": {
+    "when": "pairMarked",
+    "mark": "gravity",
+    "qualifier": "controlled",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Gravity-marked enemies under crowd control; +15% against other Gravity-marked enemies."
+  },
+  "earth>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "faultLine",
+    "pct": 40,
+    "duration": 2,
+    "reach": 3,
+    "max": 4,
+    "desc": "Beam-marked ground targets start a fault line extending 3 cells behind the target along the shot direction, slowing the target and up to 4 ground enemies on the line by 40% for 2s."
+  },
+  "earth>beam:damage": {
+    "name": "Excavator Ram",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Beam-marked enemies with at least 5 armor; +15% against other Beam-marked enemies."
+  },
+  "beam>earth:control": {
+    "name": "Borehole Array",
+    "when": "earth",
+    "action": "shredArea",
+    "pct": 0.18,
+    "duration": 2.5,
+    "radius": 1.25,
+    "max": 2,
+    "desc": "Earth-marked ground targets and up to 2 nearby ground enemies lose 18% armor for 2.5s."
+  },
+  "beam>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "shredded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Earth-marked enemies with active armor reduction; +15% against other Earth-marked enemies."
+  },
+  "earth>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "stagger",
+    "duration": 0.55,
+    "pct": 45,
+    "desc": "Ninja-marked ground targets are held for 0.55s; bosses or hard-control-immune targets receive a 45% slow for 1.1s instead."
+  },
+  "earth>ninja:damage": {
+    "name": "Buried Blade",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ninja-marked enemies below 50% HP; +15% against other Ninja-marked enemies."
+  },
+  "ninja>earth:control": {
+    "name": "Burrow Snare",
+    "when": "earth",
+    "action": "fracture",
+    "pct": 0.15,
+    "slowPct": 35,
+    "duration": 2,
+    "desc": "Earth-marked ground targets lose 15% armor and are slowed 35% for 2s."
+  },
+  "ninja>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Earth-marked enemies under crowd control; +14% against other Earth-marked enemies."
+  },
+  "wind>earth:control": {
+    "when": "earth",
+    "action": "slowArea",
+    "pct": 40,
+    "duration": 2,
+    "radius": 1.6,
+    "max": 4,
+    "desc": "Earth-marked ground targets release a burst slowing the target and up to 4 nearby ground enemies by 40% for 2s."
+  },
+  "wind>earth:damage": {
+    "name": "Dune Razor",
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "air",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Earth-marked enemies that are flying; +14% against other Earth-marked enemies."
+  },
+  "earth>wind:control": {
+    "name": "Sandblast Fault",
+    "when": "wind",
+    "action": "faultLine",
+    "pct": 45,
+    "duration": 2,
+    "reach": 2.5,
+    "max": 4,
+    "desc": "Wind-affected ground targets start a fault line extending 2.5 cells behind the target along the shot direction, slowing the target and up to 4 ground enemies on the line by 45% for 2s."
+  },
+  "earth>wind:damage": {
+    "when": "pairMarked",
+    "mark": "wind",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Wind-affected enemies under crowd control; +14% against other Wind-affected enemies."
+  },
+  "earth>chaos:control": {
+    "when": "marked",
+    "mark": "chaos",
+    "action": "faultLine",
+    "pct": 40,
+    "duration": 2,
+    "reach": 3,
+    "max": 4,
+    "desc": "Chaos-marked ground targets start a fault line extending 3 cells behind the target along the shot direction, slowing the target and up to 4 ground enemies on the line by 40% for 2s."
+  },
+  "earth>chaos:damage": {
+    "name": "Riftbreaker",
+    "when": "pairMarked",
+    "mark": "chaos",
+    "qualifier": "shredded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Chaos-marked enemies with active armor reduction; +15% against other Chaos-marked enemies."
+  },
+  "chaos>earth:control": {
+    "name": "Fault Rift",
+    "when": "earth",
+    "action": "stagger",
+    "duration": 0.5,
+    "pct": 45,
+    "desc": "Earth-marked ground targets are held for 0.5s; bosses or hard-control-immune targets receive a 45% slow for 1s instead."
+  },
+  "chaos>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "controlled",
+    "bonus": 0.26,
+    "desc": "+26% direct damage against Earth-marked enemies under crowd control; +13% against other Earth-marked enemies."
+  },
+  "earth>gem:control": {
+    "when": "marked",
+    "mark": "gem",
+    "action": "shredArea",
+    "pct": 0.17,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Gem-marked ground targets and up to 3 nearby ground enemies lose 17% armor for 2.5s."
+  },
+  "earth>gem:damage": {
+    "name": "Mineral Crusher",
+    "when": "pairMarked",
+    "mark": "gem",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Gem-marked enemies with at least 5 armor; +15% against other Gem-marked enemies."
+  },
+  "gem>earth:control": {
+    "name": "Mineral Stasis",
+    "when": "earth",
+    "action": "stasis",
+    "duration": 0.5,
+    "desc": "Earth-marked ground targets enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "gem>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "shredded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Earth-marked enemies with active armor reduction; +14% against other Earth-marked enemies."
+  },
+  "earth>dark:control": {
+    "when": "marked",
+    "mark": "dark",
+    "action": "slowArea",
+    "pct": 45,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Dark-marked ground targets release a burst slowing the target and up to 4 nearby ground enemies by 45% for 2.5s."
+  },
+  "earth>dark:damage": {
+    "name": "Gravebreaker",
+    "when": "pairMarked",
+    "mark": "dark",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Dark-marked enemies below 50% HP; +15% against other Dark-marked enemies."
+  },
+  "dark>earth:control": {
+    "name": "Grave Fault",
+    "when": "earth",
+    "action": "fracture",
+    "pct": 0.16,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Earth-marked ground targets lose 16% armor and are slowed 35% for 2.5s."
+  },
+  "dark>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Earth-marked enemies below 50% HP; +15% against other Earth-marked enemies."
+  },
+  "earth>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "exposeArea",
+    "pct": 0.14,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Light-marked ground targets and up to 4 nearby ground enemies receive 14% exposure for 2.5s."
+  },
+  "earth>light:damage": {
+    "name": "Sanctum Breaker",
+    "when": "pairMarked",
+    "mark": "light",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Light-marked enemies above 50% HP; +14% against other Light-marked enemies."
+  },
+  "light>earth:control": {
+    "name": "Sanctuary Seal",
+    "when": "earth",
+    "action": "stagger",
+    "duration": 0.45,
+    "pct": 40,
+    "desc": "Earth-marked ground targets are held for 0.45s; bosses or hard-control-immune targets receive a 40% slow for 0.9s instead."
+  },
+  "light>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "healthy",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Earth-marked enemies above 50% HP; +15% against other Earth-marked enemies."
+  },
+  "earth>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "stagger",
+    "duration": 0.55,
+    "pct": 40,
+    "desc": "Sports-marked ground targets are held for 0.55s; bosses or hard-control-immune targets receive a 40% slow for 1.1s instead."
+  },
+  "earth>sports:damage": {
+    "name": "Arena Crusher",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Sports-marked enemies under crowd control; +14% against other Sports-marked enemies."
+  },
+  "sports>earth:control": {
+    "name": "Tremor Goalie",
+    "when": "earth",
+    "action": "shove",
+    "cells": 0.7,
+    "desc": "Earth-marked ground targets are pushed back 0.7 cells, excluding bosses."
+  },
+  "sports>earth:damage": {
+    "when": "pairMarked",
+    "mark": "earth",
+    "qualifier": "shredded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Earth-marked enemies with active armor reduction; +14% against other Earth-marked enemies."
+  },
+  "electricity>stone:control": {
+    "when": "stone",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Stone-marked targets and up to 2 nearby ground or air enemies are held for 0.35s, subject to immunity."
+  },
+  "electricity>stone:damage": {
+    "name": "Thunderstone Arc",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "armored",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Stone-marked enemies with at least 5 armor; +14% against other Stone-marked enemies."
+  },
+  "stone>electricity:control": {
+    "name": "Thunderstone Ward",
+    "when": "electric",
+    "action": "fracture",
+    "pct": 0.18,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Electrically marked ground targets lose 18% armor and are slowed 35% for 2.5s."
+  },
+  "stone>electricity:damage": {
+    "when": "pairMarked",
+    "mark": "electricity",
+    "qualifier": "shielded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against electrically marked enemies with an active shield; +15% against other electrically marked enemies."
+  },
+  "beam>stone:control": {
+    "when": "stone",
+    "action": "shredArea",
+    "pct": 0.17,
+    "duration": 2.5,
+    "radius": 1.3,
+    "max": 3,
+    "desc": "Stone-marked ground targets and up to 3 nearby ground enemies lose 17% armor for 2.5s."
+  },
+  "beam>stone:damage": {
+    "name": "Granite Photon Drill",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "shredded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Stone-marked enemies with active armor reduction; +15% against other Stone-marked enemies."
+  },
+  "stone>beam:control": {
+    "name": "Borestone Ward",
+    "when": "marked",
+    "mark": "beam",
+    "action": "fracture",
+    "pct": 0.2,
+    "slowPct": 30,
+    "duration": 2.5,
+    "desc": "Beam-marked ground targets lose 20% armor and are slowed 30% for 2.5s."
+  },
+  "stone>beam:damage": {
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Beam-marked enemies with at least 5 armor; +15% against other Beam-marked enemies."
+  },
+  "stone>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "stagger",
+    "duration": 0.55,
+    "pct": 40,
+    "desc": "Ninja-marked ground targets are held for 0.55s; bosses or hard-control-immune targets receive a 40% slow for 1.1s instead."
+  },
+  "stone>ninja:damage": {
+    "name": "Obsidian Cleaver",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ninja-marked enemies below 50% HP; +15% against other Ninja-marked enemies."
+  },
+  "ninja>stone:control": {
+    "name": "Obsidian Snare",
+    "when": "stone",
+    "action": "fracture",
+    "pct": 0.17,
+    "slowPct": 30,
+    "duration": 2.25,
+    "desc": "Stone-marked ground targets lose 17% armor and are slowed 30% for 2.25s."
+  },
+  "ninja>stone:damage": {
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "shredded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Stone-marked enemies with active armor reduction; +14% against other Stone-marked enemies."
+  },
+  "wind>stone:control": {
+    "when": "stone",
+    "action": "faultLine",
+    "pct": 40,
+    "duration": 2,
+    "reach": 3,
+    "max": 4,
+    "desc": "Stone-marked ground targets start a fault line extending 3 cells behind the target along the shot direction, slowing the target and up to 4 ground enemies on the line by 40% for 2s."
+  },
+  "wind>stone:damage": {
+    "name": "Grit Razor",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "air",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Stone-marked enemies that are flying; +15% against other Stone-marked enemies."
+  },
+  "stone>wind:control": {
+    "name": "Erosion Ward",
+    "when": "wind",
+    "action": "fracture",
+    "pct": 0.18,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Wind-affected ground targets lose 18% armor and are slowed 35% for 2.5s."
+  },
+  "stone>wind:damage": {
+    "when": "pairMarked",
+    "mark": "wind",
+    "qualifier": "shredded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Wind-affected enemies with active armor reduction; +15% against other Wind-affected enemies."
+  },
+  "water>stone:control": {
+    "when": "stone",
+    "action": "puddle",
+    "duration": 3.5,
+    "desc": "Stone-marked ground targets leave a normal Water puddle for 3.5s."
+  },
+  "water>stone:damage": {
+    "name": "Waterjet Chisel",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "wet",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Stone-marked enemies that are wet; +15% against other Stone-marked enemies."
+  },
+  "stone>water:control": {
+    "name": "Hydraulic Fault",
+    "when": "wet",
+    "action": "fracture",
+    "pct": 0.2,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Wet ground targets lose 20% armor and are slowed 35% for 2.5s."
+  },
+  "stone>water:damage": {
+    "when": "pairMarked",
+    "mark": "water",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against wet enemies with at least 5 armor; +15% against other wet enemies."
+  },
+  "poison>stone:control": {
+    "when": "stone",
+    "action": "slowArea",
+    "pct": 40,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Stone-marked ground targets release a burst slowing the target and up to 4 nearby ground enemies by 40% for 2.5s."
+  },
+  "poison>stone:damage": {
+    "name": "Corrosive Monolith",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "shredded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Stone-marked enemies with active armor reduction; +14% against other Stone-marked enemies. Existing venom pool is not multiplied."
+  },
+  "stone>poison:control": {
+    "name": "Corroded Ward",
+    "when": "poisoned",
+    "action": "fracture",
+    "pct": 0.2,
+    "slowPct": 30,
+    "duration": 2.5,
+    "desc": "Poisoned ground targets lose 20% armor and are slowed 30% for 2.5s."
+  },
+  "stone>poison:damage": {
+    "when": "pairMarked",
+    "mark": "poison",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against poisoned enemies below 50% HP; +15% against other poisoned enemies."
+  },
+  "stone>chaos:control": {
+    "when": "marked",
+    "mark": "chaos",
+    "action": "stagger",
+    "duration": 0.55,
+    "pct": 45,
+    "desc": "Chaos-marked ground targets are held for 0.55s; bosses or hard-control-immune targets receive a 45% slow for 1.1s instead."
+  },
+  "stone>chaos:damage": {
+    "name": "Entropy Maul",
+    "when": "pairMarked",
+    "mark": "chaos",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Chaos-marked enemies with at least 5 armor; +15% against other Chaos-marked enemies."
+  },
+  "chaos>stone:control": {
+    "name": "Fracture Rift",
+    "when": "stone",
+    "action": "exposeArea",
+    "pct": 0.12,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 3,
+    "desc": "Stone-marked ground targets and up to 3 nearby ground enemies receive 12% exposure for 2.5s."
+  },
+  "chaos>stone:damage": {
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "shredded",
+    "bonus": 0.26,
+    "desc": "+26% direct damage against Stone-marked enemies with active armor reduction; +13% against other Stone-marked enemies."
+  },
+  "gem>stone:control": {
+    "when": "stone",
+    "action": "stasis",
+    "duration": 0.5,
+    "desc": "Stone-marked ground targets enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "gem>stone:damage": {
+    "name": "Diamond Maul",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Stone-marked enemies with at least 5 armor; +15% against other Stone-marked enemies."
+  },
+  "stone>gem:control": {
+    "name": "Mineral Ward",
+    "when": "marked",
+    "mark": "gem",
+    "action": "shredArea",
+    "pct": 0.17,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Gem-marked ground targets and up to 3 nearby ground enemies lose 17% armor for 2.5s."
+  },
+  "stone>gem:damage": {
+    "when": "pairMarked",
+    "mark": "gem",
+    "qualifier": "exposed",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Gem-marked enemies with active exposure; +15% against other Gem-marked enemies."
+  },
+  "crystal>stone:control": {
+    "when": "stone",
+    "action": "exposeArea",
+    "pct": 0.15,
+    "duration": 2.5,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "Stone-marked ground targets and up to 3 nearby ground enemies receive 15% exposure for 2.5s."
+  },
+  "crystal>stone:damage": {
+    "name": "Bedrock Prism",
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Stone-marked enemies with at least 5 armor; +15% against other Stone-marked enemies."
+  },
+  "stone>crystal:control": {
+    "name": "Crystal Fault",
+    "when": "marked",
+    "mark": "crystal",
+    "action": "fracture",
+    "pct": 0.2,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Crystal-marked ground targets lose 20% armor and are slowed 35% for 2.5s."
+  },
+  "stone>crystal:damage": {
+    "when": "pairMarked",
+    "mark": "crystal",
+    "qualifier": "exposed",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Crystal-marked enemies with active exposure; +15% against other Crystal-marked enemies."
   }
 };
 const SYNERGY = new Map();     // `${lead}|${tier}` -> def
@@ -8163,7 +8949,8 @@ function synPairCondition(c, tower, rule) {
     case 'pairMarked': {
       if (!mark(rule.mark)) return 0;
       const qualified = { armored, air:!!c.air, shielded:(c.shield||0)>0, wounded:c.hp<c.maxHp*.5,
-        exposed:(c.exposedUntil||0)>simTime, frozen }[rule.qualifier];
+        exposed:(c.exposedUntil||0)>simTime, frozen, healthy:c.hp>c.maxHp*.5,
+        shredded:(c.bulwarkArmorShredUntil||0)>simTime && (c.bulwarkArmorShredPct||0)>0 }[rule.qualifier];
       if (rule.qualifier==='wet') return wet() ? 1 : .5;
       if (rule.qualifier==='controlled') return synControlled(c) ? 1 : .5;
       return qualified ? 1 : .5;
@@ -8222,6 +9009,32 @@ function synPairControl(c,tower,rule,strength) {
       const key=idx(r,col); waterTrail.set(key,Math.max(waterTrail.get(key)||0,simTime+rule.duration)); break;
     }
     case 'hold': if ((c.air && !rule.airAllowed) || !tryHold(c,simTime+rule.duration)) return false; break;
+    case 'stagger':
+      if (c.air && !rule.airAllowed) return false;
+      if (c.boss || (c.frozenUntil||0)>simTime || (c.rootUntil||0)>simTime || !tryHold(c,simTime+rule.duration)) synSlow(c,rule.pct,rule.duration*2);
+      break;
+    case 'fracture':
+      if (c.air) return false;
+      synSlow(c,rule.slowPct,rule.duration);
+      if ((c.bulwarkArmorShredUntil||0)<=simTime || (c.bulwarkArmorShredPct||0)<=rule.pct) {
+        const same=(c.bulwarkArmorShredUntil||0)>simTime && c.bulwarkArmorShredPct===rule.pct;
+        c.bulwarkArmorShredPct=rule.pct;
+        c.bulwarkArmorShredUntil=same?Math.max(c.bulwarkArmorShredUntil,simTime+rule.duration):simTime+rule.duration;
+      }
+      break;
+    case 'faultLine': {
+      if (c.air) return false;
+      synSlow(c,rule.pct,rule.duration);
+      const dx=c.x-(tower.c+.5),dy=c.y-(tower.r+.5),len=Math.hypot(dx,dy);
+      if (len>1e-6) {
+        const targets=synNear(c.x,c.y,rule.reach+.7,c.half,new Set([c]),true).filter(o=>{
+          const x=o.x-c.x,y=o.y-c.y,along=(x*dx+y*dy)/len,cross=Math.abs(x*dy-y*dx)/len;
+          return along>=0 && along<=rule.reach && cross<=.65;
+        }).slice(0,rule.max);
+        for(const o of targets) synSlow(o,rule.pct,rule.duration);
+      }
+      break;
+    }
     case 'stasis':
       if (c.boss || (c.air && !rule.airAllowed) || (c.freezeImmuneUntil||0)>simTime && (c.frozenUntil||0)>simTime || !tryStasis(c,simTime+rule.duration)) return false;
       break;
