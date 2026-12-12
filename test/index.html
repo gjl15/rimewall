@@ -2721,7 +2721,7 @@ function buildableListFor(raceId) {
   const all = BUILD_ALL_WEAPONS.has(raceId);
   const base = towerListFor(raceId).map((def, tier) => ({ def, tier })).filter(({ def }) => (all || !def.weapon) && !comboLocked(def));
   // SYNERGY towers this player can build go just before the Bulwark Stake
-  const syn = synergyListFor(raceId).filter(({ def }) => !comboLocked(def));
+  const syn = synergyListFor(raceId).filter(({ def }) => !comboLocked(def)); // contiguous synergy section, primary + specialist per partner
   const wall = base.findIndex(({ def }) => def.special === 'bulwark');
   return wall < 0 ? [...base, ...syn] : [...base.slice(0, wall), ...syn, ...base.slice(wall)];
 }
@@ -6381,6 +6381,7 @@ for (const rx of REACTIONS) for (const pr of rx.primer) REACTION_BY_PAIR.set(rea
    its own hand-made engine and is that pair's damage tower.
    ========================================================================= */
 const SYN_BASE = 100;
+const SYN_SPECIALIST_BASE = 200; // alternate role; stable primary IDs remain 100+
 const SYN = { selfRxCd:2.5, setupPct:.15, setupDur:2.5, follow:.35, rally:.10, rallyR:2.2, costControl:300, costDamage:340, dpsControl:200, dpsDamage:330 };
 const SYN_CONTROL_SCORE = { gravity:.95, ice:.9, water:.85, wind:.75, earth:.65, gem:.55, sports:.5, poison:.45, electricity:.38,
   crystal:.32, tech:.27, light:.22, beam:.18, stone:.15, dark:.12, chaos:.1, fire:.08, ninja:.05 };
@@ -6466,28 +6467,35 @@ const SYN_NAMES = {"ice>fire": "Steam Vent", "fire>ice": "Frostfire Brazier", "i
 const SYNERGY = new Map();     // `${lead}|${tier}` -> def
 (function buildSynergy() {
   const raceName = (id) => (races.find((r) => r.id === id) || { name:id }).name;
-  for (const L of Object.keys(SYN_KIT)) for (const P of Object.keys(SYN_KIT)) {
+  for (const L of Object.keys(SYN_KIT)) for (const P of Object.keys(SYN_KIT)) for (const specialist of [false, true]) {
     if (L === P || !TOWERS[L] || !TOWERS[P]) continue;
-    const tier = SYN_BASE + races.findIndex((r) => r.id === P);
-    const role = SYN_CONTROL_SCORE[L] > SYN_CONTROL_SCORE[P] ? 'control' : 'damage';
+    const partnerIndex = races.findIndex((r) => r.id === P);
+    if (partnerIndex < 0) continue;
+    const tier = (specialist ? SYN_SPECIALIST_BASE : SYN_BASE) + partnerIndex;
+    const primaryRole = SYN_CONTROL_SCORE[L] > SYN_CONTROL_SCORE[P] ? 'control' : 'damage';
+    const role = specialist ? (primaryRole === 'control' ? 'damage' : 'control') : primaryRole;
     const k = SYN_KIT[L], pk = SYN_KIT[P];
     const rx = REACTION_BY_PAIR.get(reactionPairKey(L, P));
-    const base = { synergy:true, needs:P, lead:L, partner:P, role };
-    if (L === 'sports' && P === 'water') { SYNERGY.set(L + '|' + tier, { ...WATER_POLO, ...base }); continue; }
+    const base = { synergy:true, needs:P, lead:L, partner:P, role, ...(specialist ? { specialist:true } : {}) };
+    if (!specialist && L === 'sports' && P === 'water') { SYNERGY.set(L + '|' + tier, { ...WATER_POLO, ...base }); continue; }
     const range = k.range + (pk.minor.range || 0);
     const rangeMult = range >= 8 ? .9 : range <= 3 ? 1.25 : range <= 4.5 ? 1.1 : 1;
-    const dmg = Math.round((role === 'control' ? SYN.dpsControl : SYN.dpsDamage) * k.cd * SYN_SHAPE_MULT[k.shape.kind] * rangeMult);
+    // Specialists trade some raw DPS for an alternate role; no straight power upgrade.
+    const dmg = Math.round((role === 'control' ? SYN.dpsControl : SYN.dpsDamage) * k.cd * SYN_SHAPE_MULT[k.shape.kind] * rangeMult * (specialist ? .9 : 1));
     const what = role === 'control' ? k.ctext : k.dtext;
     const shapeLead = /bounce|arc|pass|pulse|line/.test(what) ? '' : `it ${SYN_SHAPE_TEXT[k.shape.kind]}; `;
     const main = k[role], trait = role === 'control'
       ? `SETUP: a creep it hits takes +${SYN.setupPct * 100}% from your ${raceName(L)} and ${raceName(P)} towers for ${SYN.setupDur}s.`
       : `FOLLOW-THROUGH: +${SYN.follow * 100}% on a slowed, stunned, frozen or rooted creep. RALLY: your ${raceName(L)} and ${raceName(P)} towers within 2 cells deal +${SYN.rally * 100}%.`;
-    SYNERGY.set(L + '|' + tier, { ...base, name:SYN_NAMES[L + '>' + P] || `${raceName(L)}-${raceName(P)}`,
+    const primaryName = SYN_NAMES[L + '>' + P] || `${raceName(L)}-${raceName(P)}`;
+    const customSpecialist = { 'water>electricity':'Conductive Torrent', 'electricity>water':'Static Lagoon', 'water>sports':'Riptide Striker', 'sports>water':'Aquatic Goalkeeper', 'ice>wind':'Glacial Barrage', 'wind>ice':'Whiteout Funnel', 'fire>wind':'Ember Screen', 'wind>fire':'Inferno Jet' };
+    const name = specialist ? (customSpecialist[L + '>' + P] || `${primaryName} ${role === 'control' ? 'Ward' : 'Assault'}`) : primaryName;
+    SYNERGY.set(L + '|' + tier, { ...base, name,
       cost:role === 'control' ? SYN.costControl : SYN.costDamage, dmg, cd:k.cd, range, special:'synergy',
       armorPierce:(main.armorPierce || 0) + (pk.minor.armorPierce || 0) || undefined,
       repTier:k.rep[role === 'control' ? 0 : 1], kitName:k.kit ? k.kit[role === 'control' ? 0 : 1] : undefined,
       syn:{ lead:L, partner:P, role, shape:k.shape, main, minor:pk.minor, short:role === 'control' ? k.cshort : k.dshort },
-      desc:`${role === 'control' ? 'CONTROL' : 'DAMAGE'} synergy of ${raceName(L)} and ${raceName(P)}; needs both. ${raceName(L)}-led: ${shapeLead}${role === 'control' ? k.ctext : k.dtext}. From ${raceName(P)}: ${pk.mtext}. Marks every creep with both elements, so it sets off ${rx ? rx.name : 'their reaction'} by itself. ${trait}` });
+      desc:`${specialist ? 'SPECIALIST — alternate role. ' : ''}${role === 'control' ? 'CONTROL' : 'DAMAGE'} synergy of ${raceName(L)} and ${raceName(P)}; needs both. ${raceName(L)}-led: ${shapeLead}${role === 'control' ? k.ctext : k.dtext}. From ${raceName(P)}: ${pk.mtext}. Marks every creep with both elements, so it sets off ${rx ? rx.name : 'their reaction'} by itself. ${trait}` });
   }
 })();
 function synergyListFor(raceId) {
@@ -13615,9 +13623,9 @@ function renderTowerList() {
     const lum = def.lumber || 0;
     const poor = player && (player.gold < def.cost || (player.lumber || 0) < lum);
     return `<button type="button" class="tower-row build-choice ${tier === selectedTowerTier ? 'selected' : ''}${poor ? ' poor' : ''}" data-tower="${tier}" aria-pressed="${tier === selectedTowerTier}" aria-haspopup="dialog" aria-keyshortcuts="F2" title="Hold for stats" style="--race:${def.color}">
-      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}${def.synergy ? ' <em class="build-combo">SYNERGY</em>' : ''}</span><span class="build-line"><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b>${def.groundOnly ? '<em class="build-tag">NO AIR</em>' : def.airOnly ? '<em class="build-tag">AIR ONLY</em>' : ''}</span><small class="build-stats">${buildCardStats(def, raceId)}</small><small class="build-ability" style="color:${def.color}">${buildCardAbility(def, raceId)}</small></button>`;
+      ${buildEmblemHtml(def)}<span class="build-name">${escapeHTML(def.name)}${def.synergy ? ' <em class="build-combo">' + (def.specialist ? 'SYNERGY · SPECIALIST' : 'SYNERGY') + '</em>' : ''}</span><span class="build-line"><b class="build-cost">${def.cost}g${lum ? ` +${lum}${LUMBER_ICON}` : ''}</b>${def.groundOnly ? '<em class="build-tag">NO AIR</em>' : def.airOnly ? '<em class="build-tag">AIR ONLY</em>' : ''}</span><small class="build-stats">${buildCardStats(def, raceId)}</small><small class="build-ability" style="color:${def.color}">${buildCardAbility(def, raceId)}</small></button>`;
   }).join('') + (player && (player.races || []).length < 2 && licenseAllowed()
-    ? `<div class="tower-row build-choice build-locked" aria-disabled="true"><span class="build-emblem" aria-hidden="true">⚗</span><span class="build-name">Synergy tower <em class="build-combo">SYNERGY</em></span><span class="build-line"><b class="build-cost">🔒</b></span><span class="build-ability">add a second element: every pair unlocks one here</span></div>` : '');
+    ? `<div class="tower-row build-choice build-locked" aria-disabled="true"><span class="build-emblem" aria-hidden="true">⚗</span><span class="build-name">Synergy tower <em class="build-combo">SYNERGY</em></span><span class="build-line"><b class="build-cost">🔒</b></span><span class="build-ability">add a second element: each pair unlocks two here</span></div>` : '');
   document.querySelectorAll('#tower-list [data-tower]').forEach((button) => button.addEventListener('click', () => {
     if (towerInfoSuppressClick) { towerInfoSuppressClick = false; return; }
     selectedTowerTier = Number(button.dataset.tower);
@@ -13679,7 +13687,7 @@ const BUILD_ABILITY = {
   bulwark:'wall · upgrade with lumber', sportskick:'30% kicks it back', golfcrit:'25% crit · deep range', waterpolo:'passes to 3 · soaks'
 };
 function buildCardAbility(def, raceId) {
-  if (def.syn) return (def.role === 'control' ? '◆ control · ' : '★ damage · ') + def.syn.short;
+  if (def.syn) return (def.specialist ? 'Specialist · ' : '') + (def.role === 'control' ? '◆ control · ' : '★ damage · ') + def.syn.short;
   if (def.strike) return 'rolls a line · STRIKE';
   if (def.special === 'slow') return raceId === 'crystal' ? 'chills · splashes' : 'frost slow → freeze';
   if (def.special === 'basic') return raceId === 'dark' ? '+40% under ½ health' : raceId === 'light' ? '+40% over ½ health' : 'single shot';
