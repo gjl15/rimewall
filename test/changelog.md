@@ -9,6 +9,26 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 12, 2026 — No two synergy towers alike (Claude)
+
+The review found 16 pairs of synergy towers that were the same machine with different names: Ice and
+Water lent their partners the identical 15% slow, so every element's Ice tower and Water tower matched,
+and Stone, Ninja and Gem all lent a crit-like chance while Crystal and Chaos both lent armour-through
+damage. Each element now lends a touch that behaves differently (`SYN_KIT[el].minor`):
+
+- **Water** leaves a puddle under its mark for 3s (Water's own puddles: ground creeps wade 25% slower,
+  a Water tower standing in one reaches further).
+- **Stone** cracks 6% more of the creep's armour with every hit, up to 30%, for 4s.
+- **Ninja** marks for death: every 3rd hit on the same creep deals +50%.
+- **Gem** pays 2 extra gold for every kill (yours, on your own board).
+- **Crystal** refracts: its mark takes 10% more from every tower for 2s.
+- Ice, Fire, Earth, Tech, Poison, Electricity, Gravity, Beam, Wind, Chaos, Dark, Light and Sports keep
+  theirs, which were already distinct.
+
+Checked: no two partner touches are equal and no two of the 306 towers share lead, role, touch and
+numbers; puddles, cracks and bounty measured live; all 306 still pass (damage, control, both marks, no
+errors). The catalog lists each element's touch.
+
 ## December 12, 2026 — IP scrub for the store build (Claude)
 
 From the independent review: the build still shipped a third-party asset and the old working title.

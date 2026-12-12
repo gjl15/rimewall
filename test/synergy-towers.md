@@ -9,8 +9,32 @@ Generated from `test/index.html` (`SYNERGY`, `SYN_KIT`). 306 towers: two for eve
 - **Roles:** every pair has one CONTROL and one DAMAGE tower. The control tower is led by whichever element scores higher on control (table below); the damage tower by the other.
 - **Control towers** cost 300g, aim at ~200 dps on one target, and SET UP: a creep they hit takes +15% from your towers of either element for 2.5s.
 - **Damage towers** cost 340g, aim at ~330 dps, FOLLOW THROUGH (+35% on a slowed, stunned, frozen or rooted creep) and RALLY (your towers of either element within 2 cells deal +10%).
-- **Both:** every hit marks the creep with both elements, so the tower sets off its pair's reaction by itself (at most once every 2.5s per tower) and primes both for your other towers. Each borrows its partner's *minor* signature.
+- **Both:** every hit marks the creep with both elements, so the tower sets off its pair's reaction by itself (at most once every 2.5s per tower) and primes both for your other towers.
+- **The partner's touch:** each element lends one behaviour of its own, and no two are alike, so no two synergy towers are mechanically the same.
 - Tier codes are `100 + the partner's index in races`, outside `TOWERS`, so no existing tier index moved. Water Polo keeps its own engine.
+
+## What each element lends as a partner
+
+| Element | Touch |
+|---|---|
+| ❄ Ice | a 15% chill |
+| ✹ Fire | a 12%-a-second burn |
+| ◒ Earth | a 12% chance to stun 0.3s |
+| ⌁ Tech | ignores 4 armour |
+| ◇ Crystal | refraction: its mark takes 10% more from every tower for 2s |
+| ☣ Poison | a light venom |
+| ⬟ Stone | every hit cracks 6% more of its armour, up to 30%, for 4s |
+| ϟ Electricity | arcs 30% to one more creep |
+| ◉ Gravity | a 15% chance to shove it 0.6 cells back |
+| ⌖ Beam | +1 range |
+| 刃 Ninja | marked for death: every 3rd hit on the same creep deals +50% |
+| 〰 Wind | a 10% slow and +25% against fliers |
+| 💧 Water | leaves a puddle under its mark for 3s (ground creeps wade through it 25% slower, and a Water tower standing in one reaches further) |
+| ✧ Chaos | 20% of the hit through armour |
+| ◆ Gem | kills pay 2 extra gold |
+| ☾ Dark | +25% against the wounded |
+| ☀ Light | +25% against fresh creeps |
+| 🏀 Sports | a hot streak of +3% a hit, to +30% |
 
 ## Control scores
 

@@ -6469,17 +6469,17 @@ const SYN_KIT = {
     ctext:'every 3rd shot roots up to 3 creeps around its mark for 1s', cshort:'roots 3 every 3rd',
     dtext:'ignores 8 armour, and +40% on the creep furthest along', dshort:'pierces · +40% leader', mtext:'ignores 4 armour' },
   crystal:{ shape:{ kind:'chain', n:2, r:2, m:.5 }, cd:.8, range:5.5, rep:[3, 4], look:{ shot:'prism', trail:'glint', hit:'prism' },
-    control:{ slow:[30, 2], expose:[.15, 2.5] }, damage:{ trueFrac:.25, every:[4, 2] }, minor:{ trueFrac:.12 },
+    control:{ slow:[30, 2], expose:[.15, 2.5] }, damage:{ trueFrac:.25, every:[4, 2] }, minor:{ expose:[.1, 2] },
     ctext:'slows 30% for 2s, and its mark takes 15% more damage for 2.5s', cshort:'slows 30% · exposes',
-    dtext:'a quarter of every hit again through armour, and every 4th hit lands double', dshort:'25% true · 4th 2×', mtext:'12% of the hit through armour' },
+    dtext:'a quarter of every hit again through armour, and every 4th hit lands double', dshort:'25% true · 4th 2×', mtext:'refraction: its mark takes 10% more from every tower for 2s' },
   poison:{ shape:{ kind:'splash', r:1.4, m:.45 }, cd:1, range:7, rep:[2, 5], look:{ shot:'glob', trail:'drip', hit:'splat', lob:7 },
     control:{ slow:[35, 2.5], venom:.15 }, damage:{ venom:.45 }, minor:{ venom:.12 },
     ctext:'slows 35% for 2.5s and lays a light venom', cshort:'slows 35% · venom',
     dtext:'stacks venom worth 45% of the hit', dshort:'heavy venom', mtext:'a light venom' },
   stone:{ shape:{ kind:'single' }, cd:1, range:4.5, rep:[5, 4], look:{ shot:'boulder', trail:'dust', hit:'dust' },
-    control:{ slow:[20, 1.5], stun:[.6, .25], shred:[.15, 3] }, damage:{ crit:[.3, 2.3] }, minor:{ crit:[.12, 2] },
+    control:{ slow:[20, 1.5], stun:[.6, .25], shred:[.15, 3] }, damage:{ crit:[.3, 2.3] }, minor:{ crack:[.06, .3, 4] },
     ctext:'slows 20% under falling rubble, with a 25% chance to petrify its mark for 0.6s, and cracks 15% of its armour', cshort:'slows · 25% petrify',
-    dtext:'a 30% chance to crit for 2.3×', dshort:'30% crit 2.3×', mtext:'a 12% chance to crit for 2×' },
+    dtext:'a 30% chance to crit for 2.3×', dshort:'30% crit 2.3×', mtext:'every hit cracks 6% more of its armour, up to 30%, for 4s' },
   electricity:{ shape:{ kind:'chain', n:3, r:2.5, m:.6 }, cd:.7, range:4.8, rep:[3, 5], look:{ shot:'plasma', trail:'sparks', hit:'sparks' },
     control:{ slow:[20, 1.5], stun:[.35, .35] }, damage:{ chainFull:true, every:[4, 2] }, minor:{ arc:[.3, 2.2] },
     ctext:'arcs to 3 more creeps and slows them all 20%, with a 35% chance to stun its mark 0.35s', cshort:'arcs · 35% stun',
@@ -6493,25 +6493,25 @@ const SYN_KIT = {
     ctext:'slows everything along its line 25%, and its mark takes 10% more damage', cshort:'line slows 25%',
     dtext:'each hit on the same creep ramps +10%, to +60%', dshort:'ramps to +60%', mtext:'+1 range' },
   ninja:{ shape:{ kind:'pulse', n:4, m:.7 }, cd:.6, range:2.4, rep:[3, 2], look:{ shot:'shard', trail:'ghost', hit:'cross', pulse:'shove' },
-    control:{ slow:[35, 2], stun:[.3, .25] }, damage:{ crit:[.35, 2.5], execute:.12 }, minor:{ crit:[.12, 2.2] },
+    control:{ slow:[35, 2], stun:[.3, .25] }, damage:{ crit:[.35, 2.5], execute:.12 }, minor:{ deathMark:[3, .5] },
     ctext:'hamstrings everything in reach: slowed 35% for 2s, with a 25% chance to stun its mark 0.3s', cshort:'hamstrings · stuns',
-    dtext:'a 35% chance to crit for 2.5×, and finishes a creep under 12% health outright (not bosses)', dshort:'35% crit · executes', mtext:'a 12% chance to crit for 2.2×' },
+    dtext:'a 35% chance to crit for 2.5×, and finishes a creep under 12% health outright (not bosses)', dshort:'35% crit · executes', mtext:'marked for death: every 3rd hit on the same creep deals +50%' },
   wind:{ shape:{ kind:'pierce', behind:2, m:.6 }, cd:1, range:5.5, rep:[1, 2], look:{ shot:'needle', trail:'ribbon', hit:'ring' },
     control:{ slow:[25, 2], push:[1, .25] }, damage:{ vsAir:.8 }, minor:{ slow:[10, 1.5], vsAir:.25 },
     ctext:'slows everything it passes 25% for 2s, with a 25% chance to blow its mark a cell back', cshort:'slows · blows back',
     dtext:'+80% against fliers', dshort:'+80% vs air', mtext:'a 10% slow and +25% against fliers' },
   water:{ shape:{ kind:'bounce', n:2, m:.7 }, cd:1, range:5, rep:[3, 5], look:{ shot:'orb', trail:'drip', hit:'splat' },
-    control:{ slow:[30, 2], push:[1, .2] }, damage:{ crit:[.25, 2.5] }, minor:{ slow:[15, 1.5] },
+    control:{ slow:[30, 2], push:[1, .2] }, damage:{ crit:[.25, 2.5] }, minor:{ puddle:3 },
     ctext:'bounces to 2 more creeps and soaks them all (slowed 30% for 2s), with a 20% chance to wash its mark a cell back', cshort:'soaks 30% · washes back',
-    dtext:'bounces to 2 more creeps, with a 25% chance to crit for 2.5×', dshort:'bounces · 25% crit', mtext:'a 15% soak' },
+    dtext:'bounces to 2 more creeps, with a 25% chance to crit for 2.5×', dshort:'bounces · 25% crit', mtext:'leaves a puddle under its mark for 3s (ground creeps wade through it 25% slower, and a Water tower standing in one reaches further)' },
   chaos:{ shape:{ kind:'splash', r:1.3, m:.5 }, cd:.9, range:5, rep:[0, 2], look:{ shot:'splinter', trail:'ghost', hit:'shards' },
     control:{ slow:[15, 1.5], stunAll:[.4, .3], push:[.5, .2] }, damage:{ trueFrac:.4 }, minor:{ trueFrac:.2 },
     ctext:'confuses: everything it hits is slowed 15%, 3 in 10 are stunned 0.4s, and its mark may stumble back', cshort:'confuses · stuns 30%',
     dtext:'40% of every hit again, straight through armour', dshort:'+40% true damage', mtext:'20% of the hit through armour' },
   gem:{ shape:{ kind:'single' }, cd:1, range:5.5, rep:[1, 2], look:{ shot:'gem', trail:'glint', hit:'star' },
-    control:{ slow:[25, 1.5], stun:[.3, .25] }, damage:{ double:.3 }, minor:{ double:.15 },
+    control:{ slow:[25, 1.5], stun:[.3, .25] }, damage:{ double:.3 }, minor:{ bounty:2 },
     ctext:'sapphire-cut: slows 25%, with a 25% chance to stun 0.3s', cshort:'slows · 25% stun',
-    dtext:'a 30% chance to strike twice', dshort:'30% double', mtext:'a 15% chance to strike twice' },
+    dtext:'a 30% chance to strike twice', dshort:'30% double', mtext:'kills pay 2 extra gold' },
   dark:{ shape:{ kind:'single' }, cd:1, range:5.5, rep:[0, 1], look:{ shot:'wisp', trail:'ghost', hit:'implode' },
     control:{ slow:[15, 1.5], slowUnder:[40, 2], pushUnder:[1, .25] }, damage:{ underHalf:.6, execute:.1 }, minor:{ underHalf:.25 },
     ctext:'dread: slows 15%, and a creep under half health is slowed 40% with a 25% chance to flee a cell back', cshort:'dread slows wounded',
@@ -6642,6 +6642,10 @@ function synergyStrike(tower, stats, hits) {
   for (const h of hits) {
     const c = h.c; if (c.hp <= 0) continue;
     let dmg = stats.dmg * h.m * every;
+    if (h.primary && minor.deathMark) {   // Ninja's touch: every Nth hit on the same creep
+      if (tower.synMarkId === c.id) tower.synMarkHits = (tower.synMarkHits || 0) + 1; else { tower.synMarkId = c.id; tower.synMarkHits = 1; }
+      if (tower.synMarkHits % minor.deathMark[0] === 0) { dmg *= 1 + minor.deathMark[1]; crit = true; }
+    }
     for (const k of kits) {
       if (k.vsSlowed && synControlled(c)) dmg *= 1 + k.vsSlowed;
       if (k.vsAir && c.air) dmg *= 1 + k.vsAir;
@@ -6655,8 +6659,14 @@ function synergyStrike(tower, stats, hits) {
     }
     if (main.snipe && c === lead) dmg *= 1 + main.snipe;
     if (syn.role === 'damage' && synControlled(c)) dmg *= 1 + SYN.follow;
+    const alive = c.hp > 0;
     applyDamage(c, dmg, tower, false, { waterCritHandled:true });
     for (const k of kits) if (k.trueFrac && c.hp > 0) applyDamage(c, dmg * k.trueFrac, tower, true);
+    // Gem's touch: a kill pays out (only to the player who owns this tower, on their own board)
+    if (minor.bounty && alive && c.hp <= 0 && tower.owner === 'player' && !tower.remoteSeat && tower.allySeat == null && halfOfRow(tower.r) === PLAYER_HALF) {
+      player.gold += minor.bounty;
+      pushFx({ kind:'num', x:c.x + .3, y:c.y - .9, text:`+${minor.bounty}g`, until:simTime + .8, color:'#7be0b8' });
+    }
     if (c.hp <= 0) continue;
     for (const k of kits) {
       if (k.execute && !c.boss && c.hp < c.maxHp * k.execute) { applyDamage(c, c.hp + (c.shield || 0) + 1, tower, true, { bypassShield:true }); break; }
@@ -6675,6 +6685,15 @@ function synergyStrike(tower, stats, hits) {
         if (k.push && rng() < k.push[1]) synShove(c, k.push[0]);
         if (k.pushUnder && c.hp < c.maxHp * .5 && rng() < k.pushUnder[1]) synShove(c, k.pushUnder[0]);
         if (k.expose) { c.exposedPct = Math.max((c.exposedUntil || 0) > simTime ? (c.exposedPct || 0) : 0, k.expose[0]); c.exposedUntil = Math.max(c.exposedUntil || 0, simTime + k.expose[1]); }
+        if (k.crack) {   // Stone's touch: armour cracks a little more with every hit
+          c.synCrack = Math.min(Math.round(k.crack[1] / k.crack[0]), ((c.synCrackUntil || 0) > simTime ? (c.synCrack || 0) : 0) + 1); c.synCrackUntil = simTime + k.crack[2];
+          c.bulwarkArmorShredPct = Math.max((c.bulwarkArmorShredUntil || 0) > simTime ? (c.bulwarkArmorShredPct || 0) : 0, c.synCrack * k.crack[0]);
+          c.bulwarkArmorShredUntil = Math.max(c.bulwarkArmorShredUntil || 0, simTime + k.crack[2]);
+        }
+        if (k.puddle && !c.air) {   // Water's touch: a puddle where it stood
+          const pr = Math.floor(c.y), pc = Math.floor(c.x);
+          if (waterTerrain(pr, pc, c.half)) waterTrail.set(idx(pr, pc), Math.max(waterTrail.get(idx(pr, pc)) || 0, simTime + k.puddle));
+        }
         if (k.shred) { c.bulwarkArmorShredPct = Math.max((c.bulwarkArmorShredUntil || 0) > simTime ? (c.bulwarkArmorShredPct || 0) : 0, k.shred[0]); c.bulwarkArmorShredUntil = Math.max(c.bulwarkArmorShredUntil || 0, simTime + k.shred[1]); }
         if (k.freezeEvery && tower.synShots % k.freezeEvery === 0) {
           if (c.boss) synSlow(c, 50, k.freeze * 2); else c.frozenUntil = Math.max(c.frozenUntil || 0, simTime + k.freeze);
