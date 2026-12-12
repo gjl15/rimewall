@@ -149,6 +149,7 @@ body.reduce-motion .mp-spin { animation:none; border-top-color:#8ee89f55; }
 .achievement strong { display:block; font-size:12px; }
 .achievement small { display:block; color:#8590ae; font-size:10px; }
 .achievement b { margin-left:auto; color:#8ee89f; }
+body.playing .toast-layer { top:calc(112px + env(safe-area-inset-top)); }
 .toast-layer { position:fixed; top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:200; display:grid; gap:8px; width:min(92vw, 360px); pointer-events:none; }
 .toast { padding:12px 14px; border:1px solid #ffd86b88; border-radius:12px; background:#182761f2; color:#fff0b8; box-shadow:0 12px 30px #0008; backdrop-filter:blur(6px); animation:toast-in .3s ease; }
 .toast b { display:block; font-size:13px; }
@@ -1010,6 +1011,16 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .gear-button { flex:0 0 auto; width:52px; border:1px solid #334264; border-radius:12px; background:#0d1730; color:#bcd2ff; font-size:20px; cursor:pointer; }
 .gear-button:hover { border-color:#77d6ff; color:#eafcff; }
 .gear-hud { font-size:15px; }
+.game-menu-card { display:grid; gap:10px; }
+.gm-btn { min-height:48px; padding:0 16px; border:1px solid #2c4a7a; border-radius:12px; background:#121c33; color:#e6ecff; font:700 15px 'Manrope',sans-serif; text-align:left; cursor:pointer; }
+.gm-btn:active { transform:translateY(1px); }
+.gm-primary { background:#1d6fa8; border-color:#4fb6ff; color:#fff; }
+.gm-danger { color:#ff9faf; border-color:#5a2a3a; }
+.gm-x { min-width:44px; min-height:44px; border:0; background:none; color:#c7d2ee; font-size:20px; cursor:pointer; }
+.pause-pill { position:fixed; left:50%; transform:translateX(-50%); top:calc(112px + env(safe-area-inset-top)); z-index:150; padding:8px 14px; border:1px solid #4fb6ff; border-radius:999px; background:#0d1424ee; color:#cfe6ff; font:700 12px 'DM Mono',monospace; letter-spacing:.08em; box-shadow:0 6px 20px #0008; }
+body:not(.playing) .pause-pill { display:none; }
+.pause-pill button { min-height:32px; padding:0 10px; border:1px solid #4fb6ff; border-radius:999px; background:#1d6fa8; color:#fff; font:700 12px 'Manrope',sans-serif; cursor:pointer; }
+body.store .version-pill, body.store .set-dev, body.store #set-mpdiag, body.store .tool-cards, body.store #dev-unlock-toggle { display:none !important; }
 .settings-modal { position:fixed; inset:0; z-index:240; display:flex; align-items:center; justify-content:center; padding:20px; background:#060914cc; backdrop-filter:blur(3px); }
 .settings-modal.hidden { display:none; }
 .settings-card { width:min(94vw, 420px); max-height:88vh; overflow-y:auto; padding:20px; border:1px solid #2c4a7a; border-radius:16px; background:#0d1424; box-shadow:0 20px 60px #000b; }
@@ -1330,7 +1341,7 @@ body.mp-live .resource.rival-income { display:inline-flex; }
 #push-wave-button, .debug-bar { display:none; }
 body.dev #push-wave-button { display:inline-flex; }
 body.dev .debug-bar { display:flex; }
-.coach-card { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(176px + env(safe-area-inset-bottom)); z-index:190; width:min(94vw,440px); padding:14px 16px 10px; border:1.5px solid #77d6ff; border-radius:16px; background:linear-gradient(160deg,#0e2036f7,#0b1424f7); box-shadow:0 12px 40px #000b, 0 0 22px #77d6ff44; color:#eafcff; animation:coach-in .3s ease; }
+.coach-card { position:fixed; left:50%; transform:translateX(-50%); top:calc(118px + env(safe-area-inset-top)); bottom:auto; z-index:190; width:min(94vw,440px); padding:14px 16px 10px; border:1.5px solid #77d6ff; border-radius:16px; background:linear-gradient(160deg,#0e2036f7,#0b1424f7); box-shadow:0 12px 40px #000b, 0 0 22px #77d6ff44; color:#eafcff; animation:coach-in .3s ease; }
 .coach-card.hidden { display:none; }
 @keyframes coach-in { from{opacity:0;transform:translate(-50%,10px)} to{opacity:1;transform:translate(-50%,0)} }
 .coach-body { font-size:14px; line-height:1.5; }
@@ -1984,6 +1995,20 @@ body.playing.arena.mobile-panel-build .tower-row.build-choice { min-height:46px;
 .tower-info .ti-note { color:#c9b8ff; }
 .mobile-tactical-button.nav-select span { font-size:18px; line-height:1; }
 .mobile-tactical-button.nav-select.select-armed { background:#3a2e08; border-color:#ffd86b; color:#ffe9a8; box-shadow:inset 0 -2px 0 #ffd86b; }
+
+/* READABILITY FLOOR (store audit, 2026-12-12: 43 text nodes under 11px in Sends, 23 in Build, nav labels at
+   9px, HUD buttons 38px). Everything a player has to read in the command panels is at least 11px, and the
+   top-bar buttons reach Apple's 44pt. The board's own map labels scale with the camera and are left alone. */
+.mobile-tactical-button small, #nav-select-tag { font-size:11px !important; }
+#builder-tabs button span, #builder-tabs button small { font-size:11px !important; }
+.selection-kicker, #battle-builder, .panel-heading { font-size:11px !important; }
+#tower-list .build-stats, #tower-list .build-ability { font-size:11px !important; }
+#tower-list .build-combo { font-size:10px !important; letter-spacing:.04em; }
+.dock-send-stats, .dock-send-buy b, .dock-send-buy i, .send-top strong { font-size:11px !important; }
+.dock-shrine-divider, .dock-shrine-divider small { font-size:11px !important; }
+#wave-banner small, #arena-log { font-size:11px !important; }
+body.playing.arena #hud-menu-button, body.playing.arena #pause-button, body.playing.arena #undo-slot,
+body.playing #hud-menu-button, body.playing #pause-button { min-width:44px !important; min-height:44px !important; }
 </style>
 </head>
 <body>
@@ -1997,9 +2022,22 @@ body.playing.arena.mobile-panel-build .tower-row.build-choice { min-height:46px;
         <div id="el-body"></div>
       </div>
     </div>
+    <div id="game-menu" class="settings-modal hidden" role="dialog" aria-label="Game menu">
+      <div class="settings-card game-menu-card">
+        <div class="settings-head"><h3>Game menu</h3><button id="gm-close" class="gm-x" aria-label="Close menu">✕</button></div>
+        <p id="gm-status" class="set-hint"></p>
+        <button id="gm-resume" class="gm-btn gm-primary">▶ Resume</button>
+        <button id="gm-learn" class="gm-btn">🎓 How to play</button>
+        <button id="gm-elements" class="gm-btn">◈ Elements chart</button>
+        <button id="gm-settings" class="gm-btn">⚙ Settings</button>
+        <button id="gm-restart" class="gm-btn">↻ Restart match</button>
+        <button id="gm-leave" class="gm-btn gm-danger">⏏ Leave match</button>
+      </div>
+    </div>
+    <div id="pause-pill" class="pause-pill hidden" role="status">❚❚ PAUSED · <button id="pause-pill-go">resume</button></div>
     <div id="settings-modal" class="settings-modal hidden" role="dialog" aria-label="Settings">
       <div class="settings-card">
-        <div class="settings-head"><h3 id="settings-title" title="Tap five times for developer tools"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Settings</h3><button id="settings-close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="settings-head"><h3 id="settings-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Settings</h3><button id="settings-close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <label class="set-row">
           <span>Layout</span>
           <select id="set-uimode"><option value="auto">Auto (detect device)</option><option value="touch">Touch / mobile</option><option value="desktop">Desktop / mouse</option></select>
@@ -3750,7 +3788,7 @@ function rebuildBoard(sizeKey) {
   // every cache that was shaped by the old board
   mazeOrderCache = null; riverCells = null;
   towers.clear(); towersVersion += 1;
-  creeps.length = 0; projectiles.length = 0; effects.length = 0; pendingSpawns.length = 0;
+  creeps.length = 0; projectiles.length = 0; effects.length = 0; pendingSpawns.length = 0; if (sendQueue) sendQueue.length = 0;
   /* Resize the canvas BEFORE painting it. The first version redrew the board and
      then resized, which clears it — the terrain was correct and invisible. */
   if (canvasesReady) setupCanvases();
@@ -4420,7 +4458,7 @@ function loadProfile() {
   profile.totalKills = profile.totalKills || 0;
   profile.dragonsSent = profile.dragonsSent || 0;
   profile.achievements = profile.achievements || {};
-  profile.devUnlockAll = SITE_DEV_BUILD || Boolean(profile.devUnlockAll);
+  profile.devUnlockAll = SITE_DEV_BUILD;   // the store build never carries a saved dev unlock across
   profile.randomRace = Boolean(profile.randomRace);
   randomRace = profile.randomRace;
   profile.randomPair = Boolean(profile.randomPair) && randomRace;
@@ -4445,15 +4483,29 @@ function award(id) {
   showToast(`<b>${a.icon} ${a.name}</b><span>${a.desc}${unlockedRace ? ` — ${unlockedRace.name} unlocked!` : ''}</span>`);
   if (typeof renderRaceCards === 'function' && !document.getElementById('race-screen').classList.contains('hidden')) renderRaceCards();
 }
+/* ONE TOAST AT A TIME (store audit: four stacked toasts covered the top 35% of the screen). Toasts queue;
+   each shows for 2.8s, a repeat of the one on screen is dropped, and the queue keeps only the newest 3. In a
+   match they sit just under the top bar instead of over it. */
+const toastQueue = [];
+let toastBusy = false;
 function showToast(html) {
+  if (!document.getElementById('toast-layer')) return;
+  if ((toastBusy && toastBusy === html) || toastQueue.includes(html)) return;
+  toastQueue.push(html);
+  if (toastQueue.length > 3) toastQueue.splice(0, toastQueue.length - 3);
+  if (!toastBusy) nextToast();
+}
+function nextToast() {
   const layer = document.getElementById('toast-layer');
-  if (!layer) return;
+  const html = toastQueue.shift();
+  if (!layer || html === undefined) { toastBusy = false; return; }
+  toastBusy = html;
   const toast = document.createElement('div');
   toast.className = 'toast';
   toast.innerHTML = html;
   layer.appendChild(toast);
-  window.setTimeout(() => toast.classList.add('gone'), 3600);
-  window.setTimeout(() => toast.remove(), 4100);
+  window.setTimeout(() => toast.classList.add('gone'), 2800);
+  window.setTimeout(() => { toast.remove(); nextToast(); }, 3200);
 }
 loadProfile();
 // Telemetry: emit the funnel client-side now (capped localStorage ring + optional ingest hook).
@@ -4579,7 +4631,27 @@ function applySendUps(creep, ups) {
   if (r('warding')) { const add = Math.round(creep.maxHp * SEND_UP_BY_ID.get('warding').effect(r('warding'))); creep.shieldMax = (creep.shieldMax || 0) + add; creep.shield = (creep.shield || 0) + add; if (creep.rosterPersonalShield !== undefined) creep.rosterPersonalShield += add; creep.shieldHitAt = simTime; }
   if (r('resolve')) creep.slowResistance = Math.max(creep.slowResistance || 0, SEND_UP_BY_ID.get('resolve').effect(r('resolve')));
 }
-function spawnSend(send, half, side, attack = null, defenderSeat = null, ups = null) {
+/* SENDS QUEUE PAST THE CAP (store audit: sends ignored the 280-creep cap waves respect, and scripted Classic
+   matches reached 2,340 live creeps: 22.6 ms of simulation and 143 ms of drawing a frame). A send bought
+   while its half already holds SEND_LIVE_CAP creeps waits in a queue and walks on as room frees up, in the
+   order bought: nothing paid for is lost, the board just never holds more than a phone can draw. */
+const SEND_LIVE_CAP = 360;
+var sendQueue = [];   // var: the match reset can run before this line during start-up
+function liveOnHalf(half) { let n = 0; for (const c of creeps) if (c.half === half && c.hp > 0) n += 1; return n; }
+function drainSendQueue() {
+  if (!sendQueue.length) return;
+  const room = { north:SEND_LIVE_CAP - liveOnHalf('north'), south:SEND_LIVE_CAP - liveOnHalf('south') };
+  for (let i = 0; i < sendQueue.length;) {
+    const q = sendQueue[i];
+    if ((room[q.half] ?? 0) > 0) { sendQueue.splice(i, 1); room[q.half] -= Math.max(1, q.send.bodies || 1); spawnSend(q.send, q.half, q.side, q.attack, q.defenderSeat, q.ups, true); }
+    else i += 1;
+  }
+}
+function spawnSend(send, half, side, attack = null, defenderSeat = null, ups = null, fromQueue = false) {
+  if (!fromQueue && (sendQueue.some((q) => q.half === half) || liveOnHalf(half) >= SEND_LIVE_CAP)) {
+    sendQueue.push({ send, half, side, attack, defenderSeat, ups });
+    return;
+  }
   const bodies = Math.max(1, send.bodies || 1);
   for (let i = 0; i < bodies; i += 1) {
     const creep=spawnCreep(sendCreepDef(send), half, side, true);
@@ -5316,7 +5388,7 @@ function resetMatchState() {
   // "-25s ago" and stays inside the undo window. Clear both undo records.
   lastSold = null; lastPlaced = null;
   matchStats = newMatchStats(); goldWatch = START_GOLD; statsClock = 0;
-  creeps.length = 0; projectiles.length = 0; effects.length = 0; pendingSpawns.length = 0;
+  creeps.length = 0; projectiles.length = 0; effects.length = 0; pendingSpawns.length = 0; if (sendQueue) sendQueue.length = 0;
   matchMode = selectedMatchMode();
   rosterNextLane = 'west'; rosterSelectedSlot = 0; rosterRecruitId = '';
   document.body.classList.toggle('mode-roster', matchMode === 'roster');
@@ -9375,7 +9447,7 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
     <p class="summary-hook">${hook}</p>
     <div class="summary-grid">
       <span>Waves<b>${wave}/${total}</b></span><span>Kills<b>${player.kills}</b></span>
-      <span>Send income<b>+${player.income}</b></span><span>Lifeforce<b>${player.lives} : ${enemy.lives}</b></span>
+      <span>Send income<b>+${player.income}</b></span><span>Lives<b>${player.lives} : ${enemy.lives}</b></span>
     </div>
     ${(() => {
       // the run's score, and where it sits among every run of the same shape
@@ -9395,7 +9467,7 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
     ${newBadges.length ? `<div class="summary-badges">${newBadges.map((a) => `<span>${a.icon} ${a.name}</span>`).join('')}</div>` : ''}
     ${matchGrades.length ? `<div class="summary-grades">${matchGrades.map((g) => `<span class="grade-${g}">${g}</span>`).join('')}</div>` : ''}
     <button id="summary-again" class="action-button summary-rematch">↻ Rematch</button>
-    <div class="summary-actions"><button id="summary-copy" class="ghost-button">🔗 Copy result</button><button id="summary-share" class="ghost-button">📸 Share</button><button id="summary-back" class="ghost-button">Change element</button></div>
+    <div class="summary-actions"><button id="summary-copy" class="ghost-button">🔗 Copy result</button><button id="summary-share" class="ghost-button">📸 Share</button><button id="summary-back" class="ghost-button">⌂ Home</button></div>
   </div>`;
   $('summary-share').addEventListener('click', () => shareMatchCard(result));
   $('summary-copy').addEventListener('click', async () => {
@@ -9550,7 +9622,8 @@ function matchPoints(m) {
   const raw = 1000 * (m.wave || 0)
     + 3 * (m.kills || 0)
     + 2 * (m.peakIncome || 0) + .1 * (m.goldSpent || 0)
-    + 3000 * Math.max(0, Math.min(1, (m.livesLeft ?? 0) / startLives))
+    // lives kept only count when you won: a wave-0 defeat with no kills used to score 3,900 off this line
+    + (m.result === 'victory' ? 3000 * Math.max(0, Math.min(1, (m.livesLeft ?? 0) / startLives)) : 0)
     + 900 * ((m.wave || 0) / (secs / 60))
     + (m.result === 'victory' ? 4000 : 0)
     - 40 * (m.livesLost || 0);
@@ -9871,6 +9944,7 @@ function simulate(dt) {
     const flag = ROUTES[half][side][Math.floor(Math.random() * 3)];
     pushFx({ kind:'skybolt', x:flag.c + .5, y:flag.r + .5, until:simTime + .3 });
   }
+  drainSendQueue();
   for (let i = pendingSpawns.length - 1; i >= 0; i -= 1) {
     if (pendingSpawns[i].at <= simTime && creeps.length < 280) { const s = pendingSpawns.splice(i, 1)[0]; spawningWaveIdx = s.waveIdx; spawnCreep(s.waveDef, s.half, s.side, false); spawningWaveIdx = null; }   // defer (don't drop) spawns when the board is saturated — endless perf floor
   }
@@ -9936,7 +10010,7 @@ const GFX = (() => {
   const MAX_PARTS = 700;
   let shakeT = 0, shakeAmp = 0, shakeDur = 0, shaking = false;
   function enabled() {
-    return ok && !(typeof profile === 'object' && profile && (profile.gfxOff || profile.noParticles));
+    return ok && !tripped && !(typeof profile === 'object' && profile && (profile.gfxOff || profile.noParticles));
   }
   function compile(vs, fs) {
     const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
@@ -10053,7 +10127,27 @@ const GFX = (() => {
     } else if (shaking) { els.forEach((el) => { el.style.transform = ''; }); shaking = false; }
   }
   const data = new Float32Array(MAX_PARTS * 8);
+  /* IT WATCHES ITS OWN COST (store audit: up to 105 ms a frame under software GL, with "GPU stall due to
+     ReadPixels"). After a warm-up it keeps a running average of the time each frame spends here; above
+     GFX_BUDGET_MS it switches itself off for the session and says so, rather than making the phone stutter. */
+  const GFX_BUDGET_MS = 6;
+  let costAvg = 0, costFrames = 0, tripped = false;
   function frame(dt) {
+    if (tripped) { if (canvas) canvas.style.display = 'none'; applyShake(1e9); return; }
+    const t0 = performance.now();
+    frameInner(dt);
+    if (ok && canvas && canvas.style.display !== 'none') {
+      costFrames += 1;
+      if (costFrames > 30) {
+        costAvg = costAvg ? costAvg * .95 + (performance.now() - t0) * .05 : performance.now() - t0;
+        if (costFrames > 120 && costAvg > GFX_BUDGET_MS) {
+          tripped = true; parts.length = 0;
+          if (typeof showToast === 'function') showToast('<b>Glow &amp; smoke paused</b><span>This device was slowing down, so the effects are off for now. Turn them back on in Settings.</span>');
+        }
+      }
+    }
+  }
+  function frameInner(dt) {
     if (!canvas && !init()) return;
     const on = enabled() && typeof battleRunning !== 'undefined' && battleRunning;
     canvas.style.display = on ? '' : 'none';
@@ -10126,7 +10220,7 @@ const GFX = (() => {
     puff(x, y, 18, .95, null, .55); puff(x, y, 6, .6, color, .8); debris(x, y, 18, color);
     if (halfOfRow(Math.floor(y)) === PLAYER_HALF) shake(4, .4);
   }
-  return { frame, onEffect, towerBroken, puff, debris, shake, init, get active() { return ok && enabled(); }, get count() { return parts.length; } };
+  return { frame, onEffect, towerBroken, puff, debris, shake, init, rearm() { tripped = false; costAvg = 0; costFrames = 0; }, get tripped() { return tripped; }, get cost() { return costAvg; }, get active() { return ok && enabled() && !tripped; }, get count() { return parts.length; } };
 })();
 
 /* ---------------- THE BOARD'S COLOUR ----------------
@@ -13674,7 +13768,7 @@ function renderQuickSend() {
   if (key === quickSendKey) return;
   quickSendKey = key;
   bar.innerHTML = usable.map((send, i) => { const inc = sendIncomeLabel(send); return `
-    <button class="qs-chip ${sendAffordable(send) ? '' : 'qs-poor'}" data-qsend="${send.id}" title="${send.name} — Shrine ${send.shrine}, ROI ${sendRoiLabel(send)}, ${sendPriceText(send)}, ${send.attacker?`+${send.woodIncome || 0} lumber/cycle`:`${inc.text} income`}${SEND_SHORTCUT_KEYS[i] ? ` [key ${SEND_SHORTCUT_KEYS[i]}]` : ''}">
+    <button class="qs-chip ${sendAffordable(send) ? '' : 'qs-poor'}" data-qsend="${send.id}" title="${attrText(`${send.name} — Shrine ${send.shrine}, ROI ${sendRoiLabel(send)}, ${sendPriceText(send)}, ${send.attacker?`+${send.woodIncome || 0} lumber/cycle`:`${inc.text} income`}${SEND_SHORTCUT_KEYS[i] ? ` [key ${SEND_SHORTCUT_KEYS[i]}]` : ''}`)}">
       <span>${sendGlyph(send)}</span><b>${sendPriceText(send, true)}</b></button>`; }).join('');
   bar.querySelectorAll('[data-qsend]').forEach((chip) => chip.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -13818,7 +13912,7 @@ function renderHud() {
   if (playerCountLabel) playerCountLabel.textContent = `${seatsOn(PLAYER_HALF)}/${seatsOn(PLAYER_HALF) + seatsOn(ENEMY_HALF)}`;
   // keep economy buttons in step with live gold/lumber
   const buyLumber = $('buy-lumber');
-  if (buyLumber) { buyLumber.disabled = player.gold < lumberPrice(); buyLumber.textContent = `Buy 1 lumber — ${hudNum(lumberPrice())}g (you have ${player.lumber}${LUMBER_ICON})`; }
+  if (buyLumber) { buyLumber.disabled = player.gold < lumberPrice(); buyLumber.innerHTML = `Buy 1 lumber — ${hudNum(lumberPrice())}g (you have ${player.lumber}${LUMBER_ICON})`; }
   const licenseButton = $('license-button');
   if (licenseButton) licenseButton.disabled = player.lumber < 2;
   const shrineUpgrade = $('shrine-upgrade');
@@ -13899,6 +13993,8 @@ function renderHud() {
   $('pause-button').title = battlePaused ? 'Resume match' : 'Pause match';
   $('pause-button').setAttribute('aria-label', battlePaused ? 'Resume match' : 'Pause match');
   $('pause-button').setAttribute('aria-pressed', String(battlePaused));
+  // a paused match says so on the board (the menu says it itself while it is open)
+  $('pause-pill')?.classList.toggle('hidden', !(battleRunning && battlePaused && !mp.active && $('game-menu')?.classList.contains('hidden')));
   $('dbg-stats').textContent = `${creeps.length} creeps • ${towers.size} towers • ${cachedRouteText}`;
 }
 function currentBuildRaceId() { return player?.races?.[buildRaceIdx] || selectedRace.id; }
@@ -14214,8 +14310,8 @@ function licenseSecondElement(id) {
   player.lumber -= cost; player.lumberSpent += cost; if (player.lumberSpent >= 3) award('lumberjack');
   player.races.push(pick);
   buildRaceIdx = 1; selectedTowerTier = 0;
-  log(`${races.find((race) => race.id === pick).name} licensed — switch build lines from TOOLS, or the chips above the tower list.`);
-  showToast(`<b>${races.find((race) => race.id === pick).name} licensed</b><span>switch build lines in TOOLS</span>`);
+  log(`${races.find((race) => race.id === pick).name} licensed — switch build lines with the element tabs above the tower list.`);
+  showToast(`<b>${races.find((race) => race.id === pick).name} licensed</b><span>switch with the element tabs above your towers</span>`);
   renderHud(); renderTowerList();
   return true;
 }
@@ -14834,9 +14930,9 @@ function renderEconStrip() {
     const r = races.find((x) => x.id === rid); if (!r) return '';
     const lv = attuneLevel(player, rid), cost = attuneCost(player, rid), lvl = levelAllCost(rid);
     return `<div class="econ-el">
-      <button class="econ-btn econ-attune" data-econ="attune" data-race="${rid}" ${player.gold < cost ? 'disabled' : ''} aria-label="Attune ${r.name}: every ${r.name} tower +8% damage, ${cost} gold"><b><span style="color:${r.color}">${r.symbol}</span> ${r.name} ${lv ? 'A' + lv : ''}</b><small>+8% all · ${hudNum(cost)}g</small></button>
-      <button class="econ-btn" data-econ="attunemax" data-race="${rid}" ${player.gold < cost ? 'disabled' : ''} aria-label="Attune ${r.name} as many times as the gold allows"><b>MAX</b><small>attune</small></button>
-      <button class="econ-btn" data-econ="levelall" data-race="${rid}" ${!lvl.count || player.gold < lvl.cheapest ? 'disabled' : ''} aria-label="Level every ${r.name} tower as far as the gold allows"><b>${icon('rankUp')} ALL</b><small>${lvl.count ? `${lvl.count} · ${hudNum(lvl.next)}g` : 'all levelled'}</small></button>
+      <button class="econ-btn econ-attune" data-econ="attune" data-race="${rid}" ${player.gold < cost ? 'disabled' : ''} aria-label="Attune ${r.name}: every ${r.name} tower +8% damage, ${cost} gold"><b><span style="color:${r.color}">${r.symbol}</span> ${r.name} power${lv ? ' ' + lv : ''}</b><small>+8% damage · ${hudNum(cost)}g</small></button>
+      <button class="econ-btn" data-econ="attunemax" data-race="${rid}" ${player.gold < cost ? 'disabled' : ''} aria-label="Attune ${r.name} as many times as the gold allows"><b>Power max</b><small>as gold allows</small></button>
+      <button class="econ-btn" data-econ="levelall" data-race="${rid}" ${!lvl.count || player.gold < lvl.cheapest ? 'disabled' : ''} aria-label="Level every ${r.name} tower as far as the gold allows"><b>${icon('rankUp')} Level all</b><small>${lvl.count ? `${lvl.count} towers · ${hudNum(lvl.next)}g` : 'all levelled'}</small></button>
     </div>`;
   }).join('');
   const multText = sendMult === 'max' ? 'MAX' : '×' + sendMult;
@@ -14844,15 +14940,15 @@ function renderEconStrip() {
     <div class="econ-elems">${elRows}</div>
     <div class="econ-row2">
       <button class="econ-btn" data-econ="mult" aria-label="Sends per tap: ${multText}. Tap to change"><b>${multText}</b><small>per send</small></button>
-      <button class="econ-btn" data-econ="lumberall" ${player.gold < lumberPrice() ? 'disabled' : ''} aria-label="Spend all gold on lumber"><b>${LUMBER_ICON} ALL</b><small>${Math.floor(player.gold / lumberPrice())} × ${hudNum(lumberPrice())}g</small></button>
-      <button class="econ-btn" data-econ="lumber" ${player.gold < lumberPrice() ? 'disabled' : ''} aria-label="Buy one lumber for ${hudNum(lumberPrice())} gold"><b>${LUMBER_ICON} ${player.lumber}</b><small>+1 · ${hudNum(lumberPrice())}g</small></button>
+      <button class="econ-btn" data-econ="lumberall" ${player.gold < lumberPrice() ? 'disabled' : ''} aria-label="Spend all gold on lumber"><b>${LUMBER_ICON} Buy max</b><small>${Math.floor(player.gold / lumberPrice())} lumber · ${hudNum(lumberPrice())}g each</small></button>
+      <button class="econ-btn" data-econ="lumber" ${player.gold < lumberPrice() ? 'disabled' : ''} aria-label="Buy one lumber for ${hudNum(lumberPrice())} gold"><b>${LUMBER_ICON} ${player.lumber} lumber</b><small>buy 1 · ${hudNum(lumberPrice())}g</small></button>
     </div>
-    <button class="econ-btn" data-econ="shrine" ${maxed || player.lumber < 1 ? 'disabled' : ''} aria-label="${maxed ? 'Shrine is at its top level' : `Upgrade the Shrine to level ${player.shrine + 1} for one lumber`}"><b>${icon('shrine')} L${player.shrine}</b><small>${maxed ? 'max' : `→ L${player.shrine + 1} · 1${LUMBER_ICON}`}</small></button>
+    <button class="econ-btn" data-econ="shrine" ${maxed || player.lumber < 1 ? 'disabled' : ''} aria-label="${maxed ? 'Shrine is at its top level' : `Upgrade the Shrine to level ${player.shrine + 1} for one lumber`}"><b>${icon('shrine')} Shrine ${player.shrine}</b><small>${maxed ? 'top level' : `to level ${player.shrine + 1} · 1 lumber`}</small></button>
     ${!second && !licenseAllowed()
       ? `<div class="econ-btn econ-done" aria-label="No second element this match"><b>${buildersRule() === 'rotate' ? '🎲 random' : '1 element'}</b><small>${buildersRule() === 'rotate' ? 'builders rotate' : 'this match'}</small></div>`
       : second
       ? `<div class="econ-btn econ-done" aria-label="Second element licensed"><b style="color:${second.color}">${second.symbol} ${second.name}</b><small>2nd element</small></div>`
-      : `<div class="econ-license"><select id="econ-license" aria-label="Second element to license">${options.map((race) => `<option value="${race.id}" ${race.id === pick ? 'selected' : ''}>${race.symbol} ${race.name}</option>`).join('')}</select><button class="econ-btn" data-econ="license" ${player.lumber < licenseCost() ? 'disabled' : ''} aria-label="License the second element${licenseCost() ? ' for two lumber' : ', free this match'}"><b>${icon('flask')} 2nd</b><small>${licenseCost() ? licenseCost() + LUMBER_ICON : 'FREE'}</small></button></div>`}`;
+      : `<div class="econ-license"><select id="econ-license" aria-label="Second element to license">${options.map((race) => `<option value="${race.id}" ${race.id === pick ? 'selected' : ''}>${race.symbol} ${race.name}</option>`).join('')}</select><button class="econ-btn" data-econ="license" ${player.lumber < licenseCost() ? 'disabled' : ''} aria-label="License the second element${licenseCost() ? ' for two lumber' : ', free this match'}"><b>${icon('flask')} 2nd element</b><small>${licenseCost() ? licenseCost() + ' lumber' : 'free'}</small></button></div>`}`;
   if (!box._bound) {
     box._bound = true;
     box.addEventListener('click', (event) => {
@@ -15188,7 +15284,9 @@ function handleBoardTap(event) {
   if (maybeDoubleTapZoom(event, cell, t)) return;
   if (t === T.CLIFF && isShrineCell(cell.r, cell.c)) {
     // tapping YOUR shrine opens the send commands, like selecting the original's Shrine building
-    if (touchUI()) openCommandSheet('sends');
+    // on a phone, the bottom bar's own Sends panel: the old command sheet opened under the finger and the
+    // next tap of the same gesture bought a send (store audit)
+    if (touchUI()) { const nav = document.querySelector('[data-mobile-panel="sends"]'); if (nav && nav.getAttribute('aria-pressed') !== 'true') nav.click(); }
     else { desktopSendTab = 'sends'; tacticalDockKey = ''; renderTacticalDock(); }
     log('Shrine selected — choose an attacker to send.');
     return;
@@ -15839,11 +15937,17 @@ const Coach = {
   steps: [
     { on:'build',     html:"👋 <b>Welcome, commander.</b> Your ship sits at the bottom — don't let creeps reach it.<br><b>Tap a cell on your half (below the river) to build your first tower.</b>" },
     { on:'build3',    html:"Towers <b>block the path</b>, forcing creeps to weave. <b>Build 2–3 more</b> to bend the path into a maze — a longer path = more time to shoot." },
-    { on:'send',      html:"Now grow your economy. Open the <b>⚔ SEND bar</b> and send a creep at your rival — every send <b>permanently raises your income</b>." },
+    { on:'send',      html:"Now grow your economy. Tap <b>SENDS</b> at the bottom and send a creep at your rival — every send <b>permanently raises your income</b>." },
     { on:'waveClear', html:"🌊 <b>Wave 1 is inbound.</b> Defend your ship — watch them wind through your maze." },
     { on:'end',       html:"You've got it. ⚔ Enemies have <b>armor types</b>; your element hits some harder than others. Tap any tower or enemy to inspect. <b>Good luck, commander!</b>" },
   ],
-  start() { if (profile.onboarded || mp.active || !hasNeutralWaves() || isRosterWars()) return; this.active = true; this.idx = 0; this.render(); },
+  start() {
+    if (profile.onboarded || mp.active || isRosterWars()) return;
+    // modes with no neutral waves (Classic) skip the wave step rather than skipping the whole tutorial
+    this._all = this._all || this.steps.slice();
+    this.steps = this._all.filter((s) => s.on !== 'waveClear' || hasNeutralWaves());
+    this.active = true; this.idx = 0; this.render();
+  },
   notify(ev) {
     if (!this.active) return;
     const s = this.steps[this.idx]; if (!s) return;
@@ -15963,9 +16067,11 @@ let lobbyLeft = 0, lobbyTimer = null;
 let lobbyPhase = false;   // the lobby is up and no match has been committed yet
 /* SOLO RULES. One player against one computer is a different game from a team
    match: nobody to cover for you and nothing to coordinate, so it plays as a
-   duel — sends only, no neutral waves, and the rival at its hardest. On by
-   default whenever the lobby is down to one a side. */
-let soloRules = true;
+   duel — sends only, no neutral waves, and the rival at its hardest.
+   OFF BY DEFAULT since 2026-12-12 (the store audit's first finding): on, it silently replaced the mode and
+   rival a new player had just picked with Classic + Brutal, and the tutorial never ran. Now it is an
+   opt-in the player's profile remembers, and the lobby says what it does when it is on. */
+let soloRules = false;
 function applySoloRules() {
   if (!soloRules) return false;
   const solo = seatsOn(PLAYER_HALF) === 1 && (matchMode === 'survival' || seatsOn(ENEMY_HALF) === 1);
@@ -15987,6 +16093,7 @@ function lobbyOpen() { return lobbyPhase || lobbyLeft > 0; }
    is borrowed from: who holds it, what they play, and the colour of the lane
    they will hold on the board.                                               */
 function openLobby() {
+  if (!mp.active && typeof profile === 'object' && profile) soloRules = !!profile.soloRules;
   const box = $('lobby');
   if (!box) return;
   ensureRoster();
@@ -16159,7 +16266,7 @@ function renderLobby(force) {
     <div class="lb-card">
       <div class="lb-top">
         <button id="lb-leave" class="lb-icon" aria-label="Leave the lobby">${icon('chevronLeft','ic-lg')}</button>
-        <div class="lb-title"><strong>Lobby</strong><small>${solo ? 'Solo' : `${sizeS}v${sizeN}`} · ${modeName}${mp.active ? '' : ` · ${(document.getElementById('ai-select')?.selectedOptions[0]?.textContent || '').split('•')[0].trim()} rival`}</small></div>
+        <div class="lb-title"><strong>Lobby</strong><small>${solo ? 'Solo' : `${sizeS}v${sizeN}`} · ${solo && soloRules && !mp.active && matchMode !== 'survival' && !isRosterWars() ? 'Solo rules: sends only · Brutal rival' : `${modeName}${mp.active ? '' : ` · ${(document.getElementById('ai-select')?.selectedOptions[0]?.textContent || '').split('•')[0].trim()} rival`}`}</small></div>
         ${mp.active ? `<button id="lb-share" class="lb-icon" aria-label="Share the invite link">${icon('share','ic-lg')}</button>` : `<span class="lb-icon lb-icon-blank" aria-hidden="true"></span>`}
       </div>
       ${mp.active ? `<div class="lb-roomrow"><span><em>ROOM</em><b>${code}</b></span><span class="lb-conn"><i></i>${connected} connected · ${mp.role === 'host' ? 'you host' : 'the host starts'}</span></div>` : ''}
@@ -16189,7 +16296,7 @@ function renderLobby(force) {
     if (back) try { back.focus({ preventScroll:true }); } catch (e) { /* older browsers */ }
   }
   $('lb-team-up')?.addEventListener('click',mpTeamUpAgainstComputers);
-  $('lb-solo')?.addEventListener('change', (e) => { soloRules = e.target.checked; renderLobby(true); });
+  $('lb-solo')?.addEventListener('change', (e) => { soloRules = e.target.checked; profile.soloRules = soloRules; saveProfile(); renderLobby(true); });
   box.querySelectorAll('[data-lb-race]').forEach((b) => b.addEventListener('click', () => lobbyPickRace(b.dataset.lbRace)));
   box.querySelectorAll('[data-lb-cycle]').forEach((b) => b.addEventListener('click', () => {
     const [half, i] = b.dataset.lbCycle.split(':');
@@ -18010,6 +18117,11 @@ function sendShownHp(sd) { return Math.round(Math.round((sd.hp || 0) * sendGrowt
 /* ONE PRICE STRING FOR FOUR SURFACES. Attackers cost lumber and no gold now, and
    every send card built its own label out of the gold price — so all four would
    read "0g +2 lumber" the moment the price moved off gold. */
+/* Text for a title or aria-label: an attribute cannot hold the lumber icon's SVG (its quotes ended the
+   attribute early and leaked the rest onto the screen), so icons become words and the rest is escaped. */
+function attrText(html) {
+  return String(html).replace(/<svg[^]*?<\/svg>/g, ' lumber').replace(/<[^>]*>/g, '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/\s+/g, ' ').trim();
+}
 function sendPriceText(send, short) {
   const wood = send.lumber ? `${send.lumber}${LUMBER_ICON}` : '';
   if (!send.cost) return wood || 'free';
@@ -18191,6 +18303,15 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-12', title:'A game menu, a fair first match, and easier reading', items:[
+    'The ☰ button now opens a game menu: Resume, How to play, Elements chart, Settings, Restart and Leave. A solo match pauses while it is open, and a paused match shows a PAUSED pill with a resume button.',
+    'Your first match plays the mode and rival you picked, with the tutorial on. Solo rules (sends only against a brutal rival) are now something you switch on in the lobby, and the game remembers your choice.',
+    'Text in the Build, Sends and Upgrades panels is never smaller than 11 points, the top-bar buttons are bigger, and the Upgrades panel says what each button does in plain words.',
+    'Toasts come one at a time, under the top bar. Tapping your Shrine opens the Sends panel instead of a second menu under your finger.',
+    'Sends past what a phone can draw wait their turn: each side holds at most 360 creeps at once, and the rest walk on as room frees up.',
+    'Glow & smoke turns itself off, and says so, if it is slowing your device down.',
+    'Fixed: broken text on the Buy-lumber button and in the send list, a defeat with no kills scoring thousands of points, and the summary\'s way home (now ⌂ Home).',
+  ] },
   { date:'2026-12-12', title:'Learn and the Elements chart catch up', items:[
     'Learn is rebuilt in sections that fold: Basics, Elements (with each one\'s trait), Every tower (with what it does), Reactions, Synergy towers, Creep types, Armour by wave, Every wave, Every send, Imbuings and Rules of thumb. It keeps your place while your gold ticks up.',
     'Every reaction in the Elements chart now shows its pair\'s two synergy towers, and the legend says which elements hit every armour the same.',
@@ -18714,7 +18835,7 @@ function renderCommandSheet() {
       : wager.tokens < 1 ? 'no proposals left this match'
       : wagerReady ? `both bank +${wagerBonus()}g if accepted` : `ready in ${Math.max(1, Math.ceil(wager.cooldownUntil - simTime))}s`;
     body = `${!hasNeutralWaves() ? '' : `<button id="sheet-wager" class="wager-chip ${wagerReady ? '' : 'cooling'}"><span>⏩</span><b>Rush the wave</b><small>${wagerLine}</small><i>×${wager.tokens}</i></button>`}
-      <div class="sheet-grid">${sendTierMarkup(SENDS, (send) => { const inc = sendIncomeLabel(send); const gain = send.attacker ? `+${send.woodIncome || 0}${LUMBER_ICON}` : inc.text; return `<button class="sheet-chip ${player.shrine < send.shrine ? 'locked' : ''} ${sendAffordable(send) ? '' : 'poor'}" data-sheet-send="${send.id}" title="${send.name} — Shrine ${send.shrine}, ROI ${sendRoiLabel(send)}, ${sendTypeLabel(send)}, ${sendPriceText(send)}, ${send.attacker ? `${gain} per cycle` : `ladder +${send.income} income${inc.cut ? `, ${inc.text} after diminishing returns` : ''}`}">
+      <div class="sheet-grid">${sendTierMarkup(SENDS, (send) => { const inc = sendIncomeLabel(send); const gain = send.attacker ? `+${send.woodIncome || 0}${LUMBER_ICON}` : inc.text; return `<button class="sheet-chip ${player.shrine < send.shrine ? 'locked' : ''} ${sendAffordable(send) ? '' : 'poor'}" data-sheet-send="${send.id}" title="${attrText(`${send.name} — Shrine ${send.shrine}, ROI ${sendRoiLabel(send)}, ${sendTypeLabel(send)}, ${sendPriceText(send)}, ${send.attacker ? `${gain} per cycle` : `ladder +${send.income} income${inc.cut ? `, ${inc.text} after diminishing returns` : ''}`}`)}">
         <span>${sendGlyph(send)}</span><small>${send.name.split(' ')[0]}</small><b>${sendPriceText(send)}<i class="${!send.attacker && inc.cut ? 'inc-cut' : ''}">${gain}</i></b></button>`; })}</div>
       <p class="sheet-hint"><b>↗ Income</b> sends raise gold income, <b>▲ Flying</b> sends cross the maze, and <b>⚒ Attackers</b> cost lumber to break towers. Shrine tier is first; highest income ROI within that tier is first. ROI is income per cycle divided by its price, using lumber for attackers. You are paid <b>${goldIncomePerCycle(player.income)}g</b> every ${currentIncomePeriod()}s.${player.shrine < SHRINE_MAX ? 'Higher shrine levels unlock the elite tiers.' : 'Shrine is maxed.'}</p>`;
   } else if (sheetTab === 'tower') {
@@ -19416,7 +19537,36 @@ $('home-elements')?.addEventListener('click', openElementsChart);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('elements-modal')?.classList.contains('hidden')) closeElementsChart(); });
 $('settings-open')?.addEventListener('click', openSettings);
 $('settings-open-hud')?.addEventListener('click', openSettings);
-$('hud-menu-button')?.addEventListener('click', openSettings);
+/* THE GAME MENU (store audit, 2026-12-12: "no pause menu, no visible restart or leave on a phone"). The
+   ☰ button opened Settings, which has neither, and Restart / Back were laid out at 0×0 on a phone. In a
+   match it now opens one menu; a solo match pauses while it is open and carries on when it closes. */
+let gameMenuPaused = false;
+function openGameMenu() {
+  if (!battleRunning) return openSettings();
+  const m = $('game-menu'); if (!m) return;
+  gameMenuPaused = false;
+  if (!mp.active && !battlePaused) { battlePaused = true; gameMenuPaused = true; renderHud(); }
+  $('gm-status').textContent = mp.active ? 'Online match: the game keeps running while this menu is open.'
+    : `Wave ${Math.min(wave + 1, WAVES.length)} · ${player ? Math.floor(player.gold) : 0}g · ${player ? player.lives : 0} lives. The match is paused.`;
+  $('gm-restart').hidden = !!mp.active;
+  m.classList.remove('hidden');
+  $('gm-resume').focus?.();
+}
+function closeGameMenu(resume) {
+  $('game-menu')?.classList.add('hidden');
+  if (resume !== false && gameMenuPaused && battleRunning) { battlePaused = false; renderHud(); }
+  gameMenuPaused = false;
+}
+$('hud-menu-button')?.addEventListener('click', openGameMenu);
+$('gm-close')?.addEventListener('click', () => closeGameMenu());
+$('gm-resume')?.addEventListener('click', () => { closeGameMenu(); if (battlePaused && !mp.active) { battlePaused = false; renderHud(); } });
+$('game-menu')?.addEventListener('click', (e) => { if (e.target.id === 'game-menu') closeGameMenu(); });
+$('gm-learn')?.addEventListener('click', () => { closeGameMenu(false); renderHud(); openCommandSheet('learn'); });
+$('gm-elements')?.addEventListener('click', () => { closeGameMenu(false); openElementsChart?.(); });
+$('gm-settings')?.addEventListener('click', () => { closeGameMenu(false); openSettings(); });
+$('gm-restart')?.addEventListener('click', () => { closeGameMenu(false); restartMatch(); });
+$('gm-leave')?.addEventListener('click', () => { closeGameMenu(false); leaveMatch(); });
+$('pause-pill-go')?.addEventListener('click', () => { if (battleRunning && battlePaused && !mp.active) { battlePaused = false; renderHud(); } });
 $('settings-close')?.addEventListener('click', closeSettings);
 /* DEV MODE WAS UNREACHABLE. It showed only when profile.devUnlockAll was already
    true or the URL carried ?dev=1 — so the button that turns it ON was hidden
@@ -19426,6 +19576,7 @@ $('settings-close')?.addEventListener('click', closeSettings);
    works for anyone who has it bookmarked. */
 let devTapCount = 0, devTapAt = 0;
 $('settings-title')?.addEventListener('click', () => {
+  if (!SITE_DEV_BUILD) return;   // no hidden developer tools in the store build
   const now = Date.now();
   devTapCount = now - devTapAt > 1500 ? 1 : devTapCount + 1;
   devTapAt = now;
@@ -19443,7 +19594,7 @@ $('set-uimode')?.addEventListener('change', (e) => { profile.uiMode = e.target.v
 $('set-routes')?.addEventListener('change', (e) => { debug.routes = e.target.checked; syncMapToggles(); barStructKey = ''; renderCommandBar(); });
 $('set-ranges')?.addEventListener('change', (e) => { debug.ranges = e.target.checked; syncMapToggles(); barStructKey = ''; renderCommandBar(); });
 $('set-reduce')?.addEventListener('change', (e) => { profile.reduceMotion = e.target.checked; saveProfile(); document.body.classList.toggle('reduce-motion', e.target.checked); });
-$('set-gfx')?.addEventListener('change', (e) => { profile.gfxOff = !e.target.checked; saveProfile(); });
+$('set-gfx')?.addEventListener('change', (e) => { profile.gfxOff = !e.target.checked; saveProfile(); if (e.target.checked) GFX.rearm(); });
 $('set-noparticles')?.addEventListener('change', (e) => { profile.noParticles = e.target.checked; saveProfile(); if (e.target.checked) effects.length = 0; });
 $('set-genart')?.addEventListener('change', (e) => { profile.classicArt = !e.target.checked; saveProfile(); if (canvasesReady) redrawBoard(); });
 $('set-towersfx')?.addEventListener('change', (e) => { profile.towerSfxOff = !e.target.checked; saveProfile(); });
@@ -19524,9 +19675,12 @@ try {
 // This deployment is the dedicated developer build. It always exposes the QA
 // tools and unlocks every element, even after a private-site login redirect
 // strips query parameters or a prior browser profile was saved as locked.
+/* ...but only while SITE_DEV_BUILD says it is one. The store audit found this ran unconditionally, so the
+   store build (ios-app/build-www.js turns the flag off) still unlocked all 18 elements and showed the dev
+   tools. With the flag off the page is a STORE build: no test pill, dev buttons, map builder or build hub. */
 try {
-  profile.devUnlockAll = true;
-  document.body.classList.add('dev');
+  if (SITE_DEV_BUILD) { profile.devUnlockAll = true; document.body.classList.add('dev'); }
+  else { profile.devUnlockAll = false; document.body.classList.remove('dev'); document.body.classList.add('store'); }
 } catch (e) {}
 // PWA: register the service worker (offline + instant repeat loads). No-ops in sandboxed/artifact contexts.
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

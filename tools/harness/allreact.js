@@ -41,7 +41,7 @@ const r=await p.evaluate(()=>{battlePaused=true;document.querySelectorAll('.coac
   const coverage={pairs:pairs.size,missing,dupes:[...pairs].filter(([k,v])=>v>1).map(([k])=>k)};
   return {count:REACTIONS.length,coverage,out};});
 // the chart in a match, from the menu
-await p.evaluate(()=>{battlePaused=true;});await p.click('#hud-menu-button');await p.waitForTimeout(250);await p.click('#set-elements');await p.waitForTimeout(250);
+await p.evaluate(()=>{battlePaused=true;});await p.click('#hud-menu-button');await p.waitForTimeout(250);await p.click((await p.$('#gm-elements'))?'#gm-elements':'#set-elements');await p.waitForTimeout(250);
 const inMatch=await p.evaluate(()=>{const m=document.getElementById('elements-modal');return {open:!m.classList.contains('hidden'),settingsClosed:document.getElementById('settings-modal').classList.contains('hidden'),mine:[...m.querySelectorAll('.el-table tr.mine th')].map(e=>e.textContent),yours:m.querySelectorAll('.yours').length};});
 const all=Object.entries(r.out).filter(([k,v])=>v&&typeof v==='object');const bad=all.filter(([k,x])=>!x.fired||!x.noPrimerNoFire).map(([k])=>k);r.bad=bad;
 const pass=r.count===153&&r.coverage.pairs===153&&!r.coverage.missing.length&&!r.coverage.dupes.length&&!bad.length&&home.open&&home.reactions===17&&inMatch.open&&!home.overflow&&!errs.length;

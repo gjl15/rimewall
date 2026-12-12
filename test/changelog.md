@@ -9,6 +9,61 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 12, 2026 — Fixes from the app-readiness audit (Claude)
+
+Gene: "Fix the top issues from the Fable audit". The audit (a separate review run on the build before
+the Learn fix) scored First-run 3, UI 4, Feel 5, Balance 3, Scope 3, Performance 5. Fixed here, the ones
+that are bugs or plain UX; the design calls it raised (economy, scope, tower balance) are listed at the end
+for Gene and Abdy.
+
+- **First match.** `soloRules` defaulted on and `applySoloRules()` replaced the chosen mode and rival with
+  Classic + Brutal, and the Coach returned early in modes without waves. Solo rules are now opt-in and
+  remembered (`profile.soloRules`); the lobby subtitle says "Solo rules: sends only · Brutal rival" when
+  they are on; the Coach runs in every solo mode (Classic skips the wave step) and names the real SENDS
+  button; its card sits under the top bar instead of over the build panel. This reverses the earlier
+  "Solo rules on by default" decision.
+- **Game menu.** ☰ opened Settings (no Leave or Restart) and Restart/Back measured 0×0 on a phone. It now
+  opens `#game-menu`: Resume, How to play, Elements chart, Settings, Restart, Leave (48px buttons); a solo
+  match pauses while it is open. A paused match shows a PAUSED pill with a resume button.
+- **Store build.** The block at the end of the script forced every element unlocked and the dev class on
+  whatever `SITE_DEV_BUILD` said. With the flag off the page is now `body.store`: elements follow the
+  unlock ladder, and the test pill, dev buttons, diagnostics, map builder, build hub and the five-tap dev
+  reveal are gone. The test site keeps the flag on and is unchanged.
+- **Leaked markup.** The Buy-lumber button set `textContent` to a string holding the lumber SVG (raw
+  `<svg…` on screen), and two send `title` attributes contained the SVG, whose quotes ended the attribute
+  and leaked `per cycle">` into the send list. `attrText()` turns icons into words for attributes. A DOM
+  scan of every panel and sheet finds no leaked markup.
+- **Readability.** An 11px floor for everything read in the Build, Sends and Upgrades panels, the nav
+  labels and the log (the board's own map labels scale with the camera and are left); top-bar buttons
+  44×44. HUD contract still clean. Upgrades labels in words: "Ice power 2 · +8% damage", "Power max",
+  "Level all · 3 towers", "Buy max · 4 lumber", "Shrine 2 · to level 3 · 1 lumber", "2nd element";
+  "Lifeforce" → "Lives"; the license toast no longer points at a "TOOLS" that does not exist.
+- **One menu on a phone.** Tapping your Shrine opened the old command sheet under the finger, and the same
+  gesture could buy a send. It now opens the bottom bar's Sends panel.
+- **Toasts** queue one at a time (2.8s each, repeats dropped, newest 3 kept), under the top bar in a match.
+- **Summary.** "Change element" → "⌂ Home"; the lives-kept bonus only counts for a victory (a wave-0,
+  zero-kill defeat scored 3,900; now 0).
+- **Performance.** Sends ignored the 280-creep cap waves respect (2,340 live creeps seen). Past
+  `SEND_LIVE_CAP` = 360 live on a half, sends queue (`sendQueue`, drained each tick in purchase order), so
+  nothing bought is lost. `GFX` times itself and switches off for the session, with a toast, above a 6ms
+  average (3ms measured in a normal match under software GL; it trips under heavy load there). The HUD
+  measured 1ms per render in a normal match, so it was left alone.
+- Checked: first match honours the chosen mode and rival with the Coach on; Classic gets a 4-step Coach;
+  the menu pauses, resumes and leaves; the pill resumes; five toasts show one; the store build unlocks 13
+  of 18, has no dev class, pill or dev buttons; live creeps hold at 360 with the rest queued; regression
+  suite as listed in the commit.
+
+**Left for Gene and Abdy to decide (from the audit):**
+- *Economy*: sends return 20–25% a cycle, incomes reach 21k–146k by minute 10, Relaxed/Standard rivals
+  fall to Miner spam in 2.5–5 minutes while Brutal never lost; suggested an income curve or cap and a
+  match clock or sudden death so a match lasts 10–15 minutes.
+- *Scope for 1.0*: 864 lobby combinations, 18 elements, 153 reactions, 306 synergy towers; suggested
+  launching with fewer modes and about six complete elements (Dark, Light, Chaos and Gem have 2–3 towers
+  each and are unlocked by default).
+- *Tower balance*: spamming the 10g tower outlasted upgrading for most elements; Water dies to wave-5
+  fliers; some capstones are weaker than the rung below; Ice/Fire synergy towers reached about twice the
+  wave of either element's capstone.
+
 ## December 12, 2026 — Learn, the Elements chart and the lumber icon (Claude)
 
 Gene: "Does the chart and changelog reflect all of these things and all properties of the elements and
