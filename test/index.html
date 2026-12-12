@@ -9739,6 +9739,917 @@ const SYN_PAIR_RULES = {
     "qualifier": "wounded",
     "bonus": 0.28,
     "desc": "+28% direct damage against Dark-marked enemies below 50% HP; +14% against other Dark-marked enemies."
+  },
+  "ice>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "freeze",
+    "duration": 0.65,
+    "desc": "Beam-marked ground targets freeze for 0.65s; bosses and immune targets receive a 50% slow instead."
+  },
+  "ice>beam:damage": {
+    "name": "Cryo Photon",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "precision",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Beam-marked enemies with an active precision mark; +15% against other Beam-marked enemies."
+  },
+  "beam>ice:control": {
+    "when": "chilled",
+    "action": "precision",
+    "pct": 0.14,
+    "duration": 2.5,
+    "desc": "Chilled targets receive a precision mark and 14% exposure for 2.5s, including air."
+  },
+  "beam>ice:damage": {
+    "when": "pairMarked",
+    "mark": "ice",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Ice-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Ice-marked enemies."
+  },
+  "ice>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "freeze",
+    "duration": 0.6,
+    "desc": "Ninja-marked ground targets freeze for 0.6s; bosses and immune targets receive a 50% slow instead."
+  },
+  "ice>ninja:damage": {
+    "name": "Frost Kunai",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Ninja-marked enemies below 50% HP; +14% against other Ninja-marked enemies."
+  },
+  "ninja>ice:control": {
+    "when": "chilled",
+    "action": "hamstring",
+    "pct": 45,
+    "duration": 2,
+    "hold": 0.35,
+    "desc": "Chilled ground targets are slowed 45% for 2s; targets already below half HP before the hit also receive a 0.35s hold if eligible."
+  },
+  "ninja>ice:damage": {
+    "when": "pairMarked",
+    "mark": "ice",
+    "qualifier": "frozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ice-marked enemies that are frozen; +15% against other Ice-marked enemies."
+  },
+  "ice>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "freeze",
+    "duration": 0.6,
+    "desc": "Sports-marked ground targets freeze for 0.6s; bosses and immune targets receive a 50% slow instead."
+  },
+  "ice>sports:damage": {
+    "name": "Icebreaker Puck",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Sports-marked enemies under crowd control; +14% against other Sports-marked enemies."
+  },
+  "sports>ice:control": {
+    "when": "chilled",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 2,
+    "cells": 0.55,
+    "desc": "Chilled ground targets are pushed back up to 0.55 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>ice:damage": {
+    "when": "pairMarked",
+    "mark": "ice",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Ice-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Ice-marked enemies."
+  },
+  "fire>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "exposeArea",
+    "pct": 0.14,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Beam-marked ground or air targets and up to 3 nearby ground or air enemies receive 14% exposure for 2s."
+  },
+  "fire>beam:damage": {
+    "name": "Incandescent Lance",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "precision",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Beam-marked enemies with an active precision mark; +15% against other Beam-marked enemies."
+  },
+  "beam>fire:control": {
+    "when": "burn",
+    "action": "precision",
+    "pct": 0.15,
+    "duration": 2,
+    "desc": "Burning targets receive a precision mark and 15% exposure for 2s, including air."
+  },
+  "beam>fire:damage": {
+    "when": "pairMarked",
+    "mark": "fire",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Fire-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Fire-marked enemies."
+  },
+  "fire>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Sports-marked ground targets slow the target and up to 4 nearby ground enemies by 35% for 2s."
+  },
+  "fire>sports:damage": {
+    "name": "Blazing Fastball",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Sports-marked enemies below 50% HP; +14% against other Sports-marked enemies."
+  },
+  "sports>fire:control": {
+    "when": "burn",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 2,
+    "cells": 0.6,
+    "desc": "Burning ground targets are pushed back up to 0.6 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>fire:damage": {
+    "when": "pairMarked",
+    "mark": "fire",
+    "qualifier": "momentum",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Fire-marked enemies while this tower has at least 3 hot-streak increments; +15% against other Fire-marked enemies."
+  },
+  "tech>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "precision",
+    "pct": 0.16,
+    "duration": 2.5,
+    "desc": "Sports-marked targets receive a precision mark and 16% exposure for 2.5s, including air."
+  },
+  "tech>sports:damage": {
+    "name": "Ballistic Pitcher",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Sports-marked enemies with at least 5 armor; +15% against other Sports-marked enemies."
+  },
+  "sports>tech:control": {
+    "when": "marked",
+    "mark": "tech",
+    "action": "rebound",
+    "pct": 30,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 2,
+    "cells": 0.65,
+    "desc": "Tech-marked ground targets are pushed back up to 0.65 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 30% for 2s."
+  },
+  "sports>tech:damage": {
+    "when": "pairMarked",
+    "mark": "tech",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Tech-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Tech-marked enemies."
+  },
+  "crystal>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "exposeArea",
+    "pct": 0.14,
+    "duration": 2,
+    "radius": 1.3,
+    "max": 3,
+    "desc": "Ninja-marked ground targets and up to 3 nearby ground enemies receive 14% exposure for 2s."
+  },
+  "crystal>ninja:damage": {
+    "name": "Prism Kunai",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ninja-marked enemies below 50% HP; +15% against other Ninja-marked enemies."
+  },
+  "ninja>crystal:control": {
+    "when": "marked",
+    "mark": "crystal",
+    "action": "hamstring",
+    "pct": 45,
+    "duration": 2,
+    "hold": 0.4,
+    "desc": "Crystal-marked ground targets are slowed 45% for 2s; targets already below half HP before the hit also receive a 0.4s hold if eligible."
+  },
+  "ninja>crystal:damage": {
+    "when": "pairMarked",
+    "mark": "crystal",
+    "qualifier": "exposed",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Crystal-marked enemies with active exposure; +15% against other Crystal-marked enemies."
+  },
+  "crystal>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "precision",
+    "pct": 0.15,
+    "duration": 2.5,
+    "desc": "Sports-marked targets receive a precision mark and 15% exposure for 2.5s, including air."
+  },
+  "crystal>sports:damage": {
+    "name": "Crystal Volley",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "exposed",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Sports-marked enemies with active exposure; +14% against other Sports-marked enemies."
+  },
+  "sports>crystal:control": {
+    "when": "marked",
+    "mark": "crystal",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 2,
+    "cells": 0.6,
+    "desc": "Crystal-marked ground targets are pushed back up to 0.6 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>crystal:damage": {
+    "when": "pairMarked",
+    "mark": "crystal",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Crystal-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Crystal-marked enemies."
+  },
+  "poison>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "mortal",
+    "pct": 0.45,
+    "duration": 2.5,
+    "desc": "Beam-marked targets receive 45% less incoming HP healing for 2.5s; shield recovery is unaffected."
+  },
+  "poison>beam:damage": {
+    "name": "Venom Spectrum",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "precision",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Beam-marked enemies with an active precision mark; +14% against other Beam-marked enemies. Existing venom pool is not multiplied."
+  },
+  "beam>poison:control": {
+    "when": "poisoned",
+    "action": "precision",
+    "pct": 0.14,
+    "duration": 2.5,
+    "desc": "Poisoned targets receive a precision mark and 14% exposure for 2.5s, including air."
+  },
+  "beam>poison:damage": {
+    "when": "pairMarked",
+    "mark": "poison",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Poison-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Poison-marked enemies."
+  },
+  "poison>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "slowArea",
+    "pct": 40,
+    "duration": 2.5,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "Sports-marked ground targets slow the target and up to 4 nearby ground enemies by 40% for 2.5s."
+  },
+  "poison>sports:damage": {
+    "name": "Toxic Pitch",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Sports-marked enemies below 50% HP; +14% against other Sports-marked enemies. Existing venom pool is not multiplied."
+  },
+  "sports>poison:control": {
+    "when": "poisoned",
+    "action": "rebound",
+    "pct": 40,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 2,
+    "cells": 0.55,
+    "desc": "Poisoned ground targets are pushed back up to 0.55 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 40% for 2s."
+  },
+  "sports>poison:damage": {
+    "when": "pairMarked",
+    "mark": "poison",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Poison-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Poison-marked enemies."
+  },
+  "stone>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "stagger",
+    "duration": 0.55,
+    "pct": 45,
+    "desc": "Sports-marked ground targets are held for 0.55s; bosses or hard-control-immune targets receive a 45% slow for 1.1s instead."
+  },
+  "stone>sports:damage": {
+    "name": "Granite Shotput",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Sports-marked enemies with at least 5 armor; +15% against other Sports-marked enemies."
+  },
+  "sports>stone:control": {
+    "when": "stone",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 2,
+    "cells": 0.7,
+    "desc": "Stone-marked ground targets are pushed back up to 0.7 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>stone:damage": {
+    "when": "pairMarked",
+    "mark": "stone",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Stone-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Stone-marked enemies."
+  },
+  "electricity>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Beam-marked targets and up to 2 nearby ground or air enemies are held for 0.35s, subject to immunity."
+  },
+  "electricity>beam:damage": {
+    "name": "Arc Spectrum",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "precision",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Beam-marked enemies with an active precision mark; +14% against other Beam-marked enemies."
+  },
+  "beam>electricity:control": {
+    "when": "electric",
+    "action": "precision",
+    "pct": 0.14,
+    "duration": 2.5,
+    "desc": "Electrically marked targets receive a precision mark and 14% exposure for 2.5s, including air."
+  },
+  "beam>electricity:damage": {
+    "when": "pairMarked",
+    "mark": "electricity",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Electricity-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Electricity-marked enemies."
+  },
+  "electricity>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Ninja-marked targets and up to 2 nearby ground or air enemies are held for 0.35s, subject to immunity."
+  },
+  "electricity>ninja:damage": {
+    "name": "Thunder Kunai",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Ninja-marked enemies below 50% HP; +14% against other Ninja-marked enemies."
+  },
+  "ninja>electricity:control": {
+    "when": "electric",
+    "action": "hamstring",
+    "pct": 40,
+    "duration": 2,
+    "hold": 0.35,
+    "desc": "Electrically marked ground targets are slowed 40% for 2s; targets already below half HP before the hit also receive a 0.35s hold if eligible."
+  },
+  "ninja>electricity:damage": {
+    "when": "pairMarked",
+    "mark": "electricity",
+    "qualifier": "shielded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Electricity-marked enemies with an active shield; +15% against other Electricity-marked enemies."
+  },
+  "electricity>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "airAllowed": true,
+    "desc": "Sports-marked targets and up to 2 nearby ground or air enemies are held for 0.35s, subject to immunity."
+  },
+  "electricity>sports:damage": {
+    "name": "Lightning Serve",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Sports-marked enemies under crowd control; +14% against other Sports-marked enemies."
+  },
+  "sports>electricity:control": {
+    "when": "electric",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 2,
+    "cells": 0.6,
+    "desc": "Electrically marked ground targets are pushed back up to 0.6 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>electricity:damage": {
+    "when": "pairMarked",
+    "mark": "electricity",
+    "qualifier": "momentum",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Electricity-marked enemies while this tower has at least 3 hot-streak increments; +15% against other Electricity-marked enemies."
+  },
+  "gravity>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "shove",
+    "cells": 0.65,
+    "desc": "Ninja-marked ground targets are pushed back 0.65 cells, excluding bosses."
+  },
+  "gravity>ninja:damage": {
+    "name": "Orbit Blade",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.22,
+    "desc": "+22% direct damage against Ninja-marked enemies below 50% HP; +11% against other Ninja-marked enemies. Separate current-HP term is not directly multiplied."
+  },
+  "ninja>gravity:control": {
+    "when": "gravity",
+    "action": "hamstring",
+    "pct": 45,
+    "duration": 2,
+    "hold": 0.4,
+    "desc": "Gravity-marked ground targets are slowed 45% for 2s; targets already below half HP before the hit also receive a 0.4s hold if eligible."
+  },
+  "ninja>gravity:damage": {
+    "when": "pairMarked",
+    "mark": "gravity",
+    "qualifier": "controlled",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Gravity-marked enemies under crowd control; +15% against other Gravity-marked enemies."
+  },
+  "beam>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "precision",
+    "pct": 0.16,
+    "duration": 2.5,
+    "desc": "Ninja-marked targets receive a precision mark and 16% exposure for 2.5s, including air."
+  },
+  "beam>ninja:damage": {
+    "name": "Laser Katana",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Ninja-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Ninja-marked enemies."
+  },
+  "ninja>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "hamstring",
+    "pct": 45,
+    "duration": 2,
+    "hold": 0.4,
+    "desc": "Beam-marked ground targets are slowed 45% for 2s; targets already below half HP before the hit also receive a 0.4s hold if eligible."
+  },
+  "ninja>beam:damage": {
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "precision",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Beam-marked enemies with an active precision mark; +15% against other Beam-marked enemies."
+  },
+  "wind>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "faultLine",
+    "pct": 40,
+    "duration": 2,
+    "reach": 3,
+    "max": 4,
+    "desc": "Beam-marked ground targets start a 3-cell fault line behind the target, slowing the target and up to 4 ground enemies by 40% for 2s."
+  },
+  "wind>beam:damage": {
+    "name": "Jetstream Photon",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "air",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Beam-marked enemies that are flying; +15% against other Beam-marked enemies."
+  },
+  "beam>wind:control": {
+    "when": "wind",
+    "action": "precision",
+    "pct": 0.14,
+    "duration": 2,
+    "desc": "Wind-affected targets receive a precision mark and 14% exposure for 2s, including air."
+  },
+  "beam>wind:damage": {
+    "when": "pairMarked",
+    "mark": "wind",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Wind-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Wind-marked enemies."
+  },
+  "water>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "mist",
+    "desc": "Beam-marked targets receive normal owner-specific Water Mist."
+  },
+  "water>beam:damage": {
+    "name": "Aqua Optic",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "precision",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Beam-marked enemies with an active precision mark; +15% against other Beam-marked enemies."
+  },
+  "beam>water:control": {
+    "when": "wet",
+    "action": "precision",
+    "pct": 0.15,
+    "duration": 2.5,
+    "desc": "Wet targets receive a precision mark and 15% exposure for 2.5s, including air."
+  },
+  "beam>water:damage": {
+    "when": "pairMarked",
+    "mark": "water",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Water-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Water-marked enemies."
+  },
+  "beam>chaos:control": {
+    "when": "marked",
+    "mark": "chaos",
+    "action": "precision",
+    "pct": 0.14,
+    "duration": 2.5,
+    "desc": "Chaos-marked targets receive a precision mark and 14% exposure for 2.5s, including air."
+  },
+  "beam>chaos:damage": {
+    "name": "Null Photon",
+    "when": "pairMarked",
+    "mark": "chaos",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Chaos-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Chaos-marked enemies."
+  },
+  "chaos>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "stasis",
+    "duration": 0.5,
+    "airAllowed": true,
+    "desc": "Beam-marked ground or air targets enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "chaos>beam:damage": {
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "precision",
+    "bonus": 0.26,
+    "desc": "+26% direct damage against Beam-marked enemies with an active precision mark; +13% against other Beam-marked enemies."
+  },
+  "gem>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "exposeArea",
+    "pct": 0.14,
+    "duration": 2.5,
+    "radius": 1.3,
+    "max": 3,
+    "desc": "Beam-marked ground targets and up to 3 nearby ground enemies receive 14% exposure for 2.5s."
+  },
+  "gem>beam:damage": {
+    "name": "Facet Spectrum",
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "precision",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Beam-marked enemies with an active precision mark; +15% against other Beam-marked enemies."
+  },
+  "beam>gem:control": {
+    "when": "marked",
+    "mark": "gem",
+    "action": "precision",
+    "pct": 0.16,
+    "duration": 2.5,
+    "desc": "Gem-marked targets receive a precision mark and 16% exposure for 2.5s, including air."
+  },
+  "beam>gem:damage": {
+    "when": "pairMarked",
+    "mark": "gem",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Gem-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Gem-marked enemies."
+  },
+  "beam>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "precision",
+    "pct": 0.14,
+    "duration": 2.5,
+    "desc": "Sports-marked targets receive a precision mark and 14% exposure for 2.5s, including air."
+  },
+  "beam>sports:damage": {
+    "name": "Stadium Laser",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "focus",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Sports-marked enemies after this tower has accumulated at least 3 focus increments on that same target; +14% against other Sports-marked enemies."
+  },
+  "sports>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 2,
+    "cells": 0.6,
+    "desc": "Beam-marked ground targets are pushed back up to 0.6 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>beam:damage": {
+    "when": "pairMarked",
+    "mark": "beam",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Beam-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Beam-marked enemies."
+  },
+  "water>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "mist",
+    "desc": "Ninja-marked targets receive normal owner-specific Water Mist."
+  },
+  "water>ninja:damage": {
+    "name": "Tidal Kunai",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ninja-marked enemies below 50% HP; +15% against other Ninja-marked enemies."
+  },
+  "ninja>water:control": {
+    "when": "wet",
+    "action": "hamstring",
+    "pct": 45,
+    "duration": 2,
+    "hold": 0.4,
+    "desc": "Wet ground targets are slowed 45% for 2s; targets already below half HP before the hit also receive a 0.4s hold if eligible."
+  },
+  "ninja>water:damage": {
+    "when": "pairMarked",
+    "mark": "water",
+    "qualifier": "wet",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Water-marked enemies that are wet; +15% against other Water-marked enemies."
+  },
+  "chaos>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "stasis",
+    "duration": 0.5,
+    "airAllowed": false,
+    "desc": "Ninja-marked ground targets enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "chaos>ninja:damage": {
+    "name": "Rift Assassin",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.26,
+    "desc": "+26% direct damage against Ninja-marked enemies below 50% HP; +13% against other Ninja-marked enemies."
+  },
+  "ninja>chaos:control": {
+    "when": "marked",
+    "mark": "chaos",
+    "action": "hamstring",
+    "pct": 45,
+    "duration": 2,
+    "hold": 0.4,
+    "desc": "Chaos-marked ground targets are slowed 45% for 2s; targets already below half HP before the hit also receive a 0.4s hold if eligible."
+  },
+  "ninja>chaos:damage": {
+    "when": "pairMarked",
+    "mark": "chaos",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Chaos-marked enemies below 50% HP; +15% against other Chaos-marked enemies."
+  },
+  "gem>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "stasis",
+    "duration": 0.5,
+    "airAllowed": false,
+    "desc": "Ninja-marked ground targets enter stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "gem>ninja:damage": {
+    "name": "Jade Assassin",
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Ninja-marked enemies below 50% HP; +15% against other Ninja-marked enemies."
+  },
+  "ninja>gem:control": {
+    "when": "marked",
+    "mark": "gem",
+    "action": "hamstring",
+    "pct": 40,
+    "duration": 2,
+    "hold": 0.35,
+    "desc": "Gem-marked ground targets are slowed 40% for 2s; targets already below half HP before the hit also receive a 0.35s hold if eligible."
+  },
+  "ninja>gem:damage": {
+    "when": "pairMarked",
+    "mark": "gem",
+    "qualifier": "exposed",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Gem-marked enemies with active exposure; +15% against other Gem-marked enemies."
+  },
+  "ninja>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "hamstring",
+    "pct": 45,
+    "duration": 2,
+    "hold": 0.4,
+    "desc": "Sports-marked ground targets are slowed 45% for 2s; targets already below half HP before the hit also receive a 0.4s hold if eligible."
+  },
+  "ninja>sports:damage": {
+    "name": "Counterstrike Blade",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "wounded",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Sports-marked enemies below 50% HP; +15% against other Sports-marked enemies."
+  },
+  "sports>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 2,
+    "cells": 0.6,
+    "desc": "Ninja-marked ground targets are pushed back up to 0.6 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>ninja:damage": {
+    "when": "pairMarked",
+    "mark": "ninja",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Ninja-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Ninja-marked enemies."
+  },
+  "wind>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "Sports-marked ground or air targets slow the target and up to 3 nearby ground or air enemies by 35% for 2s."
+  },
+  "wind>sports:damage": {
+    "name": "Gale Serve",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "air",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Sports-marked enemies that are flying; +15% against other Sports-marked enemies."
+  },
+  "sports>wind:control": {
+    "when": "wind",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 2,
+    "cells": 0.65,
+    "desc": "Wind-affected ground targets are pushed back up to 0.65 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>wind:damage": {
+    "when": "pairMarked",
+    "mark": "wind",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Wind-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Wind-marked enemies."
+  },
+  "chaos>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "stagger",
+    "duration": 0.45,
+    "pct": 40,
+    "desc": "Sports-marked ground targets are held for 0.45s; bosses or hard-control-immune targets receive a 40% slow for 0.9s instead."
+  },
+  "chaos>sports:damage": {
+    "name": "Warp Pitch",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "controlled",
+    "bonus": 0.26,
+    "desc": "+26% direct damage against Sports-marked enemies under crowd control; +13% against other Sports-marked enemies."
+  },
+  "sports>chaos:control": {
+    "when": "marked",
+    "mark": "chaos",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 2,
+    "cells": 0.6,
+    "desc": "Chaos-marked ground targets are pushed back up to 0.6 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>chaos:damage": {
+    "when": "pairMarked",
+    "mark": "chaos",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Chaos-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Chaos-marked enemies."
+  },
+  "gem>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "stasis",
+    "duration": 0.45,
+    "airAllowed": false,
+    "desc": "Sports-marked ground targets enter stasis for 0.45s, excluding bosses and hold-immune enemies."
+  },
+  "gem>sports:damage": {
+    "name": "Diamond Volley",
+    "when": "pairMarked",
+    "mark": "sports",
+    "qualifier": "controlled",
+    "bonus": 0.3,
+    "desc": "+30% direct damage against Sports-marked enemies under crowd control; +15% against other Sports-marked enemies."
+  },
+  "sports>gem:control": {
+    "when": "marked",
+    "mark": "gem",
+    "action": "rebound",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 2,
+    "cells": 0.6,
+    "desc": "Gem-marked ground targets are pushed back up to 0.6 cells subject to boss and displacement protection; the target and up to 2 nearby ground enemies are slowed 35% for 2s."
+  },
+  "sports>gem:damage": {
+    "when": "pairMarked",
+    "mark": "gem",
+    "qualifier": "momentum",
+    "bonus": 0.28,
+    "desc": "+28% direct damage against Gem-marked enemies while this tower has at least 3 hot-streak increments; +14% against other Gem-marked enemies."
   }
 };
 const SYNERGY = new Map();     // `${lead}|${tier}` -> def
@@ -9869,7 +10780,9 @@ function synPairCondition(c, tower, rule) {
       const qualified = { armored, air:!!c.air, shielded:(c.shield||0)>0, wounded:c.hp<c.maxHp*.5,
         exposed:(c.exposedUntil||0)>simTime, frozen, healthy:c.hp>c.maxHp*.5,
         shredded:(c.bulwarkArmorShredUntil||0)>simTime && (c.bulwarkArmorShredPct||0)>0,
-        mortal:(c.synMortalUntil||0)>simTime, dazzled:(c.synRadiantUntil||0)>simTime }[rule.qualifier];
+        mortal:(c.synMortalUntil||0)>simTime, dazzled:(c.synRadiantUntil||0)>simTime,
+        precision:(c.synPrecisionUntil||0)>simTime, chilled,
+        momentum:(tower.synStreak||0)>=3, focus:c.id!==undefined && tower.synFocusId===c.id && (tower.synFocus||0)>=3 }[rule.qualifier];
       if (rule.qualifier==='wet') return wet() ? 1 : .5;
       if (rule.qualifier==='controlled') return synControlled(c) ? 1 : .5;
       return qualified ? 1 : .5;
@@ -9919,7 +10832,7 @@ function synPairCondition(c, tower, rule) {
     default: return 0;
   }
 }
-function synPairControl(c,tower,rule,strength) {
+function synPairControl(c,tower,rule,strength,preWounded=c.hp<c.maxHp*.5) {
   if (!rule?.action || !strength || c.hp <= 0 || (tower.synPairAt ?? -99) + 1.5 > simTime) return false;
   switch (rule.action) {
     case 'puddle': {
@@ -9928,6 +10841,30 @@ function synPairControl(c,tower,rule,strength) {
       const key=idx(r,col); waterTrail.set(key,Math.max(waterTrail.get(key)||0,simTime+rule.duration)); break;
     }
     case 'hold': if ((c.air && !rule.airAllowed) || !tryHold(c,simTime+rule.duration)) return false; break;
+    case 'precision': {
+      if ((c.exposedUntil||0)<=simTime || (c.exposedPct||0)<=rule.pct) {
+        const same=(c.exposedUntil||0)>simTime && c.exposedPct===rule.pct;
+        c.exposedPct=rule.pct;
+        c.exposedUntil=same?Math.max(c.exposedUntil,simTime+rule.duration):simTime+rule.duration;
+      }
+      c.synPrecisionUntil=Math.max(c.synPrecisionUntil||0,simTime+rule.duration);
+      break;
+    }
+    case 'hamstring':
+      if(c.air) return false;
+      synSlow(c,rule.pct,rule.duration);
+      if(preWounded && !c.boss && (c.frozenUntil||0)<=simTime && (c.rootUntil||0)<=simTime) tryHold(c,simTime+rule.hold);
+      break;
+    case 'rebound': {
+      if(c.air) return false;
+      const near=synNear(c.x,c.y,rule.radius,c.half,new Set([c]),true).slice(0,rule.max);
+      synSlow(c,rule.pct,rule.duration);
+      for(const o of near) synSlow(o,rule.pct,rule.duration);
+      if(!c.boss && (c.synPairShoveUntil||0)<=simTime) {
+        synShove(c,rule.cells); c.synPairShoveUntil=simTime+1.5;
+      }
+      break;
+    }
     case 'radiantSeal': {
       synSlow(c,rule.slowPct,rule.duration);
       if ((c.exposedUntil||0)<=simTime || (c.exposedPct||0)<=rule.pct) {
@@ -10047,6 +10984,7 @@ function synergyStrike(tower, stats, hits) {
   for (const h of hits) {
     const c = h.c; if (c.hp <= 0) continue;
     const pairRule=syn.pairRule, pairStrength=pairRule ? synPairCondition(c,tower,pairRule) : 0;
+    const preWounded=c.hp<c.maxHp*.5;
     let dmg = stats.dmg * h.m * every;
     if (pairRule?.bonus && pairStrength) dmg *= 1 + pairRule.bonus * pairStrength;
     for (const k of kits) {
@@ -10070,7 +11008,7 @@ function synergyStrike(tower, stats, hits) {
     }
     if (c.hp <= 0) continue;
     // Pair signature uses pre-hit state and shares native hold immunity.
-    if (h.primary && pairRule?.action) synPairControl(c,tower,pairRule,pairStrength);
+    if (h.primary && pairRule?.action) synPairControl(c,tower,pairRule,pairStrength,preWounded);
     // control
     for (const k of kits) {
       if (k.slow) synSlow(c, k.slow[0], k.slow[1]);
@@ -10150,7 +11088,7 @@ function resolveSynergyShot(projectile) {
   const sh = stats.syn.shape;
   pushFx({ kind:'impact', x:ix, y:iy, color:stats.color, big:sh.kind === 'splash', until:simTime + .35, look:stats.name });
   if (half === PLAYER_HALF && tower) mpEmit([FX_HIT, r2(ix), r2(iy), races.findIndex((x) => x.id === tower.raceId), sh.kind === 'splash' ? 1 : 0]);
-  if (!target || target.hp <= 0) target = synNear(ix, iy, .9, half, new Set(), stats.groundOnly)[0];
+  if (!target || target.hp <= 0) target = synNear(ix, iy, .9, half, new Set(projectile.synSeen||[]), stats.groundOnly)[0];
   if (!target || !tower) return;
   if (!projectile.bounced) creditAttack(tower, stats);
   if (projectile.synHop) {
