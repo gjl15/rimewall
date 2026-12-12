@@ -9,6 +9,33 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 12, 2026 — Learn, the Elements chart and the lumber icon (Claude)
+
+Gene: "Does the chart and changelog reflect all of these things and all properties of the elements and
+synergy and towers and creeps etc also fix the learn section now".
+
+- **Broken lumber icon.** An earlier replace turned the lumber emoji into `' + LUMBER_ICON + '`, which is
+  string concatenation in a quoted string but literal text inside a template literal: the command sheet
+  header read `" + LUMBER_ICON + " ×2`, and the Buy-lumber and Shrine buttons, the Sends panel, the build
+  rail and a ward message showed the same. Found all ten with a small lexer (only LUMBER_ICON was
+  affected; root and arena builds were clean) and replaced each with `${LUMBER_ICON}`.
+- **Learn** (`learnContent`) had fallen behind: one 11,493 px scroll, no element traits, reactions,
+  synergy towers or creep types, a Chaos tip describing Crystal, a fixed "500g" lumber price, raw special
+  ids, 9-10 px type, and it jumped back to the top whenever gold changed (the sheet rebuilds on every
+  gold step). Now eleven folding sections (Basics open): Basics, Elements (trait, description, strong and
+  weak), Every tower (per element, with `buildCardAbility` instead of the id), Reactions (all 153 per
+  element), Synergy towers (rules, each partner's touch, and all 306 per lead element with their touch),
+  Creep types (`LEARN_ROLES`), Armour by wave, Every wave, Every send (attackers flagged), Imbuings, Rules
+  of thumb (Crystal & Chaos, Dark & Light, Water puddles, Sports streak, attackers, the effect switches;
+  live lumber price). Open sections and scroll survive a rebuild. 1,333 px folded; 870 entries open; 11 px
+  minimum; nothing overflows at 390 px. The command sheet's economy row wraps instead of running 271 px
+  off the screen.
+- **Elements chart**: each reaction card lists the pair's control (◆) and damage (★) synergy towers
+  (`chartSynergyLine`); the legend now says Crystal & Chaos hit every armour fully and Water, Gem, Dark
+  and Light hit every armour ×1.
+- **What's new** gains two entries: this one, and the app-readiness changes players can notice (solo
+  pause when backgrounded, saves carried to the new storage names, native haptics).
+
 ## December 12, 2026 — The iOS app project (Claude)
 
 Gene: "Can we make it an iOS app?" Yes: `ios-app/` wraps the single-file game in Capacitor 9 (a native

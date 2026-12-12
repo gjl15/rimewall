@@ -578,7 +578,7 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .sheet-chip.locked { opacity:.3; }
 .sheet-chip:active { transform:scale(.95); }
 .sheet-hint { margin-top:8px !important; color:#7185a7; font-size:10px; }
-.sheet-econ { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+.sheet-econ { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:8px; }
 .econ-chip { display:flex; align-items:center; gap:5px; min-height:38px; padding:7px 10px; border:1px solid #4a4030; border-radius:9px; background:#1a1610; color:#e8cf9a; font-size:11px; }
 /* leaving the match is destructive; it should not look like the close button */
 .econ-quit { border-color:#5c2a33; background:#241318; color:#ff9faf; }
@@ -587,11 +587,26 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .econ-max { border-color:#2e3b5c; color:#8590ae; background:#131b30; }
 .sheet-opacity { display:flex; align-items:center; gap:4px; margin-left:auto; color:#77d6ff; }
 .sheet-opacity input { width:74px; accent-color:#77d6ff; }
-.sheet-heading { margin:10px 0 6px !important; color:#77d6ff; font:500 9px 'DM Mono',monospace; letter-spacing:.13em; }
+.sheet-heading { margin:10px 0 6px !important; color:#77d6ff; font:500 10px 'DM Mono',monospace; letter-spacing:.11em; }
+.el-syn { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; margin-top:6px; padding-top:6px; border-top:1px dashed #2a3a5c; font-size:11px; }
+.el-syn small { color:#77d6ff; font:600 9px 'DM Mono',monospace; letter-spacing:.1em; }
+.el-syn-t b { color:#e6ecff; font-weight:700; }
+.el-syn-t i { color:#93a0be; font-style:normal; }
+.learn-sec { margin:4px 0; border-bottom:1px solid #1c2a47; }
+.learn-sec > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; min-height:40px; margin:0 !important; font-size:11px; }
+.learn-sec > summary::-webkit-details-marker, .learn-sub > summary::-webkit-details-marker { display:none; }
+.learn-sec > summary::before { content:'▸'; color:#77d6ff; transition:transform .15s; }
+.learn-sec[open] > summary::before { transform:rotate(90deg); }
+.learn-sec > .learn-list, .learn-sec > .learn-sub { margin-bottom:8px; }
+.learn-sub { margin:4px 0; border:1px solid #22304f; border-radius:8px; background:#0d1526; }
+.learn-sub > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:40px; padding:0 10px; font:600 12px 'Manrope',sans-serif; }
+.learn-sub > summary i { color:#7f8bab; font:500 10px 'DM Mono',monospace; font-style:normal; }
+.learn-sub[open] { padding-bottom:4px; }
+.learn-sub .learn-row { margin:4px 6px; }
 .learn-list { display:grid; gap:4px; }
 .learn-row { display:flex; gap:10px; align-items:baseline; padding:6px 8px; border:1px solid #22304f; border-radius:8px; background:#10182b; }
-.learn-row span { flex:0 0 118px; font:600 10px 'DM Mono',monospace; }
-.learn-row small { color:#93a0be; font-size:10px; line-height:1.45; }
+.learn-row span { flex:0 0 118px; font:600 11px 'DM Mono',monospace; overflow-wrap:anywhere; }
+.learn-row small { color:#a3afcb; font-size:11px; line-height:1.45; }
 .sheet-detail { margin-top:8px; padding:8px 10px; border:1px solid #2b3859; border-radius:9px; background:#10182b; color:#c5cde0; font-size:11px; line-height:1.5; }
 /* one line above the actions, so the action row keeps a fixed offset */
 .sheet-title { overflow:hidden; padding:2px 2px 6px; color:#dbe4fa; font-size:11px; white-space:nowrap; text-overflow:ellipsis; }
@@ -14100,7 +14115,7 @@ function renderBuildExtras() {
     const options = races.filter((race) => race.id !== player.races[0] && raceUnlocked(race.id)).map((race) => `<option value="${race.id}">${race.name}</option>`).join('');
     if (licenseAllowed()) html += `<div class="license-row"><select id="license-select" aria-label="Second element">${options}</select><button id="license-button" class="ghost-button" ${player.lumber < licenseCost() ? 'disabled' : ''}>License 2nd element • ${licenseCost() ? licenseCost() + LUMBER_ICON : 'free'}</button></div>`;
   }
-  html += `<button id="buy-lumber" class="ghost-button lumber-button" ${player.gold < lumberPrice() ? 'disabled' : ''}>Buy 1 lumber — ${hudNum(lumberPrice())}g (you have ${player.lumber}' + LUMBER_ICON + ')</button>`;
+  html += `<button id="buy-lumber" class="ghost-button lumber-button" ${player.gold < lumberPrice() ? 'disabled' : ''}>Buy 1 lumber — ${hudNum(lumberPrice())}g (you have ${player.lumber}${LUMBER_ICON})</button>`;
   /* Abdy: "Intergrate the shrine into the menu."
      The phone tray already carried a Shrine chip next to Lumber. The desktop
      panel did not: the shrine lived under the SEND tab while the lumber that
@@ -14116,7 +14131,7 @@ function renderBuildExtras() {
     const names = opens.slice(0, 2).map((send) => send.name).join(', ');
     html += `<div class="shrine-row"><span>⛩ Shrine <b>L${player.shrine}</b>${opens.length
       ? ` — L${next} opens ${opens.length} send${opens.length > 1 ? 's' : ''}<small>${names}${opens.length > 2 ? ` +${opens.length - 2} more` : ''}</small>`
-      : ''}</span><button id="shrine-upgrade-build" class="ghost-button" ${player.lumber < 1 ? 'disabled' : ''}>L${next} • 1' + LUMBER_ICON + '</button></div>`;
+      : ''}</span><button id="shrine-upgrade-build" class="ghost-button" ${player.lumber < 1 ? 'disabled' : ''}>L${next} • 1${LUMBER_ICON}</button></div>`;
   }
   box.innerHTML = html;
   document.querySelectorAll('[data-chip]').forEach((chip) => chip.addEventListener('click', () => {
@@ -14268,7 +14283,7 @@ function towerAction(kind) {
       towersVersion += 1;
       if (player.lumberSpent >= 3) award('lumberjack');
       SFX.play('build');
-      log(`${ward.glyph} ${ward.name} ${ward.kind === 'core' ? 'installed on' : 'chosen for'} ${done} Bulwark${done > 1 ? 's' : ''} for ${spent}' + LUMBER_ICON + '. ${WARD_BLURB[id]}`);
+      log(`${ward.glyph} ${ward.name} ${ward.kind === 'core' ? 'installed on' : 'chosen for'} ${done} Bulwark${done > 1 ? 's' : ''} for ${spent}${LUMBER_ICON}. ${WARD_BLURB[id]}`);
     } else log(`${ward.name} costs ${wardCost()}${LUMBER_ICON} per Bulwark — buy lumber first.`);
   } else if (kind.startsWith('bolt:')) {
     const id = kind.slice(5);
@@ -14708,14 +14723,14 @@ function renderSendPanel() {
   const shrineBox = $('shrine-status');
   if (shrineBox && player) {
     shrineBox.innerHTML = `<span class="panel-heading">SHRINE LEVEL ${player.shrine}${player.shrine >= SHRINE_MAX ? ' • MAX' : ''}</span>
-      ${player.shrine < SHRINE_MAX ? `<button id="shrine-upgrade" class="ghost-button" ${player.lumber < 1 ? 'disabled' : ''}>Upgrade to L${player.shrine + 1} • 1' + LUMBER_ICON + '</button>` : ''}`;
+      ${player.shrine < SHRINE_MAX ? `<button id="shrine-upgrade" class="ghost-button" ${player.lumber < 1 ? 'disabled' : ''}>Upgrade to L${player.shrine + 1} • 1${LUMBER_ICON}</button>` : ''}`;
     $('shrine-upgrade')?.addEventListener('click', upgradeShrine);
   }
   // Mixed menus retain shrine order across income, flying, and attacker types.
   const card = (send) => `
     <button class="send-card" data-send="${send.id}"><span class="send-icon" title="${sendTypeLabel(send)}">${sendGlyph(send)}</span>
       <div><strong>${send.name} <em class="${send.attacker ? 'atk-tag' : (send.air ? 'air-tag' : 'income-tag')}">${sendTypeLabel(send)}</em></strong>
-      <small data-send-note="${send.id}">${send.attacker ? `<b style="color:#ff9faf">no gold income</b> • breaks towers · ${SWING_DMG * send.breakPower} dmg a swing${send.woodIncome ? ` · <b style="color:#b9a877">+${send.woodIncome}" + LUMBER_ICON + " / cycle</b>` : ''}` : `+${send.income} income`}</small>
+      <small data-send-note="${send.id}">${send.attacker ? `<b style="color:#ff9faf">no gold income</b> • breaks towers · ${SWING_DMG * send.breakPower} dmg a swing${send.woodIncome ? ` · <b style="color:#b9a877">+${send.woodIncome}${LUMBER_ICON} / cycle</b>` : ''}` : `+${send.income} income`}</small>
       <small class="send-stats">Shrine ${send.shrine} · ROI ${sendRoiLabel(send)} · payback ${sendRoi(send).toFixed(2)} cycles<br>${sendShownHp(send)}${send.bodies > 1 ? ` HP × ${send.bodies}` : ' HP'} • ${send.spd.toFixed(1)} spd • ${send.armor} armor (${send.aClass})</small></div><b>${sendPriceText(send)}</b></button>`;
   $('send-list').innerHTML = sendTierMarkup(SENDS, card);
   document.querySelectorAll('[data-send]').forEach((button) => button.addEventListener('click', () => buySend(button.dataset.send)));
@@ -17905,7 +17920,7 @@ function renderCommandBar() {
     const undoChip = (lastT && fullRefund(lastT))
       ? `<button id="bar-undo" class="bar-card toggle-on"><span>${icon('undo')}</span><small>UNDO</small><b>+${lastT.invested}g</b></button>`
       : sellUndoLive() ? `<button id="bar-undo" class="bar-card toggle-on"><span>${icon('undo')}</span><small>UNSELL</small><b>−${lastSold.refund}g</b></button>` : '';
-    const econ = `<button id="cb-lumber" class="bar-card ${player.gold < lumberPrice() ? 'poor' : ''}"><span>" + LUMBER_ICON + "</span><small>Lumber</small><b>${hudNum(lumberPrice())}g</b></button>${player.shrine < SHRINE_MAX ? `<button id="cb-shrine" class="bar-card ${player.lumber < 1 ? 'poor' : ''}"><span>⛩</span><small>Shrine L${player.shrine}</small><b>1" + LUMBER_ICON + "</b></button>` : `<span class="bar-card locked"><span>⛩</span><small>Shrine</small><b>MAX</b></span>`}`;
+    const econ = `<button id="cb-lumber" class="bar-card ${player.gold < lumberPrice() ? 'poor' : ''}"><span>${LUMBER_ICON}</span><small>Lumber</small><b>${hudNum(lumberPrice())}g</b></button>${player.shrine < SHRINE_MAX ? `<button id="cb-shrine" class="bar-card ${player.lumber < 1 ? 'poor' : ''}"><span>⛩</span><small>Shrine L${player.shrine}</small><b>1${LUMBER_ICON}</b></button>` : `<span class="bar-card locked"><span>⛩</span><small>Shrine</small><b>MAX</b></span>`}`;
     buildBody.innerHTML = undoChip + econ + buildableListFor(raceId).map(({ def, tier }) => `
       <button class="bar-card ${tier === selectedTowerTier ? 'on' : ''} ${player.gold < def.cost ? 'poor' : ''}" data-bar-tower="${tier}">
         <span>${towerDef(raceId, tier).symbol}</span><small>${def.name.split(' ')[0]}</small><b>${def.cost}g</b><i class="bar-stats">${towerStatLine(towerDef(raceId, tier))}</i></button>`).join('');
@@ -18176,6 +18191,16 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-11-14-elemental';
 const RELEASE_NOTES = [
+  { date:'2026-12-12', title:'Learn and the Elements chart catch up', items:[
+    'Learn is rebuilt in sections that fold: Basics, Elements (with each one\'s trait), Every tower (with what it does), Reactions, Synergy towers, Creep types, Armour by wave, Every wave, Every send, Imbuings and Rules of thumb. It keeps your place while your gold ticks up.',
+    'Every reaction in the Elements chart now shows its pair\'s two synergy towers, and the legend says which elements hit every armour the same.',
+    'Fixed: the lumber icon showed as broken text (" + LUMBER_ICON + ") in the command sheet, the lumber and shrine buttons, and a few messages.',
+  ] },
+  { date:'2026-12-12', title:'Getting ready for the App Store', items:[
+    'A solo match pauses itself if you leave the app or switch tabs.',
+    'Your profile, sketches and settings carry over to the game\'s new storage names on their own. Both players need this build to join each other\'s rooms.',
+    'Phones that support it now buzz through the native haptics in the app build.',
+  ] },
   { date:'2026-12-12', title:'Glow, smoke and shake', items:[
     'Shots, impacts and reactions now glow like light (a real bloom, drawn on the GPU).',
     'Big blasts and reactions kick up dust, bosses go down in a cloud of rubble, and a broken tower collapses in smoke and debris with a shake of the screen.',
@@ -18578,34 +18603,93 @@ function recordsContent() {
     }).join('')}</div>
     ${actions}`;
 }
+/* THE LEARN SECTION (Gene, 2026-12-12: "fix the learn section now"). It had fallen behind the game: one
+   11,000-pixel scroll of seven headings, nothing on element traits, reactions, synergy towers or creep
+   types, a Chaos tip that described Crystal, a fixed lumber price that the economy no longer charges, raw
+   special ids instead of what a tower does, and 9-10px type. Now every section folds (Basics open), each
+   element carries its trait, and the reactions and synergy towers are listed per element. */
+const LEARN_ROLES = {
+  standard:'No tricks: hp and armour do the talking.',
+  runner:'Fast. Reaches the end before a slow maze has done its work; long corridors and slows answer it.',
+  air:'Flies straight over the maze and cannot be blocked. Towers marked NO AIR cannot touch it.',
+  armored:'Heavy plate: crush it with the element that is strong against its colour.',
+  boss:'Huge hp. Shrugs off stuns, roots and knockbacks; slows still work.',
+  regenerator:'Heals over time. Frost and stuns freeze its regeneration while they last.',
+  shieldbearer:`Carries a shield that soaks raw damage (armour ignored) and refills after ${TRAIT.shieldRegenDelay}s untouched.`,
+  juggernaut:'Slow and enormously tanky (fortified). Earth and Stone crack it.',
+  warden:'Heals the creeps walking near it a little every second. Kill it first.',
+  swarm:'Many small bodies at once: splash, chains and pulses beat it, single-target towers drown.',
+  deathheal:`When it dies it heals every creep within ${TRAIT.deathPayloadRadius} cells by ${Math.round(TRAIT.deathHealPct * 100)}% of their max hp. Spread the pack out or kill it last.`,
+  deathshield:`When it dies it shields every creep within ${TRAIT.deathPayloadRadius} cells for ${Math.round(TRAIT.deathShieldPct * 100)}% of their max hp.`,
+};
+function learnSec(id, title, body, open) {
+  return `<details class="learn-sec" data-learn="${id}"${open ? ' open' : ''}><summary class="sheet-heading">${title}</summary>${body}</details>`;
+}
 function learnContent() {
   const classWaves = {};
   WAVES.forEach((def, i) => {
     const label = `${def.aClass}${def.air ? ' (air)' : ''}`;
     (classWaves[label] = classWaves[label] || []).push(i + 1);
   });
-  return `
-    <p class="sheet-heading">ATTACK TYPES — what each element is good and bad against</p>
-    <div class="learn-list">${races.map((race) => `<div class="learn-row"><span style="color:${race.color}">${race.symbol} ${race.name}</span><small>${attackProfileText(race.id)}</small></div>`).join('')}</div>
-    <p class="sheet-heading">ARMOR BY WAVE — plan your build and time your sends</p>
-    <div class="learn-list">${Object.entries(classWaves).map(([cls, waves]) => `<div class="learn-row"><span>${cls}</span><small>waves ${waves.join(', ')}</small></div>`).join('')}</div>
-    <p class="sheet-heading">EVERY TOWER — dmg · dps · range · spell</p>
-    ${races.map((race) => `<div class="learn-block"><b style="color:${race.color}">${race.symbol} ${race.name}</b>${towerListFor(race.id).map((t) => `<div class="learn-row"><span>${t.name}</span><small>${t.cost}g · ${t.dmg} dmg · ${effectiveDps(t, race.id).toFixed(0)} dps${race.id === 'poison' ? ' (venom)' : ''} · ${t.range} range · ${effectiveDps(t, race.id) > 0 ? (t.cost / effectiveDps(t, race.id)).toFixed(2) + ' g/dps' : 'no attack'}${t.special?' · '+t.special:''}${t.groundOnly?' · <b style="color:#ff9faf">NO AIR</b>':''}</small></div>`).join('')}</div>`).join('')}
-    <p class="sheet-heading">EVERY WAVE — hp · armor · class · trait</p>
-    <div class="learn-list">${WAVES.map((w, i) => `<div class="learn-row"><span>${i+1}. ${w.name}</span><small>${Math.round((w.hp||0)*(w.boss?1:TRAIT.hpScaleNeutral*waveHpMult(i+1))*(w.role==='juggernaut'?2.4:1))} hp · ${(w.armor||0)+(w.boss?0:TRAIT.armorBonus)} armor · ${w.aClass}${w.air?' · air':''}${w.role&&w.role!=='standard'?' · '+w.role:''}</small></div>`).join('')}</div>
-    <p class="sheet-heading">EVERY SEND — cost · income · hp · armor</p>
-    <div class="learn-list">${orderedSends().map((sd) => `<div class="learn-row"><span>${sendGlyph(sd)} ${sd.name} <em>(L${sd.shrine} · ${sendTypeLabel(sd)})</em></span><small>${sendPriceText(sd)} ${sd.attacker ? `+${sd.woodIncome || 0} lumber` : `+${sd.income} income`} · ROI ${sendRoiLabel(sd)} · payback ${sendRoi(sd).toFixed(2)} cycles · ${sendShownHp(sd)} hp · ${sd.armor||0} armor · ${sd.aClass||'?'}${sd.role&&sd.role!=='standard'?' · '+sd.role:''}</small></div>`).join('')}</div>
-    <p class="sheet-heading">IMBUINGS — the tech line and ninja blades</p>
-    <div class="learn-list">${BOLT_MODS.map((m) => `<div class="learn-row"><span style="color:${m.color}">${m.glyph} ${m.name}</span><small>${BOLT_BLURB[m.id]}</small></div>`).join('')}
-      <div class="learn-row"><span>Fitting</span><small>one bolt per tower, 40% of the tower's tier cost (floor 10g); it carries through tier upgrades, and swapping pays again</small></div></div>
-    <p class="sheet-heading">RULES OF THUMB</p>
-    <div class="learn-list">
-      <div class="learn-row"><span>Chaos</span><small>Crystal deals 100% against every armor class, ignores armor value, and does +100% to shields. Formations offer damage, attack speed, or range—not armor reduction.</small></div>
-      <div class="learn-row"><span>Shields</span><small>absorb raw damage (armor ignored); refill after 4s untouched; Thunderspike strips them</small></div>
-      <div class="learn-row"><span>Regen / Juggernaut</span><small>Frost slow & stuns freeze HP regen; juggernauts are slow but very tanky (fortified)</small></div>
-      <div class="learn-row"><span>Sends</span><small>each purchase runs BOTH rival lanes and permanently raises your income; killing sends pays their value</small></div>
-      <div class="learn-row"><span>Lumber (500g)</span><small>buys shrine levels (stronger sends), a second element, tower wards, or an attacker send</small></div>
-    </div>`;
+  const rName = (id) => (races.find((r) => r.id === id) || { name:id }).name;
+  const head = (race) => `<b style="color:${race.color}">${race.symbol} ${race.name}</b>`;
+  const row = (a, b, color) => `<div class="learn-row"><span${color ? ` style="color:${color}"` : ''}>${a}</span><small>${b}</small></div>`;
+  const towerRow = (t, raceId) => {
+    const dps = effectiveDps(t, raceId);
+    return row(t.name, `${t.cost}g · ${t.dmg} dmg · ${dps.toFixed(0)} dps${raceId === 'poison' ? ' (venom)' : ''} · ${t.range} range · ${buildCardAbility(t, raceId)}${t.groundOnly ? ' · <b style="color:#ff9faf">NO AIR</b>' : ''}`);
+  };
+  const roles = Object.keys(LEARN_ROLES).filter((k) => WAVES.some((w) => (w.role || 'standard') === k) || SENDS.some((s) => (s.role || 'standard') === k));
+  return [
+    learnSec('basics', 'BASICS — how a match works', `<div class="learn-list">
+      ${row('Maze', 'Build towers on your half to lengthen the creeps\' path. You can never seal the lane completely, or build a tower that would wall in a creep already walking it.')}
+      ${row('Waves', 'In modes with waves, creeps walk your maze each wave, and every one that gets through costs a life. Sends from the rival walk it too.')}
+      ${row('Sends', 'Spend gold to send creeps down the rival\'s lanes. Every send raises your income for the rest of the match.')}
+      ${row('Lumber', `Buy it with gold (${hudNum(lumberPrice())}g right now; the price rises with your income). It levels your shrine for bigger sends, buys a second element, fits tower wards, or pays for attackers that break the rival's towers.`)}
+      ${row('Elements', 'Most elements hit one armour colour ×1.5 and another ×0.6; a few hit every colour the same. A creep\'s colour is its armour.')}
+      ${row('Reactions', 'Hit a creep with one element and then another within 3 seconds and the two react. Every pair of elements has its own reaction.')}
+      ${row('Synergy', 'Hold two elements and each of their build lines gains a synergy tower built from both.')}
+    </div>`, true),
+    learnSec('elements', 'ELEMENTS — trait · strong and weak against', `<div class="learn-list">${races.map((race) => row(`${race.symbol} ${race.name}`, `<b>${race.trait}</b>: ${race.desc} · ${attackProfileText(race.id)}`, race.color)).join('')}</div>`),
+    learnSec('towers', 'EVERY TOWER — cost · dmg · dps · range · what it does',
+      races.map((race) => `<details class="learn-sub"><summary>${head(race)}<i>${(TOWERS[race.id] || []).length} towers</i></summary>${(TOWERS[race.id] || []).map((t) => towerRow(t, race.id)).join('')}</details>`).join('')
+      + `<div class="learn-list">${row('Bulwark Stake', `Every element can build one. It never attacks: ${BULWARK_TOWER.hpMult}× the hit points of a tower, to soak attackers. Upgrade it with lumber.`)}</div>`),
+    learnSec('reactions', `REACTIONS — ${REACTIONS.length}, one for every pair`, `<div class="learn-list">${row('How', 'A hit marks the creep with its element for 3 seconds. A hit from a different element then sets off their reaction (each one at most once a second per creep) and spends the mark.')}</div>`
+      + races.map((race) => {
+        const list = REACTIONS.filter((rx) => rx.trigger === race.id || rx.primer.includes(race.id))
+          .map((rx) => { const other = rx.trigger === race.id ? rx.primer[0] : rx.trigger; return { rx, other }; })
+          .sort((a, b) => rName(a.other).localeCompare(rName(b.other)));
+        return `<details class="learn-sub"><summary>${head(race)}<i>${list.length} reactions</i></summary>${list.map(({ rx, other }) => row(`<b style="color:${rx.color}">${rx.name}</b> + ${rName(other)}`, rx.desc)).join('')}</details>`;
+      }).join('')),
+    learnSec('synergy', `SYNERGY TOWERS — ${SYNERGY.size}, two for every pair`, `<div class="learn-list">
+      ${row('Unlock', 'Hold two elements. Each element\'s build line gains the tower it leads with your other element, just before the Bulwark Stake.')}
+      ${row('Roles', 'Every pair has a CONTROL tower (◆, led by the more control-minded element) and a DAMAGE tower (★, led by the other).')}
+      ${row('Control', `SET UP: a creep it hits takes +${Math.round(SYN.setupPct * 100)}% from your towers of either element for ${SYN.setupDur}s.`)}
+      ${row('Damage', `FOLLOW THROUGH: +${Math.round(SYN.follow * 100)}% on a slowed, stunned, frozen or rooted creep. RALLY: your towers of either element within 2 cells deal +${Math.round(SYN.rally * 100)}%.`)}
+      ${row('Both', `Every hit marks the creep with both elements, so the tower sets off its pair's reaction on its own (at most once every ${SYN.selfRxCd}s) and primes both for your other towers.`)}
+      ${row('Touch', 'Each partner lends one behaviour of its own:')}
+      ${races.filter((r) => SYN_KIT[r.id]).map((r) => row(`${r.symbol} ${r.name}`, SYN_KIT[r.id].mtext, r.color)).join('')}
+    </div>` + races.filter((r) => SYN_KIT[r.id]).map((race) => {
+        const list = synergyListFor(race.id).map(({ def }) => def).sort((a, b) => rName(a.partner).localeCompare(rName(b.partner)));
+        return `<details class="learn-sub"><summary>${head(race)}<i>leads ${list.length}</i></summary>${list.map((d) => row(`${d.role === 'control' ? '◆' : '★'} ${d.name}`, `with ${rName(d.partner)} · ${d.cost}g · ${d.dmg} dmg · ${d.range} range · ${d.syn ? d.syn.short : buildCardAbility(d, race.id)}${d.syn && SYN_KIT[d.partner] ? ` · <b>+ ${rName(d.partner)}:</b> ${SYN_KIT[d.partner].mtext}` : ''}`)).join('')}</details>`;
+      }).join('')),
+    learnSec('creeps', 'CREEP TYPES — what each one asks of you', `<div class="learn-list">${roles.map((k) => row(`<span style="color:${roleColors[k] || '#fff'}">${(roleStyle[k] || {}).symbol || '•'}</span> ${k}`, LEARN_ROLES[k])).join('')}</div>`),
+    learnSec('armor', 'ARMOUR BY WAVE — plan your build and time your sends', `<div class="learn-list">${Object.entries(classWaves).map(([cls, waves]) => row(cls, `waves ${waves.join(', ')}`, ARMOR_COLORS[cls.split(' ')[0]])).join('')}</div>`),
+    learnSec('waves', 'EVERY WAVE — hp · armour · class · type', `<div class="learn-list">${WAVES.map((w, i) => row(`${i + 1}. ${w.name}`, `${Math.round((w.hp || 0) * (w.boss ? 1 : TRAIT.hpScaleNeutral * waveHpMult(i + 1)) * (w.role === 'juggernaut' ? 2.4 : 1))} hp · ${(w.armor || 0) + (w.boss ? 0 : TRAIT.armorBonus)} armour · ${w.aClass}${w.air ? ' · air' : ''}${w.role && w.role !== 'standard' ? ' · ' + w.role : ''}`)).join('')}</div>`),
+    learnSec('sends', 'EVERY SEND — cost · income · hp · armour', `<div class="learn-list">${orderedSends().map((sd) => row(`${sendGlyph(sd)} ${sd.name} <em>(L${sd.shrine} · ${sendTypeLabel(sd)})</em>`, `${sendPriceText(sd)} ${sd.attacker ? `+${sd.woodIncome || 0} lumber` : `+${sd.income} income`} · payback ${sendRoi(sd).toFixed(2)} cycles · ${sendShownHp(sd)} hp · ${sd.armor || 0} armour · ${sd.aClass || '?'}${sd.role && sd.role !== 'standard' ? ' · ' + sd.role : ''}${sd.attacker ? ' · <b style="color:#ff9faf">breaks towers</b>' : ''}`)).join('')}</div>`),
+    learnSec('imbue', 'IMBUINGS — the Tech line and Ninja blades', `<div class="learn-list">${BOLT_MODS.map((m) => row(`${m.glyph} ${m.name}`, BOLT_BLURB[m.id], m.color)).join('')}
+      ${row('Fitting', 'One bolt per tower, 40% of the tower\'s cost (at least 10g). It carries through upgrades; swapping pays again.')}</div>`),
+    learnSec('rules', 'RULES OF THUMB', `<div class="learn-list">
+      ${row('Crystal & Chaos', 'Full damage against every armour colour. Crystal ignores armour value and does +100% to shields; Crystal formations add damage, attack speed or range.')}
+      ${row('Dark & Light', 'Dark hits creeps under half health 40% harder; Light hits creeps over half health 40% harder. Build both and they cover a creep\'s whole life.')}
+      ${row('Shields', `Soak raw damage (armour ignored) and refill after ${TRAIT.shieldRegenDelay}s untouched; Thunderspike strips them.`)}
+      ${row('Regen', 'Frost slows and stuns freeze hp regeneration.')}
+      ${row('Air', 'Flies over the maze. Keep some towers that can hit air on every lane.')}
+      ${row('Water', 'Puddles slow ground creeps 25% and give a Water tower standing in one more reach and speed.')}
+      ${row('Sports', 'Hot streak: a Sports tower that keeps hitting gains 4% a hit, to +40%.')}
+      ${row('Attackers', 'Lumber sends that tear down the towers they walk past. A Bulwark Stake in front soaks them.')}
+      ${row('Settings', 'Tower sounds, Glow & smoke and particles each have their own switch if a busy board is too much.')}
+    </div>`),
+  ].join('');
 }
 function renderCommandSheet() {
   const sheet = $('command-sheet');
@@ -18669,8 +18753,12 @@ function renderCommandSheet() {
   } else {
     body = learnContent();
   }
+  // the sheet is rebuilt whenever gold or income moves; a reader in Learn keeps their place and open sections
+  const keepScroll = sheet.dataset.tab === sheetTab ? sheet.scrollTop : 0;
+  const keepOpen = sheet.dataset.tab === sheetTab ? new Set([...sheet.querySelectorAll('details[data-learn][open], details.learn-sub[open]')].map((d) => d.dataset.learn || d.querySelector('summary')?.textContent)) : null;
+  sheet.dataset.tab = sheetTab;
   sheet.innerHTML = `
-    <div class="sheet-res"><span>💰 ${Math.floor(player.gold)}g</span><span>" + LUMBER_ICON + " ×${player.lumber}</span><span>↗ +${player.income}</span><span>🌊 ${Math.min(wave + 1, WAVES.length)}/${WAVES.length}</span></div>
+    <div class="sheet-res"><span>💰 ${Math.floor(player.gold)}g</span><span>${LUMBER_ICON} ×${player.lumber}</span><span>↗ +${player.income}</span><span>🌊 ${Math.min(wave + 1, WAVES.length)}/${WAVES.length}</span></div>
     <div class="sheet-bar">
       <button class="sheet-tab tab-build ${sheetTab === 'towers' ? 'on' : ''}" data-sheet-tab="towers"><span class="ti">⛫</span><span class="tl">Build</span></button>
       ${isRosterWars() ? `<button class="sheet-tab tab-send ${sheetTab === 'roster' ? 'on' : ''}" data-sheet-tab="roster"><span class="ti">⚑</span><span class="tl">Roster</span></button>` : ''}
@@ -18681,14 +18769,18 @@ function renderCommandSheet() {
       <button id="sheet-close" class="sheet-tab tab-close" aria-label="Close"><span class="ti">✕</span><span class="tl">Close</span></button>
     </div>
     <div class="sheet-econ">
-      <button id="sheet-lumber" class="econ-chip" ${player.gold < lumberPrice() ? 'disabled' : ''}>' + LUMBER_ICON + ' ×${player.lumber} <i>buy • ${hudNum(lumberPrice())}g</i></button>
-      ${player.shrine < SHRINE_MAX ? `<button id="sheet-shrine" class="econ-chip" ${player.lumber < 1 ? 'disabled' : ''}>⛩ Shrine L${player.shrine} <i>upgrade • 1' + LUMBER_ICON + '</i></button>` : `<span class="econ-chip econ-max">⛩ Shrine MAX</span>`}
+      <button id="sheet-lumber" class="econ-chip" ${player.gold < lumberPrice() ? 'disabled' : ''}>${LUMBER_ICON} ×${player.lumber} <i>buy • ${hudNum(lumberPrice())}g</i></button>
+      ${player.shrine < SHRINE_MAX ? `<button id="sheet-shrine" class="econ-chip" ${player.lumber < 1 ? 'disabled' : ''}>⛩ Shrine L${player.shrine} <i>upgrade • 1${LUMBER_ICON}</i></button>` : `<span class="econ-chip econ-max">⛩ Shrine MAX</span>`}
       <button id="sheet-boxsel" class="econ-chip ${selectMode === 'box' ? 'econ-on' : ''}">▭ <i>box</i></button>
       <button id="sheet-lasso" class="econ-chip ${selectMode === 'lasso' ? 'econ-on' : ''}">➰ <i>lasso</i></button>
       <button id="sheet-exit" class="econ-chip">✕ <i>close</i></button>
       <button id="sheet-quit" class="econ-chip econ-quit">⏏ <i>leave match</i></button>
       <label class="sheet-opacity" title="Slide left to see the board through this panel">◐<input id="sheet-opacity" type="range" min="25" max="100" value="${sheetOpacity()}" /></label>
     </div>${body}`;
+  if (keepOpen) {
+    sheet.querySelectorAll('details[data-learn], details.learn-sub').forEach((d) => { const k = d.dataset.learn || d.querySelector('summary')?.textContent; d.open = keepOpen.has(k); });
+    sheet.scrollTop = keepScroll;
+  }
   if (isRosterWars() && sheetTab === 'roster') wireRosterPanel(sheet, () => { sheetKey = ''; renderCommandSheet(); });
   sheet.style.opacity = sheetOpacity() / 100;
   sheet.querySelectorAll('[data-sheet-tab]').forEach((b) => b.addEventListener('click', () => { sheetTab = b.dataset.sheetTab; sheetKey = ''; renderCommandSheet(); }));
@@ -19262,6 +19354,14 @@ function elementsChartMine() {
   const ids = (typeof player !== 'undefined' && player && battleRunning && player.races) ? player.races : [selectedRace && selectedRace.id];
   return new Set(ids.filter(Boolean));
 }
+/* Under each reaction in the chart: the pair's two synergy towers (Gene, 2026-12-12: "does the chart
+   reflect all of these things"). */
+function chartSynergyLine(a, b) {
+  const t = (L, P) => towerDefRaw(L, SYN_BASE + races.findIndex((r) => r.id === P));
+  const one = (d) => d && d.synergy ? `<span class="el-syn-t"><b>${d.role === 'control' ? '◆' : '★'} ${d.name}</b> <i>${d.syn ? d.syn.short : 'passes to 3 · soaks'}</i></span>` : '';
+  const x = one(t(a, b)), y = one(t(b, a));
+  return x || y ? `<div class="el-syn"><small>SYNERGY</small>${x}${y}</div>` : '';
+}
 function elementsChartHTML() {
   const mine = elementsChartMine();
   const armors = Object.keys(ARMOR_RULES);
@@ -19284,9 +19384,9 @@ function elementsChartHTML() {
   const picker = order.map((id) => { const r = race(id); return `<button type="button" class="el-pick" data-el-focus="${id}" aria-pressed="${id === focus}" title="${r.name}"><span style="color:${r.color}">${r.symbol}</span><small>${r.name}</small></button>`; }).join('');
   const partner = (rx) => rx.trigger === focus ? rx.primer.find((p) => p !== focus) : rx.trigger;
   const list = REACTIONS.filter((rx) => rx.trigger === focus || rx.primer.includes(focus)).sort((a, b) => order.indexOf(partner(a)) - order.indexOf(partner(b)));
-  const cards = list.map((rx) => { const other = partner(rx); return `<article class="${mine.has(other) ? 'mine' : ''}"><header><strong style="color:${rx.color}">${rx.name}</strong>${pill(focus)}<span class="arr">+</span>${pill(other)}${mine.has(other) ? '<span class="yours">YOURS</span>' : ''}</header><p>${rx.desc}</p></article>`; }).join('');
+  const cards = list.map((rx) => { const other = partner(rx); return `<article class="${mine.has(other) ? 'mine' : ''}"><header><strong style="color:${rx.color}">${rx.name}</strong>${pill(focus)}<span class="arr">+</span>${pill(other)}${mine.has(other) ? '<span class="yours">YOURS</span>' : ''}</header><p>${rx.desc}</p>${chartSynergyLine(focus, other)}</article>`; }).join('');
   return `<p class="el-intro">Every element hits one armour hard and glances off another; a creep's colour is its armour. Hit a creep with one element, then another within ${ELEMENT_MARK_DUR} seconds, and the two react.</p>
-    <div class="el-rule"><span><b style="color:#5fe0a0">×${ARMOR_STRONG}</b> strong</span><span><b>×1</b> otherwise</span><span><b style="color:#ff7a7a">×${ARMOR_WEAK}</b> weak</span><span><b style="color:#cf9dff">Crystal</b> full damage to all</span></div>
+    <div class="el-rule"><span><b style="color:#5fe0a0">×${ARMOR_STRONG}</b> strong</span><span><b>×1</b> otherwise</span><span><b style="color:#ff7a7a">×${ARMOR_WEAK}</b> weak</span><span><b style="color:#cf9dff">Crystal</b> &amp; <b style="color:#b98cff">Chaos</b> full damage to all</span><span><b>Water, Gem, Dark, Light</b> ×1 to all</span></div>
     <div class="el-scroll"><table class="el-table"><thead><tr><th scope="col" style="text-align:left;padding-left:8px">Element</th>${armors.map((a) => `<th scope="col"><i style="background:${ARMOR_COLORS[a]}"></i>${short[a]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
     <div class="el-h">${REACTIONS.length} reactions · every pair of elements reacts</div>
     <div class="el-picker" role="group" aria-label="Show the reactions of">${picker}</div>
