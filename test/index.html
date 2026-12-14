@@ -1021,6 +1021,11 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 body:not(.playing) .pause-pill { display:none; }
 .pause-pill button { min-height:32px; padding:0 10px; border:1px solid #4fb6ff; border-radius:999px; background:#1d6fa8; color:#fff; font:700 12px 'Manrope',sans-serif; cursor:pointer; }
 body.store .version-pill, body.store .set-dev, body.store #set-mpdiag, body.store .tool-cards, body.store #dev-unlock-toggle { display:none !important; }
+/* 1.0 scope (applyStoreSetup): one setup choice, no online, no solo rules */
+body.store label[for="team-select"], body.store label[for="lives-select"], body.store label[for="builders-select"], body.store label[for="elements-select"],
+body.store #home-mp, body.store .lb-solo { display:none !important; }
+/* advanced systems wait for three wins in the store build (advancedSystemsOpen) */
+body.basic #bar-auto, body.basic #bar-wager, body.basic #sheet-wager, body.basic .econ-attune, body.basic .sendup-panel, body.basic [data-ward] { display:none !important; }
 .settings-modal { position:fixed; inset:0; z-index:240; display:flex; align-items:center; justify-content:center; padding:20px; background:#060914cc; backdrop-filter:blur(3px); }
 .settings-modal.hidden { display:none; }
 .settings-card { width:min(94vw, 420px); max-height:88vh; overflow-y:auto; padding:20px; border:1px solid #2c4a7a; border-radius:16px; background:#0d1424; box-shadow:0 20px 60px #000b; }
@@ -1325,6 +1330,7 @@ body.mp-live .resource.rival-income { display:inline-flex; }
 .arena .match-state { display:flex !important; align-items:center; gap:5px; flex:0 1 auto; min-width:0; font:600 11px 'DM Mono',monospace; }
 .arena .match-state #wave-label { flex:0 0 auto; white-space:nowrap; color:var(--ice); }
 .arena .match-state #timer-label { flex:0 0 auto; white-space:nowrap; color:#ffd86b; }
+#timer-label.overtime { color:#ff6b81; }
 .arena .match-state .wave-threat, .arena .match-state .live-dot { display:none; }
 .arena .resources { margin-left:auto; flex:0 0 auto; gap:6px; }
 .arena .resource.lives, .arena .resource.enemy { flex:0 0 auto; }   /* lifeforce always renders */
@@ -2429,18 +2435,18 @@ const TOWERS = {
        Tech and the Coil, so the roles stay distinct. */
     { name:'Frostflick', cost:10, dmg:10, cd:1.0, range:5.5, special:'slow', desc:'Frost bolts that slow the first target.' },
     { name:'Snowball Launcher', cost:40, dmg:38, cd:1.0, range:5.9, special:'snowball', vs:{ fortified:1.6 }, desc:'Lobbed snowballs burst on impact — splash damage that frosts everything caught in the blast, and cracks fortified plate.' },
-    { name:'Whiteout Spire', cost:100, dmg:105, cd:1.2, range:5.5, special:'slow', desc:'Freezing bursts on clustered creeps.' },
-    { name:'Meltjet', cost:200, dmg:210, cd:1.4, range:5.9, special:'deepfreeze', desc:'Supercooled jets drive frost in three times as fast — the quickest way to freeze something solid.' },
-    { name:'Shatterfrost', cost:270, dmg:290, cd:1.6, range:5.5, special:'frostnova', desc:'Huge frost explosion that freezes everything caught in it.' },
-    { name:'Absolute Zero', cost:350, dmg:360, cd:1.0, range:6.1, special:'shatter', desc:'+50% against anything already slowed or frozen — and Ice slows everything.' }
+    { name:'Whiteout Spire', cost:100, dmg:133, cd:1.2, range:5.5, special:'slow', desc:'Freezing bursts on clustered creeps.' },
+    { name:'Meltjet', cost:200, dmg:330, cd:1.4, range:5.9, special:'deepfreeze', desc:'Supercooled jets drive frost in three times as fast — the quickest way to freeze something solid.' },
+    { name:'Shatterfrost', cost:270, dmg:494, cd:1.6, range:5.5, special:'frostnova', desc:'Huge frost explosion that freezes everything caught in it.' },
+    { name:'Absolute Zero', cost:350, dmg:565, cd:1.0, range:6.1, special:'shatter', desc:'+50% against anything already slowed or frozen — and Ice slows everything.' }
   ],
   fire:[
     { name:'Kindler', cost:10, dmg:6, cd:.6, range:5.5, special:'smallsplash', desc:'Fast fireballs with light splash.' },
-    { name:'Emberwhirl', cost:45, dmg:35, cd:.9, range:5.5, special:'splash', desc:'Rapid flames splash across nearby creeps.' },
-    { name:'Skyfall Brazier', cost:95, dmg:88, cd:1.2, range:7.0, special:'meteor', desc:'Calls down meteors with a large blast.' },
-    { name:'Slagworks', cost:200, dmg:238, cd:1.15, range:5.5, special:'splash', desc:'Furnace blasts melt tight groups.' },
+    { name:'Emberwhirl', cost:45, dmg:37, cd:.9, range:5.5, special:'splash', desc:'Rapid flames splash across nearby creeps.' },
+    { name:'Skyfall Brazier', cost:95, dmg:111, cd:1.2, range:7.0, special:'meteor', desc:'Calls down meteors with a large blast.' },
+    { name:'Slagworks', cost:200, dmg:260, cd:1.15, range:5.5, special:'splash', desc:'Furnace blasts melt tight groups.' },
     { name:'Ashmaker', cost:280, dmg:105, cd:.22, range:5.5, special:'machinegun', desc:'A machine-gun stream of fire. No splash.' },
-    { name:'Pyroclast Rod', cost:350, dmg:125, cd:.35, range:5.5, special:'smallsplash', desc:'Very fast staff fire with light splash.' }
+    { name:'Pyroclast Rod', cost:350, dmg:184, cd:.35, range:5.5, special:'smallsplash', desc:'Very fast staff fire with light splash.' }
   ],
   /* EARTH is the splash race, and it pays for that by standing close. Every tier
      but one is short reach with a wide blast, so an Earth wall has to be built
@@ -2451,7 +2457,7 @@ const TOWERS = {
   earth:[
     { name:'Verdant Spring', cost:10, dmg:9, cd:1.0, range:3.2, special:'smallsplash', desc:'Close-range earth shock with a light blast.' },
     { name:'Rootwarden', cost:40, dmg:52, cd:1.0, range:3.4, special:'splash', desc:'Boulder bursts bomb the front line. Stands close.' },
-    { name:"Worldheart Coffer", cost:100, dmg:130, cd:1.5, range:3.4, special:'splash', desc:'A wide blast over a short stretch of lane.' },
+    { name:"Worldheart Coffer", cost:100, dmg:153, cd:1.5, range:3.4, special:'splash', desc:'A wide blast over a short stretch of lane.' },
     { name:"Earth's Soul", cost:200, dmg:390, cd:1.2, range:3.6, special:'splash', desc:'Massive earthen impacts at melee reach.' },
     { name:'Worldheart', cost:350, dmg:580, cd:1.0, range:3.8, special:'meteor', desc:'The living world drops mountains on whatever is next to it.' },
     { name:'Bramble Speck', cost:170, dmg:20, cd:5.0, range:9.5, special:'entangle', desc:'Long reach, barely any damage: roots its target for 1.6s and goes for BOSSES first.' }
@@ -2516,29 +2522,29 @@ const TOWERS = {
   ],
   crystal:[
     { name:'Shardcaster', cost:10, dmg:10, cd:.9, range:5.9, special:'splinter', desc:'Chaos bolts that ignore armor and splinter into one creep beside the target.' },
-    { name:'Prism Cannon', cost:50, dmg:40, cd:1.0, range:5.5, special:'smallsplash', desc:'Sprays sharp crystal shards.' },
-    { name:'Facet Fury', cost:235, dmg:50, cd:.25, range:5.5, special:'focus', desc:'Every hit on the SAME creep ramps +8%, to +40%. Switching targets resets it.' },
-    { name:'Refraction Snare', cost:275, dmg:283, cd:.9, range:6.25, special:'slow', desc:'Heavy shards that chill and splash.' },
-    { name:'Geode Breaker', cost:400, dmg:560, cd:1.2, range:7.0, special:'splash', desc:'Huge crystalline explosions.' },
-    { name:'Lattice Annihilator', cost:650, dmg:300, cd:.35, range:5.5, special:'resonate', desc:'Every fifth shot detonates for double across a small radius.' }
+    { name:'Prism Cannon', cost:50, dmg:53, cd:1.0, range:5.5, special:'smallsplash', desc:'Sprays sharp crystal shards.' },
+    { name:'Facet Fury', cost:235, dmg:89, cd:.25, range:5.5, special:'focus', desc:'Every hit on the SAME creep ramps +8%, to +40%. Switching targets resets it.' },
+    { name:'Refraction Snare', cost:275, dmg:351, cd:.9, range:6.25, special:'slow', desc:'Heavy shards that chill and splash.' },
+    { name:'Geode Breaker', cost:400, dmg:596, cd:1.2, range:7.0, special:'splash', desc:'Huge crystalline explosions.' },
+    { name:'Lattice Annihilator', cost:650, dmg:319, cd:.35, range:5.5, special:'resonate', desc:'Every fifth shot detonates for double across a small radius.' }
   ],
   poison:[
     { name:'Venom Barb', cost:10, dmg:10, cd:1.25, range:7.8, special:'poison', desc:'Poison spikes slow and sicken.' },
-    { name:'Blightspire', cost:50, dmg:38, cd:1.0, range:7.8, special:'smallsplash', desc:'Bursts of venom over a long reach, splashing whatever stands close.' },
+    { name:'Blightspire', cost:50, dmg:53, cd:1.0, range:7.8, special:'smallsplash', desc:'Bursts of venom over a long reach, splashing whatever stands close.' },
     /* POISON'S AREA RUNGS. Measured, Poison touched exactly one creep at every
        rung in the ladder — the only elements with no crowd answer at all were
        this and Beam, and both sat bottom of the tier list for it. Venom is
        race-keyed, so a poison tower keeps poisoning whatever its special says:
        these two can splash AND sicken, which is what "flings sticky sludge" and
        "chokes lanes with gas" were describing the whole time. */
-    { name:'Mirelobber', cost:150, dmg:130, cd:1.2, range:8.6, special:'splash', groundOnly:true, desc:'Flings sticky sludge that bursts over everything downrange. Ground only.' },
+    { name:'Mirelobber', cost:150, dmg:195, cd:1.2, range:8.6, special:'splash', groundOnly:true, desc:'Flings sticky sludge that bursts over everything downrange. Ground only.' },
     /* Was 45 dmg at 1.3s — 5.49 g/dps, the same mid-ladder dead rung Ice had.
        Its card already PROMISED it poisoned; special 'halve' meant it never did,
        because venom keyed on the special rather than the race. Venom is
        race-keyed now, so the card is finally true, and the damage is priced
        like a tower you have to tech through. */
-    { name:'Toxin Creeper', cost:190, dmg:190, cd:1.3, range:6.5, special:'halve', desc:'Halves a creep’s current HP and poisons it. Bosses resist.' },
-    { name:'Carrion Totem', cost:230, dmg:305, cd:1.15, range:7.0, special:'poison', desc:'Grave rot in heavy doses.' },
+    { name:'Toxin Creeper', cost:190, dmg:277, cd:1.3, range:6.5, special:'halve', desc:'Halves a creep’s current HP and poisons it. Bosses resist.' },
+    { name:'Carrion Totem', cost:230, dmg:346, cd:1.15, range:7.0, special:'poison', desc:'Grave rot in heavy doses.' },
     { name:'Miasma Vent', cost:390, dmg:545, cd:.9, range:7.8, special:'meteor', desc:'Chokes a wide stretch of lane with lethal gas.' }
   ],
   stone:[
@@ -2547,7 +2553,7 @@ const TOWERS = {
        what you lay when the runners come, so the element has a floor instead of
        a hole. */
     { name:'Cairn', cost:10, dmg:14, cd:1.07, range:3.9, special:'crit', vs:{ light:1.55 }, desc:'Cheap stones that can hit double, and land hard on lightly-armored runners.' },
-    { name:'Boulder Maw', cost:40, dmg:43, cd:1.1, range:4.2, special:'crit', desc:'Heavy rocks for narrow turns.' },
+    { name:'Boulder Maw', cost:40, dmg:52, cd:1.1, range:4.2, special:'crit', desc:'Heavy rocks for narrow turns.' },
     /* STONE'S ONE AREA RUNG. Measured, it was the only element in the game with
        essentially no crowd damage at all: one rung in six touched a second body,
        and that rung was the 350g Petrifier reaching two. Every other element
@@ -2557,18 +2563,18 @@ const TOWERS = {
     { name:'Monolith', cost:100, dmg:170, cd:1.2, range:4.0, special:'splash', desc:'Crushing stone waves break over the creeps in front of it.' },
     { name:'Runestone Seer', cost:200, dmg:350, cd:1.1, range:3.9, special:'armorshred', desc:'Faerie fire strips armor for every tower.' },
     { name:'Quakebreaker', cost:285, dmg:420, cd:.95, range:4.2, special:'crit', desc:'The only stone tower with real range.' },
-    { name:'Petrifier', cost:350, dmg:60, cd:6.0, range:4.2, special:'paralyze', desc:'Finisher — a creep under 35% health drops to 11 HP, then crits. Bosses resist.' }
+    { name:'Petrifier', cost:350, dmg:450, cd:3, range:4.2, special:'paralyze', desc:'Finisher — a creep under 35% health drops to 11 HP, then crits. Bosses resist.' }
   ],
   electricity:[
     { name:'Static Post', cost:10, dmg:6, cd:.6, range:4.7, special:'chain', desc:'Fast shocks that arc to a couple of nearby creeps — worth keeping all game.' },
-    { name:'Stormcrown', cost:40, dmg:24, cd:.8, range:3.9, special:'overcharge', desc:'Every fourth bolt lands at double.' },
-    { name:'Arc Weaver', cost:100, dmg:60, cd:2.0, range:4.0, special:'chain', desc:'Casts chain lightning through the wave.' },
+    { name:'Stormcrown', cost:40, dmg:38, cd:.8, range:3.9, special:'overcharge', desc:'Every fourth bolt lands at double.' },
+    { name:'Arc Weaver', cost:100, dmg:120, cd:2.0, range:4.0, special:'chain', desc:'Casts chain lightning through the wave.' },
     /* Was 200g for LITERALLY ZERO damage — the same mid-ladder dead rung that
        made Ice read as garbage, one element over. Its pulse does the real work,
        but a tower you must tech through has to be a tower. */
-    { name:'Thunderspike', cost:200, dmg:300, cd:1.9, range:4.5, special:'thunder', desc:'Pulse chips every nearby creep toward 75% max HP, strips shields, may stun.' },
-    { name:'Coil Dynamo', cost:285, dmg:170, cd:.4, range:5.5, special:'skyhunter', airBonus:1.6, desc:'Relentless sparks; +60% vs air — the dedicated anti-air tower.' },
-    { name:'Capacitor Bank', cost:350, dmg:165, cd:.5, range:5.1, special:'discharge', desc:'Banks a charge while idle: the first hit after a lull lands at 2.5x.' }
+    { name:'Thunderspike', cost:200, dmg:430, cd:1.9, range:4.5, special:'thunder', desc:'Pulse chips every nearby creep toward 75% max HP, strips shields, may stun.' },
+    { name:'Coil Dynamo', cost:285, dmg:178, cd:.4, range:5.5, special:'skyhunter', airBonus:1.6, desc:'Relentless sparks; +60% vs air — the dedicated anti-air tower.' },
+    { name:'Capacitor Bank', cost:350, dmg:282, cd:.5, range:5.1, special:'discharge', desc:'Banks a charge while idle: the first hit after a lull lands at 2.5x.' }
   ],
   /* BEAM: the opposite of a burst tower. One damage a tick at tier 0, eleven at
      the top, but the light never stops and it reaches further than anything but
@@ -2578,7 +2584,7 @@ const TOWERS = {
      particle toggle. */
   beam:[
     { name:'Spotlamp', cost:10, dmg:1, cd:.1, range:9, special:'beam', desc:'A thin ray that never lets up. One damage a tick.' },
-    { name:'Arclight', cost:40, dmg:2, cd:.055, range:9.4, special:'beam', desc:'Brighter, faster, still barely a scratch each tick.' },
+    { name:'Arclight', cost:40, dmg:2.6, cd:.055, range:9.4, special:'beam', desc:'Brighter, faster, still barely a scratch each tick.' },
     { name:'Prism Lance', cost:100, dmg:3, cd:.028, range:9.8, special:'beamline', desc:'A lance that burns straight through whatever stands in the way.' },
     { name:'Focal Array', cost:200, dmg:5, cd:.018, range:10.2, special:'beamline', desc:'Mirrors stack the ray into a steady burn along its whole length.' },
     { name:'Starcutter', cost:285, dmg:8, cd:.018, range:10.6, special:'beamline', desc:'Cuts a line across the lane and keeps cutting.' },
@@ -2636,19 +2642,19 @@ const TOWERS = {
   ],
   gravity:[
     { name:'Gravity Well', cost:10, dmg:9, cd:.95, range:5.5, special:'warp', desc:'A single warped slug that drags its target to a crawl.' },
-    { name:"Gravity's Pull", cost:50, dmg:40, cd:1.0, range:3.9, special:'gravslam', desc:'An area pull that slams the lead creep to the ground.' },
-    { name:'Psi Emitter', cost:150, dmg:120, cd:1.0, range:5.5, special:'warppulse', desc:'Where the AREA pulse begins — the lead creep takes it all, a few behind take less.' },
-    { name:'Collapsar', cost:280, dmg:70, cd:.35, range:5.0, special:'repulse', desc:'Very fast pulses that mostly shove the lead creep back down the lane.' },
-    { name:'Singularity Mortar', cost:280, dmg:220, cd:1.4, range:6.25, special:'liftoff', desc:'Heavy pulses that mostly hurl the lead creep into the air.' },
-    { name:'Event Horizon', cost:350, dmg:400, cd:1.6, range:4.5, special:'blackhole', desc:'Every warp effect at once — slow, slam, lift, shove, and the rare fling forward.' }
+    { name:"Gravity's Pull", cost:50, dmg:50, cd:1.0, range:3.9, special:'gravslam', desc:'An area pull that slams the lead creep to the ground.' },
+    { name:'Psi Emitter', cost:150, dmg:169, cd:1.0, range:5.5, special:'warppulse', desc:'Where the AREA pulse begins — the lead creep takes it all, a few behind take less.' },
+    { name:'Collapsar', cost:280, dmg:117, cd:.35, range:5.0, special:'repulse', desc:'Very fast pulses that mostly shove the lead creep back down the lane.' },
+    { name:'Singularity Mortar', cost:280, dmg:440, cd:1.4, range:6.25, special:'liftoff', desc:'Heavy pulses that mostly hurl the lead creep into the air.' },
+    { name:'Event Horizon', cost:350, dmg:669, cd:1.6, range:4.5, special:'blackhole', desc:'Every warp effect at once — slow, slam, lift, shove, and the rare fling forward.' }
   ],
   wind:[
     { name:'Wind Needle', chassis:true, cost:10, dmg:10, cd:.95, range:5, special:'windneedle', airBonus:1.25, desc:'Piercing gusts fan out behind the target. In a maze, they follow five path cells toward incoming enemies with +20% damage and +25% slow strength.' },
-    { name:'Gale', weapon:true, cost:50, dmg:50, cd:1.10, range:4.5, special:'windgale', airBonus:1.25, pushChance:.15, desc:'Directional wind with a 15% chance to shove the primary ground target back along the lane.' },
-    { name:'Razorwind', weapon:true, cost:100, dmg:110, cd:1.15, range:5, special:'windrazor', airBonus:1.25, critChance:.15, critMult:1.75, desc:'A piercing gust with a 15% chance to deal 1.75× damage.' },
-    { name:'Vortex', weapon:true, cost:100, dmg:145, cd:1.20, range:3.2, special:'windvortex', airBonus:1.25, desc:'An expanding ring deals 145 damage close up and 72.5 at the edge. The slow grows from 10% to 25% with distance.' },
+    { name:'Gale', weapon:true, cost:50, dmg:60, cd:1.10, range:4.5, special:'windgale', airBonus:1.25, pushChance:.15, desc:'Directional wind with a 15% chance to shove the primary ground target back along the lane.' },
+    { name:'Razorwind', weapon:true, cost:100, dmg:153, cd:1.15, range:5, special:'windrazor', airBonus:1.25, critChance:.15, critMult:1.75, desc:'A piercing gust with a 15% chance to deal 1.75× damage.' },
+    { name:'Vortex', weapon:true, cost:100, dmg:175, cd:1.20, range:3.2, special:'windvortex', airBonus:1.25, desc:'An expanding ring deals 145 damage close up and 72.5 at the edge. The slow grows from 10% to 25% with distance.' },
     { name:'Tempest', weapon:true, cost:285, dmg:400, cd:.90, range:5.5, special:'windtempest', airBonus:1.80, desc:'Directional wind with +80% air damage, a stronger air slow, and more frequent air stuns.' },
-    { name:'Tornado', weapon:true, cost:350, dmg:300, cd:1.2, range:6, special:'windtornado', desc:'A 3-cell storm contracts for 2 seconds. Its funnel accelerates inside a Wind Tunnel and lasts up to 2 seconds on open ground after exiting. Each hit has a 30% chance to launch ground enemies for 0.75s or ground fliers for 2s.' }
+    { name:'Tornado', weapon:true, cost:350, dmg:587, cd:1.2, range:6, special:'windtornado', desc:'A 3-cell storm contracts for 2 seconds. Its funnel accelerates inside a Wind Tunnel and lasts up to 2 seconds on open ground after exiting. Each hit has a 30% chance to launch ground enemies for 0.75s or ground fliers for 2s.' }
   ],
   gem:[
     {name:'Ruby',cost:15,dmg:12,cd:1,range:5,special:'gemruby',desc:'Splash. Shares this effect with adjacent gems.'},
@@ -2668,10 +2674,10 @@ const TOWERS = {
      ground (three or more knocked down is a STRIKE), golf crits from deep range and the dunk is a meteor. */
   sports:[
     {name:'Tennis Ace',cost:10,dmg:11,cd:1,range:5.5,special:'smallsplash',desc:'A hard serve that bursts on the bounce: everything within 1.2 cells takes 40%.'},
-    {name:'Fastball Pitcher',cost:50,dmg:13,cd:.25,range:6,special:'machinegun',desc:'Fastballs like bullets: four pitches a second into one target.'},
-    {name:'Striker',cost:120,dmg:120,cd:1.1,range:5,special:'sportskick',pushChance:.3,desc:'A booming kick with a 30% chance to clear a ground creep a cell back down the lane.'},
-    {name:'Bowling Alley',cost:200,dmg:240,cd:1.4,range:5.5,special:'spearthrow',strike:true,groundOnly:true,desc:'Rolls through its mark and on down the lane. Knock down three or more for a STRIKE: every one of them is stunned 0.5s. Ground only.'},
-    {name:'Golf Pro',cost:260,dmg:330,cd:1.5,range:9,special:'golfcrit',critChance:.25,critMult:2.5,desc:'Long drives from deep range, with a 25% chance of a hole-in-one for 2.5× damage.'},
+    {name:'Fastball Pitcher',cost:50,dmg:15.1,cd:.25,range:6,special:'machinegun',desc:'Fastballs like bullets: four pitches a second into one target.'},
+    {name:'Striker',cost:120,dmg:163,cd:1.1,range:5,special:'sportskick',pushChance:.3,desc:'A booming kick with a 30% chance to clear a ground creep a cell back down the lane.'},
+    {name:'Bowling Alley',cost:200,dmg:343,cd:1.4,range:5.5,special:'spearthrow',strike:true,groundOnly:true,desc:'Rolls through its mark and on down the lane. Knock down three or more for a STRIKE: every one of them is stunned 0.5s. Ground only.'},
+    {name:'Golf Pro',cost:260,dmg:598,cd:1.5,range:9,special:'golfcrit',critChance:.25,critMult:2.5,desc:'Long drives from deep range, with a 25% chance of a hole-in-one for 2.5× damage.'},
     {name:'Slam Dunker',cost:380,dmg:560,cd:1,range:6,special:'meteor',desc:'Shoots a flaming basketball in a high arc and slams it home: everything within 2.5 cells takes 60%.'}
   ],
   chaos:[
@@ -2680,14 +2686,14 @@ const TOWERS = {
     {name:'Rupture Core',cost:250,dmg:105,cd:1.5,range:3,special:'chaospulse',desc:'Pulses through every mob within three cells.'}
   ],
   water:[
-    {name:'Ripple',cost:5,dmg:8,cd:1,range:3,special:'waterripple',desc:'Small water jet pierces up to two enemies. Air at half range, full range with Mist.',groundOnly:true},
-    {name:'Whirlpool',cost:15,dmg:12,cd:1.2,range:3,special:'waterwhirlpool',desc:'Floods 12 cells: two orthogonal and one diagonal in each direction. Ground enemies slow 25%; Water towers in puddles gain +1 range and 10% attack rate.',groundOnly:true},
-    {name:'Mist',cost:30,dmg:5,cd:.5,range:4,special:'watermist',desc:'For 3s: +10 percentage points critical chance to all your towers (+20 for Water), full Water air range, half Rainfall grounding threshold, attacker accuracy -20%, damage -15%, attack speed -20%.'},
-    {name:'Tidal',cost:60,dmg:35,cd:1.4,range:4,special:'watertidal',desc:'Straight wave slows ground enemies 20% for 2s; 15% chance to push back one cell.',groundOnly:true},
-    {name:'Geyser',cost:120,dmg:60,cd:2,range:4,special:'watergeyser',desc:'Line of eruptions creates puddles for 3s. Ground enemies can be lifted for 1s and splash on landing; puddles create orthogonal waves.',groundOnly:true},
-    {name:'Torrent',cost:250,dmg:100,cd:1,range:5,special:'watertorrent',critChance:.25,critMult:2.5,desc:'High-pressure burst pierces five enemies, retaining 85% damage per pierce; 25% chance of 2.5x critical damage.',groundOnly:true},
-    {name:'Tsunami',cost:350,dmg:150,cd:2.2,range:7,special:'watertsunami',desc:'Broad powerful wave, 40% chance to push ground enemies back 2.5 cells; leaves puddles for 3s.',groundOnly:true},
-    {name:'Rainfall',cost:500,dmg:12,cd:.3,range:7,special:'waterrainfall',critChance:.2,critMult:2,desc:'Hits every ground and air enemy in range; successive Rainfall hits share +0.5% damage per stack, capped at +50%. Air grounds at 50 hits (25 with Mist) for 4s; 10s cooldown.'}
+    {name:'Ripple',cost:5,dmg:8,cd:1,range:3,special:'waterripple',desc:'Small water jet pierces up to two enemies. Air at three-quarter range, full range with Mist.',groundOnly:true},
+    {name:'Whirlpool',cost:15,dmg:14.5,cd:1.2,range:3,special:'waterwhirlpool',desc:'Floods 12 cells: two orthogonal and one diagonal in each direction. Ground enemies slow 25%; Water towers in puddles gain +1 range and 10% attack rate.',groundOnly:true},
+    {name:'Mist',cost:30,dmg:14,cd:.5,range:4,special:'watermist',desc:'For 3s: +10 percentage points critical chance to all your towers (+20 for Water), full Water air range, half Rainfall grounding threshold, attacker accuracy -20%, damage -15%, attack speed -20%.'},
+    {name:'Tidal',cost:60,dmg:70,cd:1.4,range:4,special:'watertidal',desc:'Straight wave slows ground enemies 20% for 2s; 15% chance to push back one cell.',groundOnly:true},
+    {name:'Geyser',cost:120,dmg:120,cd:2,range:4,special:'watergeyser',desc:'Line of eruptions creates puddles for 3s. Ground enemies can be lifted for 1s and splash on landing; puddles create orthogonal waves.',groundOnly:true},
+    {name:'Torrent',cost:250,dmg:200,cd:1,range:5,special:'watertorrent',critChance:.25,critMult:2.5,desc:'High-pressure burst pierces five enemies, retaining 85% damage per pierce; 25% chance of 2.5x critical damage.',groundOnly:true},
+    {name:'Tsunami',cost:350,dmg:300,cd:2.2,range:7,special:'watertsunami',desc:'Broad powerful wave, 40% chance to push ground enemies back 2.5 cells; leaves puddles for 3s.',groundOnly:true},
+    {name:'Rainfall',cost:500,dmg:24,cd:.3,range:7,special:'waterrainfall',critChance:.2,critMult:2,desc:'Hits every ground and air enemy in range; successive Rainfall hits share +0.5% damage per stack, capped at +50%. Air grounds at 50 hits (25 with Mist) for 4s; 10s cooldown.'}
   ]
 };
 /* THE LASER CANNON IS GONE. Gene, on the four open calls: "none except the one
@@ -3547,7 +3553,18 @@ function towerTierUp(tower) {
      time. Tiering now only ever steps between chassis rungs; everything else is
      the weapon rack on the panel. */
   if (next.weapon || next.combo) return null;
-  return { next, cost:next.cost };   // full price — you pay for the space; the old tower's value is forfeit
+  return { next, cost:tierStepCost(tower.raceId, tower.tier) };
+}
+/* AN UPGRADE COSTS THE DIFFERENCE (audit 2026-12-12; Gene 2026-12-14: "go with best recs").
+   Tiering up used to charge the next rung's full price and forfeit what the old tower cost, "the
+   space premium". With 796 buildable cells space was never scarce, so a 10g tower on a new cell
+   always beat paying 40g to replace one: in Survival, filling the board with the cheapest tower
+   out-ran upgrading for nearly every element (Ice wave 22 v 15). Now you pay the gap between the
+   two rungs, and the tower's invested value carries over. A rung that is not dearer than the one
+   below (a sidegrade such as Earth's Bramble Speck) still costs its full price. */
+function tierStepCost(raceId, tier) {
+  const cur = towerDef(raceId, tier), next = towerDef(raceId, tier + 1);
+  return next.cost > cur.cost ? Math.max(5, next.cost - cur.cost) : next.cost;
 }
 function underConstruction(tower) { return typeof simTime === 'number' && simTime < (tower.buildUntil ?? 0); }
 /* MISPLACEMENT GRACE. A full refund used to last only as long as construction —
@@ -4342,6 +4359,24 @@ function sendShortcutAt(index) {
    Persistent (per-browser) meta-progression: four elements start unlocked and
    the other five are earned through play. Achievements toast when earned. */
 const SITE_DEV_BUILD = true;
+/* 1.0 SCOPE FOR THE STORE (audit 2026-12-12; Gene 2026-12-14: "go with best recs"). The test site
+   keeps everything. A store build (SITE_DEV_BUILD false) ships the six elements whose lines are
+   complete, three of them unlocked at the start and the other three earned through the existing
+   achievements (first win -> Earth, wave 15 -> Electricity, 500 kills -> Poison). The other twelve
+   come in updates. Dropping them from `races` here, before the synergy table and every picker is
+   built, keeps reactions, synergy towers, the rival, the daily element, Learn and the chart to
+   the shipped six without touching each of those. */
+const STORE_ELEMENTS = ['ice', 'fire', 'earth', 'poison', 'electricity', 'beam'];
+const STORE_START = ['ice', 'fire', 'beam'];
+if (!SITE_DEV_BUILD) for (let i = races.length - 1; i >= 0; i -= 1) if (!STORE_ELEMENTS.includes(races[i].id)) races.splice(i, 1);
+/* Systems a first-time player does not need are held back in the store build until three wins:
+   auto-send, rushing waves (wagers), attunement, send upgrades and tower wards. Build, maze,
+   send, shrine and the second element are always there. */
+function elementInPlay(id) { return races.some((r) => r.id === id); }   // false only for an element the store build leaves out
+function reactionInPlay(rx) { return [rx.trigger, ...rx.primer].every(elementInPlay); }
+const STORE_ADVANCED_AFTER_WINS = 3;
+function advancedSystemsOpen() { return SITE_DEV_BUILD || ((typeof profile !== 'undefined' && profile && profile.wins) || 0) >= STORE_ADVANCED_AFTER_WINS; }
+function applyStoreScopeClasses() { try { document.body.classList.toggle('basic', !advancedSystemsOpen()); } catch (e) {} }
 /* RIMEWALL'S OWN NAMES (2026-12-12). Storage keys and room channels were still prefixed "wmw" from the
    project's working title; renamed for the store build. Anything saved under an old key is copied across
    once, the first time this build runs, so no profile, sketch or setting is lost. */
@@ -4355,7 +4390,7 @@ const SITE_DEV_BUILD = true;
   } catch (error) { /* storage blocked: nothing to carry */ }
 })();
 const PROFILE_KEY = 'rimewall-profile-v1';
-const DEFAULT_RACES = ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'dark', 'light', 'sports'];
+const DEFAULT_RACES = SITE_DEV_BUILD ? ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'dark', 'light', 'sports'] : STORE_START;
 const ACHIEVEMENTS = [
   { id:'first_win', icon:'🏆', name:'First Blood', desc:'Win a match', unlocks:'earth' },
   { id:'wave_15', icon:'🌊', name:'Storm Chaser', desc:'Reach wave 15', unlocks:'electricity' },
@@ -5433,7 +5468,7 @@ function resetMatchState() {
     enemy.playbook = pb;
     if (pb) log(`The rival has studied ${pb.games} of your ${races.find((r) => r.id === rivalRace)?.name || rivalRace} games and is trying your maze against you.`);
   }
-  wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false;
+  wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false; clockAnnounced = 0;
   // a new match starts every side's pool full again
   mp.incomeSent=-999;mp.seatIncome={};
   mp.myLeaks = 0; mp.leaksSent = -1; mp.seatLeaks = {}; mp.seatLives = {}; mp.botLivesSent = {}; mp.seatSnaps = {}; mp.viewSeat = null;
@@ -5532,7 +5567,7 @@ function spawnCreep(waveDef, half, side, sent = false) {
   const jugg = role === 'juggernaut' && !sent;   // sends carry their own tuned stats; don't multiply them again
   // CREEP_HP_SCALE keeps HP in step with the purse at any board width, and
   // applies to bosses and sends too so nothing drifts out of proportion.
-  const baseHp = Math.round((waveDef.hp || 1) * hpScale * (jugg ? 2.4 : 1) * CREEP_HP_SCALE);
+  const baseHp = Math.round((waveDef.hp || 1) * hpScale * (jugg ? 2.4 : 1) * CREEP_HP_SCALE * overtimeHpMult());
   const spd = waveDef.spd * (jugg ? .6 : 1);
   const armor = (waveDef.armor || 0) + (waveDef.boss ? 0 : TRAIT.armorBonus) + (jugg ? 4 : 0);
   const aClass = jugg ? 'fortified' : (waveDef.aClass || 'medium');
@@ -6146,7 +6181,9 @@ function resolveLeak(creep) {
     creep.rosterSplitGroup.leaked = true;
   }
   recordAiSendOutcome(creep,'leaked');
+  if (inOvertime()) creep.livesCost = (creep.livesCost || 1) * MATCH_CLOCK.leakMult;   // overtime: a leak costs double
   const owner = creep.half === PLAYER_HALF ? player : enemy;
+  if (owner) owner.lastLeakAt = simTime;   // the rival's defend mode reads this (aiAttackPlan)
   /* IN A ROOM, LIFEFORCE IS ONE POOL PER SIDE. Each client counts only the
      leaks that happened on its OWN board and publishes that count; the pool is
      the starting lifeforce minus every count on the side. Deriving it that way
@@ -6586,7 +6623,7 @@ for (const rx of REACTIONS) for (const pr of rx.primer) REACTION_BY_PAIR.set(rea
    ========================================================================= */
 const SYN_BASE = 100;
 const SYN_SPECIALIST_BASE = 200; // alternate role; stable primary IDs remain 100+
-const SYN = { selfRxCd:2.5, setupPct:.15, setupDur:2.5, follow:.35, rally:.10, rallyR:2.2, costControl:300, costDamage:340, dpsControl:200, dpsDamage:330 };
+const SYN = { selfRxCd:2.5, selfRxPower:.5, setupPct:.15, setupDur:2.5, follow:.35, rally:.10, rallyR:2.2, costControl:300, costDamage:340, dpsControl:200, dpsDamage:290 };   // dpsDamage 330 -> 290 (2026-12-14): a 340g damage synergy tower dealt 1.4x Fire's best tower
 const SYN_CONTROL_SCORE = { gravity:.95, ice:.9, water:.85, wind:.75, earth:.65, gem:.55, sports:.5, poison:.45, electricity:.38,
   crystal:.32, tech:.27, light:.22, beam:.18, stone:.15, dark:.12, chaos:.1, fire:.08, ninja:.05 };
 const SYN_SHAPE_MULT = { single:1, splash:.78, chain:.78, pierce:.82, bounce:.8, pulse:.72 };
@@ -9035,7 +9072,7 @@ const SYNERGY = new Map();     // `${lead}|${tier}` -> def
 (function buildSynergy() {
   const raceName = (id) => (races.find((r) => r.id === id) || { name:id }).name;
   for (const L of Object.keys(SYN_KIT)) for (const P of Object.keys(SYN_KIT)) for (const specialist of [false, true]) {
-    if (L === P || !TOWERS[L] || !TOWERS[P]) continue;
+    if (L === P || !TOWERS[L] || !TOWERS[P] || !races.some((r) => r.id === L)) continue;   // a lead the store build leaves out
     const partnerIndex = races.findIndex((r) => r.id === P);
     if (partnerIndex < 0) continue;
     const tier = (specialist ? SYN_SPECIALIST_BASE : SYN_BASE) + partnerIndex;
@@ -9332,7 +9369,12 @@ function synergyStrike(tower, stats, hits) {
       if (k.curHp) dmg += Math.min(stats.dmg * 3, c.hp * k.curHp);
     }
     if (main.snipe && c === lead) dmg *= 1 + main.snipe;
-    if (syn.role === 'damage' && synControlled(c)) dmg *= 1 + SYN.follow;
+    /* FOLLOW-THROUGH NEEDS SOMEONE ELSE'S CONTROL. A damage tower whose partner touch slows (Frostfire
+       Brazier: Fire led, Ice lends a slow) used to switch on its own +35% with every hit; with its pair
+       signature on top it reached wave 25 in Survival where Fire's best tower reached 16. A slow this
+       tower laid itself, and nobody has extended, no longer counts. */
+    const ownSlowOnly = c.synSelfSlowKey === tower.key && (c.slowUntil || 0) <= (c.synSelfSlowUntil || 0);
+    if (syn.role === 'damage' && synControlled(ownSlowOnly ? { ...c, slowUntil:0 } : c)) dmg *= 1 + SYN.follow;
     const alive = c.hp > 0;
     applyDamage(c, dmg, tower, false, { waterCritHandled:true });
     for (const k of kits) if (k.trueFrac && c.hp > 0) applyDamage(c, dmg * k.trueFrac, tower, true);
@@ -9349,6 +9391,7 @@ function synergyStrike(tower, stats, hits) {
     // Pair signature uses pre-hit state and shares native hold immunity.
     if (h.primary && pairRule?.action) synPairControl(c,tower,pairRule,pairStrength);
     // control
+    const slowBefore = c.slowUntil || 0;
     for (const k of kits) {
       if (k.slow) synSlow(c, k.slow[0], k.slow[1]);
       if (k.slowUnder && c.hp < c.maxHp * .5) synSlow(c, k.slowUnder[0], k.slowUnder[1]);
@@ -9391,17 +9434,26 @@ function synergyStrike(tower, stats, hits) {
     /* A synergy tower may set off its own pair's reaction (its partner mark, left by itself) once every
        selfRxCd seconds; a mark left by a real partner tower always reacts. Without this an area tower
        reacted on every creep it touched, every shot, and the reaction's own splash compounded it. */
-    const own = c.synMarkKey === tower.key && ((c.marks && c.marks[syn.partner]) || 0) > simTime;
-    if (own && (tower.synRxAt ?? -99) + SYN.selfRxCd > simTime) {
+    /* "Own" means any synergy tower of this same pair, not just this one: a field of Frostfire Braziers
+       used to read each other's marks as a real partner's and react on nearly every hit (wave 25 in
+       Survival against Fire's best tower at 16). The limit is now kept on the creep: the pair's own
+       marks set its reaction off at most once every selfRxCd seconds per tower and per creep, at half strength. */
+    const pairKey = syn.lead + '|' + syn.partner;
+    const own = c.synMarkPair === pairKey && ((c.marks && c.marks[syn.partner]) || 0) > simTime;
+    if (own && ((c.synPairRxAt ?? -99) + SYN.selfRxCd > simTime || (tower.synRxAt ?? -99) + SYN.selfRxCd > simTime)) {
       const keep = c.marks[syn.partner]; c.marks[syn.partner] = 0;
       elementHit(c, tower, stats);
       if (c.marks) c.marks[syn.partner] = Math.max(c.marks[syn.partner] || 0, keep);
     } else {
-      if (own) tower.synRxAt = simTime;
+      /* ...and lands at half strength (selfRxPower). Frostfire Brazier set off its own Shatter (2.5x the hit)
+         every 2.5s on top of a slow it applied itself, and reached wave 24 in Survival against Fire's best
+         tower at 16. A reaction your OTHER towers set off on its marks is still full strength. */
+      if (own) { c.synPairRxAt = simTime; tower.synRxAt = simTime; tower._selfRx = true; }   // once per tower AND once per creep every selfRxCd
       elementHit(c, tower, stats);
+      tower._selfRx = false;
     }
     if (c.hp > 0) {
-      c.marks = c.marks || {}; c.marks[syn.partner] = simTime + ELEMENT_MARK_DUR; c.synMarkKey = tower.key;
+      c.marks = c.marks || {}; c.marks[syn.partner] = simTime + ELEMENT_MARK_DUR; c.synMarkKey = tower.key; c.synMarkPair = syn.lead + '|' + syn.partner;
       if (syn.role === 'control') { c.synSetupA = syn.lead; c.synSetupB = syn.partner; c.synSetupUntil = simTime + SYN.setupDur; }
     }
   }
@@ -9508,7 +9560,7 @@ function nearbyCreeps(creep, reach, max) {
   return out;
 }
 function runReaction(rx, creep, tower, stats) {
-  const ep = effectPower(tower), base = (stats && stats.dmg) || 0;
+  const ep = effectPower(tower) * (tower && tower._selfRx ? SYN.selfRxPower : 1), base = (stats && stats.dmg) || 0;
   const rxTargets = [], rx0 = { x:creep.x, y:creep.y };
   if (rx.fx) runReactionParts(rx, creep, tower, base, ep, rxTargets);
   else if (rx.id === 'shatter') {
@@ -10069,7 +10121,8 @@ function waterMoveSlow(creep){
   const {r,c}=creepCell(creep);
   return Math.max(creep.waterTidalUntil>simTime?WATER.tidalSlow:0,waterPuddleCell(r,c,creep.half)?WATER.puddleSlow:0);
 }
-function waterReach(tower,stats,creep){return tower.raceId==='water'&&stats.groundOnly&&creep.air&&!waterMistActive(creep,tower)?stats.range*.5:stats.range;}
+/* Water reaches air at three quarters of its range (was half: the audit found Water died to the wave-5 fliers). */
+function waterReach(tower,stats,creep){return tower.raceId==='water'&&stats.groundOnly&&creep.air&&!waterMistActive(creep,tower)?stats.range*.75:stats.range;}
 function waterTargetRange(tower,stats,creep){return Math.hypot(creep.x-tower.c-.5,creep.y-tower.r-.5)<=waterReach(tower,stats,creep)+1e-9;}
 function canHitAir(tower,stats,creep){return !stats.groundOnly||tower.raceId==='water';}
 function waterEligible(tower,stats,creep){return creep.hp>0&&creep.half===halfOfRow(tower.r)&&(!creep.air||canHitAir(tower,stats,creep));}
@@ -11526,15 +11579,24 @@ function aiAttackPlan(ai,half=ai===enemy?ENEMY_HALF:ai.half) {
   const finish=lives>0 && lives<ai.opponentStartLives && lives<=ai.opponentStartLives*.25;
   const blocked=stopped || stalled;
   const opening=(ai.towersBuilt || 0)<6;
-  const mode=finish?'finish':blocked?'breakthrough':'pressure';
+  /* UNDER SIEGE, BUILD (audit 2026-12-12: a player spending half their gold on Miners beat a
+     Relaxed or Standard rival in 150-170 s, because the rival kept two thirds of every payout for
+     its own sends and income while the wall fell). When this computer has leaked in the last
+     30 s, or 25+ of the other side's sends are alive on its half, four fifths of what it earns
+     goes to towers until the pressure lifts. */
+  const ownHalf=half;
+  const sentHere=creeps.reduce((n,c)=>n+(c.hp>0 && c.sent && c.half===ownHalf ? 1 : 0),0);
+  const defend=!finish && (simTime-(ai.lastLeakAt ?? -1e9)<30 || sentHere>=25);
+  const mode=finish?'finish':defend?'defend':blocked?'breakthrough':'pressure';
   const rush=currentStopped || stalled && ai.lastPressureShrine===ai.shrine
     && simTime-(ai.currentPressureAt ?? simTime)>=120;
   return {mode,blocked,finish,opening,burst:finish?3:blocked?2:1,
     // opening economy .35→.45 so income compounds sooner; steady pressure .40→.50
     // steady state .20 / .45, leaving .35 for the wall: at .30/.50 the build fund was a
     // fifth of income and the friendly computer in a 2v2 never bought a single tier
-    economyShare:opening ? .45 : finish ? .05 : blocked ? .15 : .20,
-    pressureShare:opening ? 0 : finish ? .75 : blocked ? .60 : .45,
+    economyShare:defend ? .10 : opening ? .45 : finish ? .05 : blocked ? .15 : .20,
+    pressureShare:defend ? .10 : opening ? 0 : finish ? .75 : blocked ? .60 : .45,
+    defend,
     shrine:Math.max(desiredAiShrine(),rush?Math.min(SHRINE_MAX,ai.shrine+1):ai.shrine)};
 }
 function syncAiBudget(ai) {
@@ -11545,6 +11607,7 @@ function syncAiBudget(ai) {
     const redirect=ai.economyGold*.75;
     ai.economyGold-=redirect;ai.pressureGold+=redirect;
   }
+  if(plan.defend && ai.attackMode!=='defend'){ai.economyGold*=.5;ai.pressureGold*=.5;}   // the banked send money goes to the wall
   ai.attackMode=plan.mode;ai.attackPlan=plan;
   /* A WALL FUND WITH NOTHING TO BUY GOES TO THE FRONT. Once every spot is built the
      build share piled up: a Brutal rival banked 20,000 gold at eight minutes. With
@@ -11758,10 +11821,10 @@ function aiUpgradeTower(ai,half,maxTier) {
   }
   const weakest=mine.filter(t=>!rack && t.tier<ceiling).sort((a,b)=>a.tier-b.tier)[0];
   if(weakest){
-    const next=towerDef(weakest.raceId,weakest.tier+1);
-    if(aiSpend(ai,next.cost)){
+    const next=towerDef(weakest.raceId,weakest.tier+1),step=tierStepCost(weakest.raceId,weakest.tier);
+    if(aiSpend(ai,step)){
       const ratio=Math.max(0,weakest.blockHp || 0)/(weakest.blockMaxHp || 1);
-      weakest.tier++;weakest.tierAt=simTime;weakest.invested+=next.cost;
+      weakest.tier++;weakest.tierAt=simTime;weakest.invested+=step;
       weakest.blockMaxHp=towerMaxHp(next,weakest.tier,weakest.level || 0);
       weakest.blockHp=Math.round(ratio*weakest.blockMaxHp);towersVersion++;return true;
     }
@@ -11798,7 +11861,7 @@ function updateComputer(ai,half,dt) {
   }
   if((matchMode==='classic'?simTime>10:wave>=1) && ai.sendClock<=0){
     const plan=ai.attackPlan;
-    ai.sendClock=(matchMode==='classic'?(plan.mode==='pressure'?7:5):(plan.mode==='pressure'?12:8))+(ai.seat || 0)*.4;
+    ai.sendClock=(matchMode==='classic'?(plan.mode==='pressure'?7:5):(plan.mode==='pressure' || plan.mode==='defend'?12:8))+(ai.seat || 0)*.4;
     aiSendPressure(ai,half);aiSendEconomy(ai,half);
   }
   const list=towerListFor(ai.raceId);
@@ -11925,7 +11988,8 @@ function launchNextWave() {
    reported as broken. At 1.7x the same code builds 143 towers by wave 30 with a
    real spread up to tier 4. The AI logic is identical; only the purse differs.
    Standard is kept for anyone who wants the old, poor opponent. */
-const RIVAL_DIFFICULTY = { relaxed:.7, normal:1, hard:1.7, brutal:2.6 };
+// relaxed .7 -> .85 (2026-12-14): at .7 it could not afford a wall once the player sent at all
+const RIVAL_DIFFICULTY = { relaxed:.85, normal:1, hard:1.7, brutal:2.6 };
 function rivalGoldMult() {
   const pick = document.getElementById('ai-select')?.value;
   return RIVAL_DIFFICULTY[pick] ?? RIVAL_DIFFICULTY.hard;
@@ -11963,19 +12027,50 @@ function payIncome() {
   // one signal that says "income just paid" appeared nowhere near the player.
   pushFx({ kind:'num', x:DOOR_C + .5, y:S_GATE_R - 1.5, text:`+${paid}`, until:simTime + 1.4, color:'#f5d36d', big:true });
 }
-function endMatch(result, broadcast = true) {
+/* THE MATCH CLOCK (audit 2026-12-12, Gene 2026-12-14: "go with best recs"). Matches against a
+   rival had no end but lifeforce, and both economies compound, so a duel could run 20+ minutes
+   or stall at 82 v 71 lives. Now every match with a rival is 15 minutes at most:
+   - 10:00  the HUD timer starts counting down to the end;
+   - 12:00  OVERTIME: every creep that spawns from then on (waves and sends, both sides) has
+            +25% HP per overtime minute, and a leak costs double;
+   - 15:00  the match ends: more lifeforce wins; level on lives, higher income wins.
+   Survival, the Daily gauntlet and online rooms keep their own rules. */
+const MATCH_CLOCK = { warn:600, overtime:720, end:900, hpPerMin:.25, leakMult:2 };
+function matchHasClock() { return !mp.active && !matchIsDaily && matchMode !== 'survival' && typeof enemy !== 'undefined' && !!enemy; }
+function inOvertime() { return matchHasClock() && simTime >= MATCH_CLOCK.overtime; }
+function overtimeHpMult() { return inOvertime() ? 1 + MATCH_CLOCK.hpPerMin * (simTime - MATCH_CLOCK.overtime) / 60 : 1; }
+let clockAnnounced = 0;
+function tickMatchClock() {
+  if (!matchHasClock() || matchOver) return;
+  if (clockAnnounced < 1 && simTime >= MATCH_CLOCK.warn) { clockAnnounced = 1; showToast('<b>⏱ 5 minutes left</b><span>Overtime at 12:00, the match ends at 15:00 — most lives wins</span>'); }
+  if (clockAnnounced < 2 && simTime >= MATCH_CLOCK.overtime) { clockAnnounced = 2; showToast('<b>⏱ OVERTIME</b><span>Creeps grow stronger every minute and every leak costs double</span>'); log('Overtime: new creeps get +25% HP per minute and leaks cost double. The match ends at 15:00.'); }
+  if (simTime >= MATCH_CLOCK.end) {
+    const mine = player.lives, theirs = enemy.lives;
+    const win = mine !== theirs ? mine > theirs : (player.income || 0) >= (enemy.income || 0);
+    endMatch(win ? 'victory' : 'defeat', true, 'clock');
+  }
+}
+function clockLabel() {
+  const left = Math.max(0, Math.ceil(MATCH_CLOCK.end - simTime));
+  return `${inOvertime() ? 'OT ' : '⏱'}${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+function endMatch(result, broadcast = true, reason = '') {
   if (matchOver) return;
   matchOver = true; battleRunning = false;
   const banner = $('wave-banner');
   SFX.play(result === 'victory' ? 'victory' : 'defeat');
-  if (result === 'victory') { banner.textContent = '★ VICTORY — THE ENEMY SHIP HAS FALLEN'; log('Victory! The rival force is out of lifeforce. Restart to run it back.'); }
+  if (reason === 'clock') {
+    const tally = `${player.lives} lives to ${enemy.lives}`;
+    banner.textContent = result === 'victory' ? `★ VICTORY ON TIME — ${tally}` : `☠ DEFEAT ON TIME — ${tally}`;
+    log(`Time. The match ends at 15:00 with ${tally}${player.lives === enemy.lives ? ', decided on income' : ''}.`);
+  } else if (result === 'victory') { banner.textContent = '★ VICTORY — THE ENEMY SHIP HAS FALLEN'; log('Victory! The rival force is out of lifeforce. Restart to run it back.'); }
   else { banner.textContent = '☠ DEFEAT — YOUR SHIP HAS FALLEN'; log('Your ship has fallen. Restart the match to test another maze.'); }
   if (mp.active && broadcast) mpSend({t:'over',result,team:mp.team,match:mp.matchId,leaks:{...mp.seatLeaks,[mpMySeatKey()]:mp.myLeaks}});
   commitMatchStats(result);
   const earnedBefore = Object.keys(profile.achievements).length;
   profile.matches += 1;
   if (result === 'victory') {
-    profile.wins += 1; profile.streak += 1; profile.bestStreak = Math.max(profile.bestStreak, profile.streak); award('first_win');
+    profile.wins += 1; applyStoreScopeClasses(); profile.streak += 1; profile.bestStreak = Math.max(profile.bestStreak, profile.streak); award('first_win');
     questEvent('win_any');
     if (selectedRace.id === raceOfDay().id) questEvent('race_day');
   }
@@ -12498,6 +12593,7 @@ function raceAudit(log) {
 function simulate(dt) {
   simTime += dt;
   tickMatchStats(dt);
+  tickMatchClock();
   if (hasNeutralWaves()) {
     waveClock -= dt;
     if (waveClock <= 0) launchNextWave();
@@ -16556,6 +16652,9 @@ function renderHud() {
     const clock = Math.max(0, Math.ceil(waveClock));
     $('timer-label').textContent = `00:${String(clock).padStart(2, '0')}`;
   }
+  // from 10:00 the timer counts down to the end of the match instead (MATCH_CLOCK)
+  if (matchHasClock() && simTime >= MATCH_CLOCK.warn) { $('timer-label').textContent = clockLabel(); $('timer-label').classList.toggle('overtime', inOvertime()); }
+  else $('timer-label').classList.remove('overtime');
   renderTacticalDock();
   enforceHudContract();   // R1-R3: re-fit the row after every live label is written
   $('pause-button').innerHTML = battlePaused ? icon('play') : icon('pause');
@@ -16995,7 +17094,7 @@ function towerAction(kind) {
         if (player.lumber < upLumber) { log(`Upgrading into a ${up.next.name} costs its ${upLumber} lumber too.`); continue; }
         player.lumber -= upLumber; player.lumberSpent += upLumber; if (player.lumberSpent >= 3) award('lumberjack');
       }
-      player.gold -= up.cost; t.invested = up.cost;   // old investment forfeit — the space premium
+      player.gold -= up.cost; t.invested = (t.invested || 0) + up.cost;   // pays the difference; what it cost carries over
       t.tier += 1; t.tierAt = simTime;
       { const was = t.blockMaxHp || 1, next = towerMaxHp(towerDef(t.raceId, t.tier), t.tier, t.level || 0);
         t.blockHp = Math.round((t.blockHp / was) * next); t.blockMaxHp = next; }
@@ -18658,7 +18757,7 @@ function lobbyOpen() { return lobbyPhase || lobbyLeft > 0; }
    is borrowed from: who holds it, what they play, and the colour of the lane
    they will hold on the board.                                               */
 function openLobby() {
-  if (!mp.active && typeof profile === 'object' && profile) soloRules = !!profile.soloRules;
+  if (!mp.active && typeof profile === 'object' && profile) soloRules = SITE_DEV_BUILD && !!profile.soloRules;   // no solo rules in the store's 1.0 scope
   const box = $('lobby');
   if (!box) return;
   ensureRoster();
@@ -20740,7 +20839,7 @@ function showCardInfo(def, raceId, cardEl) {
       + stat('Damage per second', Math.round(dps), '')
       + stat('Range', `${def.range.toFixed(1)} cells`, '')
       + stat('Gold per dps', (def.cost / Math.max(1, dps)).toFixed(2), 'lower is better')
-      + (def.groundOnly ? stat('Targets', def.raceId==='water'?'air 50% / Mist 100%':'ground only', def.raceId==='water'?'half range unless Mist':'cannot hit air') : '')
+      + (def.groundOnly ? stat('Targets', def.raceId==='water'?'air 75% / Mist 100%':'ground only', def.raceId==='water'?'¾ range unless Mist':'cannot hit air') : '')
     }</span>`
     + `<span class="ci-vs">${attackProfileText(raceId)}</span>`
     + (blurb ? `<span class="ci-special"><em>${specialName(def.special)}</em> ${blurb}</span>` : `<span>${def.desc || ''}</span>`),
@@ -20876,6 +20975,15 @@ const RELEASE_NOTES = [
     'Sends past what a phone can draw wait their turn: each side holds at most 360 creeps at once, and the rest walk on as room frees up.',
     'Glow & smoke turns itself off, and says so, if it is slowing your device down.',
     'Fixed: broken text on the Buy-lumber button and in the send list, a defeat with no kills scoring thousands of points, and the summary\'s way home (now ⌂ Home).',
+  ] },
+  { date:'2026-12-14', title:'A 15-minute clock, a rival that defends, and fairer tower tiers', items:[
+    'Matches against a rival now last at most 15 minutes. From 10:00 the timer counts down; at 12:00 overtime starts (new creeps gain 25% HP a minute and every leak costs double); at 15:00 the side with more lives wins.',
+    'The rival defends itself: when it is leaking, or your sends are swarming its half, it moves its gold into towers instead of its own sends. Spamming Miners no longer flattens a Relaxed or Standard rival in under three minutes.',
+    'Mid and top tower tiers hit harder for their price, so upgrading beats filling the board with the cheapest tower. Every top tower now out-damages the one below it (Pyroclast Rod, Capacitor Bank, Tornado, Event Horizon), and the Petrifier finisher hits for real.',
+    'Tiering a tower up now costs the difference between the two rungs, and what the tower cost carries over (it used to charge the full price and forfeit the old tower). Mazing with cheap towers and then upgrading now goes further in Survival than filling the board, for most elements.',
+    'Water reaches fliers at three quarters of its range instead of half, and Mist hits nearly three times as hard.',
+    'Synergy towers: damage ones are about 12% weaker; a tower\'s own reaction lands at half strength and at most once every 2.5 s per tower and per creep, even when several of the same pair stand together; and a slow a damage tower lays itself no longer switches on its own follow-through.',
+    'App Store build only: six complete elements (Ice, Fire and Beam to start; Earth, Electricity and Poison earned), Waves vs rival and Survival, one rival picker, and auto-send, wave rushing, attunement, send upgrades and wards held back until three wins. This test site keeps everything.',
   ] },
   { date:'2026-12-12', title:'Synergy specialists and pair signatures (from Abdy)', items:[
     'Every element now leads a second synergy tower with your other element: a SPECIALIST in the opposite role, so each pair has four. 612 synergy towers in all, every one with its own name.',
@@ -21308,7 +21416,7 @@ const LEARN_ROLES = {
   boss:'Huge hp. Shrugs off stuns, roots and knockbacks; slows still work.',
   regenerator:'Heals over time. Frost and stuns freeze its regeneration while they last.',
   shieldbearer:`Carries a shield that soaks raw damage (armour ignored) and refills after ${TRAIT.shieldRegenDelay}s untouched.`,
-  juggernaut:'Slow and enormously tanky (fortified). Earth and Stone crack it.',
+  juggernaut:`Slow and enormously tanky (fortified). ${elementInPlay('stone') ? 'Earth and Stone crack' : 'Earth cracks'} it.`,
   warden:'Heals the creeps walking near it a little every second. Kill it first.',
   swarm:'Many small bodies at once: splash, chains and pulses beat it, single-target towers drown.',
   deathheal:`When it dies it heals every creep within ${TRAIT.deathPayloadRadius} cells by ${Math.round(TRAIT.deathHealPct * 100)}% of their max hp. Spread the pack out or kill it last.`,
@@ -21335,6 +21443,7 @@ function learnContent() {
     learnSec('basics', 'BASICS — how a match works', `<div class="learn-list">
       ${row('Maze', 'Build towers on your half to lengthen the creeps\' path. You can never seal the lane completely, or build a tower that would wall in a creep already walking it.')}
       ${row('Waves', 'In modes with waves, creeps walk your maze each wave, and every one that gets through costs a life. Sends from the rival walk it too.')}
+      ${row('Clock', `Against a rival a match lasts at most ${MATCH_CLOCK.end / 60} minutes. Overtime starts at ${MATCH_CLOCK.overtime / 60}:00: new creeps gain +${Math.round(MATCH_CLOCK.hpPerMin * 100)}% HP a minute and every leak costs double. At ${MATCH_CLOCK.end / 60}:00 the side with more lives wins.`)}
       ${row('Sends', 'Spend gold to send creeps down the rival\'s lanes. Every send raises your income for the rest of the match.')}
       ${row('Lumber', `Buy it with gold (${hudNum(lumberPrice())}g right now; the price rises with your income). It levels your shrine for bigger sends, buys a second element, fits tower wards, or pays for attackers that break the rival's towers.`)}
       ${row('Elements', 'Most elements hit one armour colour ×1.5 and another ×0.6; a few hit every colour the same. A creep\'s colour is its armour.')}
@@ -21345,9 +21454,9 @@ function learnContent() {
     learnSec('towers', 'EVERY TOWER — cost · dmg · dps · range · what it does',
       races.map((race) => `<details class="learn-sub"><summary>${head(race)}<i>${(TOWERS[race.id] || []).length} towers</i></summary>${(TOWERS[race.id] || []).map((t) => towerRow(t, race.id)).join('')}</details>`).join('')
       + `<div class="learn-list">${row('Bulwark Stake', `Every element can build one. It never attacks: ${BULWARK_TOWER.hpMult}× the hit points of a tower, to soak attackers. Upgrade it with lumber.`)}</div>`),
-    learnSec('reactions', `REACTIONS — ${REACTIONS.length}, one for every pair`, `<div class="learn-list">${row('How', 'A hit marks the creep with its element for 3 seconds. A hit from a different element then sets off their reaction (each one at most once a second per creep) and spends the mark.')}</div>`
+    learnSec('reactions', `REACTIONS — ${REACTIONS.filter(reactionInPlay).length}, one for every pair`, `<div class="learn-list">${row('How', 'A hit marks the creep with its element for 3 seconds. A hit from a different element then sets off their reaction (each one at most once a second per creep) and spends the mark.')}</div>`
       + races.map((race) => {
-        const list = REACTIONS.filter((rx) => rx.trigger === race.id || rx.primer.includes(race.id))
+        const list = REACTIONS.filter((rx) => (rx.trigger === race.id || rx.primer.includes(race.id)) && reactionInPlay(rx))
           .map((rx) => { const other = rx.trigger === race.id ? rx.primer[0] : rx.trigger; return { rx, other }; })
           .sort((a, b) => rName(a.other).localeCompare(rName(b.other)));
         return `<details class="learn-sub"><summary>${head(race)}<i>${list.length} reactions</i></summary>${list.map(({ rx, other }) => row(`<b style="color:${rx.color}">${rx.name}</b> + ${rName(other)}`, rx.desc)).join('')}</details>`;
@@ -21359,7 +21468,7 @@ function learnContent() {
       ${row('Signatures', `${Object.keys(SYN_PAIR_RULES).length} of them carry a PAIR SIGNATURE: a named extra that fires on a condition (a wet creep, a slowed one, one in a line), shown in its card.`)}
       ${row('Control', `SET UP: a creep it hits takes +${Math.round(SYN.setupPct * 100)}% from your towers of either element for ${SYN.setupDur}s.`)}
       ${row('Damage', `FOLLOW THROUGH: +${Math.round(SYN.follow * 100)}% on a slowed, stunned, frozen or rooted creep. RALLY: your towers of either element within 2 cells deal +${Math.round(SYN.rally * 100)}%.`)}
-      ${row('Both', `Every hit marks the creep with both elements, so the tower sets off its pair's reaction on its own (at most once every ${SYN.selfRxCd}s) and primes both for your other towers.`)}
+      ${row('Both', `Every hit marks the creep with both elements, so the tower sets off its pair's reaction on its own (at half strength, at most once every ${SYN.selfRxCd}s) and primes both for your other towers.`)}
       ${row('Touch', 'Each partner lends one behaviour of its own:')}
       ${races.filter((r) => SYN_KIT[r.id]).map((r) => row(`${r.symbol} ${r.name}`, SYN_KIT[r.id].mtext, r.color)).join('')}
     </div>` + races.filter((r) => SYN_KIT[r.id]).map((race) => {
@@ -21370,16 +21479,16 @@ function learnContent() {
     learnSec('armor', 'ARMOUR BY WAVE — plan your build and time your sends', `<div class="learn-list">${Object.entries(classWaves).map(([cls, waves]) => row(cls, `waves ${waves.join(', ')}`, ARMOR_COLORS[cls.split(' ')[0]])).join('')}</div>`),
     learnSec('waves', 'EVERY WAVE — hp · armour · class · type', `<div class="learn-list">${WAVES.map((w, i) => row(`${i + 1}. ${w.name}`, `${Math.round((w.hp || 0) * (w.boss ? 1 : TRAIT.hpScaleNeutral * waveHpMult(i + 1)) * (w.role === 'juggernaut' ? 2.4 : 1))} hp · ${(w.armor || 0) + (w.boss ? 0 : TRAIT.armorBonus)} armour · ${w.aClass}${w.air ? ' · air' : ''}${w.role && w.role !== 'standard' ? ' · ' + w.role : ''}`)).join('')}</div>`),
     learnSec('sends', 'EVERY SEND — cost · income · hp · armour', `<div class="learn-list">${orderedSends().map((sd) => row(`${sendGlyph(sd)} ${sd.name} <em>(L${sd.shrine} · ${sendTypeLabel(sd)})</em>`, `${sendPriceText(sd)} ${sd.attacker ? `+${sd.woodIncome || 0} lumber` : `+${sd.income} income`} · payback ${sendRoi(sd).toFixed(2)} cycles · ${sendShownHp(sd)} hp · ${sd.armor || 0} armour · ${sd.aClass || '?'}${sd.role && sd.role !== 'standard' ? ' · ' + sd.role : ''}${sd.attacker ? ' · <b style="color:#ff9faf">breaks towers</b>' : ''}`)).join('')}</div>`),
-    learnSec('imbue', 'IMBUINGS — the Tech line and Ninja blades', `<div class="learn-list">${BOLT_MODS.map((m) => row(`${m.glyph} ${m.name}`, BOLT_BLURB[m.id], m.color)).join('')}
+    !(elementInPlay('tech') || elementInPlay('ninja')) ? '' : learnSec('imbue', 'IMBUINGS — the Tech line and Ninja blades', `<div class="learn-list">${BOLT_MODS.map((m) => row(`${m.glyph} ${m.name}`, BOLT_BLURB[m.id], m.color)).join('')}
       ${row('Fitting', 'One bolt per tower, 40% of the tower\'s cost (at least 10g). It carries through upgrades; swapping pays again.')}</div>`),
     learnSec('rules', 'RULES OF THUMB', `<div class="learn-list">
-      ${row('Crystal & Chaos', 'Full damage against every armour colour. Crystal ignores armour value and does +100% to shields; Crystal formations add damage, attack speed or range.')}
-      ${row('Dark & Light', 'Dark hits creeps under half health 40% harder; Light hits creeps over half health 40% harder. Build both and they cover a creep\'s whole life.')}
+      ${!(elementInPlay('crystal') || elementInPlay('chaos')) ? '' : row('Crystal & Chaos', 'Full damage against every armour colour. Crystal ignores armour value and does +100% to shields; Crystal formations add damage, attack speed or range.')}
+      ${!(elementInPlay('dark') || elementInPlay('light')) ? '' : row('Dark & Light', 'Dark hits creeps under half health 40% harder; Light hits creeps over half health 40% harder. Build both and they cover a creep\'s whole life.')}
       ${row('Shields', `Soak raw damage (armour ignored) and refill after ${TRAIT.shieldRegenDelay}s untouched; Thunderspike strips them.`)}
       ${row('Regen', 'Frost slows and stuns freeze hp regeneration.')}
       ${row('Air', 'Flies over the maze. Keep some towers that can hit air on every lane.')}
-      ${row('Water', 'Puddles slow ground creeps 25% and give a Water tower standing in one more reach and speed.')}
-      ${row('Sports', 'Hot streak: a Sports tower that keeps hitting gains 4% a hit, to +40%.')}
+      ${!elementInPlay('water') ? '' : row('Water', 'Puddles slow ground creeps 25% and give a Water tower standing in one more reach and speed.')}
+      ${!elementInPlay('sports') ? '' : row('Sports', 'Hot streak: a Sports tower that keeps hitting gains 4% a hit, to +40%.')}
       ${row('Attackers', 'Lumber sends that tear down the towers they walk past. A Bulwark Stake in front soaks them.')}
       ${row('Settings', 'Tower sounds, Glow & smoke and particles each have their own switch if a busy board is too much.')}
     </div>`),
@@ -22077,12 +22186,12 @@ function elementsChartHTML() {
   const focus = elementsChartFocus;
   const picker = order.map((id) => { const r = race(id); return `<button type="button" class="el-pick" data-el-focus="${id}" aria-pressed="${id === focus}" title="${r.name}"><span style="color:${r.color}">${r.symbol}</span><small>${r.name}</small></button>`; }).join('');
   const partner = (rx) => rx.trigger === focus ? rx.primer.find((p) => p !== focus) : rx.trigger;
-  const list = REACTIONS.filter((rx) => rx.trigger === focus || rx.primer.includes(focus)).sort((a, b) => order.indexOf(partner(a)) - order.indexOf(partner(b)));
+  const list = REACTIONS.filter((rx) => (rx.trigger === focus || rx.primer.includes(focus)) && reactionInPlay(rx)).sort((a, b) => order.indexOf(partner(a)) - order.indexOf(partner(b)));
   const cards = list.map((rx) => { const other = partner(rx); return `<article class="${mine.has(other) ? 'mine' : ''}"><header><strong style="color:${rx.color}">${rx.name}</strong>${pill(focus)}<span class="arr">+</span>${pill(other)}${mine.has(other) ? '<span class="yours">YOURS</span>' : ''}</header><p>${rx.desc}</p>${chartSynergyLine(focus, other)}</article>`; }).join('');
   return `<p class="el-intro">Every element hits one armour hard and glances off another; a creep's colour is its armour. Hit a creep with one element, then another within ${ELEMENT_MARK_DUR} seconds, and the two react.</p>
-    <div class="el-rule"><span><b style="color:#5fe0a0">×${ARMOR_STRONG}</b> strong</span><span><b>×1</b> otherwise</span><span><b style="color:#ff7a7a">×${ARMOR_WEAK}</b> weak</span><span><b style="color:#cf9dff">Crystal</b> &amp; <b style="color:#b98cff">Chaos</b> full damage to all</span><span><b>Water, Gem, Dark, Light</b> ×1 to all</span></div>
+    <div class="el-rule"><span><b style="color:#5fe0a0">×${ARMOR_STRONG}</b> strong</span><span><b>×1</b> otherwise</span><span><b style="color:#ff7a7a">×${ARMOR_WEAK}</b> weak</span>${elementInPlay('crystal') || elementInPlay('chaos') ? '<span><b style="color:#cf9dff">Crystal</b> &amp; <b style="color:#b98cff">Chaos</b> full damage to all</span>' : ''}${(() => { const flat = ['water', 'gem', 'dark', 'light'].filter(elementInPlay).map((id) => race(id).name); return flat.length ? `<span><b>${flat.join(', ')}</b> ×1 to all</span>` : ''; })()}</div>
     <div class="el-scroll"><table class="el-table"><thead><tr><th scope="col" style="text-align:left;padding-left:8px">Element</th>${armors.map((a) => `<th scope="col"><i style="background:${ARMOR_COLORS[a]}"></i>${short[a]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="el-h">${REACTIONS.length} reactions · every pair of elements reacts</div>
+    <div class="el-h">${REACTIONS.filter(reactionInPlay).length} reactions · every pair of elements reacts</div>
     <div class="el-picker" role="group" aria-label="Show the reactions of">${picker}</div>
     <div class="el-h el-h2">${race(focus).name} + each other element</div>
     <div class="el-rx">${cards}</div>
@@ -22253,8 +22362,29 @@ try {
    tools. With the flag off the page is a STORE build: no test pill, dev buttons, map builder or build hub. */
 try {
   if (SITE_DEV_BUILD) { profile.devUnlockAll = true; document.body.classList.add('dev'); }
-  else { profile.devUnlockAll = false; document.body.classList.remove('dev'); document.body.classList.add('store'); }
+  else { profile.devUnlockAll = false; document.body.classList.remove('dev'); document.body.classList.add('store'); applyStoreSetup(); }
+  applyStoreScopeClasses();
 } catch (e) {}
+/* The store's setup is one choice: the rival. Modes are Waves vs rival and Survival (the Daily
+   gauntlet stays on Home); Classic and Roster Wars, team sizes, lifeforce, builder and element
+   rules, solo rules and online play stay on the test site for now. Options are removed rather
+   than hidden, because iOS ignores display:none on an <option>. */
+function applyStoreSetup() {
+  const drop = (sel, values) => { const el = document.getElementById(sel); if (!el) return; [...el.options].forEach((o) => { if (values.includes(o.value)) o.remove(); }); };
+  drop('mode-select', ['roster', 'classic']);
+  const wasBrutal = document.getElementById('ai-select')?.value === 'brutal';
+  drop('ai-select', ['brutal']);
+  const ai = document.getElementById('ai-select');
+  if (ai) {
+    const label = { relaxed:'Relaxed • learning the ropes', normal:'Standard • a fair fight', hard:'Hard • it out-earns you' };
+    [...ai.options].forEach((o) => { if (label[o.value]) o.textContent = label[o.value]; });
+    if (wasBrutal || ![...ai.options].some((o) => o.value === ai.value)) ai.value = 'normal';
+  }
+  const set = (id, v) => { const el = document.getElementById(id); if (el && [...el.options].some((o) => o.value === v)) el.value = v; };
+  set('team-select', '1'); set('lives-select', '100'); set('builders-select', 'pick');
+  const mode = document.getElementById('mode-select'); if (mode && !['skirmish', 'survival'].includes(mode.value)) mode.value = 'skirmish';
+  if (typeof soloRules !== 'undefined') soloRules = false;
+}
 // PWA: register the service worker (offline + instant repeat loads). No-ops in sandboxed/artifact contexts.
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 window.addEventListener('beforeunload', () => { if (mp.transport) mpSend({ t:'bye' }); });
