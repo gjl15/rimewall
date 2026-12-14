@@ -7,7 +7,8 @@
                                a port's unit tests to match exactly
    Re-run after any balance change in the web game, then commit the diff:
      node tools/port/export.js [path/to/index.html]
-   `--check` exits 1 if the committed spec differs from what the game says now. */
+   `--check` exits 1 if the committed spec differs from what the game says now
+   (numbers to 1e-12 relative). */
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -106,9 +107,27 @@ const HTML = fs.readFileSync(SRC, 'utf8');
   await browser.close();
   if (errs.length) { console.error('page errors:', errs); process.exit(1); }
 
+  /* Numbers compare to 1e-12 relative: Math.pow's last bit differs between Chromium
+     builds (CI's and a laptop's), and that is not a change in the game. */
+  const firstDiff = (a, b, at) => {
+    if (typeof a === 'number' && typeof b === 'number')
+      return a === b || Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b)) ? null : `${at}: ${a} -> ${b}`;
+    if (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b) || (a === null) !== (b === null)) return `${at}: type changed`;
+    if (a && typeof a === 'object') {
+      const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+      for (const k of keys) { const d = firstDiff(a[k], b[k], at + '/' + k); if (d) return d; }
+      return null;
+    }
+    return a === b ? null : `${at}: ${JSON.stringify(a)} -> ${JSON.stringify(b)}`;
+  };
   const write = (dir, name, obj) => {
     const file = path.join(OUT, dir, name + '.json'), text = JSON.stringify(obj, null, 1) + '\n';
-    if (CHECK) { const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''; if (old !== text) { console.error('stale:', path.relative(ROOT, file)); process.exitCode = 1; } return; }
+    if (CHECK) {
+      const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : undefined;
+      const diff = firstDiff(old, JSON.parse(text), '');
+      if (diff) { console.error('stale:', path.relative(ROOT, file), diff); process.exitCode = 1; }
+      return;
+    }
     fs.mkdirSync(path.dirname(file), { recursive:true }); fs.writeFileSync(file, text);
   };
   for (const [k, v] of Object.entries(spec.data)) write('data', k, v);
