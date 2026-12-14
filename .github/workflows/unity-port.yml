@@ -1,0 +1,43 @@
+# Unity port checks (see unity/PROTOCOL.md). Runs only when the port or its exporter changes;
+# the web game itself still has no build step.
+name: unity-port
+on:
+  pull_request:
+    paths: ['unity/**', 'tools/port/**', '.github/workflows/unity-port.yml']
+  push:
+    branches: [main]
+    paths: ['unity/**', 'tools/port/**', '.github/workflows/unity-port.yml']
+permissions:
+  contents: read
+jobs:
+  spec:
+    name: spec matches the web game
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright Chromium (outside the repo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y > /dev/null
+          npm install playwright@1.49.1 > /dev/null
+          npx playwright install --with-deps chromium
+      - name: node tools/port/export.js --check
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tools/port/export.js --check
+  core:
+    name: Core tests (dotnet)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: dotnet test unity/Core.Tests
+        run: |
+          if [ -d unity/Core.Tests ]; then
+            dotnet test unity/Core.Tests --configuration Release --logger "console;verbosity=normal"
+          else
+            echo "unity/Core.Tests does not exist yet (task U0.1); nothing to test."
+          fi

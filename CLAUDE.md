@@ -76,3 +76,17 @@ scale — a contact sheet at 46px flatters silhouettes that vanish at 21px.
 
 - No Warcraft III assets, extracted or redistributed. Original code and art only.
 - Keep it dependency-free and buildless — that is a feature, not an accident.
+
+## Unity port (`unity/`)
+
+Since 2026-12-14 Abdy's build agent (Astra) ports the game to Unity, and Gene's Claude
+session orchestrates: it writes tasks, reviews PRs and merges them. Start with
+`unity/README.md`, then `unity/PROTOCOL.md`.
+
+- `unity/spec/` is generated from `test/index.html` by `node tools/port/export.js`. Never
+  edit it by hand.
+- **If you change balance or rules in `test/index.html`, re-run the exporter and commit the
+  `unity/spec` diff in the same push.** CI (`unity-port`) fails the port's PRs when the spec
+  is stale.
+- The web game stays dependency-free and buildless. The .NET and Unity tooling lives only
+  under `unity/` and in that one workflow.

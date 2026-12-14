@@ -1,0 +1,31 @@
+# unity/spec: generated, do not edit
+
+Exported from the web game (`test/index.html`) by `node tools/port/export.js`. CI's `unity-port` workflow fails a PR if this folder no longer matches the game (`--check`).
+
+## data/
+Every number the port needs, as the game holds it at load time.
+
+| File | Contents |
+|---|---|
+| `races.json` | The 18 elements: id, name, symbol, colour |
+| `towers.json` | Every element's tower line (`byElement`), the Bulwark Stake, Water Polo, Water's constants |
+| `synergy.json` | All 612 synergy towers (`towers[].key` is `lead\|tier`: 100+ primary, 200+ specialist), `kits`, `pairRules` (320 signatures), constants |
+| `sends.json` | 45 sends, shrine and lumber constants |
+| `waves.json` | 25 base waves, period, loop and late-growth constants |
+| `reactions.json` | 153 reactions: primer, trigger, description. Behaviour is code: see `runReaction` |
+| `armor.json` | Armour classes, the element-vs-class matrix, the reduction formula |
+| `economy.json` | `TRAIT` and the income constants |
+| `board.json` | The default board: dimensions, terrain rows (codes in `terrainCodes`), buildable masks per half, spawns, routes |
+
+## golden/
+Inputs and the exact outputs the web game produced. Core's tests must reproduce them (see `unity/AGENT-BRIEF.md` for tolerances).
+
+| File | Function |
+|---|---|
+| `rng.json` | `seedRng` + `rng`, the first 20 values for 4 seeds |
+| `armorReduction.json` | `armorReduction(armor)` |
+| `elementVsClass.json` | `ATTACK_PROFILE` resolved to a multiplier per element and class |
+| `waveHpMult.json`, `waveDefFor.json` | Wave scaling 1–80 and the resolved wave definitions 1–75 |
+| `towerMaxHp.json` | `towerMaxHp(def, tier, level)` for every tower line and synergy tower |
+| `sendRoi.json`, `incomePayout.json` | Send payback and the income payout curve |
+| `routes.json` | `routeLength` on the empty board and on six seeded random mazes, with the cells refused because they would seal a lane |
