@@ -4216,6 +4216,14 @@ const SENDS = [
     hp:5200, spd:2.2, armor:18, aClass:'siege', shrine:4 },
   { id:'ruiner', name:'Siege Ruiner', symbol:'⛏', cost:0, income:0, lumber:4, woodIncome:1.6, attacker:true, breakPower:8,
     hp:13500, spd:2.0, armor:24, aClass:'siege', role:'juggernaut', shrine:5 },
+  /* THE FLYING ATTACKER (Gene, 2026-12-15: "we can add a flying dragon attacker as well").
+     A drake bred for sieges: it flies the air route over the maze like any drake, but it is an
+     attacker, so the first tower it passes within reach it stops over and burns down with its
+     breath before flying on. Air means it ignores the maze and only anti-air can touch it, so it
+     trades the Ruiner's bulk for reach: about half the hit points, a weaker swing (5 to the
+     Ruiner's 8), and it still has to survive every tower that can hit air while it hovers. */
+  { id:'siegedrake', name:'Siege Drake', symbol:'▲', cost:0, income:0, lumber:4, woodIncome:1.2, attacker:true, breakPower:5, breath:true,
+    hp:7000, spd:2.6, armor:20, aClass:'siege', air:true, shrine:5 },
   /* AURA CREEPS (Gene, 2026-11-28: "aura units where we can send things like aura creeps that have
      certain auras and boost the wave considerably, that are worth lumber and give eco as lumber").
      Priced in lumber, paying lumber income like the attackers, they walk with the wave and lift every
@@ -4806,7 +4814,7 @@ function sendCreepDef(send) {
   // sends spawned plain no matter what their card promised
   const g = sendGrowth();
   return { name:send.name, role:send.role || (send.air ? 'air' : 'standard'), hp:Math.round(send.hp * g), spd:send.spd, armor:send.armor, aClass:send.aClass, air:Boolean(send.air),
-    attacker:Boolean(send.attacker), breakPower:send.breakPower || 1,
+    attacker:Boolean(send.attacker), breakPower:send.breakPower || 1, breath:Boolean(send.breath),
     /* Classic Wars attackers are a pure offensive gamble and award no kill
        gold. Other modes retain their flat compensation for handling one. */
     bounty:send.attacker ? (matchMode === 'classic' ? 0 : Math.max(20, Math.round(send.cost / 120))) : Math.max(1, Math.round(send.income * (matchMode === 'classic' ? 1 : .5))), lives:1 };
@@ -5121,7 +5129,7 @@ function splitRosterCreep(parent) {
   const hp = parent.maxHp * (1 + .25 * Math.max(0, parent.splitCount - 4)) / count;
   const shield = parent.rosterPersonalShield || 0;
   const type = {name:parent.name,role:parent.role,hp:parent.maxHp,spd:parent.spd,armor:parent.armor,
-    aClass:parent.aClass,air:parent.air,boss:parent.boss,attacker:parent.attacker,breakPower:parent.breakPower};
+    aClass:parent.aClass,air:parent.air,boss:parent.boss,attacker:parent.attacker,breakPower:parent.breakPower,breath:parent.breath};
   for (let i = 0; i < count; i++) {
     const child = spawnCreep(type,parent.half,parent.side,true);
     Object.assign(child,{x:parent.x + (i - (count - 1) / 2) * .25,y:parent.y,cpIndex:parent.cpIndex,hp,maxHp:hp,armor:parent.armor,
@@ -5700,7 +5708,7 @@ function spawnCreep(waveDef, half, side, sent = false) {
     bounty:Math.round((waveDef.bounty || 0) * (jugg ? 2.2 : 1) * (sent ? 1 : hpScale * .8 + .2)), livesCost:waveDef.lives || 1,
     x:spawn.c + .5, y:spawn.r + .5, cpIndex:0, path:null, pathStep:0, pathVersion:-1,
     state:'walk', blockTargetKey:null, attackClock:0,
-    attacker:Boolean(waveDef.attacker), breakPower:waveDef.breakPower || 1,
+    attacker:Boolean(waveDef.attacker), breakPower:waveDef.breakPower || 1, breath:Boolean(waveDef.breath),
     slowUntil:0, slowPct:0, frostUntil:0, frostStacks:0, frostPct:0, frozenUntil:0, freezeImmuneUntil:0, stunUntil:0, stasisUntil:0,
     rootUntil:0, rootImmuneUntil:0, rootTowerKey:null,
     dots:[], venom:0, venomUntil:0, armorShred:0, bulwarkArmorShredPct:0, bulwarkArmorShredUntil:0,
@@ -6128,6 +6136,7 @@ function updateCreep(creep, dt) {
         }
       }
       pushFx({ kind:'towerhit', x:tower.c + .5, y:tower.r + .5, until:now + .25 });
+      if (creep.breath) pushFx({ kind:'breath', x:creep.x, y:creep.y, tx:tower.c + .5, ty:tower.r + .5, until:now + .45 });
       if (tower.blockHp <= 0) {
         const name = towerDef(tower.raceId, tower.tier).name;
         removeTower(tower.key);
@@ -13016,6 +13025,7 @@ const GFX = (() => {
     const mine = typeof PLAYER_HALF !== 'undefined' && typeof halfOfRow === 'function' && halfOfRow(Math.floor(e.y)) === PLAYER_HALF;
     if (e.kind === 'impact' && e.big) { puff(e.x, e.y, 5, .55, e.color, .5); if (mine) shake(1.6, .18); }
     else if (e.kind === 'rx') puff(e.x, e.y, 4, .5, e.color, .6);
+    else if (e.kind === 'breath') puff(e.tx, e.ty, 3, .45, '#ff8a3a', .5);
     else if (e.kind === 'death' && e.size >= 9) { puff(e.x, e.y, 6, .6, null, .4); debris(e.x, e.y, 5); }
   }
   function towerBroken(x, y, color) {
@@ -15875,6 +15885,14 @@ function drawEffect(ctx, effect) {
       ctx.globalAlpha = clamp01((1 - k) * .3); ctx.fillStyle = effect.color;
       ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, R * .25), 0, Math.PI * 2); ctx.fill();
     }
+  } else if (effect.kind === 'breath') {   // the Siege Drake's fire: a widening cone of flame from its jaws to the tower
+    const k = clamp01(1 - remain / .45), x0 = effect.x * CELL, y0 = effect.y * CELL - 4, x1 = effect.tx * CELL, y1 = effect.ty * CELL;
+    for (let i = 0; i <= 9; i++) {
+      const u = i / 9, j = Math.sin((i + k * 9) * 2.3) * CELL * .12 * u;
+      ctx.globalAlpha = clamp01((1 - k) * (1 - u * .35));
+      ctx.fillStyle = u < .3 ? '#fff1b0' : u < .65 ? '#ffa23a' : '#e8431c';
+      ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * u + j, y0 + (y1 - y0) * u - j, CELL * (.12 + u * .42), 0, Math.PI * 2); ctx.fill();
+    }
   } else if (effect.kind === 'towerhit') {
     ctx.fillStyle = '#ff8a9a'; ctx.globalAlpha = remain / .25;
     ctx.beginPath(); ctx.arc(effect.x * CELL, effect.y * CELL, 8, 0, Math.PI * 2); ctx.fill();
@@ -17631,7 +17649,7 @@ function renderSendPanel() {
   const card = (send) => `
     <button class="send-card" data-send="${send.id}"><span class="send-icon" title="${sendTypeLabel(send)}">${sendGlyph(send)}</span>
       <div><strong>${send.name} <em class="${send.attacker ? 'atk-tag' : (send.air ? 'air-tag' : 'income-tag')}">${sendTypeLabel(send)}</em></strong>
-      <small data-send-note="${send.id}">${send.attacker ? `<b style="color:#ff9faf">no gold income</b> • breaks towers · ${SWING_DMG * send.breakPower} dmg a swing${send.woodIncome ? ` · <b style="color:#b9a877">+${send.woodIncome}${LUMBER_ICON} / cycle</b>` : ''}` : `+${send.income} income`}</small>
+      <small data-send-note="${send.id}">${send.attacker ? `<b style="color:#ff9faf">no gold income</b> • ${send.air ? 'flies over the maze, burns towers' : 'breaks towers'} · ${SWING_DMG * send.breakPower} dmg a swing${send.woodIncome ? ` · <b style="color:#b9a877">+${send.woodIncome}${LUMBER_ICON} / cycle</b>` : ''}` : `+${send.income} income`}</small>
       <small class="send-stats">Shrine ${send.shrine} · ROI ${sendRoiLabel(send)} · payback ${sendRoi(send).toFixed(2)} cycles<br>${sendShownHp(send)}${send.bodies > 1 ? ` HP × ${send.bodies}` : ' HP'} • ${send.spd.toFixed(1)} spd • ${send.armor} armor (${send.aClass})</small></div><b>${sendPriceText(send)}</b></button>`;
   $('send-list').innerHTML = sendTierMarkup(SENDS, card);
   document.querySelectorAll('[data-send]').forEach((button) => button.addEventListener('click', () => buySend(button.dataset.send)));
@@ -21182,6 +21200,10 @@ const RELEASE_NOTES = [
     'Measured every element on the new Survival board and evened out the outliers. Short-reach lines could barely touch the path on a board this size: Stone +0.8 range across the line, Earth +0.6 on its damage towers, Electricity +0.6 on Stormcrown, Arc Weaver and Thunderspike, and Arc Weaver now hits 170 every 1.8 s (was 120 every 2 s).',
     'Poison ran away (wave 41 where others reached 17-29): Toxin Creeper\'s halving is now capped at five times its own hit (it used to scale with the creep\'s health), and the Poison line reaches 1 cell less.',
     'Standard Survival now lands the store\'s six elements between waves 22 and 31; Relaxed, Hard and Brutal sit clearly either side. Water holds to wave 23 on the bigger board.',
+  ] },
+  { date:'2026-12-15', title:'Siege Drake: an attacker that flies', items:[
+    'New Shrine 5 attacker: the Siege Drake (4 lumber, +1.2 lumber a cycle). It flies the air route over your maze like any drake, but stops over the first tower it passes and burns it down with its breath, then flies on. Only towers that hit air can touch it.',
+    'Measured on the same 120-tower maze: one Siege Drake burned 33 towers before it fell; one Siege Ruiner (also 4 lumber) broke 29 and leaked. It trades the Ruiner\'s bulk (about half the hit points, a 60 swing to the Ruiner\'s 96) for flight.'
   ] },
   { date:'2026-12-15', title:'The whelp\'s run: a real base in 3D', items:[
     'New on Home: ▶ Whelp run. A real Survival base, built by the game with three builders (Ice, Fire, Electricity, 242 towers), rebuilt in 3D on its own grid, and flown by one Drake Whelp along the exact route the game flew it, under fire from every tower that actually hit it, until it dives through the gate and leaks.',
