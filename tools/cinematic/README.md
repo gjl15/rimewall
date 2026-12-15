@@ -16,3 +16,16 @@ dependency-free and buildless.
 
 Pages render on demand for recording with `?capture=1&w=1280&h=720` (and `&k=2` sub-frames
 on `drakes.html` for motion blur and antialiasing) through `window.renderAt(t)`.
+
+## Materials (Nano Banana) and recorded sound
+
+- `nano_banana_maps.py` — Gene's three-prompt pipeline through the Gemini API
+  (`gemini-nano-banana-3`): albedo, then a rainbow metric-depth map and a camera-space
+  normal map, each made from the albedo attached fresh. Reads the key from
+  `GEMINI_API_KEY`; never commit one.
+- `decode_maps.py` — depth rainbow → 16-bit heightmap (exact projection onto the prompt's
+  colour stops; round-trip error ~1.4 mm) and the prompt's normal convention → a standard
+  OpenGL normal map. `selftest` checks the decoder.
+- `test/tex/` holds the 1024 web versions the film loads (scales with height for parallax
+  occlusion, stone, cliff, ground). `eye.py` takes `TEX=…/scales` for the Blender shots.
+- The Siege Drake's effects are CC0 recordings from Freesound, listed in `SOUND_CREDITS.md`.

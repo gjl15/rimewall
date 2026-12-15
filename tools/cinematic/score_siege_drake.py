@@ -102,32 +102,59 @@ drums(5.0, 15.3, 0.26, False); drums(19.0, 30.0, 0.30, True); drums(34.7, 48.7, 
 # brass stabs in the rage
 for t0 in [34.7, 36.3, 39.3, 41.9, 44.5, 46.5]: add(filt(sum(saw_f(lambda x, m=m: note(m) + 0 * x, 1.2, 14) for m in (38, 45, 50, 53)), hi=1600) * env(int(1.2 * SR), 0.02, 0.35), t0, 0, 0.09)
 
-# ---------------- the world ----------------
-wind = filt(noise(DUR + 1), lo=120, hi=900, order=1); wm = 0.3 + 0.2 * np.sin(TT[:len(wind)] * 0.7); add(wind * wm * 0.05, 0)
-add(filt(noise(2.4), lo=300, hi=6000) * env(int(2.4 * SR), 0.02, 0.5), 1.0, 0, 0.25)              # out of the river
-for t0 in np.arange(5.0, 48.5, 0.55): add(filt(noise(0.35), lo=60, hi=380) * env(int(0.35 * SR), 0.05, 0.09), t0, 0, 0.12)   # wingbeats
-for b0, b1 in S['builds']:
-    add(bell(1046 + 200 * rng.random()), b0, float(rng.uniform(-0.4, 0.4)), 0.05); add(filt(noise(b1 - b0), lo=3000) * 0.4 * np.sin(np.pi * tt(b1 - b0) / (b1 - b0)), b0, 0, 0.12); add(bell(1568, 1.2), b1, 0, 0.06)
-for launch, vt, fire, miss, onSiege in S['shots']:
-    pan = float(rng.uniform(-0.6, 0.6))
-    if fire: add(boom(300, 120, 0.06, 0.3), launch, pan, 0.08)
-    else: add(chirp(2600, 3600, 0.08) * 0.5, launch, pan, 0.06)
-    if miss: add(whoosh(), vt - 0.3, pan, 0.35); continue
-    if fire: add(boom(90, 40, 0.25, 0.9), vt, pan, 0.16); add(crackle(0.6), vt, pan, 0.05)
-    else: add(glass(6) * 0.5, vt, pan, 0.10)
-for t0, lethal in S['shatters']:
-    add(glass(16), t0, 0, 0.5 if lethal else 0.35); add(boom(130, 35, 0.7, 0.8), t0, 0, 0.6); add(hiss(3.5), t0 + 0.05, 0, 0.35)
-for d, c, sc in S['crashes']:
-    add(screech(), d + 0.05, float(rng.uniform(-0.3, 0.3)), 0.32)
-    add(boom(80, 28, 1.2, 1.0), c, 0, 0.8); add(crackle(3.0), c, 0, 0.12); add(filt(noise(2.0), lo=150, hi=2500) * env(int(2.0 * SR), 0.01, 0.6), c, 0, 0.25)
-s0 = S['split']; add(bell(1318, 2.0) + bell(1760, 2.0) * 0.7, s0 + 0.05, 0, 0.2)
-for k in range(10): add(chirp(1500 + 400 * rng.random(), 2600 + 500 * rng.random()), s0 + 0.3 + 0.18 * k + 0.05 * rng.random(), float(rng.uniform(-0.8, 0.8)), 0.12)
-for a, b in S['roars']: add(roar(b - a + 0.25, 58, 1.0), a - 0.05, 0, 2.2)
-add(roar(0.9, 70, 0.6), 29.0, 0, 1.4)                      # the shatter he survives
-for a, b in S['breath']: add(breath_fire(b - a + 0.4), a, 0, 1.1)
-ff = S['flagFall']; add(filt(noise(0.9), lo=200, hi=1200) * np.linspace(0.2, 1, int(0.9 * SR)) * 0.5, ff, 0.2, 0.2); add(boom(140, 60, 0.25, 0.8), ff + 0.9, 0.2, 0.45)
-tb = S['towerBreak']; add(boom(120, 25, 1.6, 1.2), tb, 0, 1.0); add(glass(20), tb, 0, 0.6); add(hiss(4.0), tb + 0.1, 0, 0.45)
-for k in range(24): add(boom(400 + 300 * rng.random(), 150, 0.05, 0.8) * 0.4, tb + 0.6 + rng.random() * 1.6, float(rng.uniform(-0.7, 0.7)), 0.18)   # debris landing
+# ---------------- the world: recorded CC0 sound effects (Freesound), layered on the event list ----------------
+import json as _json, wave as _wave, os as _os
+SFXDIR = _os.environ.get('SFXDIR', '../sfx')
+def load_wav(p):
+    w = _wave.open(p); x = np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(np.float32) / 32768; w.close()
+    i = np.argmax(np.abs(x) > 0.02 * np.max(np.abs(x)) + 1e-9); x = x[max(0, i - 200):]        # trim the lead-in
+    x = x / (np.max(np.abs(x)) + 1e-9); n = min(len(x), 2400); x[-n:] *= np.linspace(1, 0, n); return x
+LIB = {}
+for r in _json.load(open(_os.path.join(SFXDIR, 'credits.json'))):
+    LIB.setdefault(r['cat'], []).append(load_wav(_os.path.join(SFXDIR, r['file'])))
+def pick(cat, k): v = LIB[cat]; return v[k % len(v)]
+def pitch(x, f): n = int(len(x) / f); return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x)
+def fit(x, sec):   # loop with crossfades to cover a duration
+    n = int(sec * SR); out = np.zeros(n); pos = 0; xf = 4800
+    while pos < n:
+        seg = x[:n - pos] if len(x) > n - pos else x.copy(); m = len(seg)
+        if pos > 0: fade = np.linspace(0, 1, min(xf, m)); seg[:len(fade)] *= fade
+        out[pos:pos + m] += seg; pos += max(1, m - xf)
+    e = np.minimum(1, np.arange(n) / (0.12 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.35 * SR)); return out * e
+wind = fit(pick('wind', 0), DUR + 1); add(filt(wind, hi=4000) * 0.10, 0)
+add(fit(pick('steam', 1), 2.4), 1.0, 0, 0.3)   # out of the river
+add(pick('thud', 0), 1.05, 0, 0.35)
+k = 0
+for t0 in np.arange(5.0, 48.5, 0.62):
+    add(pitch(pick('wings', k), 0.75 + 0.1 * (k % 3)), t0 + 0.05 * (k % 2), float(np.sin(k)) * 0.5, 0.16); k += 1
+for i, (b0, b1) in enumerate(S['builds']):
+    add(pick('build', i), b0, float(rng.uniform(-0.4, 0.4)), 0.22); add(pick('freeze', i), b1 - 0.1, 0, 0.18)
+for j, (launch, vt, fire, miss, onSiege) in enumerate(S['shots']):
+    pan = float(rng.uniform(-0.6, 0.6)); near = 1.0 if onSiege else 0.7
+    if fire: add(pick('fireball', j), launch, pan, 0.10 * near)
+    else: add(pitch(pick('freeze', j), 1.15), launch, pan, 0.08 * near)
+    if miss: add(pick('whoosh', j), vt - 0.25, pan * 1.3, 0.30); continue
+    if fire: add(pick('explosion', j)[:int(1.4 * SR)], vt, pan, 0.13 * near)
+    else: add(pick('shatter', j)[:int(0.9 * SR)], vt, pan, 0.08 * near)
+for i, (t0, lethal) in enumerate(S['shatters']):
+    add(pick('shatter', i), t0, 0, 0.75); add(pitch(pick('shatter', i + 2), 0.8), t0 + 0.02, 0.2, 0.5)
+    add(fit(pick('steam', i), 3.2), t0 + 0.08, 0, 0.55); add(boom(130, 35, 0.6, 0.4), t0, 0, 0.45)
+for i, (d, c, sc) in enumerate(S['crashes']):
+    add(pitch(pick('screech', i), 0.85), d + 0.08, float(rng.uniform(-0.3, 0.3)), 0.55)
+    add(pick('thud', i), c, 0, 0.85); add(pick('explosion', i + 1), c + 0.02, 0, 0.45); add(pick('debris', i), c + 0.1, 0, 0.45)
+    add(fit(pick('crackle', i), 3.0), c + 0.2, 0, 0.20)
+s0 = S['split']; add(pick('magic', 0), s0 + 0.05, 0, 0.55); add(pick('magic', 1), s0 + 0.3, 0, 0.35)
+for k in range(8): add(pitch(pick('chirp', 0), 1.3 + 0.2 * (k % 3))[:int(0.5 * SR)], s0 + 0.35 + 0.2 * k, float(rng.uniform(-0.8, 0.8)), 0.22)
+for i, (a, b) in enumerate(S['roars']):
+    add(pitch(pick('roar', 0), 0.72), a - 0.05, 0, 1.0); add(pitch(pick('roar', 1), 0.8), a, 0.1, 0.6); add(pitch(pick('roar', 3), 0.7), a + 0.05, -0.1, 0.45)
+add(pitch(pick('growl', 0), 0.8), 29.0, 0, 0.8)                     # the shatter he survives
+for i, (a, b) in enumerate(S['breath']):
+    add(fit(pitch(pick('breath', 0), 0.85), b - a + 0.5), a, 0, 0.9); add(fit(pick('breath', 1), b - a + 0.4), a + 0.1, 0.15, 0.5)
+    add(fit(pick('crackle', 0), b - a + 1.5), a + 0.3, 0, 0.35)
+ff = S['flagFall']; add(fit(pick('crackle', 1), 2.4), 36.6, 0.2, 0.35); add(pick('wood', 0), ff, 0.2, 0.6); add(pick('thud', 1), ff + 0.85, 0.2, 0.6)
+tb = S['towerBreak']; add(pick('explosion', 2), tb, 0, 1.0); add(pick('debris', 2), tb + 0.05, 0, 0.8); add(pick('shatter', 3), tb, 0, 0.7)
+add(fit(pick('steam', 1), 4.0), tb + 0.1, 0, 0.6); add(pick('debris', 0), tb + 0.9, 0.3, 0.5); add(boom(120, 25, 1.4, 0.6), tb, 0, 0.6)
+add(pick('portal', 1), S['gate'] - 1.0, 0, 0.5); add(pick('portal', 0), S['gate'] - 0.1, 0, 0.7)
 # the gate
 g = S['gate']; rise = 3.2; n = int(rise * SR); src = noise(rise); s = np.zeros(n); seg = 2400
 for a in range(0, n, seg): p = a / n; s[a:a+seg] = filt(src[a:a+seg], lo=200 + 1500 * p, hi=900 + 7000 * p) * (0.2 + p ** 2)

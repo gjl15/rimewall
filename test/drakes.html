@@ -169,6 +169,14 @@ float shadowAt(vec3 wp, vec3 n){
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) s+=texture(uShadow,vec3(p.xy+vec2(i,j)*px*1.25,p.z-0.0007));
   return s/9.;
 }
+
+uniform sampler2D uScA; uniform sampler2D uScN; uniform sampler2D uScH; uniform sampler2D uStA; uniform sampler2D uStN; uniform sampler2D uClA; uniform sampler2D uClN; uniform sampler2D uGrA; uniform sampler2D uGrN; uniform float uTexOn; uniform float uStoneOn;
+vec3 lin3(vec3 c){ return c*c; }
+vec3 triA(sampler2D t, vec3 p, vec3 n, float k){ vec3 w=pow(abs(n),vec3(4.)); w/=dot(w,vec3(1.)); return lin3(texture(t,p.zy*k).rgb)*w.x+lin3(texture(t,p.xz*k).rgb)*w.y+lin3(texture(t,p.xy*k).rgb)*w.z; }
+vec3 triN(sampler2D t, vec3 p, vec3 n, float k){ vec3 w=pow(abs(n),vec3(4.)); w/=dot(w,vec3(1.));
+  vec3 tx=texture(t,p.zy*k).xyz*2.-1., ty=texture(t,p.xz*k).xyz*2.-1., tz=texture(t,p.xy*k).xyz*2.-1.;
+  tx=vec3(tx.xy+n.zy, abs(tx.z)*n.x); ty=vec3(ty.xy+n.xz, abs(ty.z)*n.y); tz=vec3(tz.xy+n.xy, abs(tz.z)*n.z);
+  return normalize(tx.zyx*w.x+ty.xzy*w.y+tz.xyz*w.z); }
 vec3 pointL(vec3 wp, vec3 n){ vec3 l=uPL-wp; float d=length(l); return uPLc*(max(dot(n,l/d),0.)*0.8+0.2)/(1.+d*d*0.006); }`;
 function compile(type, src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s)+'\n'+src.split('\n').map((l,i)=>(i+1)+': '+l).join('\n'));return s;}
@@ -217,6 +225,7 @@ function LIT_FS(){return `in vec3 vWP; in vec3 vN; in vec4 vC; out vec4 o; unifo
   void main(){vec3 n=normalize(vN);vec3 v=normalize(uCam-vWP);if(!gl_FrontFacing)n=-n;vec3 base=vC.rgb;float m=vC.a;
     if(m>0.5&&m<1.5){o=vec4(applyFog(base*3.2+uTint,vWP),1.);return;}
     if(m>4.5){float pl=0.7+0.3*sin(uTime*3.1+vWP.x*0.7+vWP.z*0.9);o=vec4(applyFog(base*3.4*pl,vWP),1.);return;}
+    if(uStoneOn>0.5&&m<0.5){ vec3 ta=triA(uStA,vWP,n,0.32); float l=dot(ta,vec3(.3,.59,.11)); base*=0.3+2.2*l; n=triN(uStN,vWP,n,0.32); }
     float sh=shadowAt(vWP,n);float dif=max(dot(n,uSun),0.)*sh;
     vec3 amb=mix(vec3(0.15,0.16,0.21),vec3(0.33,0.41,0.58),n.y*.5+.5);
     vec3 hv=normalize(uSun+v);
@@ -239,14 +248,17 @@ const PROG = {
       float nz=fbm(vWP.xz*0.05),nz2=fbm(vWP.xz*0.011+7.),nz3=vnoise(vWP.xz*0.9);
       bool inB=vWP.x>0.&&vWP.x<uBoard.x&&vWP.z>0.&&vWP.z<uBoard.y;
       vec3 grassA=vec3(0.42,0.47,0.25),grassB=vec3(0.29,0.35,0.19),frost=vec3(0.70,0.76,0.80),rock=vec3(0.42,0.39,0.37),snow=vec3(0.93,0.96,1.02),gravel=vec3(0.42,0.40,0.37);
-      vec3 c=mix(grassB,grassA,smoothstep(0.3,0.7,nz))*(0.88+0.24*nz3);
+      vec3 nn=n; vec3 c=mix(grassB,grassA,smoothstep(0.3,0.7,nz))*(0.88+0.24*nz3);
+      if(uTexOn>0.5){ c=lin3(texture(uGrA,vWP.xz*0.2).rgb)*1.15; vec3 tg=texture(uGrN,vWP.xz*0.2).xyz*2.-1.; nn=normalize(mix(n,normalize(vec3(tg.x,tg.z,tg.y)),0.6)); }
       c=mix(c,frost,smoothstep(0.52,0.72,nz2)*0.75);
       if(inB&&h>-0.6&&h<0.7){vec2 g=abs(fract(vWP.xz/4.)-0.5)*2.;float ln=smoothstep(0.93,0.985,max(g.x,g.y));c*=1.-ln*0.16;}
       c=mix(c,gravel*(0.8+0.3*nz3),1.-smoothstep(-1.4,-0.4,h));
-      c=mix(c,rock*(0.7+0.5*nz)*(0.85+0.3*vnoise(vec2(vWP.x+vWP.z,vWP.y)*0.6)),smoothstep(0.35,0.6,slope+nz*0.12));
+      float rk=smoothstep(0.35,0.6,slope+nz*0.12); vec3 rc=rock*(0.7+0.5*nz)*(0.85+0.3*vnoise(vec2(vWP.x+vWP.z,vWP.y)*0.6));
+      if(uTexOn>0.5){ rc=triA(uClA,vWP,n,0.07)*1.25; nn=normalize(mix(nn,triN(uClN,vWP,n,0.07),rk)); }
+      c=mix(c,rc,rk);
       float sn=smoothstep(0.5,0.78,n.y)*smoothstep(9.,20.,h+nz*10.);c=mix(c,snow,sn);
-      float sh=shadowAt(vWP,n);float dif=max(dot(n,uSun),0.)*sh;vec3 amb=mix(vec3(0.15,0.15,0.19),vec3(0.32,0.40,0.56),n.y*.5+.5);
-      vec3 col=c*(amb*0.9+SUNC*dif*1.02)+c*pointL(vWP,n);
+      float sh=shadowAt(vWP,n);float dif=max(dot(nn,uSun),0.)*sh;vec3 amb=mix(vec3(0.15,0.15,0.19),vec3(0.32,0.40,0.56),nn.y*.5+.5);
+      vec3 col=c*(amb*0.9+SUNC*dif*1.02)+c*pointL(vWP,nn);
       col+=snow*SUNC*pow(max(dot(n,normalize(uSun+normalize(uCam-vWP))),0.),60.)*0.25*sn*sh;
       o=vec4(applyFog(col,vWP),1.);}`, ['aP','aN']),
   water: program(`in vec3 aP; uniform mat4 uVP; out vec3 vWP; void main(){vWP=aP;gl_Position=uVP*vec4(aP,1.);}`,
@@ -500,17 +512,36 @@ const TARGET = ICE[ICE.length - 1]; TARGET.tier = 2;   // the weak one, by the f
 const PROG_D = {
   drg: program(`in vec3 aP; in vec3 aN; in vec4 aC; in vec2 aUV; uniform mat4 uVP; uniform mat4 uM; out vec3 vWP; out vec3 vN; out vec4 vC; out vec2 vUV;
     void main(){vec4 w=uM*vec4(aP,1.);vWP=w.xyz;vN=mat3(uM)*aN;vC=aC;vUV=aUV;gl_Position=uVP*w;}`,
-    `in vec3 vWP; in vec3 vN; in vec4 vC; in vec2 vUV; out vec4 o; uniform vec3 uTint; uniform float uMolten; uniform float uFrost; uniform float uBurn; uniform float uScaleK;
+    `in vec3 vWP; in vec3 vN; in vec4 vC; in vec2 vUV; out vec4 o; uniform vec3 uTint; uniform float uMolten; uniform float uFrost; uniform float uBurn; uniform float uScaleK; uniform float uIsObs; uniform float uJaw;
     vec3 vorc(vec2 p){ vec2 i=floor(p), f=fract(p); float d1=8., d2=8., id=0.;
       for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 c=i+g; vec2 q=vec2(hash(c),hash(c+17.3))*0.7+0.15; vec2 r=g+q-f; float d=dot(r,r);
         if(d<d1){d2=d1;d1=d;id=hash(c+5.1);} else if(d<d2) d2=d; }
       return vec3(sqrt(d1), sqrt(d2)-sqrt(d1), id); }
     void main(){
       vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(uCam-vWP); vec3 base=vC.rgb; float m=vC.a;
+      if(m>6.5&&m<7.5&&uJaw<0.08){ m=6.; base=vec3(0.12,0.11,0.11); }   // a shut mouth is just more scales
       if(m>0.5&&m<1.5){ o=vec4(applyFog(base*4.0+uTint*0.3,vWP),1.); return; }
       float sh=shadowAt(vWP,n); vec3 hv=normalize(uSun+v);
       float spec=0.1, emi=0.;
-      if(m>5.5&&m<6.5){
+      if(m>5.5&&m<6.5&&uTexOn>0.5){
+        // Nano Banana scales with parallax occlusion: the plates have real depth and hide one another
+        vec2 uv=vec2(vUV.x*0.15, vUV.y*1.6)*uScaleK;
+        vec3 dp1=dFdx(vWP), dp2=dFdy(vWP); vec2 du1=dFdx(uv), du2=dFdy(uv);
+        vec3 dp2p=cross(dp2,n), dp1p=cross(n,dp1); vec3 Tt=dp2p*du1.x+dp1p*du2.x, Bt=dp2p*du1.y+dp1p*du2.y;
+        float iv=inversesqrt(max(max(dot(Tt,Tt),dot(Bt,Bt)),1e-12)); mat3 TBN=mat3(Tt*iv,Bt*iv,n);
+        vec3 vt=normalize(v*TBN);
+        const int ST=24; float ly=1./float(ST); vec2 dl=vt.xy/max(vt.z,0.3)*0.05*ly;
+        vec2 c2=uv; float dep=0.; float hh=1.-textureGrad(uScH,c2,du1,du2).r;
+        for(int i=0;i<ST;i++){ if(dep>=hh) break; c2-=dl; hh=1.-textureGrad(uScH,c2,du1,du2).r; dep+=ly; }
+        vec2 pv=c2+dl; float af=hh-dep, bf=(1.-textureGrad(uScH,pv,du1,du2).r)-dep+ly; c2=mix(c2,pv,clamp(af/(af-bf),0.,1.));
+        vec3 alb=textureGrad(uScA,c2,du1,du2).rgb; alb*=alb;
+        vec3 tn=textureGrad(uScN,c2,du1,du2).rgb*2.-1.; n=normalize(TBN*vec3(tn.xy,max(tn.z,0.2)));
+        float ht=textureGrad(uScH,c2,du1,du2).r, hot=clamp((alb.r-alb.b-0.02)*5.,0.,1.);
+        float belly=smoothstep(0.56,0.63,vUV.y)*(1.-smoothstep(0.87,0.94,vUV.y));
+        if(uIsObs>0.5){ base=alb*1.9; emi=uMolten*hot*1.4; }
+        else { float l=dot(alb,vec3(.3,.59,.11)); base=base*(0.22+3.2*l)*(1.-hot*0.7); }
+        base*=mix(1.,1.25,belly); spec=0.25+0.55*ht;
+      } else if(m>5.5&&m<6.5){
         vec2 q=vec2(vUV.x*1.8, vUV.y*16.0)*uScaleK; q.x+=floor(q.y)*0.5;
         vec3 vr=vorc(q);
         float belly=smoothstep(0.56,0.63,vUV.y)*(1.-smoothstep(0.87,0.94,vUV.y));
@@ -527,7 +558,7 @@ const PROG_D = {
         float e=abs(fract(vUV.y)-0.5); float vein=smoothstep(0.42,0.49,e);
         float vn=smoothstep(0.47,0.5,vnoise(vUV*vec2(10.,5.)+floor(vUV.y)*7.))*0.7; base*=1.-0.4*max(vein,vn);
         spec=0.18;
-      } else if(m>6.5&&m<7.5){ spec=0.9; base*=0.5; emi=uMolten*0.18; }
+      } else if(m>6.5&&m<7.5){ spec=0.9; base*=0.5; emi=uMolten*0.12*uJaw; }
       else if(m>7.5){ base*=0.82+0.18*sin(vUV.x*30.); spec=0.8; }
       float dif=max(dot(n,uSun),0.)*sh;
       vec3 amb=mix(vec3(0.12,0.13,0.18),vec3(0.31,0.39,0.55),n.y*.5+.5);
@@ -696,15 +727,35 @@ const CFG = {
    THE CAST
    ===================================================================================================== */
 const CAST = [
-  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 15], death:24.4, split:true, ph:0.3, w:4.6 },
-  { id:'e1', cfg:'elder', sc:0.37, form:[-8.5, 0.5, 5], death:21.0, ph:1.1, w:5.1 },
-  { id:'e2', cfg:'elder', sc:0.37, form:[8.5, 1.8, 4], death:22.6, ph:2.0, w:5.3 },
-  { id:'e3', cfg:'elder', sc:0.37, form:[-13, -0.8, -3], death:26.6, ph:2.7, w:5.0 },
-  { id:'e4', cfg:'elder', sc:0.37, form:[13, 0.2, -2], death:28.0, ph:3.6, w:5.2 },
-  { id:'siege', cfg:'siege', sc:0.62, form:[0, 3.6, -9], ph:0, w:3.5 },
+  // a wide V, spaced for real wingspans (an Elder spans ~15 units, the Siege Drake ~29)
+  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 21], death:24.4, split:true, ph:0.3, fly:{ f:0.72, n:4, g:1.7, up:0.92, dn:-0.58 } },
+  { id:'e1', cfg:'elder', sc:0.37, form:[-15, 1.2, 9], death:21.0, ph:1.1, fly:{ f:0.82, n:4, g:1.3, up:0.9, dn:-0.55 } },
+  { id:'e2', cfg:'elder', sc:0.37, form:[15, 3.0, 7], death:22.6, ph:2.0, fly:{ f:0.78, n:3, g:1.5, up:0.9, dn:-0.55 } },
+  { id:'e3', cfg:'elder', sc:0.37, form:[-27, -1.5, -3], death:26.6, ph:2.7, fly:{ f:0.85, n:5, g:1.2, up:0.9, dn:-0.55 } },
+  { id:'e4', cfg:'elder', sc:0.37, form:[27, 0.8, -5], death:28.0, ph:3.6, fly:{ f:0.8, n:4, g:1.4, up:0.9, dn:-0.55 } },
+  { id:'siege', cfg:'siege', sc:0.62, form:[0, 5.5, -15], ph:0, fly:{ f:0.55, n:3, g:2.3, up:0.98, dn:-0.62 } },
 ];
-const WSLOT = [[-6, 1.2, -3], [6, 1.6, -2], [-3.5, -1.6, -8], [3.5, -1.2, -7]];
-for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:24.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, w:8.6, wi:i });
+const WSLOT = [[-11, 1.5, -4], [11, 2.2, -3], [-6, -2.2, -12], [6, -1.6, -11]];
+for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:24.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.9, n:6, g:0.6, up:0.85, dn:-0.6 } });
+/* ---------------- how they fly ----------------
+   A slow, full downstroke (58% of the beat, wings spread and cupped against the air), then a quicker
+   upstroke with the wrist and elbow folded and the span drawn in. A few beats, then a glide on held wings.
+   The body lifts on each downstroke and settles on the upstroke. */
+function wingbeat(c, t, hover){
+  const F = c.fly, ease = (x) => x * x * (3 - 2 * x);
+  const f = hover ? 0.72 : F.f, n = hover ? 1e9 : F.n, g = hover ? 0 : F.g, up = hover ? 1.02 : F.up, dn = hover ? -0.78 : F.dn;
+  const cyc = n / f + g, tau = ((t + c.ph * 1.7) % cyc + cyc) % cyc, flapping = tau < n / f;
+  const u = (tau * f) % 1, down = u < 0.58;
+  let flap = down ? up + (dn - up) * ease(u / 0.58) : dn + (up - dn) * ease((u - 0.58) / 0.42);
+  let fold = down ? 0.04 : 0.58 * Math.sin(Math.PI * (u - 0.58) / 0.42);
+  let billow = down ? -1 : 0.45, curl = down ? 0.42 : -0.32, bob = -Math.cos(2 * Math.PI * u), pitch = down ? 0.05 * Math.sin(Math.PI * u / 0.58) : 0;
+  // into and out of the glide: settle the wings on a shallow dihedral, the tips lifted
+  const toG = hover ? 0 : Math.max(smooth(n / f - 0.35, n / f, tau), 1 - smooth(0, 0.3, tau)) * (flapping ? 1 : 1);
+  const gl = flapping ? (tau > n / f - 0.35 ? toG : (tau < 0.3 ? 1 - smooth(0, 0.3, tau) : 0)) : 1;
+  const G = { flap:0.2 + 0.03 * Math.sin(t * 1.3 + c.ph), fold:0.07, billow:-0.45, curl:0.18, bob:0, pitch:0 };
+  const L = (a, b) => a + (b - a) * gl;
+  return { flap:L(flap, G.flap), fold:L(fold, G.fold), billow:L(billow, G.billow), curl:L(curl, G.curl), bob:L(bob, G.bob), pitch:L(pitch, G.pitch) };
+}
 CAST.forEach((c) => { c.mesh = makeDragon(CFG[c.cfg]); });
 const BY = Object.fromEntries(CAST.map((c) => [c.id, c]));
 const MOTHER = BY.mother, SIEGE = BY.siege;
@@ -785,8 +836,8 @@ function stateOf(c, t){
   // the pose
   const pose = defaultPose(); pose.t = t + c.ph;
   const hover = scripted ? smooth(SCRIPT[0], SCRIPT[0] + 2, t) * (1 - smooth(SCRIPT[1] - 1, SCRIPT[1], t)) : 0;
-  const w = c.w * (1 + hover * 0.35), ph = t * w + c.ph;
-  pose.flap = (0.62 + hover * 0.25) * Math.sin(ph) + 0.1 + hover * 0.12; pose.billow = Math.cos(ph); pose.curl = 0.35 * Math.sin(ph - 0.9);
+  const wb = wingbeat(c, t, hover > 0.5);
+  pose.flap = wb.flap; pose.billow = wb.billow; pose.curl = wb.curl; const bobAmt = wb.bob * 0.55 * c.sc / 0.37, pitchAmt = wb.pitch;
   pose.dangle = hover; pose.pouch = c.split ? (t < c.death ? 1 : 0) : 0;
   const cave = inCaveK(p); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) { pose.flap *= 1 - pose.fold * 0.8; pose.flap += pose.fold * 0.25; }
   if (dead) { const a = t - c.death; pose.flap = crashed ? -0.15 : 0.9 + 0.2 * Math.sin(t * 9); pose.curl = 0.7; pose.limp = Math.min(1, a * 2); pose.jaw = 0.5; pose.und = 0.3; pose.fold = crashed ? 0.35 : 0.1; pose.billow = 0.5; }
@@ -797,9 +848,10 @@ function stateOf(c, t){
   if (look && !dead) { const d = V.norm(V.sub(look, p)); pose.yaw = clamp(Math.atan2(V.dot(d, R), V.dot(d, F)), -0.9, 0.9) * 0.9; pose.pitch = clamp(Math.asin(clamp(V.dot(d, U), -1, 1)), -0.7, 0.8) * 0.8; }
   if (c === SIEGE) { for (const [a, b] of ROARS) if (t > a && t < b) { pose.jaw = Math.max(pose.jaw, Math.sin(Math.PI * (t - a) / (b - a)) * 0.6); pose.pitch += 0.45 * Math.sin(Math.PI * (t - a) / (b - a)); }
     const br = breathAt(t); if (br) pose.jaw = Math.max(pose.jaw, 0.75 * smooth(br.t0 - 0.2, br.t0 + 0.1, t)); }
-  return { c, p, F, R, U, pose, visible, dead, crashed };
+  let bob = 0; if (!dead) { bob = bobAmt; const cp = Math.cos(pitchAmt), sp2 = Math.sin(pitchAmt); [F, U] = [V.add(V.mul(F, cp), V.mul(U, sp2)), V.add(V.mul(U, cp), V.mul(F, -sp2))]; }
+  return { c, p, F, R, U, pose, visible, dead, crashed, bob };
 }
-function modelOf(st){ const s = st.c.sc; return new Float32Array([st.R[0]*s,st.R[1]*s,st.R[2]*s,0, st.U[0]*s,st.U[1]*s,st.U[2]*s,0, st.F[0]*s,st.F[1]*s,st.F[2]*s,0, st.p[0],st.p[1],st.p[2],1]); }
+function modelOf(st){ const s = st.c.sc, b = st.bob || 0; return new Float32Array([st.R[0]*s,st.R[1]*s,st.R[2]*s,0, st.U[0]*s,st.U[1]*s,st.U[2]*s,0, st.F[0]*s,st.F[1]*s,st.F[2]*s,0, st.p[0],st.p[1] + b,st.p[2],1]); }
 function toWorld(st, l){ const s = st.c.sc; return V.add(st.p, V.add(V.mul(st.R, l[0] * s), V.add(V.mul(st.U, l[1] * s), V.mul(st.F, l[2] * s)))); }
 function probeAt(c, t){ const st = stateOf(c, t), o = c.mesh.probe(st.pose); return { mouth:toWorld(st, o.mouth), head:toWorld(st, o.head), chest:toWorld(st, o.chest) }; }
 const MOUTH = (() => { const t0 = 34.4, t1 = 43.2, n = Math.ceil((t1 - t0) * 160) + 1, a = new Float32Array(n * 3);
@@ -1074,7 +1126,7 @@ const SH = (() => {
     { t:12.0, f:(t) => { const base = [site0.x, site0.y, site0.z], eye = V.add(base, V.add(V.mul(dir0, -9.5), V.add(V.mul(perp0, 3.2), [0, 2.0, 0])));
         return { eye, at:V.add(V.lerp([site0.x, site0.y + 3.2, site0.z], packCenter(t), 0.12 * smooth(12.5, 15.5, t)), [0, 0.5, 0]), fov:62, focus:9.5, aper:1.0 }; } },
     { t:15.5, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(s.F, -14), V.add(V.mul(s.R, -3), [0, 4, 0]))), at:V.add(s.p, V.add(V.mul(s.F, 30), [0, -3, 0])), fov:56, focus:24, aper:0.35, roll:0.25 }; } },
-    { t:19.0, f:(t) => { const pc = packCenter(t), g = guideFrame(t); return { eye:V.add(pc, V.add(V.mul(g.R, 50), V.add(V.mul(g.F, -5), [0, 2, 0]))), at:V.add(pc, [0, -1, 0]), fov:32, focus:50, aper:0.5 }; } },
+    { t:19.0, f:(t) => { const pc = packCenter(t), g = guideFrame(t); return { eye:V.add(pc, V.add(V.mul(g.R, 72), V.add(V.mul(g.F, -6), [0, 3, 0]))), at:V.add(pc, [0, -1, 0]), fov:36, focus:72, aper:0.45 }; } },
     { t:23.1, f:(t) => { const tt = Math.min(t, MOTHER.death + 0.05), s = stateOf(MOTHER, tt), p = s.p; return { eye:V.add(p, V.add(V.mul(s.F, 12 + (t - 23.1) * 2), V.add(V.mul(s.R, -6.5), [0, -2.2, 0]))), at:V.add(p, [0, 0.6, 0]), fov:50, focus:13, aper:0.9 }; } },
     { t:26.2, f:(t) => { const cp = e3.crashP, eye = V.add(cp, V.add(V.mul(e3.fallDir, 17), V.add(V.mul(V.cross([0,1,0], e3.fallDir), 5), [0, 2.8, 0])));
         const at = t < e3.crashT ? V.lerp(basePos(e3, t), cp, 0.25) : V.add(cp, [0, 2.5, 0]); return { eye, at, fov:58, focus:V.len(V.sub(at, eye)), aper:0.7 }; } },
@@ -1137,6 +1189,17 @@ function resize(w, h){
 const EMPTY = gl.createVertexArray();
 function fsq(prog, setup){ gl.useProgram(prog.p); setup(prog.u); gl.bindVertexArray(EMPTY); gl.drawArrays(gl.TRIANGLES,0,3); }
 function bindTex(unit, t, loc){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t); gl.uniform1i(loc, unit); }
+/* ---------------- the Nano Banana materials: loaded once, bound to units 6-14 for the whole film ---------------- */
+let TEX_ON = 0;
+const TEX_LIST = [['uScA','scales_albedo.jpg',true],['uScN','scales_normal.jpg',false],['uScH','scales_height.png',false],['uStA','stone_albedo.jpg',true],['uStN','stone_normal.jpg',false],
+  ['uClA','cliff_albedo.jpg',true],['uClN','cliff_normal.jpg',false],['uGrA','ground_albedo.jpg',true],['uGrN','ground_normal.jpg',false]];
+const TEX_READY = Q.has('notex') ? Promise.resolve() : Promise.all(TEX_LIST.map(([u, f], i) => new Promise((res) => { const im = new Image(); im.onload = () => {
+    gl.activeTexture(gl.TEXTURE6 + i); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8); res(true); };
+    im.onerror = () => res(false); im.src = 'tex/' + f; }))).then((ok) => { if (Array.isArray(ok) && ok.every(Boolean)) {
+      TEX_ON = 1; for (const P of [PROG, PROG_D, PROG_P]) for (const k in P) { const pr = P[k]; gl.useProgram(pr.p); TEX_LIST.forEach(([u], i) => { if (pr.u[u]) gl.uniform1i(pr.u[u], 6 + i); }); if (pr.u.uTexOn) gl.uniform1f(pr.u.uTexOn, 1); } } });
 const SUN = V.norm([-0.80, 0.36, 0.48]);
 const NEAR = 0.3, FAR = 4000;
 const LVP = (() => { const c = [BW/2, 0, BD/2 + 6], e = V.add(c, V.mul(SUN, 320)); return mat4mul(ortho(-190, 190, -150, 150, 10, 700), lookAt(e, c, [0,1,0])); })();
@@ -1183,8 +1246,8 @@ function renderSub(t, jit, weight, first){
   gl.disable(gl.CULL_FACE);
   gl.useProgram(PROG.water.p); common(PROG.water.u); gl.uniform3f(PROG.water.u.uSpawn, SPAWN.x, 0, SPAWN.z); gl.uniform1f(PROG.water.u.uRift, smooth(0, 1.5, t) * (1 - smooth(3, 6, t)));
   gl.bindVertexArray(TERR.wvao); gl.drawArrays(gl.TRIANGLES, 0, 6);
-  gl.useProgram(PROG.lit.p); common(PROG.lit.u); gl.uniformMatrix4fv(PROG.lit.u.uM, false, IDENT); gl.bindVertexArray(STATIC.vao); gl.drawArrays(gl.TRIANGLES, 0, STATIC.count);
-  gl.useProgram(PROG_P.parts.p); common(PROG_P.parts.u);
+  gl.useProgram(PROG.lit.p); common(PROG.lit.u); gl.uniform1f(PROG.lit.u.uStoneOn, TEX_ON); gl.uniformMatrix4fv(PROG.lit.u.uM, false, IDENT); gl.bindVertexArray(STATIC.vao); gl.drawArrays(gl.TRIANGLES, 0, STATIC.count);
+  gl.useProgram(PROG_P.parts.p); common(PROG_P.parts.u); gl.uniform1f(PROG_P.parts.u.uStoneOn, TEX_ON);
   for (const q of ICE) { const pr = buildProg(q, t); if (pr <= 0) continue; gl.uniformMatrix4fv(PROG_P.parts.u.uParts, false, partsFor(q, t)); gl.uniform1f(PROG_P.parts.u.uProg, pr); gl.uniform1f(PROG_P.parts.u.uBaseY, q.y);
     const heat = q === TARGET ? smooth(39.5, T_BREAK, t) * (t < T_BREAK + 0.3 ? 1 : 0) : 0, build = pr < 1 ? 0.6 * (1 - pr) : 0;
     gl.uniform3f(PROG_P.parts.u.uTint, heat * 1.6 + build * 0.2, heat * 0.45 + build * 0.6, heat * 0.06 + build * 1.0); gl.bindVertexArray(q.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, q.mesh.count); }
@@ -1197,7 +1260,7 @@ function renderSub(t, jit, weight, first){
     let molten = cf.molten; if (c === SIEGE) { molten = 0.35 + 0.45 * smooth(28.9, 30, t) + 1.2 * smooth(33, 34.6, t) + (breathAt(t) ? 0.6 : 0); }
     const burn = s.dead ? smooth(c.death, c.death + 1.4, t) : 0;
     gl.uniformMatrix4fv(PROG_D.drg.u.uM, false, modelOf(s)); gl.uniform1f(PROG_D.drg.u.uMolten, molten); gl.uniform1f(PROG_D.drg.u.uFrost, frostOf(c, t)); gl.uniform1f(PROG_D.drg.u.uBurn, burn);
-    gl.uniform1f(PROG_D.drg.u.uScaleK, cf.scaleK); gl.uniform3f(PROG_D.drg.u.uTint, hg * 0.9, hg * 0.35, hg * 0.08);
+    gl.uniform1f(PROG_D.drg.u.uScaleK, cf.scaleK); gl.uniform1f(PROG_D.drg.u.uIsObs, c === SIEGE ? 1 : 0); gl.uniform1f(PROG_D.drg.u.uJaw, s.pose.jaw); gl.uniform3f(PROG_D.drg.u.uTint, hg * 0.9, hg * 0.35, hg * 0.08);
     gl.bindVertexArray(c.mesh.vao); gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_SHORT, 0); }
   gl.useProgram(PROG.tree.p); common(PROG.tree.u); gl.bindVertexArray(TREES.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, TREES.count, TREES.inst);
   gl.useProgram(PROG.portal.p); common(PROG.portal.u); gl.uniform1f(PROG.portal.u.uOpen, portalOpen * 0.4); gl.bindVertexArray(PORTAL.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -1272,7 +1335,7 @@ function fit(){ const dpr = Math.min(window.devicePixelRatio || 1, SMALL ? 1.5 :
 fit(); window.addEventListener('resize', fit);
 if (!CAPTURE) { let start = performance.now(); document.getElementById('again').addEventListener('click', () => { start = performance.now(); });
   const loop = (now) => { renderAt(((now - start) / 1000) % DURATION); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
-else { window.__ready = true; }
+else { TEX_READY.then(() => { window.__ready = true; }); }
 </script>
 </body>
 </html>

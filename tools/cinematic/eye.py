@@ -141,7 +141,28 @@ def skin_material(name):
     return m
 def math_mul(nt, a, k):
     n = N(nt, 'ShaderNodeMath', operation='MULTIPLY'); L(nt, a, n.inputs[0]); n.inputs[1].default_value = k; return n.outputs[0]
-SKIN = skin_material('Skin')
+TEX = os.environ.get('TEX')   # Nano Banana maps: <TEX>_albedo.png, <TEX>_normal_gl.png, <TEX>_height16.png
+def nb_skin_material(name):
+    m, nt, out = node_mat(name)
+    tc = N(nt, 'ShaderNodeTexCoord'); mp = N(nt, 'ShaderNodeMapping'); mp.inputs['Scale'].default_value = (0.2, 0.2, 0.2); L(nt, tc.outputs['Object'], mp.inputs['Vector'])
+    def img(path, color):
+        n = N(nt, 'ShaderNodeTexImage'); n.image = bpy.data.images.load(path); n.image.colorspace_settings.name = 'sRGB' if color else 'Non-Color'
+        n.projection = 'BOX'; n.projection_blend = 0.5; L(nt, mp.outputs[0], n.inputs['Vector']); return n
+    alb, nrm, hgt = img(TEX + '_albedo.png', True), img(TEX + '_normal_gl.png', False), img(TEX + '_height16.png', False)
+    nm = N(nt, 'ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.2; L(nt, nrm.outputs['Color'], nm.inputs['Color'])
+    bump = N(nt, 'ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.08
+    L(nt, hgt.outputs['Color'], bump.inputs['Height']); L(nt, nm.outputs['Normal'], bump.inputs['Normal'])
+    # the seams Nano Banana painted orange are the molten ones: emission where the albedo is hot
+    sep = N(nt, 'ShaderNodeSeparateColor'); L(nt, alb.outputs['Color'], sep.inputs[0])
+    hot = N(nt, 'ShaderNodeMath', operation='SUBTRACT'); L(nt, sep.outputs[0], hot.inputs[0]); L(nt, sep.outputs[2], hot.inputs[1])
+    hotr = N(nt, 'ShaderNodeMapRange'); L(nt, hot.outputs[0], hotr.inputs['Value']); hotr.inputs['From Min'].default_value = 0.08; hotr.inputs['From Max'].default_value = 0.45
+    heat = val(nt, 'heat', 1.0); es = N(nt, 'ShaderNodeMath', operation='MULTIPLY'); L(nt, hotr.outputs[0], es.inputs[0]); L(nt, heat.outputs[0], es.inputs[1])
+    rough = N(nt, 'ShaderNodeMapRange'); L(nt, hgt.outputs['Color'], rough.inputs['Value']); rough.inputs['To Min'].default_value = 0.55; rough.inputs['To Max'].default_value = 0.18
+    b = N(nt, 'ShaderNodeBsdfPrincipled'); L(nt, alb.outputs['Color'], b.inputs['Base Color']); L(nt, rough.outputs[0], b.inputs['Roughness'])
+    b.inputs['Coat Weight'].default_value = 0.3; b.inputs['Coat Roughness'].default_value = 0.15
+    b.inputs['Emission Color'].default_value = (1.0, 0.30, 0.04, 1); L(nt, es.outputs[0], b.inputs['Emission Strength'])
+    L(nt, bump.outputs[0], b.inputs['Normal']); L(nt, b.outputs[0], out.inputs[0]); return m
+SKIN = nb_skin_material('Skin') if TEX else skin_material('Skin')
 
 # the side of the head: a curved sheet the eye sits in, with a heavy brow above it
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=160, y_subdivisions=110, size=1)
@@ -208,7 +229,7 @@ def apply(t):
     trem = p['trem'] * 0.015 * math.sin(t * 37)
     eye.rotation_euler = Euler((p['gz'] * 1.0, 0, -p['gx']))
     mi = bpy.data.materials['Iris'].node_tree.nodes; mi['pupil'].outputs[0].default_value = max(0.025, p['pupil']); mi['glow'].outputs[0].default_value = p['glow']
-    bpy.data.materials['Skin'].node_tree.nodes['heat'].outputs[0].default_value = 0.15 + 5.0 * p['brow'] ** 2
+    bpy.data.materials['Skin'].node_tree.nodes['heat'].outputs[0].default_value = (0.4 + 5.0 * p['brow'] ** 2) if TEX else (0.15 + 5.0 * p['brow'] ** 2)
     op = p['lid']
     UL.rotation_euler = Euler((math.radians(-8 - 62 * op) + trem, 0, 0)); LL.rotation_euler = Euler((math.radians(6 + 38 * op) - trem, 0, 0))
     BROW.location = (0.15, -0.15 - 0.25 * p['brow'], 1.55 - 0.42 * p['brow']); BROW.rotation_euler = Euler((math.radians(-10 - 18 * p['brow']), math.radians(-6 - 10 * p['brow']), 0))
