@@ -1935,7 +1935,7 @@ body.playing.arena .desktop-send-list .sendup-panel { grid-column:1 / -1; }
 
 body.mode-roster #send-dock-tabs:empty { display:none; }
 /* Survival has no sends (isRosterWars / buySendOne) */
-body.mode-survival [data-mobile-panel="sends"], body.mode-survival [data-dock-tab="sends"], body.mode-survival [data-rail="send"] { display:none !important; }
+body.mode-survival [data-mobile-panel="sends"], body.mode-survival [data-dock-tab="sends"], body.mode-survival [data-rail="send"], body.mode-survival #rival-strip { display:none !important; }
 /* THE ELEMENTS CHART (Gene, 2026-11-25: "add the elements chart into the game"). Built from
    ARMOR_RULES and REACTIONS at open time, so it can never drift from the rules. */
 .el-card { width:min(96vw, 560px); padding:16px 14px; }
@@ -3805,10 +3805,14 @@ deriveBoard(Number(window.__COLS__ ?? 41), Number(window.__HALF_ROWS__ ?? 26));
    — keep the board and let the rival build the whole U instead. 41 x 57 with a
    26-row half is what the phone camera in §4 is built around: your half plus
    the river at a 17px cell fits one screen without shrinking a cell to a dot. */
-const BOARD_SIZES = { normal:[41, 26], solo:[41, 26] };
+/* SURVIVAL'S BOARD (Gene, 2026-12-15: "solo the map should be way bigger and just half as well"): half as
+   wide again and half as deep again, and the camera shows only your half (viewCropTop): with no rival,
+   the far side was empty ground taking half the screen. */
+const BOARD_SIZES = { normal:[41, 26], solo:[41, 26], survival:[61, 40] };
 let boardSizeNow = 'normal';
 function wantedBoardSize() {
   if (window.__COLS__) return null;                 // the harness pinned it; leave it alone
+  if (selectedMatchMode() === 'survival') return 'survival';
   return (soloRules && seatsOn(PLAYER_HALF) === 1 && seatsOn(ENEMY_HALF) === 1) ? 'solo' : 'normal';
 }
 /* Re-derive the board and everything downstream of it. Safe to call between
@@ -4897,7 +4901,10 @@ const SURVIVAL_DIFFICULTY = {
 };
 function survivalDiffKey() { const k = typeof profile === 'object' && profile ? profile.survivalDiff : null; return SURVIVAL_DIFFICULTY[k] ? k : 'normal'; }
 function survivalDifficulty() { return SURVIVAL_DIFFICULTY[survivalDiffKey()]; }
-function survivalWavePay(n, leaked) { return Math.round((80 + 10 * n) * (leaked === 0 ? 1.25 : 1) * survivalDifficulty().pay); }
+/* Creep HP rides ECON_SCALE (the board's width), so Survival's start gold and wave pay do too, relative to
+   the normal board they were tuned on. */
+function survivalEconRel() { return typeof ECON_SCALE === 'number' ? ECON_SCALE / Math.pow(BOARD_SIZES.normal[0] / REFERENCE_COLS, 1.5) : 1; }
+function survivalWavePay(n, leaked) { return Math.round((80 + 10 * n) * (leaked === 0 ? 1.25 : 1) * survivalDifficulty().pay * survivalEconRel()); }
 /* Roster Wars has neutral waves too (Gene, 2026-11-25: "there also no waves in the roster mode").
    Abdy's branch ran it without; only Classic Wars is sends-only now. */
 function hasNeutralWaves(mode = matchMode) { return mode !== 'classic'; }
@@ -5551,7 +5558,7 @@ function resetMatchState() {
   const lives = startingLives();
   // the seat you took in the lobby decides your lane colour and home ground
   const mySeats = seatsOn(PLAYER_HALF), mySeat = humanSeatIndex();
-  player = { gold:matchMode === 'survival' ? SURVIVAL_START_GOLD : START_GOLD, income:0, lives, kills:0, lumber:START_LUMBER, woodIncome:0, woodBank:0, shrine:1, races:[selectedRace.id], lumberSpent:0, startLives:lives,
+  player = { gold:matchMode === 'survival' ? Math.round(SURVIVAL_START_GOLD * survivalEconRel()) : START_GOLD, income:0, lives, kills:0, lumber:START_LUMBER, woodIncome:0, woodBank:0, shrine:1, races:[selectedRace.id], lumberSpent:0, startLives:lives,
     seat:mySeat, lane:localSeatLane(PLAYER_HALF, mySeat, mySeats), zone:seatZone(PLAYER_HALF, mySeat, mySeats) };
   const questGold = mp.active ? 0 : 25 * (ensureDaily().done.length || 0);
   if (questGold) { player.gold += questGold; log(`🗒 Daily quest reward: +${questGold}g starting gold.`); }
@@ -5675,7 +5682,9 @@ function spawnCreep(waveDef, half, side, sent = false) {
   // CREEP_HP_SCALE keeps HP in step with the purse at any board width, and
   // applies to bosses and sends too so nothing drifts out of proportion.
   const sDiff = matchMode === 'survival' && !sent ? survivalDifficulty() : null;   // Survival's WAVES difficulty
-  const baseHp = Math.round((waveDef.hp || 1) * hpScale * (jugg ? 2.4 : 1) * CREEP_HP_SCALE * overtimeHpMult() * (sDiff ? sDiff.hp : 1));
+  // the big Survival board gives a longer maze than its width alone pays for (Poison reached wave 42): +10% health there
+  const bigBoard = sDiff && boardSizeNow === 'survival' ? 1.1 : 1;
+  const baseHp = Math.round((waveDef.hp || 1) * hpScale * (jugg ? 2.4 : 1) * CREEP_HP_SCALE * overtimeHpMult() * (sDiff ? sDiff.hp : 1) * bigBoard);
   const spd = waveDef.spd * (jugg ? .6 : 1);
   const armor = (waveDef.armor || 0) + (waveDef.boss ? 0 : TRAIT.armorBonus) + (jugg ? 4 : 0) + (sDiff ? sDiff.armor : 0);
   const aClass = jugg ? 'fortified' : (waveDef.aClass || 'medium');
@@ -18191,7 +18200,8 @@ function smoothZoomTo(nextScale, anchor = null) {
   let y = point.y - frameBase.top - contentY * z;
   const sw = frameBase.width * z, sh = frameBase.height * z;
   x = sw <= rect.width ? (rect.width - sw) / 2 - frameBase.left : Math.max(rect.width - sw - frameBase.left, Math.min(-frameBase.left, x));
-  y = sh <= rect.height ? (rect.height - sh) / 2 - frameBase.top : Math.max(rect.height - sh - frameBase.top, Math.min(-frameBase.top, y));
+  const crop = (frameBase.crop || 0) * z, shown = sh - crop;   // Survival frames only your half (viewCropRows)
+  y = shown <= rect.height ? (rect.height - shown) / 2 - crop - frameBase.top : Math.max(rect.height - sh - frameBase.top, Math.min(-frameBase.top - crop, y));
   if (Math.abs(z - fromScale) > .02) { const _t = performance.now(); if (_t - (smoothZoomTo._sfxAt || 0) > 130) { smoothZoomTo._sfxAt = _t; SFX.play(z > fromScale ? 'zoomin' : 'zoomout'); } }
   camAnim = { z, x, y };
 }
@@ -18274,12 +18284,16 @@ function fitBoardToViewport() {
     };
   }
   lastFitW = vw; lastFitH = vh;
-  const scale = Math.min(vw / BOARD_W, vh / BOARD_H);
-  frameBase = { width:BOARD_W * scale, height:BOARD_H * scale, left:(vw - BOARD_W * scale) / 2, top:(vh - BOARD_H * scale) / 2 };
+  const cropRows = viewCropRows(), visH = BOARD_H * (ROWS - cropRows) / ROWS;
+  const scale = Math.min(vw / BOARD_W, vh / visH);
+  const cropPx = BOARD_H * scale * cropRows / ROWS;
+  frameBase = { width:BOARD_W * scale, height:BOARD_H * scale, left:(vw - BOARD_W * scale) / 2, top:(vh - visH * scale) / 2 - cropPx, crop:cropPx };
   frame.style.width = `${frameBase.width}px`;
   frame.style.height = `${frameBase.height}px`;
   frame.style.left = `${frameBase.left}px`;
   frame.style.top = `${frameBase.top}px`;
+  // Survival: the rows above your river are cut out of the frame itself, so no zoom or pan can show them
+  frame.style.clipPath = cropPx > 0 ? `inset(${cropPx.toFixed(1)}px 0 0 0)` : '';
   if (anchor && Number.isFinite(anchor.u) && Number.isFinite(anchor.v)) {
     mapOffsetX = vw / 2 - frameBase.left - anchor.u * frameBase.width * mapZoomScale;
     mapOffsetY = vh / 2 - frameBase.top - anchor.v * frameBase.height * mapZoomScale;
@@ -18294,8 +18308,10 @@ function applyMapTransform() {
   const vw = viewport.clientWidth, vh = viewport.clientHeight;
   if (scaledW <= vw) mapOffsetX = (vw - scaledW) / 2 - frameBase.left;
   else mapOffsetX = Math.max(vw - scaledW - frameBase.left, Math.min(-frameBase.left, mapOffsetX));
-  if (scaledH <= vh) mapOffsetY = (vh - scaledH) / 2 - frameBase.top;
-  else mapOffsetY = Math.max(vh - scaledH - frameBase.top, Math.min(-frameBase.top, mapOffsetY));
+  // the framed part starts frameBase.crop below the board's top edge (Survival shows only your half)
+  const crop = (frameBase.crop || 0) * mapZoomScale, shownH = scaledH - crop;
+  if (shownH <= vh) mapOffsetY = (vh - shownH) / 2 - crop - frameBase.top;
+  else mapOffsetY = Math.max(vh - scaledH - frameBase.top, Math.min(-frameBase.top - crop, mapOffsetY));
   $('map-frame').style.transform = `translate(${mapOffsetX}px, ${mapOffsetY}px) scale(${mapZoomScale})`;
   // the backdrop behind the board moves at a quarter of the pan: depth for free, on the compositor
   const vp = $('map-viewport');
@@ -18318,6 +18334,8 @@ function setMapZoom(nextScale, anchor = null, fromScale = mapZoomScale, fromOffs
   applyMapTransform();
 }
 function resetMapZoom() { mapZoomScale = 1; mapOffsetX = 0; mapOffsetY = 0; applyMapTransform(); }
+/* Rows hidden above the camera: in Survival everything north of the river (creeps spawn in it). */
+function viewCropRows() { return matchMode === 'survival' && !mp.active && typeof RIVER_TOP === 'number' ? Math.max(0, RIVER_TOP) : 0; }
 /* Put the camera on YOUR ground at a scale you can build at. On a board this
    wide, "fit the whole thing" is an overview — opening a match there showed the
    player a 3px cell and no way to know that zooming was the point. Frames the
@@ -21156,6 +21174,7 @@ const RELEASE_NOTES = [
     'Fixed: broken text on the Buy-lumber button and in the send list, a defeat with no kills scoring thousands of points, and the summary\'s way home (now ⌂ Home).',
   ] },
   { date:'2026-12-15', title:'Survival is pure defence', items:[
+    'Survival plays on its own, bigger board (61 columns, 40 rows a side, against 41 and 26) and the camera shows only your half: the far side is cut away and the rival strip is gone. Starting gold and wave pay grow with the board, as creep health already did.',
     'Survival has no sends and no roster any more, and no passive income: gold comes from kills and from wave pay (as each wave starts, the one before pays 80g + 10g a wave, +25% if none of it leaked). You start with 150g.',
     'A WAVES difficulty in the lobby sets the creeps\' strength, separately from lives: Relaxed ×0.9 health, Standard ×1.25 health +1 armour, Hard ×1.6 +3 armour, Brutal ×2.1 +5 armour. Harder waves pay a little less per wave but score more points.',
   ] },
