@@ -345,6 +345,21 @@ body.playing .toast-layer { top:calc(112px + env(safe-area-inset-top)); }
 .lb-live { color:#8ee89f; font-style:normal; font-size:8px; vertical-align:middle; }
 .lb-room { margin-top:9px; color:#9fb0d2; font:500 10px 'DM Mono',monospace; letter-spacing:.03em; }
 .lb-ready:disabled { opacity:.55; }
+/* lobby match settings (lobbySettingsHTML) */
+.lb-set { margin:10px 0 4px; border:1px solid #26365c; border-radius:12px; background:#0e1628; }
+.lb-set > summary { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; padding:0 12px; cursor:pointer; list-style:none; }
+.lb-set > summary::-webkit-details-marker { display:none; }
+.lb-set > summary small { color:#9fb0d4; font-size:11px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.lb-set > summary::after { content:'▾'; color:#77d6ff; font-size:12px; }
+.lb-set[open] > summary::after { content:'▴'; }
+.lb-set-row { display:grid; gap:5px; padding:6px 12px 8px; border-top:1px solid #1b2744; }
+.lb-set-title { color:#8e98b7; font:700 11px 'DM Mono',monospace; letter-spacing:.12em; }
+.lb-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.lb-chip { min-height:44px; padding:0 12px; border:1px solid #2e3b5c; border-radius:10px; background:#101a30; color:#c3cfe8; font:600 13px Manrope,system-ui,sans-serif; }
+.lb-chip.on { border-color:#77d6ff; background:#12314e; color:#eafcff; }
+.lb-chip:active { transform:scale(.97); }
+.lb-set-help { color:#8e98b7; font-size:11px; }
+.lb-set-note { margin:0; padding:6px 12px; color:#ffd86b; font-size:11px; }
 .lb-solo { display:flex; align-items:flex-start; gap:8px; margin-top:10px; padding:8px 9px; border:1px solid #34497a; border-radius:9px; background:#101a30; color:#c3cfe8; font-size:10px; line-height:1.5; }
 .lb-solo input { margin-top:1px; accent-color:#77d6ff; }
 .lb-solo b { color:#eafcff; }
@@ -5468,7 +5483,7 @@ function resetMatchState() {
     enemy.playbook = pb;
     if (pb) log(`The rival has studied ${pb.games} of your ${races.find((r) => r.id === rivalRace)?.name || rivalRace} games and is trying your maze against you.`);
   }
-  wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false; clockAnnounced = 0;
+  wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false; clockAnnounced = 0; applyMatchLength();
   // a new match starts every side's pool full again
   mp.incomeSent=-999;mp.seatIncome={};
   mp.myLeaks = 0; mp.leaksSent = -1; mp.seatLeaks = {}; mp.seatLives = {}; mp.botLivesSent = {}; mp.seatSnaps = {}; mp.viewSeat = null;
@@ -12036,14 +12051,23 @@ function payIncome() {
    - 15:00  the match ends: more lifeforce wins; level on lives, higher income wins.
    Survival, the Daily gauntlet and online rooms keep their own rules. */
 const MATCH_CLOCK = { warn:600, overtime:720, end:900, hpPerMin:.25, leakMult:2 };
-function matchHasClock() { return !mp.active && !matchIsDaily && matchMode !== 'survival' && typeof enemy !== 'undefined' && !!enemy; }
+/* MATCH LENGTH is a lobby setting (Gene, 2026-12-15: "add more menus in the game lobby so you can adjust
+   match settings pregame"): 10, 15 (default) or 20 minutes, or no limit. Overtime is always the last three
+   minutes and the countdown the last five. */
+const MATCH_LENGTHS = [10, 15, 20, 0];
+function matchLengthSetting() { const m = Number(typeof profile === 'object' && profile ? profile.matchLength : 15); return MATCH_LENGTHS.includes(m) ? m : 15; }
+function applyMatchLength(min = matchLengthSetting()) {
+  MATCH_CLOCK.end = min * 60; MATCH_CLOCK.overtime = Math.max(0, MATCH_CLOCK.end - 180); MATCH_CLOCK.warn = Math.max(0, MATCH_CLOCK.end - 300);
+}
+function matchHasClock() { return MATCH_CLOCK.end > 0 && !mp.active && !matchIsDaily && matchMode !== 'survival' && typeof enemy !== 'undefined' && !!enemy; }
 function inOvertime() { return matchHasClock() && simTime >= MATCH_CLOCK.overtime; }
 function overtimeHpMult() { return inOvertime() ? 1 + MATCH_CLOCK.hpPerMin * (simTime - MATCH_CLOCK.overtime) / 60 : 1; }
 let clockAnnounced = 0;
 function tickMatchClock() {
   if (!matchHasClock() || matchOver) return;
-  if (clockAnnounced < 1 && simTime >= MATCH_CLOCK.warn) { clockAnnounced = 1; showToast('<b>⏱ 5 minutes left</b><span>Overtime at 12:00, the match ends at 15:00 — most lives wins</span>'); }
-  if (clockAnnounced < 2 && simTime >= MATCH_CLOCK.overtime) { clockAnnounced = 2; showToast('<b>⏱ OVERTIME</b><span>Creeps grow stronger every minute and every leak costs double</span>'); log('Overtime: new creeps get +25% HP per minute and leaks cost double. The match ends at 15:00.'); }
+  const mmss = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  if (clockAnnounced < 1 && simTime >= MATCH_CLOCK.warn) { clockAnnounced = 1; showToast(`<b>⏱ 5 minutes left</b><span>Overtime at ${mmss(MATCH_CLOCK.overtime)}, the match ends at ${mmss(MATCH_CLOCK.end)} — most lives wins</span>`); }
+  if (clockAnnounced < 2 && simTime >= MATCH_CLOCK.overtime) { clockAnnounced = 2; showToast('<b>⏱ OVERTIME</b><span>Creeps grow stronger every minute and every leak costs double</span>'); log(`Overtime: new creeps get +25% HP per minute and leaks cost double. The match ends at ${MATCH_CLOCK.end / 60}:00.`); }
   if (simTime >= MATCH_CLOCK.end) {
     const mine = player.lives, theirs = enemy.lives;
     const win = mine !== theirs ? mine > theirs : (player.income || 0) >= (enemy.income || 0);
@@ -12062,7 +12086,7 @@ function endMatch(result, broadcast = true, reason = '') {
   if (reason === 'clock') {
     const tally = `${player.lives} lives to ${enemy.lives}`;
     banner.textContent = result === 'victory' ? `★ VICTORY ON TIME — ${tally}` : `☠ DEFEAT ON TIME — ${tally}`;
-    log(`Time. The match ends at 15:00 with ${tally}${player.lives === enemy.lives ? ', decided on income' : ''}.`);
+    log(`Time. The match ends at ${MATCH_CLOCK.end / 60}:00 with ${tally}${player.lives === enemy.lives ? ', decided on income' : ''}.`);
   } else if (result === 'victory') { banner.textContent = '★ VICTORY — THE ENEMY SHIP HAS FALLEN'; log('Victory! The rival force is out of lifeforce. Restart to run it back.'); }
   else { banner.textContent = '☠ DEFEAT — YOUR SHIP HAS FALLEN'; log('Your ship has fallen. Restart the match to test another maze.'); }
   if (mp.active && broadcast) mpSend({t:'over',result,team:mp.team,match:mp.matchId,leaks:{...mp.seatLeaks,[mpMySeatKey()]:mp.myLeaks}});
@@ -18895,6 +18919,54 @@ function lobbyBoardGuide(myHalf) {
   };
   return `<div class="lb-map" aria-label="Seats, team colours and board positions">${matchMode==='survival'?'':band(foes,false)}${band(myHalf,true)}</div>`;
 }
+/* MATCH SETTINGS IN THE LOBBY. The home screen's setup selects stay the one source of truth (the
+   match reads them when it starts); the lobby shows them as rows of chips a thumb can hit, plus the
+   match length. Offline only: an online room keeps the host's setup. The store build offers the
+   1.0 scope (mode, rival, length). */
+function lobbySettingRows() {
+  const opt = (id) => [...(document.getElementById(id)?.options || [])].map((o) => ({ v:o.value, label:o.textContent.split('•')[0].trim(), note:(o.textContent.split('•')[1] || '').trim() }));
+  const cur = (id) => document.getElementById(id)?.value;
+  const survival = selectedMatchMode() === 'survival';
+  const rows = [
+    { key:'mode', id:'mode-select', title:'MODE', opts:opt('mode-select'), value:cur('mode-select') },
+    survival ? null : { key:'ai', id:'ai-select', title:'RIVAL', opts:opt('ai-select'), value:cur('ai-select') },
+    SITE_DEV_BUILD ? { key:'lives', id:'lives-select', title:'LIVES', opts:opt('lives-select'), value:cur('lives-select') } : null,
+    survival ? null : { key:'length', title:'LENGTH', value:String(matchLengthSetting()),
+      opts:MATCH_LENGTHS.map((m) => ({ v:String(m), label:m ? `${m} min` : 'No limit', note:m ? `overtime from ${m - 3}:00` : 'until a side runs out of lives' })) },
+    SITE_DEV_BUILD ? { key:'builders', id:'builders-select', title:'BUILDERS', opts:opt('builders-select'), value:cur('builders-select') } : null,
+    SITE_DEV_BUILD ? { key:'elements', id:'elements-select', title:'ELEMENTS', opts:opt('elements-select'), value:cur('elements-select') } : null,
+  ];
+  return rows.filter((r) => r && r.opts.length);
+}
+function lobbySettingsHTML() {
+  const rows = lobbySettingRows();
+  const summary = rows.map((r) => (r.opts.find((o) => o.v === r.value) || r.opts[0]).label).join(' · ');
+  const open = profile.lbSettingsOpen !== false;
+  return `<details class="lb-set" ${open ? 'open' : ''}><summary><span class="lb-map-label">MATCH SETTINGS</span><small>${escapeHTML(summary)}</small></summary>
+    ${soloRules && selectedMatchMode() !== 'survival' ? '<p class="lb-set-note">Solo rules are on: they set the mode to Classic Wars and the rival to Brutal when the match starts.</p>' : ''}
+    ${rows.map((r) => {
+      const on = r.opts.find((o) => o.v === r.value) || r.opts[0];
+      return `<div class="lb-set-row"><span class="lb-set-title">${r.title}</span><div class="lb-chips" role="group" aria-label="${r.title.toLowerCase()}">${r.opts.map((o) =>
+        `<button type="button" class="lb-chip ${o.v === on.v ? 'on' : ''}" data-lb-set="${r.key}" data-v="${escapeHTML(o.v)}" aria-pressed="${o.v === on.v}" title="${escapeHTML(o.label + (o.note ? ' — ' + o.note : ''))}">${escapeHTML(o.label)}</button>`).join('')}</div>
+        ${on.note ? `<small class="lb-set-help">${escapeHTML(on.note)}</small>` : ''}</div>`;
+    }).join('')}</details>`;
+}
+function wireLobbySettings(box) {
+  const det = box.querySelector('.lb-set');
+  det?.addEventListener('toggle', () => { profile.lbSettingsOpen = det.open; saveProfile(); });
+  box.querySelectorAll('[data-lb-set]').forEach((b) => b.addEventListener('click', () => {
+    const key = b.dataset.lbSet, v = b.dataset.v;
+    if (key === 'length') { profile.matchLength = Number(v); saveProfile(); applyMatchLength(); }
+    else {
+      const row = lobbySettingRows().find((r) => r.key === key), sel = row && document.getElementById(row.id);
+      if (!sel || ![...sel.options].some((o) => o.value === v)) return;
+      sel.value = v; sel.dispatchEvent(new Event('change', { bubbles:true }));
+      if (key === 'mode') { matchMode = selectedMatchMode(); ensureRoster(); }
+    }
+    SFX.play?.('click');
+    renderLobby(true);
+  }));
+}
 function renderLobby(force) {
   const box = $('lobby');
   if (!box) return;
@@ -18939,6 +19011,7 @@ function renderLobby(force) {
       <p class="lb-hint">${canEdit ? 'Tap a seat to change who sits there. Teammates share lives and build one board together, each in their own lane.' : 'Only the host changes seats. Tap an open seat to sit in it. Teammates share lives and build one board together.'}</p>
       ${solo ? `<label class="lb-solo"><input type="checkbox" id="lb-solo" ${soloRules ? 'checked' : ''}>
         <span><b>Solo rules</b> — sends only, no neutral waves, and a brutal rival that builds the whole far side rather than a corner of it. One player, one very hard opponent.</span></label>` : ''}
+      ${mp.active ? '' : lobbySettingsHTML()}
       <div class="lb-elem-head"><span class="lb-map-label">YOUR ELEMENT</span><small>${randomPair ? 'Random pair' : randomRace ? 'Random' : selectedRace.name}</small></div>
       <div class="lb-races">${races.filter((r) => raceUnlocked(r.id)).map((r) => `
         <button class="lb-race ${!randomRace && r.id === selectedRace.id ? 'on' : ''}" data-lb-race="${r.id}" style="--race:${r.color}" aria-label="${r.name}" aria-pressed="${!randomRace && r.id === selectedRace.id}" title="${r.name} — ${r.trait}">
@@ -18960,6 +19033,7 @@ function renderLobby(force) {
     if (back) try { back.focus({ preventScroll:true }); } catch (e) { /* older browsers */ }
   }
   $('lb-team-up')?.addEventListener('click',mpTeamUpAgainstComputers);
+  wireLobbySettings(box);
   $('lb-solo')?.addEventListener('change', (e) => { soloRules = e.target.checked; profile.soloRules = soloRules; saveProfile(); renderLobby(true); });
   box.querySelectorAll('[data-lb-race]').forEach((b) => b.addEventListener('click', () => lobbyPickRace(b.dataset.lbRace)));
   box.querySelectorAll('[data-lb-cycle]').forEach((b) => b.addEventListener('click', () => {
@@ -20976,6 +21050,10 @@ const RELEASE_NOTES = [
     'Glow & smoke turns itself off, and says so, if it is slowing your device down.',
     'Fixed: broken text on the Buy-lumber button and in the send list, a defeat with no kills scoring thousands of points, and the summary\'s way home (now ⌂ Home).',
   ] },
+  { date:'2026-12-15', title:'Match settings in the lobby', items:[
+    'The lobby has a MATCH SETTINGS panel: mode, rival, lives, match length, builders and elements, as chips you can tap right before you start. It folds away, and remembers whether you left it open.',
+    'Match length is new: 10, 15 or 20 minutes, or no limit. Overtime is always the last three minutes; the app keeps your choice for next time.',
+  ] },
   { date:'2026-12-14', title:'A 15-minute clock, a rival that defends, and fairer tower tiers', items:[
     'Matches against a rival now last at most 15 minutes. From 10:00 the timer counts down; at 12:00 overtime starts (new creeps gain 25% HP a minute and every leak costs double); at 15:00 the side with more lives wins.',
     'The rival defends itself: when it is leaking, or your sends are swarming its half, it moves its gold into towers instead of its own sends. Spamming Miners no longer flattens a Relaxed or Standard rival in under three minutes.',
@@ -21443,7 +21521,7 @@ function learnContent() {
     learnSec('basics', 'BASICS — how a match works', `<div class="learn-list">
       ${row('Maze', 'Build towers on your half to lengthen the creeps\' path. You can never seal the lane completely, or build a tower that would wall in a creep already walking it.')}
       ${row('Waves', 'In modes with waves, creeps walk your maze each wave, and every one that gets through costs a life. Sends from the rival walk it too.')}
-      ${row('Clock', `Against a rival a match lasts at most ${MATCH_CLOCK.end / 60} minutes. Overtime starts at ${MATCH_CLOCK.overtime / 60}:00: new creeps gain +${Math.round(MATCH_CLOCK.hpPerMin * 100)}% HP a minute and every leak costs double. At ${MATCH_CLOCK.end / 60}:00 the side with more lives wins.`)}
+      ${MATCH_CLOCK.end <= 0 ? row('Clock', 'No time limit: the match runs until a side is out of lives. Set a length in the lobby\'s Match settings.') : row('Clock', `Against a rival a match lasts at most ${MATCH_CLOCK.end / 60} minutes (set in the lobby). Overtime starts at ${MATCH_CLOCK.overtime / 60}:00: new creeps gain +${Math.round(MATCH_CLOCK.hpPerMin * 100)}% HP a minute and every leak costs double. At ${MATCH_CLOCK.end / 60}:00 the side with more lives wins.`)}
       ${row('Sends', 'Spend gold to send creeps down the rival\'s lanes. Every send raises your income for the rest of the match.')}
       ${row('Lumber', `Buy it with gold (${hudNum(lumberPrice())}g right now; the price rises with your income). It levels your shrine for bigger sends, buys a second element, fits tower wards, or pays for attackers that break the rival's towers.`)}
       ${row('Elements', 'Most elements hit one armour colour ×1.5 and another ×0.6; a few hit every colour the same. A creep\'s colour is its armour.')}
