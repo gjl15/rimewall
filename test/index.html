@@ -1934,6 +1934,8 @@ body.playing.arena .desktop-send-list .sendup-panel { grid-column:1 / -1; }
 .sendup-buy:disabled { opacity:.45; }
 
 body.mode-roster #send-dock-tabs:empty { display:none; }
+/* Survival has no sends (isRosterWars / buySendOne) */
+body.mode-survival [data-mobile-panel="sends"], body.mode-survival [data-dock-tab="sends"], body.mode-survival [data-rail="send"] { display:none !important; }
 /* THE ELEMENTS CHART (Gene, 2026-11-25: "add the elements chart into the game"). Built from
    ARMOR_RULES and REACTIONS at open time, so it can never drift from the rules. */
 .el-card { width:min(96vw, 560px); padding:16px 14px; }
@@ -4872,7 +4874,30 @@ function rosterSend(id) { return SENDS.find(send=>send.id===id); }
 let rosterNextLane = 'west';
 let rosterSelectedSlot = 0;
 let rosterRecruitId = '';
-function isRosterWars() { return matchMode === 'roster' || matchMode === 'survival'; }   // Survival has a roster too (Abdy, 2026-12-08)
+/* Survival no longer has a roster or sends (Gene, 2026-12-15: "solo mode shouldn't have creeps for sends,
+   the waves should be harder ... income via tower upgrades or just no income at all"). Abdy gave Survival a
+   roster on 2026-12-08; sending at your own half for income made a solo run an income race against nobody. */
+function isRosterWars() { return matchMode === 'roster'; }
+/* SURVIVAL ECONOMY: no passive income. Gold comes from kills and from WAVE PAY: when a wave starts, the
+   one before it pays 80g + 10g a wave, +25% if none of it leaked. It is paid on the wave clock rather
+   than on a clean clear because paying only for clears snowballed: a run that held got rich (wave 42) and
+   one that slipped starved (Ice died at wave 7 on Hard with 61 untouched towers). Survival also starts
+   with SURVIVAL_START_GOLD, since there is no trickle to build the first maze from. WAVES difficulty is
+   its own setting (profile.survivalDiff, default Standard): creep strength, apart from lives. */
+const SURVIVAL_START_GOLD = 150;
+const SURVIVAL_DIFFICULTY = {
+  // measured with a maze-then-upgrade bot, 25 lives (Ice / Fire / Poison): Standard reached waves 26 / 25 / 31 and
+  // Hard 20 / 20 / 25; Relaxed and Brutal are set one notch either side (an earlier, softer table put them at
+  // 35-42 and 14-19). Standard is a notch above the old Survival, as asked ("the waves should be harder").
+  // Water starves early on Standard and up (wave 7): its cheap rungs cannot hold wave 4's armour or wave 5's air.
+  relaxed:{ hp:.9,  armor:0, pay:1.1,  label:'creeps ×0.9 health, wave pay +10%' },
+  normal: { hp:1.25, armor:1, pay:1,   label:'creeps ×1.25 health, +1 armour' },
+  hard:   { hp:1.6, armor:3, pay:.9,   label:'creeps ×1.6 health, +3 armour, wave pay −10%' },
+  brutal: { hp:2.1, armor:5, pay:.8,   label:'creeps ×2.1 health, +5 armour, wave pay −20%' },
+};
+function survivalDiffKey() { const k = typeof profile === 'object' && profile ? profile.survivalDiff : null; return SURVIVAL_DIFFICULTY[k] ? k : 'normal'; }
+function survivalDifficulty() { return SURVIVAL_DIFFICULTY[survivalDiffKey()]; }
+function survivalWavePay(n, leaked) { return Math.round((80 + 10 * n) * (leaked === 0 ? 1.25 : 1) * survivalDifficulty().pay); }
 /* Roster Wars has neutral waves too (Gene, 2026-11-25: "there also no waves in the roster mode").
    Abdy's branch ran it without; only Classic Wars is sends-only now. */
 function hasNeutralWaves(mode = matchMode) { return mode !== 'classic'; }
@@ -5520,12 +5545,13 @@ function resetMatchState() {
   try { resetSendPace(); } catch (e) { /* purses not built yet */ }
   rosterNextLane = 'west'; rosterSelectedSlot = 0; rosterRecruitId = '';
   document.body.classList.toggle('mode-roster', matchMode === 'roster');
+  document.body.classList.toggle('mode-survival', matchMode === 'survival');
   desktopSendTab = matchMode === 'roster' ? 'roster' : 'sends';
   document.querySelectorAll('.nav-roster').forEach((b) => { b.hidden = matchMode !== 'roster'; });
   const lives = startingLives();
   // the seat you took in the lobby decides your lane colour and home ground
   const mySeats = seatsOn(PLAYER_HALF), mySeat = humanSeatIndex();
-  player = { gold:START_GOLD, income:0, lives, kills:0, lumber:START_LUMBER, woodIncome:0, woodBank:0, shrine:1, races:[selectedRace.id], lumberSpent:0, startLives:lives,
+  player = { gold:matchMode === 'survival' ? SURVIVAL_START_GOLD : START_GOLD, income:0, lives, kills:0, lumber:START_LUMBER, woodIncome:0, woodBank:0, shrine:1, races:[selectedRace.id], lumberSpent:0, startLives:lives,
     seat:mySeat, lane:localSeatLane(PLAYER_HALF, mySeat, mySeats), zone:seatZone(PLAYER_HALF, mySeat, mySeats) };
   const questGold = mp.active ? 0 : 25 * (ensureDaily().done.length || 0);
   if (questGold) { player.gold += questGold; log(`🗒 Daily quest reward: +${questGold}g starting gold.`); }
@@ -5648,9 +5674,10 @@ function spawnCreep(waveDef, half, side, sent = false) {
   const jugg = role === 'juggernaut' && !sent;   // sends carry their own tuned stats; don't multiply them again
   // CREEP_HP_SCALE keeps HP in step with the purse at any board width, and
   // applies to bosses and sends too so nothing drifts out of proportion.
-  const baseHp = Math.round((waveDef.hp || 1) * hpScale * (jugg ? 2.4 : 1) * CREEP_HP_SCALE * overtimeHpMult());
+  const sDiff = matchMode === 'survival' && !sent ? survivalDifficulty() : null;   // Survival's WAVES difficulty
+  const baseHp = Math.round((waveDef.hp || 1) * hpScale * (jugg ? 2.4 : 1) * CREEP_HP_SCALE * overtimeHpMult() * (sDiff ? sDiff.hp : 1));
   const spd = waveDef.spd * (jugg ? .6 : 1);
-  const armor = (waveDef.armor || 0) + (waveDef.boss ? 0 : TRAIT.armorBonus) + (jugg ? 4 : 0);
+  const armor = (waveDef.armor || 0) + (waveDef.boss ? 0 : TRAIT.armorBonus) + (jugg ? 4 : 0) + (sDiff ? sDiff.armor : 0);
   const aClass = jugg ? 'fortified' : (waveDef.aClass || 'medium');
   const shieldMax = role === 'shieldbearer' ? Math.round(baseHp * .38) : 0;
   const onDeath = role === 'deathheal' ? 'heal' : (role === 'deathshield' ? 'shield' : null);
@@ -12040,6 +12067,12 @@ function waveDefFor(waveNumber) {
 }
 function launchNextWave() {
   if (!hasNeutralWaves()) return;
+  if (matchMode === 'survival' && wave >= 1 && !matchOver) {   // Survival's income: the wave just past pays as the next starts
+    const leaked = (waveBoards[wave] || {}).leaked || 0, pay = survivalWavePay(wave, leaked);
+    player.gold += pay; hudTick('gold-label');
+    pushFx({ kind:'num', x:DOOR_C + .5, y:S_GATE_R - 1.5, text:`+${pay}`, until:simTime + 1.6, color:'#f5d36d', big:true });
+    log(`Wave ${wave} pays +${pay}g${leaked === 0 ? ' (+25%, nothing leaked)' : ''}.`);
+  }
   wave += 1;
   // the source map's per-level defender payout, alongside the Wars income clock
 
@@ -12083,7 +12116,7 @@ function payWoodIncome(purse) {
 }
 function payIncome() {
   const due = levelPayDue; levelPayDue = 0;   // wave pay rides this tick
-  const paid = goldIncomePerCycle(player.income) + due;
+  const paid = (matchMode === 'survival' ? 0 : goldIncomePerCycle(player.income)) + due;   // Survival: no passive income
   player.gold += paid;
   hudTick('gold-label');
   /* LUMBER PAYS ITSELF BACK, SLOWLY. Lumber had exactly one faucet — 500 gold —
@@ -12106,7 +12139,7 @@ function payIncome() {
   // float it over YOUR door. This was x:15.9,y:25.2 — the middle of the old
   // 32x49 board — which on the current board lands in the rival's half, so the
   // one signal that says "income just paid" appeared nowhere near the player.
-  pushFx({ kind:'num', x:DOOR_C + .5, y:S_GATE_R - 1.5, text:`+${paid}`, until:simTime + 1.4, color:'#f5d36d', big:true });
+  if (paid > 0) pushFx({ kind:'num', x:DOOR_C + .5, y:S_GATE_R - 1.5, text:`+${paid}`, until:simTime + 1.4, color:'#f5d36d', big:true });
 }
 /* THE MATCH CLOCK (audit 2026-12-12, Gene 2026-12-14: "go with best recs"). Matches against a
    rival had no end but lifeforce, and both economies compound, so a duel could run 20+ minutes
@@ -12381,8 +12414,8 @@ function matchPoints(m) {
     + 900 * ((m.wave || 0) / (secs / 60))
     + (m.result === 'victory' ? 4000 : 0)
     - 40 * (m.livesLost || 0);
-  // survival has no rival, so its difficulty dial is not a handicap
-  const diff = m.mode === 'survival' ? 1 : (DIFF_MULT[m.difficulty] ?? 1);
+  // survival's difficulty sets the waves' strength now (SURVIVAL_DIFFICULTY), so it scores like a rival's
+  const diff = DIFF_MULT[m.difficulty] ?? 1;
   return Math.max(0, Math.round(raw * (LIFE_MULT[startLives] ?? 1) * diff));
 }
 /* Runs are only ever ranked against runs of the same shape. */
@@ -12531,7 +12564,7 @@ function commitMatchStats(result) {
      not comparable and a board is just a list. */
   matchStats.seed = lastMatchSeed ?? null;
   matchStats.startLives = player.startLives || startingLives();
-  matchStats.difficulty = document.getElementById('ai-select')?.value || 'normal';
+  matchStats.difficulty = matchMode === 'survival' ? survivalDiffKey() : (document.getElementById('ai-select')?.value || 'normal');
   matchStats.daily = !!matchIsDaily;
   matchStats.name = profile.name || '';
   matchStats.aid = profile.anonId || '';
@@ -17609,6 +17642,7 @@ function buyLumberAll() {
   return n;
 }
 function buySendOne(id) {
+  if (matchMode === 'survival') return log('Survival has no sends: gold comes from kills and from every wave you clear.');
   const send=SENDS.find(s=>s.id===id);if(!send)return false;
   if (!battleRunning) return log('Start a match before sending.');
   if (player.shrine < send.shrine) return log(`${send.name} needs Shrine level ${send.shrine}.`);
@@ -18701,7 +18735,7 @@ const Coach = {
     if (profile.onboarded || mp.active || isRosterWars()) return;
     // modes with no neutral waves (Classic) skip the wave step rather than skipping the whole tutorial
     this._all = this._all || this.steps.slice();
-    this.steps = this._all.filter((s) => s.on !== 'waveClear' || hasNeutralWaves());
+    this.steps = this._all.filter((s) => (s.on !== 'waveClear' || hasNeutralWaves()) && (s.on !== 'send' || matchMode !== 'survival'));
     this.active = true; this.idx = 0; this.render();
   },
   notify(ev) {
@@ -18997,7 +19031,9 @@ function lobbySettingRows() {
   const survival = selectedMatchMode() === 'survival';
   const rows = [
     { key:'mode', id:'mode-select', title:'MODE', opts:opt('mode-select'), value:cur('mode-select') },
-    survival ? null : { key:'ai', id:'ai-select', title:'RIVAL', opts:opt('ai-select'), value:cur('ai-select') },
+    survival ? { key:'waves', title:'WAVES', value:survivalDiffKey(), opts:Object.keys(SURVIVAL_DIFFICULTY).filter((k) => SITE_DEV_BUILD || k !== 'brutal')
+        .map((k) => ({ v:k, label:{ relaxed:'Relaxed', normal:'Standard', hard:'Hard', brutal:'Brutal' }[k], note:SURVIVAL_DIFFICULTY[k].label })) }
+      : { key:'ai', id:'ai-select', title:'RIVAL', opts:opt('ai-select'), value:cur('ai-select') },
     SITE_DEV_BUILD ? { key:'lives', id:'lives-select', title:'LIVES', opts:opt('lives-select'), value:cur('lives-select') } : null,
     survival ? null : { key:'length', title:'LENGTH', value:String(matchLengthSetting()),
       opts:MATCH_LENGTHS.map((m) => ({ v:String(m), label:m ? `${m} min` : 'No limit', note:m ? `overtime from ${m - 3}:00` : 'until a side runs out of lives' })) },
@@ -19025,6 +19061,7 @@ function wireLobbySettings(box) {
   box.querySelectorAll('[data-lb-set]').forEach((b) => b.addEventListener('click', () => {
     const key = b.dataset.lbSet, v = b.dataset.v;
     if (key === 'length') { profile.matchLength = Number(v); saveProfile(); applyMatchLength(); }
+    else if (key === 'waves') { profile.survivalDiff = v; saveProfile(); }
     else {
       const row = lobbySettingRows().find((r) => r.key === key), sel = row && document.getElementById(row.id);
       if (!sel || ![...sel.options].some((o) => o.value === v)) return;
@@ -21118,6 +21155,10 @@ const RELEASE_NOTES = [
     'Glow & smoke turns itself off, and says so, if it is slowing your device down.',
     'Fixed: broken text on the Buy-lumber button and in the send list, a defeat with no kills scoring thousands of points, and the summary\'s way home (now ⌂ Home).',
   ] },
+  { date:'2026-12-15', title:'Survival is pure defence', items:[
+    'Survival has no sends and no roster any more, and no passive income: gold comes from kills and from wave pay (as each wave starts, the one before pays 80g + 10g a wave, +25% if none of it leaked). You start with 150g.',
+    'A WAVES difficulty in the lobby sets the creeps\' strength, separately from lives: Relaxed ×0.9 health, Standard ×1.25 health +1 armour, Hard ×1.6 +3 armour, Brutal ×2.1 +5 armour. Harder waves pay a little less per wave but score more points.',
+  ] },
   { date:'2026-12-15', title:'No more winning with one giant send', items:[
     'Sends are paced by income: each income tick, a side launches up to four ticks of its income in sends (at least 400g). Anything bought past that queues and marches in over the next ticks, in order, and pays its income only once it marches.',
     'Why: once both mazes covered the board, defence had nothing left to buy while sends had no ceiling, so whoever banked and then dumped two million gold of air or World Titans won on the spot. Measured: a 2,000,000 dump used to kill a Hard rival in 30-75 seconds; now the rival is still on 97 lives 150 seconds later, while the stream keeps coming.',
@@ -21598,6 +21639,7 @@ function learnContent() {
       ${row('Maze', 'Build towers on your half to lengthen the creeps\' path. You can never seal the lane completely, or build a tower that would wall in a creep already walking it.')}
       ${row('Waves', 'In modes with waves, creeps walk your maze each wave, and every one that gets through costs a life. Sends from the rival walk it too.')}
       ${MATCH_CLOCK.end <= 0 ? row('Clock', 'No time limit: the match runs until a side is out of lives. Set a length in the lobby\'s Match settings.') : row('Clock', `Against a rival a match lasts at most ${MATCH_CLOCK.end / 60} minutes (set in the lobby). Overtime starts at ${MATCH_CLOCK.overtime / 60}:00: new creeps gain +${Math.round(MATCH_CLOCK.hpPerMin * 100)}% HP a minute and every leak costs double. At ${MATCH_CLOCK.end / 60}:00 the side with more lives wins.`)}
+      ${row('Survival', 'No rival, no sends and no roster: just waves. Gold comes from kills and from wave pay: as each wave starts, the one before pays 80g + 10g a wave, +25% if none of it leaked. You start with 150g. WAVES difficulty in the lobby sets how strong the creeps are; LIVES sets how many you have.')}
       ${row('Pacing', `Sends march at up to ${SEND_PACE_TICKS} income ticks\' worth of your income each tick (at least ${SEND_PACE_MIN}g). Buy more and the rest queue, then march in order and start paying their income as they go — so a banked fortune arrives as a stream, not all at once.`)}
       ${row('Sends', 'Spend gold to send creeps down the rival\'s lanes. Every send raises your income for the rest of the match.')}
       ${row('Lumber', `Buy it with gold (${hudNum(lumberPrice())}g right now; the price rises with your income). It levels your shrine for bigger sends, buys a second element, fits tower wards, or pays for attackers that break the rival's towers.`)}
