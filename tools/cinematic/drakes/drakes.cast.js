@@ -1,0 +1,137 @@
+
+/* =====================================================================================================
+   THE CAST
+   ===================================================================================================== */
+const CAST = [
+  // a wide V, spaced for real wingspans (an Elder spans ~15 units, the Siege Drake ~29)
+  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 21], death:24.4, split:true, ph:0.3, fly:{ f:0.72, n:4, g:1.7, up:0.92, dn:-0.58 } },
+  { id:'e1', cfg:'elder', sc:0.37, form:[-15, 1.2, 9], death:21.0, ph:1.1, fly:{ f:0.82, n:4, g:1.3, up:0.9, dn:-0.55 } },
+  { id:'e2', cfg:'elder', sc:0.37, form:[15, 3.0, 7], death:22.6, ph:2.0, fly:{ f:0.78, n:3, g:1.5, up:0.9, dn:-0.55 } },
+  { id:'e3', cfg:'elder', sc:0.37, form:[-27, -1.5, -3], death:26.6, ph:2.7, fly:{ f:0.85, n:5, g:1.2, up:0.9, dn:-0.55 } },
+  { id:'e4', cfg:'elder', sc:0.37, form:[27, 0.8, -5], death:28.0, ph:3.6, fly:{ f:0.8, n:4, g:1.4, up:0.9, dn:-0.55 } },
+  { id:'siege', cfg:'siege', sc:0.62, form:[0, 5.5, -15], ph:0, fly:{ f:0.55, n:3, g:2.3, up:0.98, dn:-0.62 } },
+];
+const WSLOT = [[-11, 1.5, -4], [11, 2.2, -3], [-6, -2.2, -12], [6, -1.6, -11]];
+for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:24.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.9, n:6, g:0.6, up:0.85, dn:-0.6 } });
+/* ---------------- how they fly ----------------
+   A slow, full downstroke (58% of the beat, wings spread and cupped against the air), then a quicker
+   upstroke with the wrist and elbow folded and the span drawn in. A few beats, then a glide on held wings.
+   The body lifts on each downstroke and settles on the upstroke. */
+function wingbeat(c, t, hover){
+  const F = c.fly, ease = (x) => x * x * (3 - 2 * x);
+  const f = hover ? 0.72 : F.f, n = hover ? 1e9 : F.n, g = hover ? 0 : F.g, up = hover ? 1.02 : F.up, dn = hover ? -0.78 : F.dn;
+  const cyc = n / f + g, tau = ((t + c.ph * 1.7) % cyc + cyc) % cyc, flapping = tau < n / f;
+  const u = (tau * f) % 1, down = u < 0.58;
+  let flap = down ? up + (dn - up) * ease(u / 0.58) : dn + (up - dn) * ease((u - 0.58) / 0.42);
+  let fold = down ? 0.04 : 0.58 * Math.sin(Math.PI * (u - 0.58) / 0.42);
+  let billow = down ? -1 : 0.45, curl = down ? 0.42 : -0.32, bob = -Math.cos(2 * Math.PI * u), pitch = down ? 0.05 * Math.sin(Math.PI * u / 0.58) : 0;
+  // into and out of the glide: settle the wings on a shallow dihedral, the tips lifted
+  const toG = hover ? 0 : Math.max(smooth(n / f - 0.35, n / f, tau), 1 - smooth(0, 0.3, tau)) * (flapping ? 1 : 1);
+  const gl = flapping ? (tau > n / f - 0.35 ? toG : (tau < 0.3 ? 1 - smooth(0, 0.3, tau) : 0)) : 1;
+  const G = { flap:0.2 + 0.03 * Math.sin(t * 1.3 + c.ph), fold:0.07, billow:-0.45, curl:0.18, bob:0, pitch:0 };
+  const L = (a, b) => a + (b - a) * gl;
+  return { flap:L(flap, G.flap), fold:L(fold, G.fold), billow:L(billow, G.billow), curl:L(curl, G.curl), bob:L(bob, G.bob), pitch:L(pitch, G.pitch) };
+}
+CAST.forEach((c) => { c.mesh = makeDragon(CFG[c.cfg]); });
+const BY = Object.fromEntries(CAST.map((c) => [c.id, c]));
+const MOTHER = BY.mother, SIEGE = BY.siege;
+function inCaveK(p){ return Math.abs(p[0] - DOOR.x) < 26 ? smooth(102, 76, p[2]) : 0; }
+function formPos(c, t){ const g = guideFrame(t), k = 1 - 0.85 * inCaveK(g.p), f = c.form;
+  return V.add(g.p, V.add(V.mul(g.R, f[0] * k + 1.2 * Math.sin(t * 0.9 + c.ph)), V.add([0, f[1] * k + 0.8 * Math.sin(t * 1.3 + c.ph * 2), 0], V.mul(g.F, f[2] * k)))); }
+
+/* ---------------- the Siege Drake's business at the flag ---------------- */
+const SIEGE_KEYS = (() => {
+  const g = guideFrame(29.5), toward = V.norm([FLAG.x - g.p[0], 0, FLAG.z - g.p[2]]), side = V.norm(V.cross([0,1,0], toward));
+  const hoverA = V.add([FLAG.x, FLAG.y, FLAG.z], V.add(V.mul(toward, -21), [0, 19, 0]));
+  const atFlag = V.add([FLAG.x, FLAG.y, FLAG.z], V.add(V.mul(toward, -11), V.add(V.mul(side, 4), [0, 10.5, 0])));
+  const tgt = [TARGET.x, TARGET.y + 3, TARGET.z], away = V.norm([atFlag[0] - tgt[0], 0, atFlag[2] - tgt[2]]);
+  const atTower = V.add(tgt, V.add(V.mul(away, 12), [0, 9, 0]));
+  const flagTop = [FLAG.x, FLAG.y + 7.5, FLAG.z];
+  return { hoverA, atFlag, atTower, flagTop, tgt, toward, side, keys:[
+    [30.0, null, null], [32.6, hoverA, flagTop], [34.4, V.add(hoverA, [0, 1.4, 0]), flagTop], [35.7, V.add(hoverA, [0, 3.2, 0]), V.add(flagTop, [0, 30, 0])],
+    [36.7, atFlag, flagTop], [38.2, V.add(atFlag, [0, 0.8, 0]), flagTop], [39.4, atTower, tgt], [41.9, V.add(atTower, [0, 0.8, 0]), tgt],
+    [43.0, V.add(atTower, [0, 3.5, 0]), V.add(tgt, [0, 40, 0])], [44.6, null, null] ] };
+})();
+const BREATH = [ { t0:36.35, t1:38.15, aim:() => SIEGE_KEYS.flagTop, kind:'flag' }, { t0:39.35, t1:41.9, aim:() => SIEGE_KEYS.tgt, kind:'tower' } ];
+const ROARS = [[34.7, 35.9], [42.0, 43.1]];
+function breathAt(t){ return BREATH.find((b) => t >= b.t0 && t <= b.t1) || null; }
+function siegeScripted(t){ const K = SIEGE_KEYS.keys; const pos = (k) => k[1] || formPos(SIEGE, k[0]);
+  let i = 0; while (i < K.length - 2 && t > K[i+1][0]) i++;
+  const a = K[i], b = K[i+1], u = smooth(0, 1, (t - a[0]) / (b[0] - a[0]));
+  const p = V.lerp(pos(a), pos(b), u);
+  const la = a[2] || V.add(pos(a), V.mul(guideFrame(t).F, 20)), lb = b[2] || V.add(pos(b), V.mul(guideFrame(t).F, 20));
+  return { p, look:V.lerp(la, lb, u) }; }
+const SCRIPT = [30.0, 44.6];
+
+/* ---------------- deaths: the fall, precomputed ---------------- */
+function aliveFormState(c, t){ const p = formPos(c, t), h = 1/30, pa = formPos(c, t - h), pb = formPos(c, t + h);
+  return { p, v:V.mul(V.sub(pb, pa), 1 / (2 * h)) }; }
+CAST.forEach((c) => { if (c.death === undefined) return;
+  const s = aliveFormState(c, c.death); let p = s.p.slice(), v = V.add(V.mul(s.v, 0.55), [0, 3.5, 0]); const dt = 1/120; let a = 0; const path = [];
+  while (a < 6) { path.push([a, p.slice()]); v[1] -= 15 * dt; p = V.add(p, V.mul(v, dt)); a += dt; if (p[1] <= H(p[0], p[2]) + 1.0 * c.sc / 0.37) break; }
+  c.fall = path; c.crashT = c.death + a; c.crashP = p; c.fallDir = V.norm([v[0], 0, v[2]]); });
+function fallPos(c, t){ const a = t - c.death, f = c.fall; const i = Math.min(f.length - 1, Math.max(0, Math.floor(a * 120))); return f[i][1]; }
+
+/* ---------------- each character's state at a moment ---------------- */
+function basePos(c, t){
+  if (c.death !== undefined && t >= c.death) return fallPos(c, t);
+  if (c === SIEGE && t >= SCRIPT[0] && t <= SCRIPT[1]) return siegeScripted(t).p;
+  if (c.born !== undefined) {
+    if (t < c.born) return MOTHER.death !== undefined ? formPos(MOTHER, t) : [0,0,0];
+    const a = t - c.born, m0 = aliveFormState(MOTHER, c.born).p, dir = V.norm([Math.cos(c.wi * 1.57 + 0.7), 0.35, Math.sin(c.wi * 1.57 + 0.7)]);
+    const burst = V.add(m0, V.add(V.mul(dir, 9 * smooth(0, 0.9, a)), V.mul(aliveFormState(MOTHER, c.born).v, a * 0.5)));
+    const sp = basePos(SIEGE, t), sf = guideFrame(t), k = 1 - 0.85 * inCaveK(sp);
+    let slot = V.add(sp, V.add(V.mul(sf.R, c.slot[0] * k), V.add([0, c.slot[1] * k + 0.6 * Math.sin(t * 2.1 + c.ph), 0], V.mul(sf.F, c.slot[2] * k))));
+    if (t > SCRIPT[0] + 0.5 && t < SCRIPT[1] + 1) { const ang = t * 0.9 + c.wi * 1.57, orbit = V.add(sp, [Math.cos(ang) * 16, 6 + Math.sin(t * 1.7 + c.wi) * 1.5, Math.sin(ang) * 16]);
+      slot = V.lerp(slot, orbit, smooth(SCRIPT[0] + 0.5, SCRIPT[0] + 2.5, t) * (1 - smooth(SCRIPT[1] - 1, SCRIPT[1] + 1, t))); }
+    return V.lerp(burst, slot, smooth(0.8, 2.6, a));
+  }
+  return formPos(c, t);
+}
+function stateOf(c, t){
+  const visible = !(c.born !== undefined && t < c.born);
+  const dead = c.death !== undefined && t >= c.death, crashed = dead && t >= c.crashT;
+  const p = basePos(c, t), h = 1/30;
+  let F, R, U, bank = 0;
+  const scripted = c === SIEGE && t >= SCRIPT[0] && t <= SCRIPT[1];
+  if (dead) {
+    const a = Math.min(t, c.crashT) - c.death, roll = a * 3.2 * (c.wi === undefined ? 1 : 1);
+    let v = crashed ? c.fallDir : V.sub(fallPos(c, Math.min(t, c.crashT - 0.01) + h), fallPos(c, Math.min(t, c.crashT - 0.01) - h));
+    F = V.norm(crashed ? c.fallDir : V.lerp(c.fallDir, V.norm(v), 0.6)); R = V.norm(V.cross([0,1,0], F)); U = V.cross(F, R);
+    const rr = crashed ? 1.35 : roll; [R, U] = [V.add(V.mul(R, Math.cos(rr)), V.mul(U, Math.sin(rr))), V.add(V.mul(U, Math.cos(rr)), V.mul(R, -Math.sin(rr)))];
+  } else {
+    const pa = basePos(c, t - h), pb = basePos(c, t + h); let v = V.sub(pb, pa);
+    if (scripted) { const s = siegeScripted(t), d = V.sub(s.look, p); d[1] = 0; F = V.len(v) > 0.4 ? V.norm(V.lerp(V.norm([v[0], 0, v[2]]), V.norm(d), 0.75)) : V.norm(d); }
+    else F = V.norm(V.len(v) > 1e-4 ? v : guideFrame(t).F);
+    R = V.norm(V.cross([0,1,0], F)); U = V.cross(F, R);
+    const acc = V.mul(V.sub(V.add(pa, pb), V.mul(p, 2)), 1 / (h * h));
+    bank = clamp(-V.dot(acc, R) * 0.03, -0.9, 0.9); const cb = Math.cos(bank), sb = Math.sin(bank);
+    [R, U] = [V.add(V.mul(R, cb), V.mul(U, sb)), V.add(V.mul(U, cb), V.mul(R, -sb))];
+    if (scripted) { const hp = 0.32 * smooth(SCRIPT[0], SCRIPT[0] + 2, t) * (1 - smooth(SCRIPT[1] - 1.2, SCRIPT[1], t)); [F, U] = [V.add(V.mul(F, Math.cos(hp)), V.mul(U, Math.sin(hp))), V.add(V.mul(U, Math.cos(hp)), V.mul(F, -Math.sin(hp)))]; }
+  }
+  // the pose
+  const pose = defaultPose(); pose.t = t + c.ph;
+  const hover = scripted ? smooth(SCRIPT[0], SCRIPT[0] + 2, t) * (1 - smooth(SCRIPT[1] - 1, SCRIPT[1], t)) : 0;
+  const wb = wingbeat(c, t, hover > 0.5);
+  pose.flap = wb.flap; pose.billow = wb.billow; pose.curl = wb.curl; const bobAmt = wb.bob * 0.55 * c.sc / 0.37, pitchAmt = wb.pitch;
+  pose.dangle = hover; pose.pouch = c.split ? (t < c.death ? 1 : 0) : 0;
+  const cave = inCaveK(p); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) { pose.flap *= 1 - pose.fold * 0.8; pose.flap += pose.fold * 0.25; }
+  if (dead) { const a = t - c.death; pose.flap = crashed ? -0.15 : 0.9 + 0.2 * Math.sin(t * 9); pose.curl = 0.7; pose.limp = Math.min(1, a * 2); pose.jaw = 0.5; pose.und = 0.3; pose.fold = crashed ? 0.35 : 0.1; pose.billow = 0.5; }
+  // where he looks, and the jaw
+  let look = null;
+  if (scripted) look = siegeScripted(t).look;
+  else if (c === SIEGE) { const dying = CAST.find((o) => o.death !== undefined && t >= o.death - 0.3 && t < o.death + 1.6); if (dying) look = basePos(dying, t); }
+  if (look && !dead) { const d = V.norm(V.sub(look, p)); pose.yaw = clamp(Math.atan2(V.dot(d, R), V.dot(d, F)), -0.9, 0.9) * 0.9; pose.pitch = clamp(Math.asin(clamp(V.dot(d, U), -1, 1)), -0.7, 0.8) * 0.8; }
+  if (c === SIEGE) { for (const [a, b] of ROARS) if (t > a && t < b) { pose.jaw = Math.max(pose.jaw, Math.sin(Math.PI * (t - a) / (b - a)) * 0.6); pose.pitch += 0.45 * Math.sin(Math.PI * (t - a) / (b - a)); }
+    const br = breathAt(t); if (br) pose.jaw = Math.max(pose.jaw, 0.75 * smooth(br.t0 - 0.2, br.t0 + 0.1, t)); }
+  let bob = 0; if (!dead) { bob = bobAmt; const cp = Math.cos(pitchAmt), sp2 = Math.sin(pitchAmt); [F, U] = [V.add(V.mul(F, cp), V.mul(U, sp2)), V.add(V.mul(U, cp), V.mul(F, -sp2))]; }
+  return { c, p, F, R, U, pose, visible, dead, crashed, bob };
+}
+function modelOf(st){ const s = st.c.sc, b = st.bob || 0; return new Float32Array([st.R[0]*s,st.R[1]*s,st.R[2]*s,0, st.U[0]*s,st.U[1]*s,st.U[2]*s,0, st.F[0]*s,st.F[1]*s,st.F[2]*s,0, st.p[0],st.p[1] + b,st.p[2],1]); }
+function toWorld(st, l){ const s = st.c.sc; return V.add(st.p, V.add(V.mul(st.R, l[0] * s), V.add(V.mul(st.U, l[1] * s), V.mul(st.F, l[2] * s)))); }
+function probeAt(c, t){ const st = stateOf(c, t), o = c.mesh.probe(st.pose); return { mouth:toWorld(st, o.mouth), head:toWorld(st, o.head), chest:toWorld(st, o.chest) }; }
+const MOUTH = (() => { const t0 = 34.4, t1 = 43.2, n = Math.ceil((t1 - t0) * 160) + 1, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const m = probeAt(SIEGE, t0 + i / 160).mouth; a[i*3] = m[0]; a[i*3+1] = m[1]; a[i*3+2] = m[2]; } return { t0, n, a }; })();
+function mouthAt(t){ const f = clamp((t - MOUTH.t0) * 160, 0, MOUTH.n - 1.001), i = Math.floor(f), u = f - i, a = MOUTH.a;
+  return [a[i*3] + (a[i*3+3]-a[i*3])*u, a[i*3+1] + (a[i*3+4]-a[i*3+1])*u, a[i*3+2] + (a[i*3+5]-a[i*3+2])*u]; }
+const ALIVE_AT = (t) => CAST.filter((c) => !(c.born !== undefined && t < c.born) && !(c.death !== undefined && t >= c.death));
