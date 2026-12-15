@@ -4705,19 +4705,66 @@ function applySendUps(creep, ups) {
 const SEND_LIVE_CAP = 360;
 var sendQueue = [];   // var: the match reset can run before this line during start-up
 function liveOnHalf(half) { let n = 0; for (const c of creeps) if (c.half === half && c.hp > 0) n += 1; return n; }
+/* SEND PACING (Gene, 2026-12-15: "both sides just keep building a basic maze and covering everything until
+   one of them can spam a bunch of air all at once ... or World Titans ... just spam like 2 million gold at
+   once, and that's how you win"). Once the board is full a defence has nothing left to buy, while sends
+   had no ceiling at all, so the bank decided the match the moment it was spent. Buying is still instant
+   (gold and the send's income change at once), but what LAUNCHES at a half each income tick is capped by
+   the attacking side's income: SEND_PACE_TICKS ticks' worth of it, never less than SEND_PACE_MIN gold. The
+   rest waits in the queue and marches on over the following ticks, in the order bought. Sending steadily
+   and banking now arrive the same way, so a 2,000,000 dump becomes a stream sized by your economy rather
+   than a wall nobody could have built for. Applies to the player, the computers and teammates alike;
+   roster units deploy on their own clock and are not paced. */
+const SEND_PACE_TICKS = 4, SEND_PACE_MIN = 400, SEND_PACE_BANK = 2;   // a half can bank at most two ticks of launches
+const sendPace = { north:{ left:0, max:0 }, south:{ left:0, max:0 } };
+/* A queued send pays its income when it MARCHES, not when it is bought. Otherwise a 2,000,000 dump of
+   World Titans added 212,000 income at once, which raised its own launch cap to 850,000 a tick and the
+   pacing did nothing. The buy functions name the purse (sendBuyer) for the spawn they trigger. */
+let sendBuyer = null;
+function attackingIncomeFor(targetHalf) {
+  if (matchMode === 'survival') return goldIncomePerCycle(player.income || 0);
+  if (mp.active && targetHalf === PLAYER_HALF && Number.isFinite(mp.oppIncome)) return goldIncomePerCycle(mp.oppIncome);
+  const fromHalf = targetHalf === PLAYER_HALF ? ENEMY_HALF : PLAYER_HALF;
+  const purses = [fromHalf === PLAYER_HALF ? player : enemy, ...allies.filter((a) => a.half === fromHalf)].filter(Boolean);
+  const mult = fromHalf === ENEMY_HALF && !mp.active ? rivalGoldMult() : 1;
+  return purses.reduce((sum, p) => sum + goldIncomePerCycle(p.income || 0), 0) * mult;
+}
+function refillSendPace() {
+  for (const half of ['north', 'south']) {
+    const pace = sendPace[half];
+    pace.max = Math.max(SEND_PACE_MIN, SEND_PACE_TICKS * attackingIncomeFor(half));
+    pace.left = Math.min(pace.max * SEND_PACE_BANK, Math.max(pace.left, 0) + pace.max);
+  }
+}
+function resetSendPace() { for (const half of ['north', 'south']) { sendPace[half].left = 0; sendPace[half].max = 0; } refillSendPace(); }
+function sendPaceCost(send) { return Math.max(1, (send.cost || 0) / 2 + (send.lumber || 0) * 50); }   // a purchase launches one per lane
+function queuedSendsFor(half) { let n = 0, gold = 0; for (const q of sendQueue) if (q.half === half) { n += 1; gold += sendPaceCost(q.send); } return { n, gold }; }
 function drainSendQueue() {
   if (!sendQueue.length) return;
   const room = { north:SEND_LIVE_CAP - liveOnHalf('north'), south:SEND_LIVE_CAP - liveOnHalf('south') };
+  const held = { north:false, south:false };   // first in, first out: once one waits, the rest of that half wait behind it
   for (let i = 0; i < sendQueue.length;) {
-    const q = sendQueue[i];
-    if ((room[q.half] ?? 0) > 0) { sendQueue.splice(i, 1); room[q.half] -= Math.max(1, q.send.bodies || 1); spawnSend(q.send, q.half, q.side, q.attack, q.defenderSeat, q.ups, true); }
-    else i += 1;
+    const q = sendQueue[i], pace = sendPace[q.half], cost = sendPaceCost(q.send);
+    // a send dearer than a whole tick's launch still goes when the budget is full, so nothing is stuck for ever
+    const affordable = pace && (pace.left >= cost || pace.left >= pace.max);
+    if (!held[q.half] && (room[q.half] ?? 0) > 0 && affordable) {
+      sendQueue.splice(i, 1); room[q.half] -= Math.max(1, q.send.bodies || 1); if (pace) pace.left -= cost;
+      if (q.buyer && q.inc) { q.buyer.income += q.inc; if (q.buyer === player) hudTick('income-label'); }
+      spawnSend(q.send, q.half, q.side, q.attack, q.defenderSeat, q.ups, true);
+    } else { held[q.half] = true; i += 1; }
   }
 }
 function spawnSend(send, half, side, attack = null, defenderSeat = null, ups = null, fromQueue = false) {
-  if (!fromQueue && (sendQueue.some((q) => q.half === half) || liveOnHalf(half) >= SEND_LIVE_CAP)) {
-    sendQueue.push({ send, half, side, attack, defenderSeat, ups });
-    return;
+  if (!fromQueue) {
+    const pace = sendPace[half], cost = sendPaceCost(send);
+    if (sendQueue.some((q) => q.half === half) || liveOnHalf(half) >= SEND_LIVE_CAP || (pace && pace.left < cost && pace.left < pace.max)) {
+      const buyer = sendBuyer, inc = buyer ? (send.income || 0) / 2 : 0;   // one lane's share of the purchase's income
+      if (inc) buyer.income -= inc;
+      sendQueue.push({ send, half, side, attack, defenderSeat, ups, buyer, inc });
+      noteSendQueued(half);
+      return;
+    }
+    if (pace) pace.left -= cost;
   }
   const bodies = Math.max(1, send.bodies || 1);
   for (let i = 0; i < bodies; i += 1) {
@@ -4726,6 +4773,19 @@ function spawnSend(send, half, side, attack = null, defenderSeat = null, ups = n
     if (send.aura) applyAuraSend(creep, send);
     if(attack)creep.aiAttack=attack;
     if(defenderSeat)creep.defenderSeat=defenderSeat;
+  }
+}
+let sendQueueToastAt = -1e9, incomingToastAt = -1e9;
+function noteSendQueued(half) {
+  const mine = half !== PLAYER_HALF || matchMode === 'survival';
+  if (mine && simTime - sendQueueToastAt > 12) {
+    sendQueueToastAt = simTime;
+    const q = queuedSendsFor(half);
+    showToast(`<b>Sends queued: ${q.n}</b><span>They march at up to ${hudNum(Math.round(sendPace[half].max))}g a tick (four ticks of your income) and pay their income as they go</span>`);
+  }
+  if (!mine && simTime - incomingToastAt > 20) {
+    const q = queuedSendsFor(half);
+    if (q.n >= 20) { incomingToastAt = simTime; showToast(`<b>⚠ ${q.n} sends incoming</b><span>The rival banked a wave of sends; they march in over the next ticks</span>`); }
   }
 }
 function sendCreepDef(send) {
@@ -5457,6 +5517,7 @@ function resetMatchState() {
   matchStats = newMatchStats(); goldWatch = START_GOLD; statsClock = 0;
   creeps.length = 0; projectiles.length = 0; effects.length = 0; pendingSpawns.length = 0; if (sendQueue) sendQueue.length = 0;
   matchMode = selectedMatchMode();
+  try { resetSendPace(); } catch (e) { /* purses not built yet */ }
   rosterNextLane = 'west'; rosterSelectedSlot = 0; rosterRecruitId = '';
   document.body.classList.toggle('mode-roster', matchMode === 'roster');
   desktopSendTab = matchMode === 'roster' ? 'roster' : 'sends';
@@ -5483,7 +5544,7 @@ function resetMatchState() {
     enemy.playbook = pb;
     if (pb) log(`The rival has studied ${pb.games} of your ${races.find((r) => r.id === rivalRace)?.name || rivalRace} games and is trying your maze against you.`);
   }
-  wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false; clockAnnounced = 0; applyMatchLength();
+  wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false; clockAnnounced = 0; applyMatchLength(); sendQueueToastAt = incomingToastAt = -1e9;
   // a new match starts every side's pool full again
   mp.incomeSent=-999;mp.seatIncome={};
   mp.myLeaks = 0; mp.leaksSent = -1; mp.seatLeaks = {}; mp.seatLives = {}; mp.botLivesSent = {}; mp.seatSnaps = {}; mp.viewSeat = null;
@@ -11689,7 +11750,7 @@ function aiBuySend(ai,half,send,fund) {
   audit.lastAt=simTime;audit.highestShrine=Math.max(audit.highestShrine || 1,send.shrine);
   if(ai.firstAttackAt==null)ai.firstAttackAt=simTime;
   if(fund==='pressure' && ai.lastPressureShrine!==send.shrine){ai.lastPressureShrine=send.shrine;ai.currentPressureAt=simTime;}
-  aiDeliverSend(ai,half,send);return true;
+  sendBuyer=ai;try{aiDeliverSend(ai,half,send);}finally{sendBuyer=null;}return true;
 }
 function aiAdvanceShrine(ai) {
   if(ai.shrine>=(ai.attackPlan || aiAttackPlan(ai)).shrine)return;
@@ -12628,7 +12689,7 @@ function simulate(dt) {
     if (waveClock <= 0) launchNextWave();
   }
   incomeClock -= dt;
-  if (incomeClock <= 0) { incomeClock = currentIncomePeriod(); payIncome(); if (isRosterWars()) deployRosters(); builderRotationTick(); }
+  if (incomeClock <= 0) { incomeClock = currentIncomePeriod(); payIncome(); refillSendPace(); if (isRosterWars()) deployRosters(); builderRotationTick(); }
   waypointFxClock -= dt;
   if (waypointFxClock <= 0) {
     // "places where lightning comes down the sky" — flicker a bolt on a waypoint
@@ -17570,8 +17631,10 @@ function buySendOne(id) {
     log(`${send.name} × 2 away at ${mpSeatName(target)}.`);
 
   } else {
+    sendBuyer = player;
     spawnSend(send, matchMode === 'survival' ? PLAYER_HALF : ENEMY_HALF, 'west', null, null, player.sendUps);
     spawnSend(send, matchMode === 'survival' ? PLAYER_HALF : ENEMY_HALF, 'east', null, null, player.sendUps);
+    sendBuyer = null;
   }
   // the send leaves from the far gate; the income chip takes the hit
   { const gate = SPAWNS[ENEMY_HALF].west; feedbackPulse(gate.c + .5, gate.r + .5, send.attacker ? '#ff9faf' : send.air ? '#c9b6ff' : '#8adcff', 1.6, .45); hudTick('income-label'); hudTick('gold-label'); }
@@ -21055,6 +21118,11 @@ const RELEASE_NOTES = [
     'Glow & smoke turns itself off, and says so, if it is slowing your device down.',
     'Fixed: broken text on the Buy-lumber button and in the send list, a defeat with no kills scoring thousands of points, and the summary\'s way home (now ⌂ Home).',
   ] },
+  { date:'2026-12-15', title:'No more winning with one giant send', items:[
+    'Sends are paced by income: each income tick, a side launches up to four ticks of its income in sends (at least 400g). Anything bought past that queues and marches in over the next ticks, in order, and pays its income only once it marches.',
+    'Why: once both mazes covered the board, defence had nothing left to buy while sends had no ceiling, so whoever banked and then dumped two million gold of air or World Titans won on the spot. Measured: a 2,000,000 dump used to kill a Hard rival in 30-75 seconds; now the rival is still on 97 lives 150 seconds later, while the stream keeps coming.',
+    'You get a toast when your sends queue, and a warning when 20 or more are queued against you.',
+  ] },
   { date:'2026-12-15', title:'Synergy towers build in seconds, not a minute', items:[
     'Fixed: synergy towers took 40 to 90 seconds to finish building (their internal number was read as their tier), so a freshly built one stood idle. They now build in 3.6 s, like a top tower.',
   ] },
@@ -21530,6 +21598,7 @@ function learnContent() {
       ${row('Maze', 'Build towers on your half to lengthen the creeps\' path. You can never seal the lane completely, or build a tower that would wall in a creep already walking it.')}
       ${row('Waves', 'In modes with waves, creeps walk your maze each wave, and every one that gets through costs a life. Sends from the rival walk it too.')}
       ${MATCH_CLOCK.end <= 0 ? row('Clock', 'No time limit: the match runs until a side is out of lives. Set a length in the lobby\'s Match settings.') : row('Clock', `Against a rival a match lasts at most ${MATCH_CLOCK.end / 60} minutes (set in the lobby). Overtime starts at ${MATCH_CLOCK.overtime / 60}:00: new creeps gain +${Math.round(MATCH_CLOCK.hpPerMin * 100)}% HP a minute and every leak costs double. At ${MATCH_CLOCK.end / 60}:00 the side with more lives wins.`)}
+      ${row('Pacing', `Sends march at up to ${SEND_PACE_TICKS} income ticks\' worth of your income each tick (at least ${SEND_PACE_MIN}g). Buy more and the rest queue, then march in order and start paying their income as they go — so a banked fortune arrives as a stream, not all at once.`)}
       ${row('Sends', 'Spend gold to send creeps down the rival\'s lanes. Every send raises your income for the rest of the match.')}
       ${row('Lumber', `Buy it with gold (${hudNum(lumberPrice())}g right now; the price rises with your income). It levels your shrine for bigger sends, buys a second element, fits tower wards, or pays for attackers that break the rival's towers.`)}
       ${row('Elements', 'Most elements hit one armour colour ×1.5 and another ×0.6; a few hit every colour the same. A creep\'s colour is its armour.')}
