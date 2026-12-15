@@ -5543,7 +5543,12 @@ function applyGlobalPriority(next) {
 }
 function makeTower(r, c, raceId, tier, owner) {
   const def = towerDef(raceId, tier);
-  const buildTime = 1.2 + (def.weapon && BUILD_ALL_WEAPONS.has(raceId) ? 1 : tier) * .4;   // classic-style construction; canceling during it refunds fully
+  /* A synergy tower's tier is a code (100+ main, 200+ specialist, plus the partner's index), not a rung:
+     read as a rung it took 1.2 + 104 x 0.4 = 43 s to build a Ruby Flare and 83 s a specialist, so they
+     stood "under construction" looking idle (Gene, 2026-12-15: "some of the synergy towers weren't doing
+     anything"). They build like a top rung, as towerMaxHp already treats them. */
+  const rung = tier >= SYN_BASE ? 6 : tier;
+  const buildTime = 1.2 + (def.weapon && BUILD_ALL_WEAPONS.has(raceId) ? 1 : rung) * .4;   // classic-style construction; canceling during it refunds fully
   return { key:idx(r, c), r, c, raceId, tier, level:0, owner, cooldown:0, priority:owner === 'player' && def.special !== 'targetpainter' ? globalPriority : 'first', kills:0, rank:0, xp:0, invested:def.cost, placedAt:simTime, buildTime, buildUntil:simTime + buildTime,
     ward:null, bulwarkCore:[], bulwarkRank:0, bulwarkDamageTaken:0,
     blockHp:towerMaxHp(def, tier, 0), blockMaxHp:towerMaxHp(def, tier, 0), underAttack:0, lastHitAt:-Infinity };
@@ -21049,6 +21054,9 @@ const RELEASE_NOTES = [
     'Sends past what a phone can draw wait their turn: each side holds at most 360 creeps at once, and the rest walk on as room frees up.',
     'Glow & smoke turns itself off, and says so, if it is slowing your device down.',
     'Fixed: broken text on the Buy-lumber button and in the send list, a defeat with no kills scoring thousands of points, and the summary\'s way home (now ⌂ Home).',
+  ] },
+  { date:'2026-12-15', title:'Synergy towers build in seconds, not a minute', items:[
+    'Fixed: synergy towers took 40 to 90 seconds to finish building (their internal number was read as their tier), so a freshly built one stood idle. They now build in 3.6 s, like a top tower.',
   ] },
   { date:'2026-12-15', title:'Match settings in the lobby', items:[
     'The lobby has a MATCH SETTINGS panel: mode, rival, lives, match length, builders and elements, as chips you can tap right before you start. It folds away, and remembers whether you left it open.',
