@@ -17,6 +17,25 @@ dependency-free and buildless.
 Pages render on demand for recording with `?capture=1&w=1280&h=720` (and `&k=2` sub-frames
 on `drakes.html` for motion blur and antialiasing) through `window.renderAt(t)`.
 
+## Rendering the Siege Drake film end to end
+
+Needs Node with Playwright (Chromium), ffmpeg, Blender's `bpy` and numpy. From `tools/cinematic/`:
+
+```
+python3 drakes/build.py                                      # parts in drakes/ -> test/drakes.html
+node render/render.js story  ../../test/drakes.html story.json
+python3 score_siege_drake.py drakes.wav                      # reads story.json and the CC0 samples in sfx/
+STEP=2 TEX=../../test/tex/scales PLATE=plate.jpg python3 eye.py eyes 0 54 open 800 450 20
+STEP=3 ... python3 eye.py eyes 0 75 notice ...; STEP=3 ... python3 eye.py eyes 0 135 grief ...
+K=2 node render/render.js frames ../../test/drakes.html frames   # add GL=gpu on a machine with a GPU
+FRAMES=frames EYES=eyes WAV=drakes.wav OUT=siege-drake.mp4 render/cut.sh
+```
+
+`render.js stills <page> <dir> 8.6,26.5` is the quick check. On a cloud CPU (SwiftShader)
+`K=2` costs ~3 s a frame, about 70 min for the film; a GPU is far faster. The plate for each eye
+shot is a still of the moment it cuts away from (`stills` at 1.8, 14.2 and 28 s). Keep Blender
+and the WebGL render apart on a CPU-only machine: run side by side they are ~4x slower.
+
 ## Materials (Nano Banana) and recorded sound
 
 - `nano_banana_maps.py` — Gene's three-prompt pipeline through the Gemini API

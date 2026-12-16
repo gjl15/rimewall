@@ -104,9 +104,12 @@ for t0 in [34.7, 36.3, 39.3, 41.9, 44.5, 46.5]: add(filt(sum(saw_f(lambda x, m=m
 
 # ---------------- the world: recorded CC0 sound effects (Freesound), layered on the event list ----------------
 import json as _json, wave as _wave, os as _os
-SFXDIR = _os.environ.get('SFXDIR', '../sfx')
-def load_wav(p):
-    w = _wave.open(p); x = np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(np.float32) / 32768; w.close()
+import subprocess as _sp
+SFXDIR = _os.environ.get('SFXDIR', _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'sfx'))
+def load_wav(p):   # the samples are stored as FLAC (lossless); ffmpeg decodes them to 48 kHz mono
+    if p.endswith('.wav'): w = _wave.open(p); raw = w.readframes(w.getnframes()); w.close()
+    else: raw = _sp.run(['ffmpeg', '-loglevel', 'error', '-i', p, '-f', 's16le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, '<i2').astype(np.float32) / 32768
     i = np.argmax(np.abs(x) > 0.02 * np.max(np.abs(x)) + 1e-9); x = x[max(0, i - 200):]        # trim the lead-in
     x = x / (np.max(np.abs(x)) + 1e-9); n = min(len(x), 2400); x[-n:] *= np.linspace(1, 0, n); return x
 LIB = {}
