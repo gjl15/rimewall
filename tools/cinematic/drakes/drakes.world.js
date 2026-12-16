@@ -74,14 +74,14 @@ const EVENTS = (() => {
   const add = (e) => { e.id = id++; e.launch = e.vt - e.flight; list.push(e); };
   // the scripted kills: frost, frost, then fire = SHATTER
   for (const c of CAST) { if (c.death === undefined) continue; const td = c.death;
-    for (const dt of [1.9, 1.15]) { const p = pos(c, td - dt), q = nearestTower(ICE, p, (q) => buildProg(q, td - dt - 0.5) >= 1); if (q) add({ vt:td - dt, kind:'ice', tw:q, ch:c, miss:0, flight:0.45 }); }
+    for (const dt of [1.5, 0.95, 0.5]) { const p = pos(c, td - dt), q = nearestTower(ICE, p, (q) => buildProg(q, td - dt - 0.5) >= 1); if (q) add({ vt:td - dt, kind:'ice', tw:q, ch:c, miss:0, flight:0.45 }); }
     const p = pos(c, td), q = nearestTower(FIRE_T, p); add({ vt:td, kind:'fire', tw:q, ch:c, miss:0, flight:0.6, kill:true }); }
   // the Siege Drake takes one too, and lives
-  for (const dt of [1.6, 0.9]) { const p = pos(SIEGE, 28.9 - dt), q = nearestTower(ICE, p, (q) => buildProg(q, 28.9 - dt - 0.5) >= 1); if (q) add({ vt:28.9 - dt, kind:'ice', tw:q, ch:SIEGE, miss:0, flight:0.45 }); }
-  add({ vt:28.9, kind:'fire', tw:nearestTower(FIRE_T, pos(SIEGE, 28.9)), ch:SIEGE, miss:0, flight:0.6, shatter:true });
+  for (const dt of [1.4, 0.8]) { const p = pos(SIEGE, 22.6 - dt), q = nearestTower(ICE, p, (q) => buildProg(q, 22.6 - dt - 0.5) >= 1); if (q) add({ vt:22.6 - dt, kind:'ice', tw:q, ch:SIEGE, miss:0, flight:0.45 }); }
+  add({ vt:22.6, kind:'fire', tw:nearestTower(FIRE_T, pos(SIEGE, 22.6)), ch:SIEGE, miss:0, flight:0.6, shatter:true });
   // the rest of the fire: every tower in reach, on its own clock
   const next = new Map(); let recent = [];
-  for (let t = 5.0; t < 46.5; t += 1/15) {
+  for (let t = 1.0; t < 46.5; t += 1/15) {
     recent = recent.filter((x) => t - x < 1); if (recent.length >= 6) continue;
     const alive = ALIVE_AT(t).filter((c) => c.born === undefined || t > c.born + 1.0);
     if (!alive.length) continue;
@@ -100,5 +100,5 @@ const EVENTS = (() => {
 })();
 // how frosted each drake is: every frost bolt that lands adds to it, and it thaws
 function frostOf(c, t){ let f = 0; for (const e of EVENTS) { if (e.vt > t) break; if (e.ch === c && e.kind === 'ice' && !e.miss) f += 0.55 * Math.exp(-(t - e.vt) / 4); }
-  if (c.death !== undefined && t > c.death) f *= Math.exp(-(t - c.death) * 1.5); if (c === SIEGE && t > 28.9) f *= Math.exp(-(t - 28.9) * 1.2); return clamp(f, 0, 1); }
-const SHATTERS = [...CAST.filter((c) => c.death !== undefined).map((c) => ({ t:c.death, c, lethal:true })), { t:28.9, c:SIEGE, lethal:false }];
+  if (c.death !== undefined && t > c.death) f *= Math.exp(-(t - c.death) * 1.5); if (c === SIEGE && t > 22.6) f *= Math.exp(-(t - 22.6) * 1.2); if (c.death !== undefined && t > c.death - 0.6 && t < c.death) f = Math.max(f, smooth(c.death - 0.6, c.death - 0.1, t)); return clamp(f, 0, 1); }
+const SHATTERS = [...CAST.filter((c) => c.death !== undefined).map((c) => ({ t:c.death, c, lethal:true })), { t:22.6, c:SIEGE, lethal:false }];

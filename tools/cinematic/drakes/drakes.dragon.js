@@ -186,7 +186,7 @@ function makeDragon(cfg){
     // the tail's spade
     { const q = at(0.985), b = vtx(q.p, cfg.dorsal, 8, 0, 0); const l = vtx(V.add(q.p, V.add(V.mul(q.R, 1.4), V.mul(q.T, -0.6))), cfg.mem, 8, 0, 0), e = vtx(V.add(q.p, V.mul(q.T, -2.4)), cfg.mem, 8, 0, 0), r = vtx(V.add(q.p, V.add(V.mul(q.R, -1.4), V.mul(q.T, -0.6))), cfg.mem, 8, 0, 0); tri(b, l, e); tri(b, e, r); }
     // the whelps riding in the pouch
-    if (cfg.pouch) for (let k = 0; k < 4; k++) { const q = at(0.375 + 0.032 * k), r = 0.5 * pose.pouch; const hd = V.add(q.p, V.add(V.mul(q.U, -q.h * 1.42), V.add(V.mul(q.R, (k - 1.5) * 0.7), V.mul(q.T, 0.3))));
+    if (cfg.pouch) for (let k = 0; k < 4; k++) { const q = at(0.375 + 0.032 * k), r = 0.0001; /* the real whelps ride here now */ const hd = V.add(q.p, V.add(V.mul(q.U, -q.h * 1.42), V.add(V.mul(q.R, (k - 1.5) * 0.7), V.mul(q.T, 0.3))));
       octa(hd, r, [0.14, 0.62, 0.62], 6); octa(V.add(hd, V.mul(q.T, r * 1.1)), r * 0.55, [0.14, 0.62, 0.62], 6);
       for (const sd of [-1, 1]) octa(V.add(hd, V.add(V.mul(q.R, sd * r * 0.6), V.add(V.mul(q.T, r * 0.55), V.mul(q.U, r * 0.25)))), r * 0.2, [1, 0.8, 0.3], 1); }
     out.mouth = mouthLocal; out.head = at(0.05).p; out.chest = at(0.38).p;

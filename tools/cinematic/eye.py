@@ -43,13 +43,13 @@ def val(nt, name, v):
 def smooth(a, b, x): t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
 def pose(t):
     """lid open 0..1, pupil width, brow (0 calm .. 1 rage), gaze (x,z), iris glow, wet (tear film), tremble"""
-    if SHOT == 'open':        # waking: the lids part, the pupil slams to a slit as it sees the base
-        lid = smooth(0.4, 2.2, t) * 0.92
-        pupil = 0.55 - 0.42 * smooth(2.0, 3.2, t)
-        return dict(lid=lid, pupil=pupil, brow=0.15, gx=0.0, gz=0.02 * math.sin(t * 2), glow=0.6 + 0.6 * smooth(2, 3.5, t), wet=0.3, trem=0.0)
+    if SHOT == 'open':        # the smash cut: the eye snaps open, the pupil slams to a slit
+        lid = smooth(0.2, 0.5, t) * 0.95
+        pupil = 0.55 - 0.44 * smooth(0.55, 1.05, t)
+        return dict(lid=lid, pupil=pupil, brow=0.2 + 0.1 * smooth(0.5, 1.2, t), gx=0.0, gz=0.02 * math.sin(t * 2), glow=0.7 + 0.6 * smooth(0.5, 1.2, t), wet=0.3, trem=0.0)
     if SHOT == 'notice':      # something new: the eye darts to the ice tower being raised, narrows
-        dart = smooth(0.5, 0.75, t)
-        return dict(lid=0.92 - 0.18 * smooth(1.2, 2.4, t), pupil=0.14 - 0.06 * smooth(1.0, 2.0, t), brow=0.25 + 0.35 * smooth(1.2, 2.4, t),
+        dart = smooth(0.3, 0.5, t)
+        return dict(lid=0.92 - 0.18 * smooth(0.8, 1.7, t), pupil=0.14 - 0.06 * smooth(0.7, 1.5, t), brow=0.25 + 0.35 * smooth(0.8, 1.7, t),
                     gx=-0.28 * dart, gz=-0.10 * dart, glow=1.0, wet=0.3, trem=0.0)
     if SHOT == 'grief':       # his kin fall: wide, wet, trembling, then the brow comes down and the fire rises
         wide = 1 - smooth(2.2, 3.0, t)
@@ -156,7 +156,11 @@ def nb_skin_material(name):
     sep = N(nt, 'ShaderNodeSeparateColor'); L(nt, alb.outputs['Color'], sep.inputs[0])
     hot = N(nt, 'ShaderNodeMath', operation='SUBTRACT'); L(nt, sep.outputs[0], hot.inputs[0]); L(nt, sep.outputs[2], hot.inputs[1])
     hotr = N(nt, 'ShaderNodeMapRange'); L(nt, hot.outputs[0], hotr.inputs['Value']); hotr.inputs['From Min'].default_value = 0.08; hotr.inputs['From Max'].default_value = 0.45
-    heat = val(nt, 'heat', 1.0); es = N(nt, 'ShaderNodeMath', operation='MULTIPLY'); L(nt, hotr.outputs[0], es.inputs[0]); L(nt, heat.outputs[0], es.inputs[1])
+    mg = N(nt, 'ShaderNodeTexNoise', noise_dimensions='4D'); mg.inputs['Scale'].default_value = 1.2; mg.inputs['Detail'].default_value = 3.0; L(nt, tc.outputs['Object'], mg.inputs['Vector'])
+    mw = val(nt, 'magmaW', 0.0); L(nt, mw.outputs[0], mg.inputs['W'])
+    mr = N(nt, 'ShaderNodeMapRange'); L(nt, mg.outputs['Fac'], mr.inputs['Value']); mr.inputs['From Min'].default_value = 0.38; mr.inputs['From Max'].default_value = 0.62; mr.inputs['To Min'].default_value = 0.25; mr.inputs['To Max'].default_value = 1.6
+    hm2 = N(nt, 'ShaderNodeMath', operation='MULTIPLY'); L(nt, hotr.outputs[0], hm2.inputs[0]); L(nt, mr.outputs[0], hm2.inputs[1])
+    heat = val(nt, 'heat', 1.0); es = N(nt, 'ShaderNodeMath', operation='MULTIPLY'); L(nt, hm2.outputs[0], es.inputs[0]); L(nt, heat.outputs[0], es.inputs[1])
     rough = N(nt, 'ShaderNodeMapRange'); L(nt, hgt.outputs['Color'], rough.inputs['Value']); rough.inputs['To Min'].default_value = 0.55; rough.inputs['To Max'].default_value = 0.18
     b = N(nt, 'ShaderNodeBsdfPrincipled'); L(nt, alb.outputs['Color'], b.inputs['Base Color']); L(nt, rough.outputs[0], b.inputs['Roughness'])
     b.inputs['Coat Weight'].default_value = 0.3; b.inputs['Coat Roughness'].default_value = 0.15
@@ -200,7 +204,7 @@ for i, (x, z, s) in enumerate([(2.2, 0.9, 1.0), (2.9, 0.3, 0.8), (2.6, -0.6, 0.6
 # a tear on the lower lid (the grief shot)
 TEAR = None
 if SHOT == 'grief':
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.085); TEAR = bpy.context.object; bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.11); TEAR = bpy.context.object; bpy.ops.object.shade_smooth()
     tm, tnt, tout = node_mat('Tear'); tg = N(tnt, 'ShaderNodeBsdfPrincipled'); tg.inputs['Transmission Weight'].default_value = 1.0; tg.inputs['IOR'].default_value = 1.33; tg.inputs['Roughness'].default_value = 0.0
     L(tnt, tg.outputs[0], tout.inputs[0]); TEAR.data.materials.append(tm)
 # ---------------- light and the world ----------------
@@ -214,7 +218,7 @@ bpy.ops.object.light_add(type='POINT', location=(0.6, -4.5, -1.6)); FIRE = bpy.c
 if PLATE and os.path.exists(PLATE):
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, -14, 0.6)); pl = bpy.context.object; pl.scale = (26, 14.6, 1); pl.rotation_euler = (math.radians(90), 0, 0)
     pm, pnt, pout = node_mat('Plate'); im = N(pnt, 'ShaderNodeTexImage'); im.image = bpy.data.images.load(PLATE)
-    em = N(pnt, 'ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.6; L(pnt, im.outputs['Color'], em.inputs['Color'])
+    em = N(pnt, 'ShaderNodeEmission'); em.inputs['Strength'].default_value = 2.6; L(pnt, im.outputs['Color'], em.inputs['Color'])
     lp = N(pnt, 'ShaderNodeLightPath'); mx = N(pnt, 'ShaderNodeMixShader'); tr = N(pnt, 'ShaderNodeBsdfTransparent')
     L(pnt, lp.outputs['Is Camera Ray'], mx.inputs[0]); L(pnt, em.outputs[0], mx.inputs[1]); L(pnt, tr.outputs[0], mx.inputs[2]); L(pnt, mx.outputs[0], pout.inputs[0])
     pl.data.materials.append(pm)
@@ -234,6 +238,7 @@ def apply(t):
     UL.rotation_euler = Euler((math.radians(-8 - 62 * op) + trem, 0, 0)); LL.rotation_euler = Euler((math.radians(6 + 38 * op) - trem, 0, 0))
     BROW.location = (0.15, -0.15 - 0.25 * p['brow'], 1.55 - 0.42 * p['brow']); BROW.rotation_euler = Euler((math.radians(-10 - 18 * p['brow']), math.radians(-6 - 10 * p['brow']), 0))
     bpy.data.materials['Cornea'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.0 if p['wet'] > 0.5 else 0.015
+    if TEX: bpy.data.materials['Skin'].node_tree.nodes['magmaW'].outputs[0].default_value = t * 0.55
     FIRE.data.energy = 1300 * max(0, p['brow'] - 0.4)
     if 'tear' in p and TEAR:
         k = p['tear']; TEAR.hide_render = k <= 0 or k >= 1; TEAR.location = (0.5 + 0.1 * k, -1.22 - 0.05 * k, -0.92 - 1.5 * k * k); TEAR.scale = (1, 1, 1 + 0.6 * k)

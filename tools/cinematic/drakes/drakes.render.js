@@ -8,7 +8,7 @@ const PROG_F = {
     `in vec2 vUV; in vec4 vC; in float vK; out vec4 o; uniform sampler2D uDepth; uniform vec2 uRes; uniform vec2 uNF;
     float lin(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
     void main(){ float r=length(vUV); if(r>1.)discard;
-      float sd=lin(texture(uDepth,gl_FragCoord.xy/uRes).r), fd=lin(gl_FragCoord.z); if(fd>sd+0.05)discard; float soft=clamp((sd-fd)/1.6,0.,1.);
+      float sd=lin(texture(uDepth,gl_FragCoord.xy/uRes).r), fd=lin(gl_FragCoord.z); if(fd>sd+0.05)discard; float soft=clamp((sd-fd)/1.6,0.,1.); soft*=smoothstep(1.5,7.,fd);
       if(vK>=1.){ float n=fbm(vUV*1.5+fract(vK)*37.); float a=smoothstep(1.,0.2,r+(0.5-n)*0.9);
         float lit=0.5+0.6*clamp(0.55+vUV.y*0.5+(n-0.5)*0.6,0.,1.); a*=vC.a*soft; o=vec4(vC.rgb*lit*a,a); }
       else { float a=exp(-r*r*4.5)*soft*vC.a; o=vec4(vC.rgb*a,0.); } }`, ['aQ','aI','aC','aK']),
@@ -47,8 +47,9 @@ function frostburst(p, t0, t, seed, k){ const a = t - t0; if (a < 0 || a > 1.1) 
   puffs(p, t0, t, 5, seed + 30, { col:[0.86, 0.93, 1.0], size:1.1 * k, grow:1.6, rise:0.6, life:1.0, spread:1.8 * k, alpha:0.35 }); }
 function shatter(p, t0, t, seed, big){ const a = t - t0; if (a < 0 || a > 4.5) return; const k = big ? 1 : 0.7;
   if (a < 0.2) { E(p, (9 - a * 40) * k, [5, 6.5, 8], 1); E(p, 16 * k * (1 - a * 5), [0.6, 0.9, 1.2], 0.6); }
-  for (let i = 0; i < 48; i++) { const d = V.norm(rnd3(seed + i)), sp = 10 + 10 * hash1(seed + i * 2), q = V.add(p, V.add(V.mul(d, a * sp * k), [0, -a * a * 8, 0]));
-    E(q, 0.36 * (1 - a * 0.4), [2.2, 3.2, 4.4], 1 - smooth(0.35, 1.1, a)); }
+  for (let i = 0; i < 90; i++) { const d = V.norm(rnd3(seed + i)), sp = 8 + 14 * hash1(seed + i * 2), q = V.add(p, V.add(V.mul(d, a * sp * k), [0, -a * a * 11, 0]));
+    E(q, (0.3 + 0.45 * hash1(seed + i * 5)) * (1 - a * 0.35), [2.4, 3.4, 4.6], 1 - smooth(0.5, 1.5, a)); }
+  if (a < 0.08) E(p, 11 * k, [3, 4, 5], 0.6 * (1 - a / 0.08));   // the instant it breaks
   // the scalding steam cloud that is the whole point of Shatter
   puffs(p, t0 + 0.03, t, 26, seed + 300, { col:[1.02, 1.04, 1.08], size:3.0 * k, grow:2.6, rise:2.6, life:4.4, spread:6.5 * k, alpha:0.62 });
   puffs(V.add(p, [0, -1.5, 0]), t0 + 0.25, t, 12, seed + 600, { col:[0.92, 0.95, 1.0], size:2.4 * k, grow:3, rise:3.6, life:4.2, spread:4 * k, alpha:0.4 }); }
@@ -59,7 +60,7 @@ SHATTERS.forEach((s) => LABS.push({ t0:s.t + 0.05, t1:s.t + 1.5, text:'SHATTER',
 LABS.push({ t0:MOTHER.death + 0.25, t1:MOTHER.death + 2.6, text:'SPLIT ON DEATH', sub:'4 CHILDREN · ONE FAMILY', col:'#ffe08a', at:(t) => V.add(basePos(MOTHER, MOTHER.death), [0, 6, 0]) });
 const labEls = []; const labRoot = document.getElementById('labs');
 function labEl(i){ while (labEls.length <= i) { const d = document.createElement('div'); d.className = 'ov lab'; labRoot.appendChild(d); labEls.push(d); } return labEls[i]; }
-const CAPS = [[12.4, 15.2, 'THEN THE BUILDER ADDED ICE'], [19.4, 21.4, 'ICE + FIRE = SHATTER'], [36.5, 38.6, 'THE SIEGE DRAKE · A FLYING ATTACKER'], [39.5, 41.8, 'IT BURNS TOWERS DOWN']];
+const CAPS = [[12.4, 15.2, 'THE BUILDER ADDED ICE'], [36.5, 38.6, 'THE SIEGE DRAKE · A FLYING ATTACKER']];
 
 /* ---------------- the effects of one moment ---------------- */
 function fxFrame(t, cam, states){
@@ -132,7 +133,7 @@ function fxFrame(t, cam, states){
       E([TARGET.x + Math.cos(ang) * 1.4, TARGET.y + 1 + ph * (TARGET.top - TARGET.y) * 1.1, TARGET.z + Math.sin(ang) * 1.4], (1.3 + h) * (1 - ph * 0.5), [3.8, 1.4, 0.25], (1 - ph) * h); }
     puffs([TARGET.x, TARGET.top - 1, TARGET.z], 40.2, t, 10, 777, { col:[0.95, 0.97, 1.0], size:2.0, grow:2, rise:3, life:3, spread:2, alpha:0.4 * h }); }
   if (t >= T_BREAK) { const p = [TARGET.x, TARGET.y + 3, TARGET.z]; fireball(p, T_BREAK, t, 4242, 2.4);
-    shatter(V.add(p, [0, 1, 0]), T_BREAK, t, 5151, true); puffs(p, T_BREAK, t, 16, 6161, { col:[0.6, 0.58, 0.56], size:2.6, grow:2.5, rise:1.2, life:4.5, spread:8, alpha:0.5 }); if (t < T_BREAK + 0.4) shake += 0.5 * (1 - (t - T_BREAK) / 0.4); }
+    shatter(V.add(p, [0, 1, 0]), T_BREAK, t, 5151, true); puffs(p, T_BREAK, t, 24, 6161, { col:[0.6, 0.58, 0.56], size:2.8, grow:2.8, rise:1.4, life:5, spread:10, alpha:0.55 }); if (t < T_BREAK + 0.6) shake += 0.9 * (1 - (t - T_BREAK) / 0.6); }
   // spray as the pack breaks the river's surface
   if (t < 6.5) for (let i = 0; i < 60; i++) { const tb = 0.9 + hash1(i) * 2.2, a = t - tb; if (a < 0 || a > 1.3) continue; const c0 = guideAt(tb), j = rnd3(i * 3.3);
     E([c0[0] + j[0] * 9, WATER + a * (9 + j[1] * 4) - a * a * 9, c0[2] + j[2] * 6], 0.7 + a * 1.8, [0.9, 0.95, 1.0], 0.5 * (1 - a / 1.3), SMK(i)); }
@@ -154,17 +155,29 @@ const SH = (() => {
   const site0 = ICE[0], dir0 = V.norm(V.sub(packCenter(14.5), [site0.x, site0.y, site0.z]).map((v, i) => i === 1 ? 0 : v)), perp0 = V.cross([0,1,0], dir0);
   const e3 = BY.e3, sk = SIEGE_KEYS, dirS = V.norm([sk.atTower[0] - TARGET.x, 0, sk.atTower[2] - TARGET.z]), perpS = V.cross([0,1,0], dirS);
   const eyeFlag = pickEye([FLAG.x, FLAG.y + 6, FLAG.z], V.mul(sk.toward, 1), 15, 6, 6), eyeTower = pickEye([TARGET.x, TARGET.y + 3, TARGET.z], perpS, 24, 9, 6), eyeLow = pickEye([TARGET.x, TARGET.y, TARGET.z], V.mul(perpS, -1), 12, 2.2, 5.5);
+  const gH = guideFrame(2.8), eyeH = V.add(guideAt(2.6), V.add(V.mul(gH.F, 17), V.mul(gH.R, 5))); eyeH[1] = WATER + 6.5;
   const eyeA = [1.8, 0, 96]; eyeA[1] = H(eyeA[0], eyeA[2]) + 3.5;   // on the west wall, the pack coming down the lane at us
   return [
-    { t:0, f:(t) => ({ eye:eyeA, at:V.add(packCenter(t), [0, 1, 0]), fov:30, focus:V.len(V.sub(packCenter(t), eyeA)), aper:0.5 }) },
-    { t:8.7, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(s.F, -15), V.add(V.mul(s.R, 3.5), [0, 4.8, 0]))), at:V.add(s.p, V.add(V.mul(s.F, 30), [0, -2, 0])), fov:56, focus:26, aper:0.35, roll:0.25 }; } },
+    // the hook: out of the river, through the flak, straight at the lens
+    { t:0, f:(t) => ({ eye:eyeH, at:V.add(packCenter(t), [0, 1, 0]), fov:40, focus:V.len(V.sub(packCenter(t), eyeH)), aper:0.4 }) },
+    { t:4.4, f:(t) => ({ eye:eyeA, at:V.add(packCenter(t), [0, 1, 0]), fov:30, focus:V.len(V.sub(packCenter(t), eyeA)), aper:0.5 }) },
+    // the family: the mother, the whelps riding under her, and the Siege Drake keeping station beside her
+    { t:8.6, f:(t) => { const m = stateOf(MOTHER, t), e = V.add(m.p, V.add(V.mul(m.F, 10), V.add(V.mul(m.R, -7.5), [0, -3.4, 0])));
+        return { eye:e, at:V.add(m.p, V.add(V.mul(m.F, 1.5), V.add(V.mul(m.R, 2.5), [0, -1.0, 0]))), fov:46, focus:V.len(V.sub(m.p, e)), aper:0.9 }; } },
     { t:12.0, f:(t) => { const base = [site0.x, site0.y, site0.z], eye = V.add(base, V.add(V.mul(dir0, -9.5), V.add(V.mul(perp0, 3.2), [0, 2.0, 0])));
         return { eye, at:V.add(V.lerp([site0.x, site0.y + 3.2, site0.z], packCenter(t), 0.12 * smooth(12.5, 15.5, t)), [0, 0.5, 0]), fov:62, focus:9.5, aper:1.0 }; } },
     { t:15.5, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(s.F, -14), V.add(V.mul(s.R, -3), [0, 4, 0]))), at:V.add(s.p, V.add(V.mul(s.F, 30), [0, -3, 0])), fov:56, focus:24, aper:0.35, roll:0.25 }; } },
-    { t:19.0, f:(t) => { const pc = packCenter(t), g = guideFrame(t); return { eye:V.add(pc, V.add(V.mul(g.R, 72), V.add(V.mul(g.F, -6), [0, 3, 0]))), at:V.add(pc, [0, -1, 0]), fov:36, focus:72, aper:0.45 }; } },
-    { t:23.1, f:(t) => { const tt = Math.min(t, MOTHER.death + 0.05), s = stateOf(MOTHER, tt), p = s.p; return { eye:V.add(p, V.add(V.mul(s.F, 12 + (t - 23.1) * 2), V.add(V.mul(s.R, -6.5), [0, -2.2, 0]))), at:V.add(p, [0, 0.6, 0]), fov:50, focus:13, aper:0.9 }; } },
-    { t:26.2, f:(t) => { const cp = e3.crashP, eye = V.add(cp, V.add(V.mul(e3.fallDir, 17), V.add(V.mul(V.cross([0,1,0], e3.fallDir), 5), [0, 2.8, 0])));
-        const at = t < e3.crashT ? V.lerp(basePos(e3, t), cp, 0.25) : V.add(cp, [0, 2.5, 0]); return { eye, at, fov:58, focus:V.len(V.sub(at, eye)), aper:0.7 }; } },
+    { t:18.0, f:(t) => { const pc = packCenter(t), g = guideFrame(t); return { eye:V.add(pc, V.add(V.mul(g.R, 72), V.add(V.mul(g.F, -6), [0, 3, 0]))), at:V.add(pc, [0, -1, 0]), fov:36, focus:72, aper:0.45 }; } },
+    // she is frosted, hit, and shatters; the camera stays on her
+    { t:23.6, f:(t) => { const tt = Math.min(t, MOTHER.death + 0.05), s = stateOf(MOTHER, tt), p = s.p; return { eye:V.add(p, V.add(V.mul(s.F, 11 + (t - 23.6) * 1.2), V.add(V.mul(s.R, -6.5), [0, -2.2, 0]))), at:V.add(p, [0, 0.6, 0]), fov:50, focus:12, aper:0.9 }; } },
+    // her whelps tearing free of her
+    { t:26.45, f:(t) => { const p0 = basePos(MOTHER, MOTHER.death), g = guideFrame(MOTHER.death); return { eye:V.add(p0, V.add(V.mul(g.R, -12), V.add(V.mul(g.F, 6), [0, -1, 0]))), at:V.add(p0, [0, 0.5, 0]), fov:50, focus:13, aper:0.9 }; } },
+    // and follows her down
+    { t:27.3, f:(t) => { const c = MOTHER, fp = basePos(c, Math.min(t, c.crashT)), side = V.cross([0,1,0], c.fallDir);
+        const e = V.add(fp, V.add(V.mul(c.fallDir, -15), V.add(V.mul(side, 6), [0, 9, 0]))); if (t > c.crashT) e[1] = Math.max(e[1], fp[1] + 4);
+        return { eye:t < c.crashT ? e : V.add(c.crashP, V.add(V.mul(c.fallDir, -10), V.add(V.mul(side, 5), [0, 6, 0]))), at:fp, fov:52, focus:10, aper:0.8 }; } },
+    // he looks down at where she fell
+    { t:28.7, f:(t) => { const s = stateOf(SIEGE, t), h = probeAt(SIEGE, t).head; return { eye:V.add(h, V.add(V.mul(s.F, 8), V.add(V.mul(s.R, 4), [0, -3, 0]))), at:h, fov:44, focus:9.5, aper:1.3 }; } },
     { t:30.0, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(sk.toward, -26), [6, 6, 0])), at:V.add(s.p, [0, 1, 0]), fov:46, focus:27, aper:0.6 }; } },
     { t:34.5, f:(t) => { const s = stateOf(SIEGE, t), e = V.add(s.p, V.add(V.mul(s.F, 15 - (t - 34.5) * 1.5), V.add(V.mul(s.R, 9), [0, -5.5, 0]))); return { eye:e, at:V.add(s.p, V.add(V.mul(s.F, 2.5), [0, 1.5, 0])), fov:50, focus:V.len(V.sub(s.p, e)), aper:0.9 }; } },
     { t:36.4, f:(t) => ({ eye:eyeFlag, at:V.lerp([FLAG.x, FLAG.y + 7, FLAG.z], stateOf(SIEGE, t).p, 0.3), fov:56, focus:V.len(V.sub([FLAG.x, FLAG.y + 7, FLAG.z], eyeFlag)), aper:0.7 }) },

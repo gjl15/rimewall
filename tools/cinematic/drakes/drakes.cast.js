@@ -4,15 +4,15 @@
    ===================================================================================================== */
 const CAST = [
   // a wide V, spaced for real wingspans (an Elder spans ~15 units, the Siege Drake ~29)
-  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 21], death:24.4, split:true, ph:0.3, fly:{ f:0.72, n:4, g:1.7, up:0.92, dn:-0.58 } },
-  { id:'e1', cfg:'elder', sc:0.37, form:[-15, 1.2, 9], death:21.0, ph:1.1, fly:{ f:0.82, n:4, g:1.3, up:0.9, dn:-0.55 } },
-  { id:'e2', cfg:'elder', sc:0.37, form:[15, 3.0, 7], death:22.6, ph:2.0, fly:{ f:0.78, n:3, g:1.5, up:0.9, dn:-0.55 } },
-  { id:'e3', cfg:'elder', sc:0.37, form:[-27, -1.5, -3], death:26.6, ph:2.7, fly:{ f:0.85, n:5, g:1.2, up:0.9, dn:-0.55 } },
-  { id:'e4', cfg:'elder', sc:0.37, form:[27, 0.8, -5], death:28.0, ph:3.6, fly:{ f:0.8, n:4, g:1.4, up:0.9, dn:-0.55 } },
-  { id:'siege', cfg:'siege', sc:0.62, form:[0, 5.5, -15], ph:0, fly:{ f:0.55, n:3, g:2.3, up:0.98, dn:-0.62 } },
+  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 21], death:26.4, split:true, ph:0.3, fly:{ f:0.72, n:4, g:1.7, up:0.92, dn:-0.58 } },
+  { id:'e1', cfg:'elder', sc:0.37, form:[-16, 1.2, 10], death:20.2, ph:1.1, fly:{ f:0.82, n:4, g:1.3, up:0.9, dn:-0.55 } },
+  { id:'e2', cfg:'elder', sc:0.37, form:[36, 2.5, 3], death:21.6, ph:2.0, fly:{ f:0.78, n:3, g:1.5, up:0.9, dn:-0.55 } },
+  { id:'e3', cfg:'elder', sc:0.37, form:[-30, -1.5, -3], death:23.0, ph:2.7, fly:{ f:0.85, n:5, g:1.2, up:0.9, dn:-0.55 } },
+  { id:'e4', cfg:'elder', sc:0.37, form:[8, -2.5, -8], death:24.3, ph:3.6, fly:{ f:0.8, n:4, g:1.4, up:0.9, dn:-0.55 } },
+  { id:'siege', cfg:'siege', sc:0.62, form:[20, 4.5, 14], ph:0, fly:{ f:0.55, n:3, g:2.3, up:0.98, dn:-0.62 } },
 ];
 const WSLOT = [[-11, 1.5, -4], [11, 2.2, -3], [-6, -2.2, -12], [6, -1.6, -11]];
-for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:24.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.9, n:6, g:0.6, up:0.85, dn:-0.6 } });
+for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:26.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.9, n:6, g:0.6, up:0.85, dn:-0.6 } });
 /* ---------------- how they fly ----------------
    A slow, full downstroke (58% of the beat, wings spread and cupped against the air), then a quicker
    upstroke with the wrist and elbow folded and the span drawn in. A few beats, then a glide on held wings.
@@ -77,7 +77,7 @@ function basePos(c, t){
   if (c.death !== undefined && t >= c.death) return fallPos(c, t);
   if (c === SIEGE && t >= SCRIPT[0] && t <= SCRIPT[1]) return siegeScripted(t).p;
   if (c.born !== undefined) {
-    if (t < c.born) return MOTHER.death !== undefined ? formPos(MOTHER, t) : [0,0,0];
+    if (t < c.born) { const m = pouchFrame(t); return V.add(m.p, V.add(V.mul(m.R, (c.wi - 1.5) * 0.75), V.add(V.mul(m.U, -1.75 + 0.1 * Math.sin(t * 3 + c.wi)), V.mul(m.F, 1.4 + 0.3 * (c.wi % 2))))); }
     const a = t - c.born, m0 = aliveFormState(MOTHER, c.born).p, dir = V.norm([Math.cos(c.wi * 1.57 + 0.7), 0.35, Math.sin(c.wi * 1.57 + 0.7)]);
     const burst = V.add(m0, V.add(V.mul(dir, 9 * smooth(0, 0.9, a)), V.mul(aliveFormState(MOTHER, c.born).v, a * 0.5)));
     const sp = basePos(SIEGE, t), sf = guideFrame(t), k = 1 - 0.85 * inCaveK(sp);
@@ -88,8 +88,14 @@ function basePos(c, t){
   }
   return formPos(c, t);
 }
+function pouchFrame(t){ const p = formPos(MOTHER, t), h = 1/30, v = V.sub(formPos(MOTHER, t + h), formPos(MOTHER, t - h)); const F = V.norm(v), R = V.norm(V.cross([0,1,0], F));
+  const s = MOTHER.sc / 0.46; return { p, F, R, U:V.cross(F, R), s }; }
 function stateOf(c, t){
-  const visible = !(c.born !== undefined && t < c.born);
+  const visible = true;
+  if (c.born !== undefined && t < c.born) {   // riding in the pouch: tucked wings, looking out
+    const m = pouchFrame(t), p = basePos(c, t), pose = defaultPose(); pose.t = t + c.ph; pose.flap = 0.35; pose.fold = 0.9; pose.curl = 0.4; pose.und = 0.5;
+    pose.pitch = 0.25 + 0.15 * Math.sin(t * 1.7 + c.wi); pose.yaw = 0.35 * Math.sin(t * 0.9 + c.wi * 2);
+    return { c, p, F:m.F, R:m.R, U:m.U, pose, visible:true, dead:false, crashed:false, bob:0, scale:0.17 }; }
   const dead = c.death !== undefined && t >= c.death, crashed = dead && t >= c.crashT;
   const p = basePos(c, t), h = 1/30;
   let F, R, U, bank = 0;
@@ -120,14 +126,14 @@ function stateOf(c, t){
   // where he looks, and the jaw
   let look = null;
   if (scripted) look = siegeScripted(t).look;
-  else if (c === SIEGE) { const dying = CAST.find((o) => o.death !== undefined && t >= o.death - 0.3 && t < o.death + 1.6); if (dying) look = basePos(dying, t); }
+  else if (c === SIEGE) { if (t >= MOTHER.death - 0.4 && t < 31) look = t < MOTHER.crashT ? basePos(MOTHER, t) : MOTHER.crashP; else { const dying = CAST.find((o) => o.death !== undefined && t >= o.death - 0.3 && t < o.death + 1.6); if (dying) look = basePos(dying, t); } }
   if (look && !dead) { const d = V.norm(V.sub(look, p)); pose.yaw = clamp(Math.atan2(V.dot(d, R), V.dot(d, F)), -0.9, 0.9) * 0.9; pose.pitch = clamp(Math.asin(clamp(V.dot(d, U), -1, 1)), -0.7, 0.8) * 0.8; }
   if (c === SIEGE) { for (const [a, b] of ROARS) if (t > a && t < b) { pose.jaw = Math.max(pose.jaw, Math.sin(Math.PI * (t - a) / (b - a)) * 0.6); pose.pitch += 0.45 * Math.sin(Math.PI * (t - a) / (b - a)); }
     const br = breathAt(t); if (br) pose.jaw = Math.max(pose.jaw, 0.75 * smooth(br.t0 - 0.2, br.t0 + 0.1, t)); }
   let bob = 0; if (!dead) { bob = bobAmt; const cp = Math.cos(pitchAmt), sp2 = Math.sin(pitchAmt); [F, U] = [V.add(V.mul(F, cp), V.mul(U, sp2)), V.add(V.mul(U, cp), V.mul(F, -sp2))]; }
-  return { c, p, F, R, U, pose, visible, dead, crashed, bob };
+  return { c, p, F, R, U, pose, visible, dead, crashed, bob, t };
 }
-function modelOf(st){ const s = st.c.sc, b = st.bob || 0; return new Float32Array([st.R[0]*s,st.R[1]*s,st.R[2]*s,0, st.U[0]*s,st.U[1]*s,st.U[2]*s,0, st.F[0]*s,st.F[1]*s,st.F[2]*s,0, st.p[0],st.p[1] + b,st.p[2],1]); }
+function modelOf(st){ const s = st.scale || (st.c.born !== undefined ? st.c.sc * (0.55 + 0.45 * smooth(st.c.born, st.c.born + 0.8, st.t || 0)) : st.c.sc), b = st.bob || 0; return new Float32Array([st.R[0]*s,st.R[1]*s,st.R[2]*s,0, st.U[0]*s,st.U[1]*s,st.U[2]*s,0, st.F[0]*s,st.F[1]*s,st.F[2]*s,0, st.p[0],st.p[1] + b,st.p[2],1]); }
 function toWorld(st, l){ const s = st.c.sc; return V.add(st.p, V.add(V.mul(st.R, l[0] * s), V.add(V.mul(st.U, l[1] * s), V.mul(st.F, l[2] * s)))); }
 function probeAt(c, t){ const st = stateOf(c, t), o = c.mesh.probe(st.pose); return { mouth:toWorld(st, o.mouth), head:toWorld(st, o.head), chest:toWorld(st, o.chest) }; }
 const MOUTH = (() => { const t0 = 34.4, t1 = 43.2, n = Math.ceil((t1 - t0) * 160) + 1, a = new Float32Array(n * 3);

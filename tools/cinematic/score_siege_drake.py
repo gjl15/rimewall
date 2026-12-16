@@ -140,13 +140,15 @@ for i, (t0, lethal) in enumerate(S['shatters']):
     add(pick('shatter', i), t0, 0, 0.75); add(pitch(pick('shatter', i + 2), 0.8), t0 + 0.02, 0.2, 0.5)
     add(fit(pick('steam', i), 3.2), t0 + 0.08, 0, 0.55); add(boom(130, 35, 0.6, 0.4), t0, 0, 0.45)
 for i, (d, c, sc) in enumerate(S['crashes']):
-    add(pitch(pick('screech', i), 0.85), d + 0.08, float(rng.uniform(-0.3, 0.3)), 0.55)
+    mom = abs(d - S['split']) < 0.05
+    add(pitch(pick('screech', i), 0.8 if mom else 1.12), d + 0.08, float(rng.uniform(-0.3, 0.3)), 0.6 if mom else 0.45)
     add(pick('thud', i), c, 0, 0.85); add(pick('explosion', i + 1), c + 0.02, 0, 0.45); add(pick('debris', i), c + 0.1, 0, 0.45)
     add(fit(pick('crackle', i), 3.0), c + 0.2, 0, 0.20)
 s0 = S['split']; add(pick('magic', 0), s0 + 0.05, 0, 0.55); add(pick('magic', 1), s0 + 0.3, 0, 0.35)
 for k in range(8): add(pitch(pick('chirp', 0), 1.3 + 0.2 * (k % 3))[:int(0.5 * SR)], s0 + 0.35 + 0.2 * k, float(rng.uniform(-0.8, 0.8)), 0.22)
 for i, (a, b) in enumerate(S['roars']):
-    add(pitch(pick('roar', 0), 0.72), a - 0.05, 0, 1.0); add(pitch(pick('roar', 1), 0.8), a, 0.1, 0.6); add(pitch(pick('roar', 3), 0.7), a + 0.05, -0.1, 0.45)
+    add(pitch(pick('roar', 0), 0.6), a - 0.05, 0, 1.0); add(pitch(pick('roar', 1), 0.68), a, 0.1, 0.6); add(pitch(pick('roar', 3), 0.6), a + 0.05, -0.1, 0.45)
+    add(boom(58, 22, 1.4, 0.2), a, 0, 0.9)   # the sub under a giant's roar
 add(pitch(pick('growl', 0), 0.8), 29.0, 0, 0.8)                     # the shatter he survives
 for i, (a, b) in enumerate(S['breath']):
     add(fit(pitch(pick('breath', 0), 0.85), b - a + 0.5), a, 0, 0.9); add(fit(pick('breath', 1), b - a + 0.4), a + 0.1, 0.15, 0.5)
@@ -162,6 +164,11 @@ add(s, g - rise, 0, 0.45); add(boom(140, 30, 1.4, 0.8), g, 0, 1.0)
 o = S['outro']; add(filt(sum(saw_f(lambda x, m=m: note(m) + 0 * x, 3.5, 10) for m in (38, 45, 50, 53)), hi=1600) * env(int(3.5 * SR), 0.01, 1.1), o + 0.3, 0, 0.14); add(boom(110, 36, 0.8, 0.5), o + 0.3, 0, 0.9)
 add(pad(CH[0], DUR - (o + 3.4), 0.14), o + 3.4); add(boom(100, 32, 1.4, 0.5), o + 3.4, 0, 1.0)
 
+# ---------------- the drop: when she dies, the world goes quiet for a breath ----------------
+sp = S['split']; i0, i1, i2 = int((sp + 0.3) * SR), int((sp + 1.3) * SR), int((sp + 1.8) * SR)   # let the shatter land, then the world drops out
+g = np.ones(N); g[i0:i0+2400] = np.linspace(1, 0.1, 2400); g[i0+2400:i1] = 0.1; g[i1:i2] = np.linspace(0.1, 1, i2 - i1); L *= g; R *= g
+ring = np.sin(2 * np.pi * 2900 * tt(1.6)) * np.exp(-tt(1.6) / 0.6) * 0.05; add(ring, sp + 0.3, 0, 1.0)
+add(boom(62, 36, 0.18, 0.02) * 0.6, sp + 0.6, 0, 0.9); add(boom(62, 36, 0.18, 0.02) * 0.45, sp + 1.2, 0, 0.9)
 # ---------------- reverb and master ----------------
 irn = int(2.4 * SR); it = np.arange(irn) / SR; irL = rng.standard_normal(irn) * np.exp(-it / 0.55); irR = rng.standard_normal(irn) * np.exp(-it / 0.55)
 def conv(x, ir):

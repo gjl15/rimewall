@@ -13,9 +13,11 @@ const PROG_X = {
         float zs=lin(texture(uDepth,vUV+off).r); float cs=coc(zs); float w=zs<zc-0.5 ? clamp(cs/max(r,0.5),0.,1.) : 1.;
         acc+=texture(uScene,vUV+off).rgb*w; ws+=w; }
       o=vec4(acc/max(ws,1e-3),1.); }`),
-  final: program(FSQ_VS, `uniform sampler2D uScene; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uFade; uniform float uWeight; uniform vec4 uFlash; in vec2 vUV; out vec4 o;
+  final: program(FSQ_VS, `uniform sampler2D uScene; uniform sampler2D uBloom; uniform sampler2D uRays; uniform float uFade; uniform float uWeight; uniform vec4 uFlash; uniform vec4 uHeat; in vec2 vUV; out vec4 o;
     vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.);}
-    void main(){vec3 c=texture(uScene,vUV).rgb;c+=texture(uBloom,vUV).rgb*0.34;c+=texture(uRays,vUV).rgb*0.55;
+    void main(){vec2 uv=vUV; if(uHeat.w>0.){ vec2 d=(vUV-uHeat.xy)*vec2(1.78,1.); float f=exp(-dot(d,d)/(uHeat.z*uHeat.z));   // heat shimmer over the breath
+        uv+=vec2(sin(vUV.y*95.+uTime*31.)+sin(vUV.y*41.-uTime*17.),cos(vUV.x*83.+uTime*27.))*uHeat.w*f; }
+      vec3 c=texture(uScene,uv).rgb;c+=texture(uBloom,uv).rgb*0.34;c+=texture(uRays,vUV).rgb*0.55;
       c=aces(c*1.08);float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);
       c=mix(c,c*vec3(1.04,0.99,0.92),smoothstep(0.35,0.9,l))+vec3(0.0,0.012,0.03)*(1.-l);   // warm highlights, cool shadows
       vec2 q=vUV-.5;float vg=dot(q,q);c*=1.-vg*0.85;
@@ -114,7 +116,7 @@ function renderSub(t, jit, weight, first){
   gl.bindVertexArray(BANNER.vao); gl.drawElements(gl.TRIANGLES, BANNER.count, gl.UNSIGNED_SHORT, 0);
   gl.useProgram(PROG_D.drg.p); common(PROG_D.drg.u);
   for (const s of states) { const c = s.c, cf = CFG[c.cfg], hg = fx.hitGlow.get(c) || 0;
-    let molten = cf.molten; if (c === SIEGE) { molten = 0.35 + 0.45 * smooth(28.9, 30, t) + 1.2 * smooth(33, 34.6, t) + (breathAt(t) ? 0.6 : 0); }
+    let molten = cf.molten; if (c === SIEGE) { molten = 0.35 + 0.45 * smooth(26.6, 30, t) + 1.2 * smooth(33, 34.6, t) + (breathAt(t) ? 0.6 : 0); }
     const burn = s.dead ? smooth(c.death, c.death + 1.4, t) : 0;
     gl.uniformMatrix4fv(PROG_D.drg.u.uM, false, modelOf(s)); gl.uniform1f(PROG_D.drg.u.uMolten, molten); gl.uniform1f(PROG_D.drg.u.uFrost, frostOf(c, t)); gl.uniform1f(PROG_D.drg.u.uBurn, burn);
     gl.uniform1f(PROG_D.drg.u.uScaleK, cf.scaleK); gl.uniform1f(PROG_D.drg.u.uIsObs, c === SIEGE ? 1 : 0); gl.uniform1f(PROG_D.drg.u.uJaw, s.pose.jaw); gl.uniform3f(PROG_D.drg.u.uTint, hg * 0.9, hg * 0.35, hg * 0.08);
@@ -153,7 +155,10 @@ function renderSub(t, jit, weight, first){
   const fade = Math.min(smooth(0, 0.8, t), 1 - smooth(DURATION - 1.2, DURATION, t));
   let hg = 0; fx.hitGlow.forEach((v, c) => { if (c === SIEGE) hg += v; });
   fsq(PROG_X.final, (u)=>{ bindTex(0, FB.dof, u.uScene); bindTex(1, FB.b1, u.uBloom); bindTex(2, FB.rays, u.uRays); gl.uniform1f(u.uTime, t); gl.uniform1f(u.uFade, fade); gl.uniform1f(u.uWeight, weight);
-    gl.uniform4f(u.uFlash, 1.0, 0.45, 0.1, t < OUTRO ? Math.min(0.3, hg * 0.2) : 0); });
+    gl.uniform4f(u.uFlash, 1.0, 0.45, 0.1, t < OUTRO ? Math.min(0.3, hg * 0.2) : 0);
+    const br = breathAt(t); let hz = [0, 0, 0.2, 0]; if (br) { const mid = V.lerp(mouthAt(t), br.aim(), 0.55), c4 = [0,1,2,3].map((r) => vp[r]*mid[0] + vp[4+r]*mid[1] + vp[8+r]*mid[2] + vp[12+r]);
+      if (c4[3] > 0) hz = [c4[0]/c4[3]*0.5+0.5, c4[1]/c4[3]*0.5+0.5, 0.22, 0.0035 * smooth(br.t0, br.t0 + 0.3, t)]; }
+    gl.uniform4f(u.uHeat, hz[0], hz[1], hz[2], hz[3]); });
   gl.disable(gl.BLEND);
   return { cam, vp };
 }

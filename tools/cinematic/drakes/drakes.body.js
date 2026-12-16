@@ -3,7 +3,7 @@
    THE STORY ON TOP OF THE MATCH
    ===================================================================================================== */
 const K_SUB = CAPTURE ? Math.max(1, Number(Q.get('k')) || 1) : 1;
-const EYE_SHOTS = [[0, 4.5], [15.5, 19], [30, 34.5]];   // cut away to the path-traced eye here
+const EYE_SHOTS = [[2.6, 4.4], [15.5, 18], [30, 34.5]];   // cut away to the path-traced eye here
 const GT_END = DATA.gtEnd;
 // the route's own time, mapped onto the film (it stalls while the Siege Drake has business at the flag)
 const GK = [[0, 0], [4.5, 3], [12, 31], [15.5, 38], [19, 42], [30, 56.2], [44, 57.4], [48.8, GT_END]];
