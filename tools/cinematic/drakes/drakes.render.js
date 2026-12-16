@@ -187,5 +187,10 @@ const SH = (() => {
     { t:OUTRO, f:(t) => { const k = smooth(OUTRO, DURATION, t); return { eye:V.lerp([DOOR.x - 46, 38, 36], [DOOR.x - 34, 54, 16], k), at:V.lerp([DOOR.x - 6, 2, 132], [DOOR.x, 0, 118], k), fov:58, focus:80, aper:0.15 }; } },
   ];
 })();
-function camAt(t){ let i = 0; while (i + 1 < SH.length && t >= SH[i+1].t) i++; const c = SH[i].f(t);
+// model viewer for design work: ?view=<cast id>:<side|front|top|q|back>[:dist] puts the camera on one dragon (never used by the film)
+const VIEW = (Q.get('view') || '').split(':');
+function viewCam(t){ const s = stateOf(BY[VIEW[0]], t), d = Number(VIEW[2]) || 24 * s.c.sc / 0.37, k = VIEW[1] || 'side';
+  const dir = k === 'front' ? V.add(s.F, V.mul(s.U, 0.12)) : k === 'top' ? V.add(s.U, V.mul(s.F, -0.02)) : k === 'back' ? V.add(V.mul(s.F, -1), V.mul(s.U, 0.3)) : k === 'q' ? V.add(V.add(s.F, s.R), V.mul(s.U, 0.6)) : V.add(s.R, V.mul(s.U, 0.3));
+  const eye = V.add(s.p, V.mul(V.norm(dir), d)); return { eye, at:s.p, fov:32, focus:d, aper:0.05, roll:0 }; }
+function camAt(t){ if (VIEW[0] && BY[VIEW[0]]) { const c = viewCam(t); return c; } let i = 0; while (i + 1 < SH.length && t >= SH[i+1].t) i++; const c = SH[i].f(t);
   c.eye[1] = Math.max(c.eye[1], H(c.eye[0], c.eye[2]) + 1.2, WATER + 1.5); c.roll = c.roll || 0; return c; }

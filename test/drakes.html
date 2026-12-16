@@ -575,19 +575,20 @@ const PROG_D = {
 };
 function rotAround(p, c, axis, ang){ const v = V.sub(p, c), k = axis, cs = Math.cos(ang), sn = Math.sin(ang);
   const r = V.add(V.add(V.mul(v, cs), V.mul(V.cross(k, v), sn)), V.mul(k, V.dot(k, v) * (1 - cs))); return V.add(c, r); }
-function prof(s, B){ const k = (a, b, x) => clamp((x - a) / (b - a), 0, 1), ch = (B && B.chest) || 1, hd = (B && B.head) || 1; let w;
-  // v3: a dragon, not a dragonfly. Heavy head and jaw, a neck thick at the base, a deep barrel chest, haunches, a tail that starts thick.
-  if (s < 0.065) w = (0.36 + 0.9 * Math.sqrt(s / 0.065)) * hd;
-  else if (s < 0.10) w = 1.26 * hd - (1.26 * hd - 0.92) * k(0.065, 0.10, s);
-  else if (s < 0.24) w = 0.92 + 0.5 * k(0.10, 0.24, s) * ch;
-  else if (s < 0.32) w = 0.92 + 0.5 * ch + (1.2 * ch) * Math.sin(k(0.24, 0.32, s) * Math.PI / 2);
-  else if (s < 0.47) w = 0.92 + 1.7 * ch - 0.45 * ch * k(0.32, 0.47, s);
-  else if (s < 0.56) w = 0.92 + 1.25 * ch + 0.12 * ch * Math.sin(k(0.47, 0.56, s) * Math.PI);
-  else w = (0.92 + 1.25 * ch) * Math.pow(1 - k(0.56, 1, s), 1.15) + 0.04;
-  const h = s < 0.10 ? 0.8 : s < 0.56 ? 1.08 : 0.9; return [w * 1.35, w * 1.35 * h]; }
+function prof(s, B){ const k = (a, b, x) => clamp((x - a) / (b - a), 0, 1), ch = ((B && B.chest) || 1) * 1.05, hd = ((B && B.head) || 1) * 1.45; let w, h;
+  // v4: a long wedge head, a long neck, a keel-deep torso (taller than wide), haunches, a tail thick at the root.
+  if (s < 0.07) { w = (0.22 + 1.13 * Math.pow(s / 0.07, 0.8)) * hd; h = 0.66; }   // a wedge, not a ball
+  else if (s < 0.12) { w = 1.35 * hd - (1.35 * hd - 0.98) * k(0.07, 0.12, s); h = 0.8 + 0.2 * k(0.07, 0.12, s); }
+  else if (s < 0.28) { w = 0.98 + (0.45 * ch) * Math.pow(k(0.12, 0.28, s), 1.6); h = 1.1; }   // a slender throat that thickens into the shoulders
+  else if (s < 0.36) { w = 0.85 + 0.45 * ch + 1.0 * ch * Math.sin(k(0.28, 0.36, s) * Math.PI / 2); h = 1.05 + 0.35 * k(0.28, 0.36, s); }
+  else if (s < 0.50) { w = 0.85 + 1.45 * ch - 0.35 * ch * k(0.36, 0.50, s); h = 1.4 - 0.15 * k(0.36, 0.50, s); }
+  else if (s < 0.58) { w = 0.85 + 1.1 * ch + 0.15 * ch * Math.sin(k(0.50, 0.58, s) * Math.PI); h = 1.25 - 0.2 * k(0.50, 0.58, s); }
+  else { w = (0.85 + 1.1 * ch) * Math.pow(1 - k(0.58, 1, s), 0.95) + 0.06; h = 1.05; }   // thick at the root
+  return [w * 1.35, w * 1.35 * h]; }
 const DL = 26;
 function spineAt(s, pose){ const t = pose.t, u = pose.und;
-  let x = Math.sin(t*1.6 - s*4.4)*0.32*s*s*u, y = Math.sin(t*2.4 - s*6.2)*0.3*s*u + Math.sin(t*2.0)*0.1*(1-s)*u, z = s < 0.56 ? (0.5 - s) * DL : (0.5 - 0.56) * DL - (s - 0.56) * DL * (pose.tailK || 0.72);
+  const xz = 0.7 * DL * (0.12 - Math.min(s, 0.12)) + 0.55 * DL * (0.28 - clamp(s, 0.12, 0.28));   // a longer head and neck in front of the shoulders
+  let x = Math.sin(t*1.6 - s*4.4)*0.32*s*s*u + (s > 0.58 ? Math.sin((s - 0.58) / 0.42 * Math.PI * 1.4 + 0.4) * 1.3 * Math.min(1, (s - 0.58) * 5) : 0), y = Math.sin(t*2.4 - s*6.2)*0.3*s*u + Math.sin(t*2.0)*0.1*(1-s)*u, z = xz + (s < 0.58 ? (0.5 - s) * DL : (0.5 - 0.58) * DL - (s - 0.58) * DL * (pose.tailK || 0.95));
   if (s < 0.34) { const w = Math.pow((0.34 - s) / 0.34, 1.5); x += pose.yaw*w*DL*0.3; y += pose.pitch*w*DL*0.3; z -= (Math.abs(pose.yaw) + Math.abs(pose.pitch))*w*DL*0.07; }
   if (pose.limp) { y -= pose.limp * Math.sin(s * Math.PI) * 2.2; x += pose.limp * Math.sin(s * 5 + t * 2) * 0.8; }
   return [x, y, z]; }
@@ -615,7 +616,7 @@ function makeDragon(cfg){
   let out = {};
   const prof0 = prof, B = cfg.body || {};
   function gen(pose){
-    vi = 0; pose.tailK = B.tail || 0.72; const prof = (s) => prof0(s, B);
+    vi = 0; pose.tailK = (B.tail || 0.72) * 1.3; const prof = (s) => prof0(s, B);
     const ss = [], sp = [], fr = [];
     for (let i = 0; i < NS; i++) { const s = Math.pow(i / (NS - 1), 1.3); ss.push(s); sp.push(spineAt(s, pose)); }
     for (let i = 0; i < NS; i++) { const T = V.norm(V.sub(sp[Math.max(0, i-1)], sp[Math.min(NS-1, i+1)])); const R = V.norm(V.cross([0,1,0], T)); fr.push([T, R, V.cross(T, R)]); }
@@ -631,7 +632,7 @@ function makeDragon(cfg){
         const col = mouth ? [0.32, 0.04, 0.04] : sa > 0.3 ? mix3(cfg.flank, cfg.dorsal, Math.min(1, (sa - 0.3) / 0.4)) : sa < -0.4 ? mix3(cfg.flank, cfg.belly, Math.min(1, (-sa - 0.4) / 0.3)) : cfg.flank;
         vtx(p, col, mouth ? 7 : 6, s * DL, k / RS); }
       if (i > 0) { const a0 = ringBase + (i - 1) * (RS + 1), b0 = ringBase + i * (RS + 1); for (let k = 0; k < RS; k++) quad(a0 + k, b0 + k, b0 + k + 1, a0 + k + 1); } }
-    const snout = vtx(V.add(sp[0], V.mul(fr[0][0], 1.1)), cfg.flank, 6, 0, 0.25); for (let k = 0; k < RS; k++) tri(snout, ringBase + k + 1, ringBase + k);
+    const snout = vtx(V.add(sp[0], V.add(V.mul(fr[0][0], 1.6), V.mul(fr[0][2], -0.25))), cfg.flank, 6, 0, 0.25); for (let k = 0; k < RS; k++) tri(snout, ringBase + k + 1, ringBase + k);
     const tl = ringBase + (NS - 1) * (RS + 1), tip = vtx(V.add(sp[NS-1], V.mul(fr[NS-1][0], -0.8)), cfg.dorsal, 6, DL, 0.25); for (let k = 0; k < RS; k++) tri(tip, tl + k, tl + k + 1);
     const at = (s) => { const i = idxOf(s); return { p:sp[i], T:fr[i][0], R:fr[i][1], U:fr[i][2], w:prof(s)[0], h:prof(s)[1] }; };
     // teeth: an upper row hanging, a lower row that rides the jaw
@@ -651,15 +652,19 @@ function makeDragon(cfg){
     // the dorsal ridge
     for (let s = 0.11; s < 0.93; s += 0.03) { const q = at(s), hs = (0.35 + 1.0 * prof(s)[0] / 2.2) * cfg.spike, b = V.add(q.p, V.mul(q.U, q.h * 0.9));
       const a = vtx(V.add(b, V.mul(q.T, 0.38)), cfg.dorsal, 8, s * DL, 0), c = vtx(V.add(b, V.mul(q.T, -0.38)), cfg.dorsal, 8, s * DL, 0), d = vtx(V.add(b, V.add(V.mul(q.U, hs), V.mul(q.T, -0.6 * hs))), cfg.bone, 8, s * DL, 1); tri(a, d, c); }
-    // legs, tucked in flight, hanging in a hover
-    for (const [s0, lk0] of [[0.31, 1.0], [0.52, 1.25]]) for (const side of [-1, 1]) { const q = at(s0), lk = lk0 * (B.legs || 1.5);
-      const hip = V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.55), V.mul(q.U, -q.h * 0.45)));
-      const dn = Math.max(pose.dangle, (B.hang || 0.35) * (s0 > 0.4 ? 1 : 0.6));
-      const knee = V.add(hip, V.add(V.mul(q.U, -(1.3 + dn * 0.6) * lk), V.add(V.mul(q.T, (-0.9 + dn * 1.2) * lk), V.mul(q.R, side * 0.25))));
-      const ankle = V.add(knee, V.add(V.mul(q.T, (1.0 - dn * 1.4) * lk), V.mul(q.U, -(0.7 + dn * 0.5) * lk)));
-      const toe = V.add(ankle, V.add(V.mul(q.T, (-0.9 + dn * 1.3) * lk), V.mul(q.U, -(0.25 + dn * 0.4) * lk)));
-      tube([hip, knee, ankle, toe], [0.75 * lk, 0.5 * lk, 0.34 * lk, 0.18 * lk], 7, cfg.flank, 6);
-      for (let c = -1; c <= 1; c++) { const cb = V.add(toe, V.mul(q.R, c * 0.22 * lk)); const a = vtx(V.add(cb, V.mul(q.U, 0.1)), cfg.bone, 8, 0, 0), b = vtx(V.add(cb, V.mul(q.R, 0.1)), cfg.bone, 8, 0, 0), e = vtx(V.add(cb, V.add(V.mul(q.T, (-0.5 + dn) * lk), V.mul(q.U, -0.35 * lk))), cfg.bone, 8, 0, 0); tri(a, b, e); } }
+    // v4: two legs, not four. The wings ARE the arms (bat, pterosaur): six limbs is an insect's body plan.
+    // Hind legs with heavy haunches, trailing back under the tail in flight like a bird's, swinging down and forward in a hover.
+    const LEG = {};
+    for (const side of [-1, 1]) { const q = at(0.55), lk = 2.6 * (B.legs || 1.5);
+      const hip = V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.62), V.mul(q.U, -q.h * 0.35)));
+      const dn = clamp(Math.max(pose.dangle, B.hang || 0.15), 0, 1), L3 = (a, b) => V.add(V.mul(a, 1 - dn), V.mul(b, dn));
+      const knee = V.add(hip, L3(V.add(V.mul(q.U, -0.9 * lk), V.mul(q.T, -1.3 * lk)), V.add(V.mul(q.U, -1.6 * lk), V.mul(q.T, 0.4 * lk))));
+      const ankle = V.add(knee, L3(V.add(V.mul(q.U, -0.25 * lk), V.mul(q.T, -1.6 * lk)), V.add(V.mul(q.U, -1.3 * lk), V.mul(q.T, -0.5 * lk))));
+      const toe = V.add(ankle, L3(V.add(V.mul(q.U, -0.1 * lk), V.mul(q.T, -0.9 * lk)), V.add(V.mul(q.U, -0.3 * lk), V.mul(q.T, 0.9 * lk))));
+      LEG[side] = { hip, knee, ankle };
+      tube([hip, V.lerp(hip, knee, 0.5), knee, ankle, toe], [1.05 * lk, 0.82 * lk, 0.55 * lk, 0.36 * lk, 0.2 * lk], 8, cfg.flank, 6);
+      for (let c = -1; c <= 1; c++) { const cb = V.add(toe, V.mul(q.R, c * 0.26 * lk)), tf = V.norm(V.sub(toe, ankle));
+        const a = vtx(V.add(cb, V.mul(q.U, 0.12)), cfg.bone, 8, 0, 0), b = vtx(V.add(cb, V.mul(q.R, 0.12)), cfg.bone, 8, 0, 0), e = vtx(V.add(cb, V.add(V.mul(tf, 0.7 * lk), V.mul(q.U, -0.35 * lk))), cfg.bone, 8, 0, 0); tri(a, b, e); tri(b, a, e); } }
     // the wings
     const wq = at(0.31), mouthLocal = V.add(at(0.0).p, V.add(V.mul(at(0.0).T, 1.0), V.mul(at(0.0).U, -0.35)));
     out.wingTips = [];
@@ -670,7 +675,7 @@ function makeDragon(cfg){
       const wd = V.norm(V.add(V.mul(D, 1 - fold * 0.7), V.mul(wq.T, 0.28 - fold * 1.1)));
       const wrist = V.add(elbow, V.mul(wd, 6.2 * cw * (1 - fold * 0.3)));
       const Nw = V.mul(V.norm(V.cross(D, wq.T)), -side);
-      const betas = [0.12, 0.52, 0.95, 1.4], lens = [8.0, 8.8, 7.4, 5.8], K = 6, J = 4;
+      const betas = [0.12, 0.52, 0.95, 1.4], lens = [7.0, 7.8, 6.6, 5.2], K = 6, J = 4;
       const fingers = betas.map((b, f) => { let dir = V.norm(V.add(V.mul(D, Math.cos(b)), V.mul(back, Math.sin(b)))); dir = V.norm(V.lerp(dir, back, fold * 0.75));
         const pts = []; for (let k = 0; k <= K; k++) { const u = k / K; pts.push(V.add(wrist, V.add(V.mul(dir, lens[f] * cw * u * (1 - fold * 0.5)), V.mul(Nw, pose.curl * lens[f] * cw * u * u * 0.14)))); } return pts; });
       out.wingTips.push(fingers[1][K]);
@@ -683,12 +688,16 @@ function makeDragon(cfg){
           const dk = 1 - 0.5 * Math.pow(k / K, 2) * (0.6 + 0.4 * v); vtx(p, mix3(cfg.mem2, cfg.mem, Math.min(1, 0.35 + 0.65 * (1 - v) * (1 - k / K * 0.5))).map((x) => x * dk), 2, k / K, pi + v); }   // one skin: lighter at the root, darker at the trailing edge and tips
         for (let k = 0; k < K; k++) for (let j = 0; j < J; j++) { const a = base + k * (J + 1) + j; quad(a, a + J + 1, a + J + 2, a + 1); } };
       for (let f = 0; f < 3; f++) panel(fingers[f], fingers[f + 1], f);
-      const flank = []; for (let k = 0; k <= K; k++) { const q = at(0.31 + 0.19 * k / K); flank.push(V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.8), V.mul(q.U, q.h * 0.25)))); }
+      // the last sail runs from the shortest finger back along the flank and down the hind leg to the ankle: one skin, not insect panels
+      const flank = []; for (let k = 0; k <= K; k++) { const u = k / K;
+        if (u <= 0.6) { const q = at(0.30 + 0.23 * u / 0.6); flank.push(V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.8), V.mul(q.U, q.h * 0.25)))); }
+        else { const lg = LEG[side], f = (u - 0.6) / 0.4; flank.push(f < 0.5 ? V.lerp(lg.hip, lg.knee, f * 2) : V.lerp(lg.knee, lg.ankle, (f - 0.5) * 2)); } }
       const f3 = fingers[3].map((p, k) => V.lerp(k === 0 ? elbow : p, p, k === 0 ? 0 : 1)); f3[0] = wrist;
       const inner = []; for (let k = 0; k <= K; k++) inner.push(V.lerp(V.lerp(elbow, S0, 0.0), flank[k], 0));
       panel(fingers[3], flank.map((p, k) => k === 0 ? V.lerp(S0, wrist, 0.35) : p), 3);
-      tube([S0, V.lerp(S0, elbow, 0.5), elbow, wrist], [1.15 * cw, 0.85 * cw, 0.62 * cw, 0.48 * cw], 7, cfg.dorsal, 6);
-      for (let f = 0; f < 4; f++) tube(fingers[f].filter((_, k) => k % 2 === 0), [0.34, 0.24, 0.14, 0.05].map((r) => r * cw), 5, cfg.dorsal, 6);
+      tube([S0, V.lerp(S0, elbow, 0.5), elbow, wrist], [1.6 * cw, 1.2 * cw, 0.88 * cw, 0.66 * cw], 8, cfg.dorsal, 6);
+      octa(elbow, 1.15 * cw, cfg.dorsal, 6); octa(wrist, 0.95 * cw, cfg.dorsal, 6);   // knuckles at the elbow and wrist
+      for (let f = 0; f < 4; f++) tube(fingers[f].filter((_, k) => k % 2 === 0), [0.6, 0.42, 0.24, 0.07].map((r) => r * cw), 5, cfg.dorsal, 6);
       const tc = vi; vtx(V.add(wrist, V.mul(wq.U, 0.2)), cfg.bone, 8, 0, 0); vtx(V.add(wrist, V.mul(wq.U, -0.2)), cfg.bone, 8, 0, 0); vtx(V.add(wrist, V.add(V.mul(wq.T, 2.0 * cw), V.mul(wq.U, 0.4))), cfg.bone, 8, 0, 0); tri(tc, tc + 1, tc + 2); tri(tc + 1, tc, tc + 2);   // the thumb claw
     }
     // the tail's spade
@@ -717,13 +726,13 @@ function makeDragon(cfg){
 }
 const CFG = {
   elder:{ dorsal:[0.10,0.24,0.20], flank:[0.20,0.46,0.36], belly:[0.86,0.74,0.48], mem:[0.40,0.33,0.15], mem2:[0.17,0.27,0.13], bone:[0.92,0.86,0.70], eye:[1.0,0.72,0.22], spike:1, wing:1,
-    horns:[[0.07,-1,0.55,4.2,0.25,0.34],[0.07,1,0.55,4.2,0.25,0.34]], body:{ chest:1.0, head:1.05, tail:0.72, legs:1.5, hang:0.35 }, scaleK:1, molten:0 },
+    horns:[[0.07,-1,0.55,4.2,0.25,0.34],[0.07,1,0.55,4.2,0.25,0.34]], body:{ chest:1.0, head:1.05, tail:0.72, legs:1.5, hang:0.3 }, scaleK:1, molten:0 },
   mother:{ dorsal:[0.07,0.30,0.16], flank:[0.16,0.52,0.26], belly:[0.74,0.64,0.38], mem:[0.70,0.57,0.24], mem2:[0.26,0.38,0.15], bone:[0.95,0.90,0.74], eye:[1.0,0.86,0.36], spike:0.9, wing:1.05, pouch:true,
-    horns:[[0.07,-1,0.8,3.4,0.35,0.3],[0.07,1,0.8,3.4,0.35,0.3]], body:{ chest:1.12, head:0.95, tail:0.76, legs:1.4, hang:0.3 }, scaleK:1, molten:0 },
+    horns:[[0.07,-1,0.8,3.4,0.35,0.3],[0.07,1,0.8,3.4,0.35,0.3]], body:{ chest:1.12, head:0.95, tail:0.76, legs:1.4, hang:0.25 }, scaleK:1, molten:0 },
   siege:{ dorsal:[0.05,0.045,0.05], flank:[0.085,0.072,0.07], belly:[0.30,0.15,0.09], mem:[0.36,0.075,0.035], mem2:[0.10,0.035,0.03], bone:[0.86,0.78,0.62], eye:[1.0,0.46,0.08], spike:1.5, wing:1.12,
-    horns:[[0.07,-1,0.5,5.6,0.3,0.46],[0.07,1,0.5,5.6,0.3,0.46],[0.085,-1,0.15,3.4,0.6,0.28],[0.085,1,0.15,3.4,0.6,0.28],[0.03,-1,0.3,1.6,0.8,0.16],[0.03,1,0.3,1.6,0.8,0.16]], body:{ chest:1.45, head:1.2, tail:0.66, legs:1.8, hang:0.45 }, scaleK:1.3, molten:0.6 },
+    horns:[[0.07,-1,0.5,5.6,0.3,0.46],[0.07,1,0.5,5.6,0.3,0.46],[0.085,-1,0.15,3.4,0.6,0.28],[0.085,1,0.15,3.4,0.6,0.28],[0.03,-1,0.3,1.6,0.8,0.16],[0.03,1,0.3,1.6,0.8,0.16]], body:{ chest:1.45, head:1.2, tail:0.66, legs:1.8, hang:0.4 }, scaleK:1.3, molten:0.6 },
   whelp:{ dorsal:[0.08,0.32,0.36], flank:[0.14,0.62,0.62], belly:[0.92,0.80,0.52], mem:[0.14,0.60,0.58], mem2:[0.07,0.33,0.38], bone:[0.96,0.92,0.80], eye:[1.0,0.85,0.35], spike:0.7, wing:1,
-    horns:[[0.07,-1,0.6,2.0,0.3,0.22],[0.07,1,0.6,2.0,0.3,0.22]], body:{ chest:1.1, head:1.45, tail:0.5, legs:1.3, hang:0.2 }, scaleK:0.8, molten:0 },
+    horns:[[0.07,-1,0.6,2.0,0.3,0.22],[0.07,1,0.6,2.0,0.3,0.22]], body:{ chest:1.1, head:1.45, tail:0.5, legs:1.3, hang:0.1 }, scaleK:0.8, molten:0 },
 };
 
 /* =====================================================================================================
@@ -1161,7 +1170,12 @@ const SH = (() => {
     { t:OUTRO, f:(t) => { const k = smooth(OUTRO, DURATION, t); return { eye:V.lerp([DOOR.x - 46, 38, 36], [DOOR.x - 34, 54, 16], k), at:V.lerp([DOOR.x - 6, 2, 132], [DOOR.x, 0, 118], k), fov:58, focus:80, aper:0.15 }; } },
   ];
 })();
-function camAt(t){ let i = 0; while (i + 1 < SH.length && t >= SH[i+1].t) i++; const c = SH[i].f(t);
+// model viewer for design work: ?view=<cast id>:<side|front|top|q|back>[:dist] puts the camera on one dragon (never used by the film)
+const VIEW = (Q.get('view') || '').split(':');
+function viewCam(t){ const s = stateOf(BY[VIEW[0]], t), d = Number(VIEW[2]) || 24 * s.c.sc / 0.37, k = VIEW[1] || 'side';
+  const dir = k === 'front' ? V.add(s.F, V.mul(s.U, 0.12)) : k === 'top' ? V.add(s.U, V.mul(s.F, -0.02)) : k === 'back' ? V.add(V.mul(s.F, -1), V.mul(s.U, 0.3)) : k === 'q' ? V.add(V.add(s.F, s.R), V.mul(s.U, 0.6)) : V.add(s.R, V.mul(s.U, 0.3));
+  const eye = V.add(s.p, V.mul(V.norm(dir), d)); return { eye, at:s.p, fov:32, focus:d, aper:0.05, roll:0 }; }
+function camAt(t){ if (VIEW[0] && BY[VIEW[0]]) { const c = viewCam(t); return c; } let i = 0; while (i + 1 < SH.length && t >= SH[i+1].t) i++; const c = SH[i].f(t);
   c.eye[1] = Math.max(c.eye[1], H(c.eye[0], c.eye[2]) + 1.2, WATER + 1.5); c.roll = c.roll || 0; return c; }
 
 /* =====================================================================================================
@@ -1233,7 +1247,7 @@ const HALTON = [[0.5,0.333],[0.25,0.667],[0.75,0.111],[0.125,0.444],[0.625,0.778
 
 function renderSub(t, jit, weight, first){
   const cam = camAt(t), aspect = W / Hh;
-  const states = CAST.map((c) => stateOf(c, t)).filter((s) => s.visible);
+  const states = CAST.map((c) => stateOf(c, t)).filter((s) => s.visible && (!VIEW[0] || s.c.id === VIEW[0] || (VIEW[0] === 'mother' && s.c.born !== undefined && t < s.c.born)));
   const fx = fxFrame(t, cam.eye, states);
   if (fx.shake > 0.01 && t < OUTRO) cam.eye = V.add(cam.eye, V.mul(rnd3(Math.floor(t * 60)), fx.shake));
   const fwd = V.norm(V.sub(cam.at, cam.eye)), rgt = V.norm(V.cross(fwd, [0,1,0]));

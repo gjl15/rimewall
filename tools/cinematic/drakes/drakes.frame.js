@@ -68,7 +68,7 @@ const HALTON = [[0.5,0.333],[0.25,0.667],[0.75,0.111],[0.125,0.444],[0.625,0.778
 
 function renderSub(t, jit, weight, first){
   const cam = camAt(t), aspect = W / Hh;
-  const states = CAST.map((c) => stateOf(c, t)).filter((s) => s.visible);
+  const states = CAST.map((c) => stateOf(c, t)).filter((s) => s.visible && (!VIEW[0] || s.c.id === VIEW[0] || (VIEW[0] === 'mother' && s.c.born !== undefined && t < s.c.born)));
   const fx = fxFrame(t, cam.eye, states);
   if (fx.shake > 0.01 && t < OUTRO) cam.eye = V.add(cam.eye, V.mul(rnd3(Math.floor(t * 60)), fx.shake));
   const fwd = V.norm(V.sub(cam.at, cam.eye)), rgt = V.norm(V.cross(fwd, [0,1,0]));
