@@ -18,7 +18,7 @@ Tasks marked *(Claude)* are the orchestrator's: usually a new golden file or spe
   - `SpecPaths.Root`, which finds `unity/spec` by walking up from the test assembly.
 - **Accept:**
   - CI `unity-port` workflow runs `dotnet test unity/Core.Tests` and it passes.
-  - A smoke test loads `unity/spec/manifest.json` and asserts `synergy == 612`, `sends == 45`, `waves == 25`, `reactions == 153`.
+  - A smoke test loads `unity/spec/manifest.json` and asserts `synergy == 612`, `sends == 46`, `waves == 25`, `reactions == 153`. (46 since the Siege Drake, `45e3df1`; it was 45 when U0.1 was written.)
 
 ### U0.2 Unity project skeleton
 - **Depends:** U0.1
@@ -165,7 +165,7 @@ Claude adds `spec/golden/sim-*.json`: fixed seed, fixed build script, fixed send
 ## U4: Content breadth *(refined after Gate A)*
 - U4.1 All 18 elements' tower lines and specials (`TOWERS`, `towerLiveStats`, per-element traits in `TRAIT`)
 - U4.2 Levels, upgrades, attunement and the Bulwark
-- U4.3 All 45 sends, shrines, lumber, attackers
+- U4.3 All 46 sends, shrines, lumber, attackers
 - U4.4 Creep roles: air, runner, regen, shield, warden, swarm, juggernaut, deathheal, boss
 - U4.5 All 153 reactions, data-driven where the JS is
 - U4.6 Synergy: all 612 towers from `synergy.json` (kits, partner touches, pair signatures, rally, setup, follow-through)
