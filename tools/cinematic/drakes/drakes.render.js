@@ -162,8 +162,8 @@ const SH = (() => {
     { t:0, f:(t) => ({ eye:eyeH, at:V.add(packCenter(t), [0, 1, 0]), fov:40, focus:V.len(V.sub(packCenter(t), eyeH)), aper:0.4 }) },
     { t:4.4, f:(t) => ({ eye:eyeA, at:V.add(packCenter(t), [0, 1, 0]), fov:30, focus:V.len(V.sub(packCenter(t), eyeA)), aper:0.5 }) },
     // the family: the mother, the whelps riding under her, and the Siege Drake keeping station beside her
-    { t:8.6, f:(t) => { const m = stateOf(MOTHER, t), e = V.add(m.p, V.add(V.mul(m.F, 10), V.add(V.mul(m.R, -7.5), [0, -3.4, 0])));
-        return { eye:e, at:V.add(m.p, V.add(V.mul(m.F, 1.5), V.add(V.mul(m.R, 2.5), [0, -1.0, 0]))), fov:46, focus:V.len(V.sub(m.p, e)), aper:0.9 }; } },
+    { t:8.6, f:(t) => { const m = stateOf(MOTHER, t), e = V.add(m.p, V.add(V.mul(m.F, 15), V.add(V.mul(m.R, -11), [0, -6.5, 0])));   // low, so the whelps under her read against the sky
+        return { eye:e, at:V.add(m.p, V.add(V.mul(m.F, 1.5), V.add(V.mul(m.R, 1.5), [0, -1.8, 0]))), fov:40, focus:V.len(V.sub(m.p, e)), aper:0.9 }; } },
     { t:12.0, f:(t) => { const base = [site0.x, site0.y, site0.z], eye = V.add(base, V.add(V.mul(dir0, -9.5), V.add(V.mul(perp0, 3.2), [0, 2.0, 0])));
         return { eye, at:V.add(V.lerp([site0.x, site0.y + 3.2, site0.z], packCenter(t), 0.12 * smooth(12.5, 15.5, t)), [0, 0.5, 0]), fov:62, focus:9.5, aper:1.0 }; } },
     { t:15.5, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(s.F, -14), V.add(V.mul(s.R, -3), [0, 4, 0]))), at:V.add(s.p, V.add(V.mul(s.F, 30), [0, -3, 0])), fov:56, focus:24, aper:0.35, roll:0.25 }; } },

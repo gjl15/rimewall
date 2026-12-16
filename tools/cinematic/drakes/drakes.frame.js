@@ -116,10 +116,10 @@ function renderSub(t, jit, weight, first){
   gl.bindVertexArray(BANNER.vao); gl.drawElements(gl.TRIANGLES, BANNER.count, gl.UNSIGNED_SHORT, 0);
   gl.useProgram(PROG_D.drg.p); common(PROG_D.drg.u);
   for (const s of states) { const c = s.c, cf = CFG[c.cfg], hg = fx.hitGlow.get(c) || 0;
-    let molten = cf.molten; if (c === SIEGE) { molten = 0.35 + 0.45 * smooth(26.6, 30, t) + 1.2 * smooth(33, 34.6, t) + (breathAt(t) ? 0.6 : 0); }
+    let molten = cf.molten; if (c === SIEGE) { molten = 0.3 + 0.35 * smooth(26.6, 30, t) + 0.55 * smooth(33, 34.6, t) + (breathAt(t) ? 0.3 : 0); }
     const burn = s.dead ? smooth(c.death, c.death + 1.4, t) : 0;
     gl.uniformMatrix4fv(PROG_D.drg.u.uM, false, modelOf(s)); gl.uniform1f(PROG_D.drg.u.uMolten, molten); gl.uniform1f(PROG_D.drg.u.uFrost, frostOf(c, t)); gl.uniform1f(PROG_D.drg.u.uBurn, burn);
-    gl.uniform1f(PROG_D.drg.u.uScaleK, cf.scaleK); gl.uniform1f(PROG_D.drg.u.uIsObs, c === SIEGE ? 1 : 0); gl.uniform1f(PROG_D.drg.u.uJaw, s.pose.jaw); gl.uniform3f(PROG_D.drg.u.uTint, hg * 0.9, hg * 0.35, hg * 0.08);
+    gl.uniform1f(PROG_D.drg.u.uScaleK, cf.scaleK); gl.uniform1f(PROG_D.drg.u.uIsObs, c === SIEGE ? 1 : 0); gl.uniform1f(PROG_D.drg.u.uJaw, s.pose.jaw); { const hk = Math.min(hg, 1.2); gl.uniform3f(PROG_D.drg.u.uTint, hk * 0.9, hk * 0.35, hk * 0.08); }
     gl.bindVertexArray(c.mesh.vao); gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_SHORT, 0); }
   gl.useProgram(PROG.tree.p); common(PROG.tree.u); gl.bindVertexArray(TREES.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, TREES.count, TREES.inst);
   gl.useProgram(PROG.portal.p); common(PROG.portal.u); gl.uniform1f(PROG.portal.u.uOpen, portalOpen * 0.4); gl.bindVertexArray(PORTAL.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
