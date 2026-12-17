@@ -85,7 +85,7 @@ function renderSub(t, jit, weight, first){
     if (u.uPL) { gl.uniform3fv(u.uPL, PL); gl.uniform3fv(u.uPLc, PLc); } if (u.uTint) gl.uniform3f(u.uTint, 0, 0, 0); };
   // pose every dragon once for this instant
   for (const s of states) s.c.mesh.update(s.pose);
-  const poleM = poleMatrix(t); BANNER.update(t, poleM);
+  const poleM = poleMatrix(t); BANNER.update(t, poleM); MARCH.update(t);
   // shadow map
   gl.bindFramebuffer(gl.FRAMEBUFFER, SHADOW.f); gl.viewport(0, 0, SHADOW_N, SHADOW_N); gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
@@ -93,6 +93,7 @@ function renderSub(t, jit, weight, first){
   gl.useProgram(PROG.depth.p); gl.uniformMatrix4fv(PROG.depth.u.uLVP, false, LVP); gl.uniformMatrix4fv(PROG.depth.u.uM, false, IDENT);
   gl.bindVertexArray(TERR.vao); gl.drawElements(gl.TRIANGLES, TERR.count, gl.UNSIGNED_INT, 0);
   gl.bindVertexArray(STATIC.vao); gl.drawArrays(gl.TRIANGLES, 0, STATIC.count);
+  gl.bindVertexArray(MARCH.vao); gl.drawArrays(gl.TRIANGLES, 0, MARCH.count());
   for (const s of states) { gl.uniformMatrix4fv(PROG.depth.u.uM, false, modelOf(s)); gl.bindVertexArray(s.c.mesh.vao); gl.drawElements(gl.TRIANGLES, s.c.mesh.count, gl.UNSIGNED_SHORT, 0); }
   gl.useProgram(PROG_P.dparts.p); gl.uniformMatrix4fv(PROG_P.dparts.u.uLVP, false, LVP);
   for (const q of ICE) { const pr = buildProg(q, t); if (pr <= 0) continue; gl.uniformMatrix4fv(PROG_P.dparts.u.uParts, false, partsFor(q, t)); gl.uniform1f(PROG_P.dparts.u.uProg, pr); gl.uniform1f(PROG_P.dparts.u.uBaseY, q.y);
@@ -108,6 +109,7 @@ function renderSub(t, jit, weight, first){
   gl.useProgram(PROG.water.p); common(PROG.water.u); gl.uniform3f(PROG.water.u.uSpawn, SPAWN.x, 0, SPAWN.z); gl.uniform1f(PROG.water.u.uRift, smooth(0, 1.5, t) * (1 - smooth(3, 6, t)));
   gl.bindVertexArray(TERR.wvao); gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.useProgram(PROG.lit.p); common(PROG.lit.u); gl.uniform1f(PROG.lit.u.uStoneOn, TEX_ON); gl.uniformMatrix4fv(PROG.lit.u.uM, false, IDENT); gl.bindVertexArray(STATIC.vao); gl.drawArrays(gl.TRIANGLES, 0, STATIC.count);
+  gl.uniform1f(PROG.lit.u.uStoneOn, 0); gl.bindVertexArray(MARCH.vao); gl.drawArrays(gl.TRIANGLES, 0, MARCH.count());   // the Marauders: plain materials, no stone texture
   gl.useProgram(PROG_P.parts.p); common(PROG_P.parts.u); gl.uniform1f(PROG_P.parts.u.uStoneOn, TEX_ON);
   for (const q of ICE) { const pr = buildProg(q, t); if (pr <= 0) continue; gl.uniformMatrix4fv(PROG_P.parts.u.uParts, false, partsFor(q, t)); gl.uniform1f(PROG_P.parts.u.uProg, pr); gl.uniform1f(PROG_P.parts.u.uBaseY, q.y);
     const heat = q === TARGET ? smooth(39.5, T_BREAK, t) * (t < T_BREAK + 0.3 ? 1 : 0) : 0, build = pr < 1 ? 0.6 * (1 - pr) : 0;

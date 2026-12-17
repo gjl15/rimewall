@@ -26,7 +26,7 @@ function wingbeatRaw(c, t, hover){
   const load = Math.max(0, sw), rec = Math.max(0, -sw);   // 0 at both turnarounds, so nothing snaps
   const flap = down ? up + (dn - up) * ease(u / D0) : dn + (up - dn) * ease((u - D0) / (1 - D0));
   const fold = 0.04 + 0.5 * rec, billow = -0.9 * load + 0.35 * rec, curl = 0.05 + 0.32 * load - 0.25 * rec;
-  const bob = -Math.cos(2 * Math.PI * pm), pitch = 0.06 * load;   // lifted by each downstroke, sinking on the recovery
+  const bob = -Math.cos(2 * Math.PI * pm), pitch = 0.1 * load - 0.04 * rec;   // v6: pitch counter-motion about +6 / -2 degrees   // lifted by each downstroke, sinking on the recovery
   // into and out of the glide: settle the wings on a shallow dihedral, the tips lifted
   const gl = hover ? 0 : (flapping ? (tau > n / f - 0.6 ? smooth(n / f - 0.6, n / f, tau) : (tau < 0.6 ? 1 - smooth(0, 0.6, tau) : 0)) : 1);
   const G = { flap:0.2 + 0.03 * Math.sin(t * 1.3 + c.ph), fold:0.07, billow:-0.4, curl:0.15, bob:0, pitch:0 };
@@ -124,9 +124,14 @@ function stateOf(c, t){
   const hover = scripted ? smooth(SCRIPT[0], SCRIPT[0] + 2, t) * (1 - smooth(SCRIPT[1] - 1, SCRIPT[1], t)) : 0;
   const wb = wingbeat(c, t, hover);
   pose.flap = wb.flap; pose.billow = wb.billow; pose.curl = wb.curl; const bobAmt = wb.bob * 0.95 * c.sc / 0.37, pitchAmt = wb.pitch;
+  // v6 (benchmark): the hand lags the shoulder and the fingers lag the hand, each swinging further; the tail answers the heave late; the neck keeps the head steady
+  { const lag = 0.06 / c.fly.f, w2 = wingbeat(c, t - lag, hover), w3 = wingbeat(c, t - 2 * lag, hover);
+    pose.flap2 = w2.flap * 1.3; pose.flap3 = w3.flap * 1.6;
+    pose.tb1 = wingbeat(c, t - 0.2, hover).bob; pose.tb2 = wingbeat(c, t - 0.45, hover).bob;
+    pose.hs = -(wb.bob * 0.95 / 0.37) * 0.6 - pitchAmt * 20 * 0.7; }
   pose.dangle = hover; pose.pouch = c.split ? (t < c.death ? 1 : 0) : 0;
-  const cave = inCaveK(p); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) { pose.flap *= 1 - pose.fold * 0.8; pose.flap += pose.fold * 0.25; }
-  if (dead) { const a = t - c.death; pose.flap = crashed ? -0.15 : 0.9 + 0.2 * Math.sin(t * 9); pose.curl = 0.7; pose.limp = Math.min(1, a * 2); pose.jaw = 0.5; pose.und = 0.3; pose.fold = crashed ? 0.35 : 0.1; pose.billow = 0.5; }
+  const cave = inCaveK(p); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) for (const k of ['flap', 'flap2', 'flap3']) { pose[k] *= 1 - pose.fold * 0.8; pose[k] += pose.fold * 0.25; }
+  if (dead) { const a = t - c.death; pose.flap = crashed ? -0.15 : 0.9 + 0.2 * Math.sin(t * 9); pose.curl = 0.7; pose.limp = Math.min(1, a * 2); pose.jaw = 0.5; pose.und = 0.3; pose.fold = crashed ? 0.35 : 0.1; pose.billow = 0.5; pose.flap2 = pose.flap3 = pose.flap; pose.hs = pose.tb1 = pose.tb2 = 0; }
   // where he looks, and the jaw
   let look = null;
   if (scripted) look = siegeScripted(t).look;

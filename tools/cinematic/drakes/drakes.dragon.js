@@ -83,11 +83,14 @@ function prof(s, B){ const k = (a, b, x) => clamp((x - a) / (b - a), 0, 1), ch =
 const DL = 26;
 function spineAt(s, pose){ const t = pose.t, u = pose.und;
   const xz = 0.7 * DL * (0.12 - Math.min(s, 0.12)) + 0.55 * DL * (0.28 - clamp(s, 0.12, 0.28));   // a longer head and neck in front of the shoulders
-  let x = Math.sin(t*1.6 - s*4.4)*0.32*s*s*u + (s > 0.58 ? Math.sin((s - 0.58) / 0.42 * Math.PI * 1.4 + 0.4) * 1.3 * Math.min(1, (s - 0.58) * 5) : 0), y = Math.sin(t*2.4 - s*6.2)*0.3*s*u + Math.sin(t*2.0)*0.1*(1-s)*u, z = xz + (s < 0.58 ? (0.5 - s) * DL : (0.5 - 0.58) * DL - (s - 0.58) * DL * (pose.tailK || 0.95));
-  if (s < 0.34) { const w = Math.pow((0.34 - s) / 0.34, 1.5); x += pose.yaw*w*DL*0.3; y += pose.pitch*w*DL*0.3; z -= (Math.abs(pose.yaw) + Math.abs(pose.pitch))*w*DL*0.07; }
+  /* v6 (benchmark): the tail is a whip, not a rod: a slow side sway about ten times larger, and a vertical lag behind the body's heave (base 0.2 s, tip 0.45 s) */
+  const q = s > 0.58 ? (s - 0.58) / 0.42 : 0, tw = q * q;
+  let x = Math.sin(t*1.6 - s*4.4)*0.32*s*s*u + Math.sin(t*1.1 - s*3.2)*2.6*tw*u + (s > 0.58 ? Math.sin((s - 0.58) / 0.42 * Math.PI * 1.4 + 0.4) * 1.3 * Math.min(1, (s - 0.58) * 5) : 0), y = Math.sin(t*2.4 - s*6.2)*0.3*s*u + Math.sin(t*2.0)*0.1*(1-s)*u, z = xz + (s < 0.58 ? (0.5 - s) * DL : (0.5 - 0.58) * DL - (s - 0.58) * DL * (pose.tailK || 0.95));
+  y -= ((pose.tb1 || 0) * (1 - q) + (pose.tb2 || 0) * q) * 1.7 * Math.pow(q, 1.4) * u;
+  if (s < 0.34) { const w = Math.pow((0.34 - s) / 0.34, 1.5); x += pose.yaw*w*DL*0.3; y += pose.pitch*w*DL*0.3 + (pose.hs || 0) * w; z -= (Math.abs(pose.yaw) + Math.abs(pose.pitch))*w*DL*0.07; }
   if (pose.limp) { y -= pose.limp * Math.sin(s * Math.PI) * 2.2; x += pose.limp * Math.sin(s * 5 + t * 2) * 0.8; }
   return [x, y, z]; }
-function defaultPose(){ return { t:0, und:1, flap:0, fold:0, curl:0, jaw:0, yaw:0, pitch:0, limp:0, dangle:0, pouch:1, billow:0 }; }
+function defaultPose(){ return { t:0, und:1, flap:0, fold:0, curl:0, jaw:0, yaw:0, pitch:0, limp:0, dangle:0, pouch:1, billow:0, hs:0, tb1:0, tb2:0 }; }
 function makeDragon(cfg){
   const NS = 60, RS = 18;
   let rec = true, vi = 0, PA = null;
@@ -167,11 +170,14 @@ function makeDragon(cfg){
       const S0 = V.add(wq.p, V.add(V.mul(wq.R, side * wq.w * 0.5), V.mul(wq.U, wq.h * 0.55))), cw = cfg.wing;
       const phi = pose.flap, D = V.norm(V.add(V.mul(wq.R, side * Math.cos(phi)), V.mul(wq.U, Math.sin(phi)))), back = V.mul(wq.T, -1), fold = pose.fold;
       const elbow = V.add(S0, V.add(V.mul(D, 5.6 * cw * (1 - fold * 0.35)), V.mul(back, (0.6 + fold * 2.2) * cw)));
-      const wd = V.norm(V.add(V.mul(D, 1 - fold * 0.7), V.mul(wq.T, 0.28 - fold * 1.1)));
+      /* v6 (benchmark): three segments, not one plane. The hand and the fingers follow the shoulder late and further, so the tip whips through a wider arc */
+      const dirAt = (a) => V.norm(V.add(V.mul(wq.R, side * Math.cos(a)), V.mul(wq.U, Math.sin(a))));
+      const D2 = pose.flap2 === undefined ? D : dirAt(pose.flap2), D3 = pose.flap3 === undefined ? D : dirAt(pose.flap3);
+      const wd = V.norm(V.add(V.mul(D2, 1 - fold * 0.7), V.mul(wq.T, 0.28 - fold * 1.1)));
       const wrist = V.add(elbow, V.mul(wd, 6.2 * cw * (1 - fold * 0.3)));
-      const Nw = V.mul(V.norm(V.cross(D, wq.T)), -side);
+      const Nw = V.mul(V.norm(V.cross(D2, wq.T)), -side);
       const betas = [0.12, 0.52, 0.95, 1.4], lens = [7.0, 7.8, 6.6, 5.2], K = 6, J = 4;
-      const fingers = betas.map((b, f) => { let dir = V.norm(V.add(V.mul(D, Math.cos(b)), V.mul(back, Math.sin(b)))); dir = V.norm(V.lerp(dir, back, fold * 0.75));
+      const fingers = betas.map((b, f) => { let dir = V.norm(V.add(V.mul(D3, Math.cos(b)), V.mul(back, Math.sin(b)))); dir = V.norm(V.lerp(dir, back, fold * 0.75));
         const pts = []; for (let k = 0; k <= K; k++) { const u = k / K; pts.push(V.add(wrist, V.add(V.mul(dir, lens[f] * cw * u * (1 - fold * 0.5)), V.mul(Nw, pose.curl * lens[f] * cw * u * u * 0.14)))); } return pts; });
       out.wingTips.push(fingers[1][K]);
       const bill = -pose.billow;

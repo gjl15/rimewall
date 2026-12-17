@@ -161,7 +161,9 @@ const SH = (() => {
   return [
     // the hook: out of the river, through the flak, straight at the lens
     { t:0, f:(t) => ({ eye:eyeH, at:V.add(packCenter(t), [0, 1, 0]), fov:40, focus:V.len(V.sub(packCenter(t), eyeH)), aper:0.4 }) },
-    { t:4.4, f:(t) => ({ eye:eyeA, at:V.add(packCenter(t), [0, 1, 0]), fov:30, focus:V.len(V.sub(packCenter(t), eyeA)), aper:0.5 }) },
+    // v6: the Marauders march down the lane at us first, then the focus racks up to the pack coming over their heads
+    { t:4.4, f:(t) => { const v = MARCH.VAN[2], s = v.s0 + v.v * t, c = MARCH.at(s), van = [c[0], H(c[0], c[1]) + 1.6, c[1]], pc = V.add(packCenter(t), [0, 1, 0]), k = smooth(5.6, 7.6, t);
+        const e = LANE_EYE(); return { eye:e, at:V.lerp(V.lerp(van, pc, 0.04), pc, k), fov:36 + 6 * k, focus:V.len(V.sub(van, e)) + (V.len(V.sub(pc, e)) - V.len(V.sub(van, e))) * k, aper:0.7 }; } },
     // the family: the mother, the whelps riding under her, and the Siege Drake keeping station beside her
     { t:8.6, f:(t) => { const m = stateOf(MOTHER, t), e = V.add(m.p, V.add(V.mul(m.F, 15), V.add(V.mul(m.R, -11), [0, -6.5, 0])));   // low, so the whelps under her read against the sky
         return { eye:e, at:V.add(m.p, V.add(V.mul(m.F, 1.5), V.add(V.mul(m.R, 1.5), [0, -1.8, 0]))), fov:40, focus:V.len(V.sub(m.p, e)), aper:0.9 }; } },
@@ -175,8 +177,10 @@ const SH = (() => {
     { t:26.45, f:(t) => { const p0 = basePos(MOTHER, MOTHER.death), g = guideFrame(MOTHER.death); return { eye:V.add(p0, V.add(V.mul(g.R, -12), V.add(V.mul(g.F, 6), [0, -1, 0]))), at:V.add(p0, [0, 0.5, 0]), fov:50, focus:13, aper:0.9 }; } },
     // and follows her down
     { t:27.3, f:(t) => { const c = MOTHER, fp = basePos(c, Math.min(t, c.crashT)), side = V.cross([0,1,0], c.fallDir);
-        const e = V.add(fp, V.add(V.mul(c.fallDir, -15), V.add(V.mul(side, 6), [0, 9, 0]))); if (t > c.crashT) e[1] = Math.max(e[1], fp[1] + 4);
-        return { eye:t < c.crashT ? e : V.add(c.crashP, V.add(V.mul(c.fallDir, -10), V.add(V.mul(side, 5), [0, 6, 0]))), at:fp, fov:52, focus:10, aper:0.8 }; } },
+        /* v6: 15 units back put her tumbling wing through the lens for half a second (an orange smear in v5); hold off past her span */
+        /* one bearing for the fall and the landing (a switch at impact swung the camera 123 degrees in a frame), easing in from 24 out to 18 */
+        const d = crashCam(), k = smooth(c.crashT - 0.2, c.crashT + 0.5, t), e = V.add(fp, V.add(V.mul(d, 24 - 6 * k), [0, 12 - 4 * k, 0]));
+        return { eye:e, at:fp, fov:46, focus:V.len(V.sub(e, fp)), aper:0.8 }; } },
     // he looks down at where she fell
     { t:28.7, f:(t) => { const s = stateOf(SIEGE, t), h = probeAt(SIEGE, t).head; return { eye:V.add(h, V.add(V.mul(s.F, 8), V.add(V.mul(s.R, 4), [0, -3, 0]))), at:h, fov:44, focus:9.5, aper:1.3 }; } },
     { t:30.0, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(sk.toward, -26), [6, 6, 0])), at:V.add(s.p, [0, 1, 0]), fov:46, focus:27, aper:0.6 }; } },
@@ -193,6 +197,22 @@ const VIEW = (Q.get('view') || '').split(':');
 function viewCam(t){ const s = stateOf(BY[VIEW[0]], t), d = Number(VIEW[2]) || 24 * s.c.sc / 0.37, k = VIEW[1] || 'side';
   const dir = k === 'front' ? V.add(s.F, V.mul(s.U, 0.12)) : k === 'top' ? V.add(s.U, V.mul(s.F, -0.02)) : k === 'back' ? V.add(V.mul(s.F, -1), V.mul(s.U, 0.3)) : k === 'q' ? V.add(V.add(s.F, s.R), V.mul(s.U, 0.6)) : V.add(s.R, V.mul(s.U, 0.3));
   const eye = V.add(s.p, V.mul(V.norm(dir), d)); return { eye, at:s.p, fov:32, focus:d, aper:0.05, roll:0 }; }
+/* v6: after she lands, the Siege Drake hovers over her and the whelps scatter; a fixed offset put his wing through the lens.
+   Try twelve bearings around the crash and keep the one whose closest dragon stays furthest away for the rest of the shot. */
+let CRASH_CAM = null;
+function crashCam(){ if (CRASH_CAM) return CRASH_CAM; const c = MOTHER, side = V.cross([0,1,0], c.fallDir), d0 = V.norm(V.add(V.mul(c.fallDir, -16), V.mul(side, 8)));
+  let best = null;
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, d = [d0[0] * Math.cos(a) - d0[2] * Math.sin(a), 0, d0[0] * Math.sin(a) + d0[2] * Math.cos(a)];
+    let m = 1e9;
+    for (let t = 27.3; t <= 28.7; t += 0.05) { const kk = smooth(c.crashT - 0.2, c.crashT + 0.5, t), eye = V.add(basePos(c, Math.min(t, c.crashT)), V.add(V.mul(d, 24 - 6 * kk), [0, 12 - 4 * kk, 0]));
+      if (eye[1] < H(eye[0], eye[2]) + 1.5) m = Math.min(m, 0);
+      for (const o of CAST) { if (o === c) continue; const st = stateOf(o, t); if (!st.visible) continue; m = Math.min(m, V.len(V.sub(st.p, eye)) / (o.sc / 0.37)); } }
+    const score = m - 0.8 * Math.min(a, 2 * Math.PI - a); if (!best || score > best.score) best = { score, d }; }
+  return (CRASH_CAM = best.d); }
+// v6: down in the lane itself, a little above a man's head, looking back up it: from the wall the pillars hid the men
+let LANE_EYE_P = null;
+function LANE_EYE(){ if (LANE_EYE_P) return LANE_EYE_P; const sE = MARCH.sNear + 10, c = MARCH.at(sE), d = V.sub(MARCH.at(sE + 1), MARCH.at(sE - 1)), l = Math.hypot(d[0], d[1]) || 1, R = [-d[1] / l, 0, d[0] / l];
+  const x = c[0], z = c[1]; return (LANE_EYE_P = [x, H(x, z) + 2.9, z]); }
 function camAt(t){ if (VIEW[0] && BY[VIEW[0]]) { const c = viewCam(t); return c; } let i = 0; while (i + 1 < SH.length && t >= SH[i+1].t) i++; const c = SH[i].f(t);
     // v5: clear the ground along the shot's own path, eased, not under this frame's eye alone: the stepped terrain dropped the camera metres in a frame
   const t0 = SH[i].t, t1 = i + 1 < SH.length ? SH[i+1].t - 1e-3 : 1e9; let fl = H(c.eye[0], c.eye[2]) + 1.2, sw = 0, sm = 0;

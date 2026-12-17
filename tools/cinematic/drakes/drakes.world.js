@@ -102,3 +102,85 @@ const EVENTS = (() => {
 function frostOf(c, t){ let f = 0; for (const e of EVENTS) { if (e.vt > t) break; if (e.ch === c && e.kind === 'ice' && !e.miss) f += 0.55 * Math.exp(-(t - e.vt) / 4); }
   if (c.death !== undefined && t > c.death) f *= Math.exp(-(t - c.death) * 1.5); if (c === SIEGE && t > 22.6) f *= Math.exp(-(t - 22.6) * 1.2); if (c.death !== undefined && t > c.death - 0.6 && t < c.death) f = Math.max(f, smooth(c.death - 0.6, c.death - 0.1, t)); return clamp(f, 0, 1); }
 const SHATTERS = [...CAST.filter((c) => c.death !== undefined).map((c) => ({ t:c.death, c, lethal:true })), { t:22.6, c:SIEGE, lethal:false }];
+
+/* ---------------- v6: Marauders on foot, marching the maze under the dragons ----------------
+   Gene: "show some little grunts or orcs walking the maze too". These are the game's own Marauder creep, an original design:
+   a hunched brute in a rust tabard and iron cap, a round wooden shield and a spear with an ember tip. About 2.3 units tall
+   against a 4-unit maze cell, so the elders (10 long) and the Siege Drake (16) finally read at their size.
+   They walk the real match's lane (DATA.track), re-measured by distance so a frost slow in the recording is not a stall here,
+   corners rounded by half a cell so nobody clips a tower. */
+const MARCH = (() => {
+  const pts = [], cum = [0];
+  for (let g = 0; g <= GT_END; g += 0.05) { const [cx, cy] = trackAt(g); pts.push([cx * S, (cy - DATA.rt) * S]); }
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i-1] + Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]));
+  const L = cum[cum.length - 1];
+  const raw = (s) => { s = clamp(s, 0, L); let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+    const f = (s - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo]); return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f]; };
+  const at = (s) => { let x = 0, z = 0; for (let k = -2; k <= 2; k++) { const p = raw(s + k * 0.5); x += p[0]; z += p[1]; } return [x / 5, z / 5]; };
+  const men = []; const SPEED = 3.4;   // a march, not the game's sprint
+  for (let gIdx = 0; gIdx < 14; gIdx++) for (let k = 0; k < 6; k++) { const i = men.length;
+    men.push({ s0:gIdx * L / 14 + k * 3.1 + hash1(i * 7.1) * 0.8 - 40, side:(hash1(i * 3.3) - 0.5) * 1.1, ph:hash1(i * 1.9) * 6.28, sz:0.92 + 0.16 * hash1(i * 5.7), v:SPEED * (0.94 + 0.12 * hash1(i * 2.3)) }); }
+  const MAXV = (men.length + 12) * 420, P = new Float32Array(MAXV * 3), N = new Float32Array(MAXV * 3), C = new Float32Array(MAXV * 4);
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const pb = buffer(P, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); attrib(0, pb, 3); const nb = buffer(N, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); attrib(1, nb, 3);
+  const cb = buffer(C, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); attrib(2, cb, 4); gl.bindVertexArray(null);
+  let n = 0;
+  const put = (a, b, c, col, ctr) => { let nn = V.norm(V.cross(V.sub(b, a), V.sub(c, a))); if (V.dot(nn, V.sub(a, ctr)) < 0) { const t = b; b = c; c = t; nn = V.mul(nn, -1); }
+    if (n + 3 > MAXV) return; for (const p of [a, b, c]) { P.set(p, n * 3); N.set(nn, n * 3); C.set(col, n * 4); n++; } };
+  // an oriented box: centre o, axes ax/ay/az (unit), half sizes hx/hy/hz
+  const obox = (o, ax, ay, az, hx, hy, hz, col) => { const c = (i, j, k) => V.add(o, V.add(V.mul(ax, i * hx), V.add(V.mul(ay, j * hy), V.mul(az, k * hz))));
+    const F = [[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]], [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]], [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]], [[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]], [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]], [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]];
+    for (const f of F) { const q = f.map((v) => c(...v)); put(q[0], q[1], q[2], col, o); put(q[0], q[2], q[3], col, o); } };
+  const rot = (v, axis, a) => { const c = Math.cos(a), s = Math.sin(a); return V.add(V.add(V.mul(v, c), V.mul(V.cross(axis, v), s)), V.mul(axis, V.dot(axis, v) * (1 - c))); };
+  const SKIN = [0.40,0.33,0.25,0], TAB = [0.50,0.12,0.06,2], LEATH = [0.20,0.14,0.10,0], IRON = [0.30,0.31,0.34,4], WOOD = [0.36,0.24,0.14,0], WOODD = [0.22,0.14,0.08,0], RIM = [0.55,0.52,0.48,4], EMB = [1.0,0.42,0.10,5];
+  function man(p, F, ph, sz, walk){
+    const U = [0,1,0], R = V.norm(V.cross(U, F)), sw = Math.sin(ph) * 0.55 * walk, bob = Math.abs(Math.cos(ph)) * 0.07 * walk, k = sz;
+    const at = (x, y, z) => V.add(p, V.add(V.mul(R, x * k), V.add(V.mul(U, (y + bob) * k), V.mul(F, z * k))));
+    // legs from the hip, swinging about R
+    for (const sd of [-1, 1]) { const a = sd * sw, ly = rot(U, R, a), lf = rot(F, R, a), hip = at(sd * 0.22, 0.95, 0);
+      obox(V.add(hip, V.mul(ly, -0.45 * k)), R, ly, lf, 0.13 * k, 0.45 * k, 0.14 * k, LEATH);
+      obox(V.add(hip, V.add(V.mul(ly, -0.9 * k), V.mul(lf, 0.08 * k))), R, ly, lf, 0.15 * k, 0.07 * k, 0.22 * k, LEATH); }
+    // a hunched torso, leaning into the march, a tabard over it, iron on the shoulders
+    const lean = 0.32, ty = rot(U, R, lean), tf = rot(F, R, lean), chest = at(0, 1.42, 0.08);
+    obox(chest, R, ty, tf, 0.42 * k, 0.42 * k, 0.28 * k, SKIN);
+    obox(V.add(chest, V.add(V.mul(tf, 0.29 * k), V.mul(ty, -0.12 * k))), R, ty, tf, 0.34 * k, 0.4 * k, 0.03 * k, TAB);
+    for (const sd of [-1, 1]) obox(V.add(chest, V.add(V.mul(R, sd * 0.42 * k), V.mul(ty, 0.32 * k))), R, ty, tf, 0.2 * k, 0.1 * k, 0.24 * k, IRON);
+    // head low and forward, an iron cap with a nasal and a short crest
+    const head = V.add(chest, V.add(V.mul(ty, 0.6 * k), V.mul(tf, 0.22 * k)));
+    obox(head, R, U, F, 0.19 * k, 0.19 * k, 0.2 * k, SKIN);
+    obox(V.add(head, V.mul(U, 0.13 * k)), R, U, F, 0.22 * k, 0.1 * k, 0.23 * k, IRON);
+    obox(V.add(head, V.add(V.mul(U, 0.27 * k), V.mul(F, -0.02 * k))), R, U, F, 0.03 * k, 0.06 * k, 0.2 * k, RIM);
+    obox(V.add(head, V.mul(F, 0.21 * k)), R, U, F, 0.03 * k, 0.11 * k, 0.02 * k, IRON);
+    // arms: the spear arm swings against the legs, the shield arm holds its round shield across the body
+    const sh = (sd) => V.add(chest, V.add(V.mul(R, sd * 0.5 * k), V.mul(ty, 0.22 * k)));
+    { const a = -sw * 0.8, ay = rot(U, R, a), af = rot(F, R, a), s0 = sh(1), hand = V.add(s0, V.mul(ay, -0.62 * k));
+      obox(V.add(s0, V.mul(ay, -0.31 * k)), R, ay, af, 0.1 * k, 0.31 * k, 0.1 * k, SKIN);
+      const sp = V.norm(V.add(V.mul(U, 0.94), V.mul(F, 0.34))), base = V.add(hand, V.mul(sp, -0.7 * k));
+      obox(V.add(base, V.mul(sp, 1.25 * k)), R, sp, V.norm(V.cross(R, sp)), 0.035 * k, 1.25 * k, 0.035 * k, WOOD);
+      obox(V.add(base, V.mul(sp, 2.62 * k)), R, sp, V.norm(V.cross(R, sp)), 0.07 * k, 0.15 * k, 0.03 * k, EMB); }
+    { const s0 = sh(-1), hand = V.add(s0, V.add(V.mul(U, -0.45 * k), V.mul(F, 0.3 * k))), c0 = V.add(hand, V.add(V.mul(R, -0.12 * k), V.mul(F, 0.05 * k)));
+      obox(V.lerp(s0, hand, 0.5), R, V.norm(V.sub(s0, hand)), F, 0.1 * k, 0.3 * k, 0.1 * k, SKIN);
+      const ra = V.norm(V.add(R, V.mul(F, 0.35))), up = U, nrm = V.norm(V.cross(up, ra)), rr = 0.46 * k;
+      for (let i = 0; i < 8; i++) { const a0 = i / 8 * 6.283, a1 = (i + 1) / 8 * 6.283, q0 = V.add(c0, V.add(V.mul(ra, Math.cos(a0) * rr), V.mul(up, Math.sin(a0) * rr))), q1 = V.add(c0, V.add(V.mul(ra, Math.cos(a1) * rr), V.mul(up, Math.sin(a1) * rr)));
+        const fr = V.add(c0, V.mul(nrm, -0.05 * k)); put(fr, q0, q1, WOOD, V.add(c0, V.mul(nrm, 1)));
+        put(V.add(fr, V.mul(nrm, -0.04 * k)), V.add(q0, V.mul(nrm, -0.03 * k)), V.add(q1, V.mul(nrm, -0.03 * k)), WOODD, V.add(c0, V.mul(nrm, 1))); } }
+  }
+  // the vanguard: eight men that pass under the camera on the west wall (the 4.4 s shot) just as the pack comes down the lane
+  const eyeA = [1.8, 0, 96]; let sNear = 0, dNear = 1e9; for (let q = 0; q < L; q += 0.5) { const c = at(q), d = Math.hypot(c[0] - eyeA[0], c[1] - eyeA[2]); if (d < dNear) { dNear = d; sNear = q; } }
+  const VAN = []; for (let k = 0; k < 8; k++) { const v = 3.3, sAt = sNear + 3 - k * 2.6 - (k % 2) * 0.6;   // where each one is at t = 8.6
+    const m = { s0:sAt - v * 8.6, side:(k % 2 ? 0.55 : -0.55) + (hash1(k * 9.1) - 0.5) * 0.2, ph:k * 1.3, sz:1.0 + 0.08 * hash1(k * 4.4), v }; men.push(m); VAN.push(m); }
+  // nobody but the vanguard may be in that stretch of lane while the lane camera (4.4-8.6 s, at sNear + 10) is rolling: they walked through the lens
+  for (let i = men.length - 1; i >= 0; i--) { const m = men[i]; if (VAN.includes(m)) continue; const a = m.s0 + m.v * 4.4, b = m.s0 + m.v * 8.6; if (b > sNear - 45 && a < sNear + 16) men.splice(i, 1); }
+  return { L, at, men, VAN, sNear, dNear, count:() => n,
+    update(t){ n = 0;
+      for (const m of MARCH_MEN()) {
+        const s = m.s0 + m.v * t; if (s < 6 || s > L - 6) continue;
+        const grow = smooth(6, 14, s) * (1 - smooth(L - 14, L - 6, s));
+        const c = at(s), d = V.sub(at(s + 1.4), at(s - 1.4)), F = V.norm([d[0], 0, d[1]]), R = [-F[2], 0, F[0]];
+        const x = c[0] + R[0] * m.side, z = c[1] + R[2] * m.side, y = H(x, z); if (y < WATER + 0.3) continue;
+        man([x, y, z], F, m.ph + s / 1.25, m.sz * grow, 1); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P, 0, n * 3); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, N, 0, n * 3);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, C, 0, n * 4); },
+    vao };
+  function MARCH_MEN(){ return men; }
+})();

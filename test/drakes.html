@@ -597,11 +597,14 @@ function prof(s, B){ const k = (a, b, x) => clamp((x - a) / (b - a), 0, 1), ch =
 const DL = 26;
 function spineAt(s, pose){ const t = pose.t, u = pose.und;
   const xz = 0.7 * DL * (0.12 - Math.min(s, 0.12)) + 0.55 * DL * (0.28 - clamp(s, 0.12, 0.28));   // a longer head and neck in front of the shoulders
-  let x = Math.sin(t*1.6 - s*4.4)*0.32*s*s*u + (s > 0.58 ? Math.sin((s - 0.58) / 0.42 * Math.PI * 1.4 + 0.4) * 1.3 * Math.min(1, (s - 0.58) * 5) : 0), y = Math.sin(t*2.4 - s*6.2)*0.3*s*u + Math.sin(t*2.0)*0.1*(1-s)*u, z = xz + (s < 0.58 ? (0.5 - s) * DL : (0.5 - 0.58) * DL - (s - 0.58) * DL * (pose.tailK || 0.95));
-  if (s < 0.34) { const w = Math.pow((0.34 - s) / 0.34, 1.5); x += pose.yaw*w*DL*0.3; y += pose.pitch*w*DL*0.3; z -= (Math.abs(pose.yaw) + Math.abs(pose.pitch))*w*DL*0.07; }
+  /* v6 (benchmark): the tail is a whip, not a rod: a slow side sway about ten times larger, and a vertical lag behind the body's heave (base 0.2 s, tip 0.45 s) */
+  const q = s > 0.58 ? (s - 0.58) / 0.42 : 0, tw = q * q;
+  let x = Math.sin(t*1.6 - s*4.4)*0.32*s*s*u + Math.sin(t*1.1 - s*3.2)*2.6*tw*u + (s > 0.58 ? Math.sin((s - 0.58) / 0.42 * Math.PI * 1.4 + 0.4) * 1.3 * Math.min(1, (s - 0.58) * 5) : 0), y = Math.sin(t*2.4 - s*6.2)*0.3*s*u + Math.sin(t*2.0)*0.1*(1-s)*u, z = xz + (s < 0.58 ? (0.5 - s) * DL : (0.5 - 0.58) * DL - (s - 0.58) * DL * (pose.tailK || 0.95));
+  y -= ((pose.tb1 || 0) * (1 - q) + (pose.tb2 || 0) * q) * 1.7 * Math.pow(q, 1.4) * u;
+  if (s < 0.34) { const w = Math.pow((0.34 - s) / 0.34, 1.5); x += pose.yaw*w*DL*0.3; y += pose.pitch*w*DL*0.3 + (pose.hs || 0) * w; z -= (Math.abs(pose.yaw) + Math.abs(pose.pitch))*w*DL*0.07; }
   if (pose.limp) { y -= pose.limp * Math.sin(s * Math.PI) * 2.2; x += pose.limp * Math.sin(s * 5 + t * 2) * 0.8; }
   return [x, y, z]; }
-function defaultPose(){ return { t:0, und:1, flap:0, fold:0, curl:0, jaw:0, yaw:0, pitch:0, limp:0, dangle:0, pouch:1, billow:0 }; }
+function defaultPose(){ return { t:0, und:1, flap:0, fold:0, curl:0, jaw:0, yaw:0, pitch:0, limp:0, dangle:0, pouch:1, billow:0, hs:0, tb1:0, tb2:0 }; }
 function makeDragon(cfg){
   const NS = 60, RS = 18;
   let rec = true, vi = 0, PA = null;
@@ -681,11 +684,14 @@ function makeDragon(cfg){
       const S0 = V.add(wq.p, V.add(V.mul(wq.R, side * wq.w * 0.5), V.mul(wq.U, wq.h * 0.55))), cw = cfg.wing;
       const phi = pose.flap, D = V.norm(V.add(V.mul(wq.R, side * Math.cos(phi)), V.mul(wq.U, Math.sin(phi)))), back = V.mul(wq.T, -1), fold = pose.fold;
       const elbow = V.add(S0, V.add(V.mul(D, 5.6 * cw * (1 - fold * 0.35)), V.mul(back, (0.6 + fold * 2.2) * cw)));
-      const wd = V.norm(V.add(V.mul(D, 1 - fold * 0.7), V.mul(wq.T, 0.28 - fold * 1.1)));
+      /* v6 (benchmark): three segments, not one plane. The hand and the fingers follow the shoulder late and further, so the tip whips through a wider arc */
+      const dirAt = (a) => V.norm(V.add(V.mul(wq.R, side * Math.cos(a)), V.mul(wq.U, Math.sin(a))));
+      const D2 = pose.flap2 === undefined ? D : dirAt(pose.flap2), D3 = pose.flap3 === undefined ? D : dirAt(pose.flap3);
+      const wd = V.norm(V.add(V.mul(D2, 1 - fold * 0.7), V.mul(wq.T, 0.28 - fold * 1.1)));
       const wrist = V.add(elbow, V.mul(wd, 6.2 * cw * (1 - fold * 0.3)));
-      const Nw = V.mul(V.norm(V.cross(D, wq.T)), -side);
+      const Nw = V.mul(V.norm(V.cross(D2, wq.T)), -side);
       const betas = [0.12, 0.52, 0.95, 1.4], lens = [7.0, 7.8, 6.6, 5.2], K = 6, J = 4;
-      const fingers = betas.map((b, f) => { let dir = V.norm(V.add(V.mul(D, Math.cos(b)), V.mul(back, Math.sin(b)))); dir = V.norm(V.lerp(dir, back, fold * 0.75));
+      const fingers = betas.map((b, f) => { let dir = V.norm(V.add(V.mul(D3, Math.cos(b)), V.mul(back, Math.sin(b)))); dir = V.norm(V.lerp(dir, back, fold * 0.75));
         const pts = []; for (let k = 0; k <= K; k++) { const u = k / K; pts.push(V.add(wrist, V.add(V.mul(dir, lens[f] * cw * u * (1 - fold * 0.5)), V.mul(Nw, pose.curl * lens[f] * cw * u * u * 0.14)))); } return pts; });
       out.wingTips.push(fingers[1][K]);
       const bill = -pose.billow;
@@ -771,7 +777,7 @@ function wingbeatRaw(c, t, hover){
   const load = Math.max(0, sw), rec = Math.max(0, -sw);   // 0 at both turnarounds, so nothing snaps
   const flap = down ? up + (dn - up) * ease(u / D0) : dn + (up - dn) * ease((u - D0) / (1 - D0));
   const fold = 0.04 + 0.5 * rec, billow = -0.9 * load + 0.35 * rec, curl = 0.05 + 0.32 * load - 0.25 * rec;
-  const bob = -Math.cos(2 * Math.PI * pm), pitch = 0.06 * load;   // lifted by each downstroke, sinking on the recovery
+  const bob = -Math.cos(2 * Math.PI * pm), pitch = 0.1 * load - 0.04 * rec;   // v6: pitch counter-motion about +6 / -2 degrees   // lifted by each downstroke, sinking on the recovery
   // into and out of the glide: settle the wings on a shallow dihedral, the tips lifted
   const gl = hover ? 0 : (flapping ? (tau > n / f - 0.6 ? smooth(n / f - 0.6, n / f, tau) : (tau < 0.6 ? 1 - smooth(0, 0.6, tau) : 0)) : 1);
   const G = { flap:0.2 + 0.03 * Math.sin(t * 1.3 + c.ph), fold:0.07, billow:-0.4, curl:0.15, bob:0, pitch:0 };
@@ -869,9 +875,14 @@ function stateOf(c, t){
   const hover = scripted ? smooth(SCRIPT[0], SCRIPT[0] + 2, t) * (1 - smooth(SCRIPT[1] - 1, SCRIPT[1], t)) : 0;
   const wb = wingbeat(c, t, hover);
   pose.flap = wb.flap; pose.billow = wb.billow; pose.curl = wb.curl; const bobAmt = wb.bob * 0.95 * c.sc / 0.37, pitchAmt = wb.pitch;
+  // v6 (benchmark): the hand lags the shoulder and the fingers lag the hand, each swinging further; the tail answers the heave late; the neck keeps the head steady
+  { const lag = 0.06 / c.fly.f, w2 = wingbeat(c, t - lag, hover), w3 = wingbeat(c, t - 2 * lag, hover);
+    pose.flap2 = w2.flap * 1.3; pose.flap3 = w3.flap * 1.6;
+    pose.tb1 = wingbeat(c, t - 0.2, hover).bob; pose.tb2 = wingbeat(c, t - 0.45, hover).bob;
+    pose.hs = -(wb.bob * 0.95 / 0.37) * 0.6 - pitchAmt * 20 * 0.7; }
   pose.dangle = hover; pose.pouch = c.split ? (t < c.death ? 1 : 0) : 0;
-  const cave = inCaveK(p); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) { pose.flap *= 1 - pose.fold * 0.8; pose.flap += pose.fold * 0.25; }
-  if (dead) { const a = t - c.death; pose.flap = crashed ? -0.15 : 0.9 + 0.2 * Math.sin(t * 9); pose.curl = 0.7; pose.limp = Math.min(1, a * 2); pose.jaw = 0.5; pose.und = 0.3; pose.fold = crashed ? 0.35 : 0.1; pose.billow = 0.5; }
+  const cave = inCaveK(p); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) for (const k of ['flap', 'flap2', 'flap3']) { pose[k] *= 1 - pose.fold * 0.8; pose[k] += pose.fold * 0.25; }
+  if (dead) { const a = t - c.death; pose.flap = crashed ? -0.15 : 0.9 + 0.2 * Math.sin(t * 9); pose.curl = 0.7; pose.limp = Math.min(1, a * 2); pose.jaw = 0.5; pose.und = 0.3; pose.fold = crashed ? 0.35 : 0.1; pose.billow = 0.5; pose.flap2 = pose.flap3 = pose.flap; pose.hs = pose.tb1 = pose.tb2 = 0; }
   // where he looks, and the jaw
   let look = null;
   if (scripted) look = siegeScripted(t).look;
@@ -994,6 +1005,88 @@ const EVENTS = (() => {
 function frostOf(c, t){ let f = 0; for (const e of EVENTS) { if (e.vt > t) break; if (e.ch === c && e.kind === 'ice' && !e.miss) f += 0.55 * Math.exp(-(t - e.vt) / 4); }
   if (c.death !== undefined && t > c.death) f *= Math.exp(-(t - c.death) * 1.5); if (c === SIEGE && t > 22.6) f *= Math.exp(-(t - 22.6) * 1.2); if (c.death !== undefined && t > c.death - 0.6 && t < c.death) f = Math.max(f, smooth(c.death - 0.6, c.death - 0.1, t)); return clamp(f, 0, 1); }
 const SHATTERS = [...CAST.filter((c) => c.death !== undefined).map((c) => ({ t:c.death, c, lethal:true })), { t:22.6, c:SIEGE, lethal:false }];
+
+/* ---------------- v6: Marauders on foot, marching the maze under the dragons ----------------
+   Gene: "show some little grunts or orcs walking the maze too". These are the game's own Marauder creep, an original design:
+   a hunched brute in a rust tabard and iron cap, a round wooden shield and a spear with an ember tip. About 2.3 units tall
+   against a 4-unit maze cell, so the elders (10 long) and the Siege Drake (16) finally read at their size.
+   They walk the real match's lane (DATA.track), re-measured by distance so a frost slow in the recording is not a stall here,
+   corners rounded by half a cell so nobody clips a tower. */
+const MARCH = (() => {
+  const pts = [], cum = [0];
+  for (let g = 0; g <= GT_END; g += 0.05) { const [cx, cy] = trackAt(g); pts.push([cx * S, (cy - DATA.rt) * S]); }
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i-1] + Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]));
+  const L = cum[cum.length - 1];
+  const raw = (s) => { s = clamp(s, 0, L); let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+    const f = (s - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo]); return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f]; };
+  const at = (s) => { let x = 0, z = 0; for (let k = -2; k <= 2; k++) { const p = raw(s + k * 0.5); x += p[0]; z += p[1]; } return [x / 5, z / 5]; };
+  const men = []; const SPEED = 3.4;   // a march, not the game's sprint
+  for (let gIdx = 0; gIdx < 14; gIdx++) for (let k = 0; k < 6; k++) { const i = men.length;
+    men.push({ s0:gIdx * L / 14 + k * 3.1 + hash1(i * 7.1) * 0.8 - 40, side:(hash1(i * 3.3) - 0.5) * 1.1, ph:hash1(i * 1.9) * 6.28, sz:0.92 + 0.16 * hash1(i * 5.7), v:SPEED * (0.94 + 0.12 * hash1(i * 2.3)) }); }
+  const MAXV = (men.length + 12) * 420, P = new Float32Array(MAXV * 3), N = new Float32Array(MAXV * 3), C = new Float32Array(MAXV * 4);
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const pb = buffer(P, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); attrib(0, pb, 3); const nb = buffer(N, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); attrib(1, nb, 3);
+  const cb = buffer(C, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); attrib(2, cb, 4); gl.bindVertexArray(null);
+  let n = 0;
+  const put = (a, b, c, col, ctr) => { let nn = V.norm(V.cross(V.sub(b, a), V.sub(c, a))); if (V.dot(nn, V.sub(a, ctr)) < 0) { const t = b; b = c; c = t; nn = V.mul(nn, -1); }
+    if (n + 3 > MAXV) return; for (const p of [a, b, c]) { P.set(p, n * 3); N.set(nn, n * 3); C.set(col, n * 4); n++; } };
+  // an oriented box: centre o, axes ax/ay/az (unit), half sizes hx/hy/hz
+  const obox = (o, ax, ay, az, hx, hy, hz, col) => { const c = (i, j, k) => V.add(o, V.add(V.mul(ax, i * hx), V.add(V.mul(ay, j * hy), V.mul(az, k * hz))));
+    const F = [[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]], [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]], [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]], [[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]], [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]], [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]];
+    for (const f of F) { const q = f.map((v) => c(...v)); put(q[0], q[1], q[2], col, o); put(q[0], q[2], q[3], col, o); } };
+  const rot = (v, axis, a) => { const c = Math.cos(a), s = Math.sin(a); return V.add(V.add(V.mul(v, c), V.mul(V.cross(axis, v), s)), V.mul(axis, V.dot(axis, v) * (1 - c))); };
+  const SKIN = [0.40,0.33,0.25,0], TAB = [0.50,0.12,0.06,2], LEATH = [0.20,0.14,0.10,0], IRON = [0.30,0.31,0.34,4], WOOD = [0.36,0.24,0.14,0], WOODD = [0.22,0.14,0.08,0], RIM = [0.55,0.52,0.48,4], EMB = [1.0,0.42,0.10,5];
+  function man(p, F, ph, sz, walk){
+    const U = [0,1,0], R = V.norm(V.cross(U, F)), sw = Math.sin(ph) * 0.55 * walk, bob = Math.abs(Math.cos(ph)) * 0.07 * walk, k = sz;
+    const at = (x, y, z) => V.add(p, V.add(V.mul(R, x * k), V.add(V.mul(U, (y + bob) * k), V.mul(F, z * k))));
+    // legs from the hip, swinging about R
+    for (const sd of [-1, 1]) { const a = sd * sw, ly = rot(U, R, a), lf = rot(F, R, a), hip = at(sd * 0.22, 0.95, 0);
+      obox(V.add(hip, V.mul(ly, -0.45 * k)), R, ly, lf, 0.13 * k, 0.45 * k, 0.14 * k, LEATH);
+      obox(V.add(hip, V.add(V.mul(ly, -0.9 * k), V.mul(lf, 0.08 * k))), R, ly, lf, 0.15 * k, 0.07 * k, 0.22 * k, LEATH); }
+    // a hunched torso, leaning into the march, a tabard over it, iron on the shoulders
+    const lean = 0.32, ty = rot(U, R, lean), tf = rot(F, R, lean), chest = at(0, 1.42, 0.08);
+    obox(chest, R, ty, tf, 0.42 * k, 0.42 * k, 0.28 * k, SKIN);
+    obox(V.add(chest, V.add(V.mul(tf, 0.29 * k), V.mul(ty, -0.12 * k))), R, ty, tf, 0.34 * k, 0.4 * k, 0.03 * k, TAB);
+    for (const sd of [-1, 1]) obox(V.add(chest, V.add(V.mul(R, sd * 0.42 * k), V.mul(ty, 0.32 * k))), R, ty, tf, 0.2 * k, 0.1 * k, 0.24 * k, IRON);
+    // head low and forward, an iron cap with a nasal and a short crest
+    const head = V.add(chest, V.add(V.mul(ty, 0.6 * k), V.mul(tf, 0.22 * k)));
+    obox(head, R, U, F, 0.19 * k, 0.19 * k, 0.2 * k, SKIN);
+    obox(V.add(head, V.mul(U, 0.13 * k)), R, U, F, 0.22 * k, 0.1 * k, 0.23 * k, IRON);
+    obox(V.add(head, V.add(V.mul(U, 0.27 * k), V.mul(F, -0.02 * k))), R, U, F, 0.03 * k, 0.06 * k, 0.2 * k, RIM);
+    obox(V.add(head, V.mul(F, 0.21 * k)), R, U, F, 0.03 * k, 0.11 * k, 0.02 * k, IRON);
+    // arms: the spear arm swings against the legs, the shield arm holds its round shield across the body
+    const sh = (sd) => V.add(chest, V.add(V.mul(R, sd * 0.5 * k), V.mul(ty, 0.22 * k)));
+    { const a = -sw * 0.8, ay = rot(U, R, a), af = rot(F, R, a), s0 = sh(1), hand = V.add(s0, V.mul(ay, -0.62 * k));
+      obox(V.add(s0, V.mul(ay, -0.31 * k)), R, ay, af, 0.1 * k, 0.31 * k, 0.1 * k, SKIN);
+      const sp = V.norm(V.add(V.mul(U, 0.94), V.mul(F, 0.34))), base = V.add(hand, V.mul(sp, -0.7 * k));
+      obox(V.add(base, V.mul(sp, 1.25 * k)), R, sp, V.norm(V.cross(R, sp)), 0.035 * k, 1.25 * k, 0.035 * k, WOOD);
+      obox(V.add(base, V.mul(sp, 2.62 * k)), R, sp, V.norm(V.cross(R, sp)), 0.07 * k, 0.15 * k, 0.03 * k, EMB); }
+    { const s0 = sh(-1), hand = V.add(s0, V.add(V.mul(U, -0.45 * k), V.mul(F, 0.3 * k))), c0 = V.add(hand, V.add(V.mul(R, -0.12 * k), V.mul(F, 0.05 * k)));
+      obox(V.lerp(s0, hand, 0.5), R, V.norm(V.sub(s0, hand)), F, 0.1 * k, 0.3 * k, 0.1 * k, SKIN);
+      const ra = V.norm(V.add(R, V.mul(F, 0.35))), up = U, nrm = V.norm(V.cross(up, ra)), rr = 0.46 * k;
+      for (let i = 0; i < 8; i++) { const a0 = i / 8 * 6.283, a1 = (i + 1) / 8 * 6.283, q0 = V.add(c0, V.add(V.mul(ra, Math.cos(a0) * rr), V.mul(up, Math.sin(a0) * rr))), q1 = V.add(c0, V.add(V.mul(ra, Math.cos(a1) * rr), V.mul(up, Math.sin(a1) * rr)));
+        const fr = V.add(c0, V.mul(nrm, -0.05 * k)); put(fr, q0, q1, WOOD, V.add(c0, V.mul(nrm, 1)));
+        put(V.add(fr, V.mul(nrm, -0.04 * k)), V.add(q0, V.mul(nrm, -0.03 * k)), V.add(q1, V.mul(nrm, -0.03 * k)), WOODD, V.add(c0, V.mul(nrm, 1))); } }
+  }
+  // the vanguard: eight men that pass under the camera on the west wall (the 4.4 s shot) just as the pack comes down the lane
+  const eyeA = [1.8, 0, 96]; let sNear = 0, dNear = 1e9; for (let q = 0; q < L; q += 0.5) { const c = at(q), d = Math.hypot(c[0] - eyeA[0], c[1] - eyeA[2]); if (d < dNear) { dNear = d; sNear = q; } }
+  const VAN = []; for (let k = 0; k < 8; k++) { const v = 3.3, sAt = sNear + 3 - k * 2.6 - (k % 2) * 0.6;   // where each one is at t = 8.6
+    const m = { s0:sAt - v * 8.6, side:(k % 2 ? 0.55 : -0.55) + (hash1(k * 9.1) - 0.5) * 0.2, ph:k * 1.3, sz:1.0 + 0.08 * hash1(k * 4.4), v }; men.push(m); VAN.push(m); }
+  // nobody but the vanguard may be in that stretch of lane while the lane camera (4.4-8.6 s, at sNear + 10) is rolling: they walked through the lens
+  for (let i = men.length - 1; i >= 0; i--) { const m = men[i]; if (VAN.includes(m)) continue; const a = m.s0 + m.v * 4.4, b = m.s0 + m.v * 8.6; if (b > sNear - 45 && a < sNear + 16) men.splice(i, 1); }
+  return { L, at, men, VAN, sNear, dNear, count:() => n,
+    update(t){ n = 0;
+      for (const m of MARCH_MEN()) {
+        const s = m.s0 + m.v * t; if (s < 6 || s > L - 6) continue;
+        const grow = smooth(6, 14, s) * (1 - smooth(L - 14, L - 6, s));
+        const c = at(s), d = V.sub(at(s + 1.4), at(s - 1.4)), F = V.norm([d[0], 0, d[1]]), R = [-F[2], 0, F[0]];
+        const x = c[0] + R[0] * m.side, z = c[1] + R[2] * m.side, y = H(x, z); if (y < WATER + 0.3) continue;
+        man([x, y, z], F, m.ph + s / 1.25, m.sz * grow, 1); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P, 0, n * 3); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, N, 0, n * 3);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, C, 0, n * 4); },
+    vao };
+  function MARCH_MEN(){ return men; }
+})();
 
 /* =====================================================================================================
    PARTICLES: premultiplied, soft against the scene's depth; smoke and steam are lit puffs
@@ -1157,7 +1250,9 @@ const SH = (() => {
   return [
     // the hook: out of the river, through the flak, straight at the lens
     { t:0, f:(t) => ({ eye:eyeH, at:V.add(packCenter(t), [0, 1, 0]), fov:40, focus:V.len(V.sub(packCenter(t), eyeH)), aper:0.4 }) },
-    { t:4.4, f:(t) => ({ eye:eyeA, at:V.add(packCenter(t), [0, 1, 0]), fov:30, focus:V.len(V.sub(packCenter(t), eyeA)), aper:0.5 }) },
+    // v6: the Marauders march down the lane at us first, then the focus racks up to the pack coming over their heads
+    { t:4.4, f:(t) => { const v = MARCH.VAN[2], s = v.s0 + v.v * t, c = MARCH.at(s), van = [c[0], H(c[0], c[1]) + 1.6, c[1]], pc = V.add(packCenter(t), [0, 1, 0]), k = smooth(5.6, 7.6, t);
+        const e = LANE_EYE(); return { eye:e, at:V.lerp(V.lerp(van, pc, 0.04), pc, k), fov:36 + 6 * k, focus:V.len(V.sub(van, e)) + (V.len(V.sub(pc, e)) - V.len(V.sub(van, e))) * k, aper:0.7 }; } },
     // the family: the mother, the whelps riding under her, and the Siege Drake keeping station beside her
     { t:8.6, f:(t) => { const m = stateOf(MOTHER, t), e = V.add(m.p, V.add(V.mul(m.F, 15), V.add(V.mul(m.R, -11), [0, -6.5, 0])));   // low, so the whelps under her read against the sky
         return { eye:e, at:V.add(m.p, V.add(V.mul(m.F, 1.5), V.add(V.mul(m.R, 1.5), [0, -1.8, 0]))), fov:40, focus:V.len(V.sub(m.p, e)), aper:0.9 }; } },
@@ -1171,8 +1266,10 @@ const SH = (() => {
     { t:26.45, f:(t) => { const p0 = basePos(MOTHER, MOTHER.death), g = guideFrame(MOTHER.death); return { eye:V.add(p0, V.add(V.mul(g.R, -12), V.add(V.mul(g.F, 6), [0, -1, 0]))), at:V.add(p0, [0, 0.5, 0]), fov:50, focus:13, aper:0.9 }; } },
     // and follows her down
     { t:27.3, f:(t) => { const c = MOTHER, fp = basePos(c, Math.min(t, c.crashT)), side = V.cross([0,1,0], c.fallDir);
-        const e = V.add(fp, V.add(V.mul(c.fallDir, -15), V.add(V.mul(side, 6), [0, 9, 0]))); if (t > c.crashT) e[1] = Math.max(e[1], fp[1] + 4);
-        return { eye:t < c.crashT ? e : V.add(c.crashP, V.add(V.mul(c.fallDir, -10), V.add(V.mul(side, 5), [0, 6, 0]))), at:fp, fov:52, focus:10, aper:0.8 }; } },
+        /* v6: 15 units back put her tumbling wing through the lens for half a second (an orange smear in v5); hold off past her span */
+        /* one bearing for the fall and the landing (a switch at impact swung the camera 123 degrees in a frame), easing in from 24 out to 18 */
+        const d = crashCam(), k = smooth(c.crashT - 0.2, c.crashT + 0.5, t), e = V.add(fp, V.add(V.mul(d, 24 - 6 * k), [0, 12 - 4 * k, 0]));
+        return { eye:e, at:fp, fov:46, focus:V.len(V.sub(e, fp)), aper:0.8 }; } },
     // he looks down at where she fell
     { t:28.7, f:(t) => { const s = stateOf(SIEGE, t), h = probeAt(SIEGE, t).head; return { eye:V.add(h, V.add(V.mul(s.F, 8), V.add(V.mul(s.R, 4), [0, -3, 0]))), at:h, fov:44, focus:9.5, aper:1.3 }; } },
     { t:30.0, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(sk.toward, -26), [6, 6, 0])), at:V.add(s.p, [0, 1, 0]), fov:46, focus:27, aper:0.6 }; } },
@@ -1189,6 +1286,22 @@ const VIEW = (Q.get('view') || '').split(':');
 function viewCam(t){ const s = stateOf(BY[VIEW[0]], t), d = Number(VIEW[2]) || 24 * s.c.sc / 0.37, k = VIEW[1] || 'side';
   const dir = k === 'front' ? V.add(s.F, V.mul(s.U, 0.12)) : k === 'top' ? V.add(s.U, V.mul(s.F, -0.02)) : k === 'back' ? V.add(V.mul(s.F, -1), V.mul(s.U, 0.3)) : k === 'q' ? V.add(V.add(s.F, s.R), V.mul(s.U, 0.6)) : V.add(s.R, V.mul(s.U, 0.3));
   const eye = V.add(s.p, V.mul(V.norm(dir), d)); return { eye, at:s.p, fov:32, focus:d, aper:0.05, roll:0 }; }
+/* v6: after she lands, the Siege Drake hovers over her and the whelps scatter; a fixed offset put his wing through the lens.
+   Try twelve bearings around the crash and keep the one whose closest dragon stays furthest away for the rest of the shot. */
+let CRASH_CAM = null;
+function crashCam(){ if (CRASH_CAM) return CRASH_CAM; const c = MOTHER, side = V.cross([0,1,0], c.fallDir), d0 = V.norm(V.add(V.mul(c.fallDir, -16), V.mul(side, 8)));
+  let best = null;
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, d = [d0[0] * Math.cos(a) - d0[2] * Math.sin(a), 0, d0[0] * Math.sin(a) + d0[2] * Math.cos(a)];
+    let m = 1e9;
+    for (let t = 27.3; t <= 28.7; t += 0.05) { const kk = smooth(c.crashT - 0.2, c.crashT + 0.5, t), eye = V.add(basePos(c, Math.min(t, c.crashT)), V.add(V.mul(d, 24 - 6 * kk), [0, 12 - 4 * kk, 0]));
+      if (eye[1] < H(eye[0], eye[2]) + 1.5) m = Math.min(m, 0);
+      for (const o of CAST) { if (o === c) continue; const st = stateOf(o, t); if (!st.visible) continue; m = Math.min(m, V.len(V.sub(st.p, eye)) / (o.sc / 0.37)); } }
+    const score = m - 0.8 * Math.min(a, 2 * Math.PI - a); if (!best || score > best.score) best = { score, d }; }
+  return (CRASH_CAM = best.d); }
+// v6: down in the lane itself, a little above a man's head, looking back up it: from the wall the pillars hid the men
+let LANE_EYE_P = null;
+function LANE_EYE(){ if (LANE_EYE_P) return LANE_EYE_P; const sE = MARCH.sNear + 10, c = MARCH.at(sE), d = V.sub(MARCH.at(sE + 1), MARCH.at(sE - 1)), l = Math.hypot(d[0], d[1]) || 1, R = [-d[1] / l, 0, d[0] / l];
+  const x = c[0], z = c[1]; return (LANE_EYE_P = [x, H(x, z) + 2.9, z]); }
 function camAt(t){ if (VIEW[0] && BY[VIEW[0]]) { const c = viewCam(t); return c; } let i = 0; while (i + 1 < SH.length && t >= SH[i+1].t) i++; const c = SH[i].f(t);
     // v5: clear the ground along the shot's own path, eased, not under this frame's eye alone: the stepped terrain dropped the camera metres in a frame
   const t0 = SH[i].t, t1 = i + 1 < SH.length ? SH[i+1].t - 1e-3 : 1e9; let fl = H(c.eye[0], c.eye[2]) + 1.2, sw = 0, sm = 0;
@@ -1281,7 +1394,7 @@ function renderSub(t, jit, weight, first){
     if (u.uPL) { gl.uniform3fv(u.uPL, PL); gl.uniform3fv(u.uPLc, PLc); } if (u.uTint) gl.uniform3f(u.uTint, 0, 0, 0); };
   // pose every dragon once for this instant
   for (const s of states) s.c.mesh.update(s.pose);
-  const poleM = poleMatrix(t); BANNER.update(t, poleM);
+  const poleM = poleMatrix(t); BANNER.update(t, poleM); MARCH.update(t);
   // shadow map
   gl.bindFramebuffer(gl.FRAMEBUFFER, SHADOW.f); gl.viewport(0, 0, SHADOW_N, SHADOW_N); gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
@@ -1289,6 +1402,7 @@ function renderSub(t, jit, weight, first){
   gl.useProgram(PROG.depth.p); gl.uniformMatrix4fv(PROG.depth.u.uLVP, false, LVP); gl.uniformMatrix4fv(PROG.depth.u.uM, false, IDENT);
   gl.bindVertexArray(TERR.vao); gl.drawElements(gl.TRIANGLES, TERR.count, gl.UNSIGNED_INT, 0);
   gl.bindVertexArray(STATIC.vao); gl.drawArrays(gl.TRIANGLES, 0, STATIC.count);
+  gl.bindVertexArray(MARCH.vao); gl.drawArrays(gl.TRIANGLES, 0, MARCH.count());
   for (const s of states) { gl.uniformMatrix4fv(PROG.depth.u.uM, false, modelOf(s)); gl.bindVertexArray(s.c.mesh.vao); gl.drawElements(gl.TRIANGLES, s.c.mesh.count, gl.UNSIGNED_SHORT, 0); }
   gl.useProgram(PROG_P.dparts.p); gl.uniformMatrix4fv(PROG_P.dparts.u.uLVP, false, LVP);
   for (const q of ICE) { const pr = buildProg(q, t); if (pr <= 0) continue; gl.uniformMatrix4fv(PROG_P.dparts.u.uParts, false, partsFor(q, t)); gl.uniform1f(PROG_P.dparts.u.uProg, pr); gl.uniform1f(PROG_P.dparts.u.uBaseY, q.y);
@@ -1304,6 +1418,7 @@ function renderSub(t, jit, weight, first){
   gl.useProgram(PROG.water.p); common(PROG.water.u); gl.uniform3f(PROG.water.u.uSpawn, SPAWN.x, 0, SPAWN.z); gl.uniform1f(PROG.water.u.uRift, smooth(0, 1.5, t) * (1 - smooth(3, 6, t)));
   gl.bindVertexArray(TERR.wvao); gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.useProgram(PROG.lit.p); common(PROG.lit.u); gl.uniform1f(PROG.lit.u.uStoneOn, TEX_ON); gl.uniformMatrix4fv(PROG.lit.u.uM, false, IDENT); gl.bindVertexArray(STATIC.vao); gl.drawArrays(gl.TRIANGLES, 0, STATIC.count);
+  gl.uniform1f(PROG.lit.u.uStoneOn, 0); gl.bindVertexArray(MARCH.vao); gl.drawArrays(gl.TRIANGLES, 0, MARCH.count());   // the Marauders: plain materials, no stone texture
   gl.useProgram(PROG_P.parts.p); common(PROG_P.parts.u); gl.uniform1f(PROG_P.parts.u.uStoneOn, TEX_ON);
   for (const q of ICE) { const pr = buildProg(q, t); if (pr <= 0) continue; gl.uniformMatrix4fv(PROG_P.parts.u.uParts, false, partsFor(q, t)); gl.uniform1f(PROG_P.parts.u.uProg, pr); gl.uniform1f(PROG_P.parts.u.uBaseY, q.y);
     const heat = q === TARGET ? smooth(39.5, T_BREAK, t) * (t < T_BREAK + 0.3 ? 1 : 0) : 0, build = pr < 1 ? 0.6 * (1 - pr) : 0;
