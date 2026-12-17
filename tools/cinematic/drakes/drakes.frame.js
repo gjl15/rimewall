@@ -77,7 +77,9 @@ function renderSub(t, jit, weight, first){
   proj[8] += jit[0] * 2 / W; proj[9] += jit[1] * 2 / Hh;
   const vp = mat4mul(proj, view);
   const portalOpen = smooth(T_GATE - 4, T_GATE, t) + smooth(T_GATE - 0.6, T_GATE, t) * 2;
-  const PL = fx.pl ? fx.pl[0] : PORTAL.center, PLc = fx.pl ? V.mul(fx.pl[1], 1.6 + 0.5 * Math.sin(t * 31) + 0.3 * Math.sin(t * 17)) : V.mul([0.45, 1.1, 1.6], 2.5 + portalOpen * 4);
+  /* one point light, portal or breath: hand over through zero intensity so neither the colour nor the position jumps */
+  const plw = fx.pl ? fx.pl[2] : 0, plIn = Math.max(0, 2 * plw - 1), plOut = Math.max(0, 1 - 2 * plw);
+  const PL = plw >= 0.5 ? fx.pl[0] : PORTAL.center, PLc = plw >= 0.5 ? V.mul(fx.pl[1], plIn * (1.6 + 0.5 * Math.sin(t * 31) + 0.3 * Math.sin(t * 17))) : V.mul([0.45, 1.1, 1.6], plOut * (2.5 + portalOpen * 4));
   const common = (u) => { gl.uniform3fv(u.uSun, SUN); gl.uniform3fv(u.uCam, cam.eye); gl.uniform1f(u.uTime, t); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vp);
     if (u.uLVP) gl.uniformMatrix4fv(u.uLVP, false, LVP); if (u.uShadow) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, SHADOW.t); gl.uniform1i(u.uShadow, 5); }
     if (u.uPL) { gl.uniform3fv(u.uPL, PL); gl.uniform3fv(u.uPLc, PLc); } if (u.uTint) gl.uniform3f(u.uTint, 0, 0, 0); };

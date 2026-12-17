@@ -113,7 +113,6 @@ function fxFrame(t, cam, states){
   { const a = t - MOTHER.death; if (a > 0 && a < 2.4) { const p = basePos(MOTHER, MOTHER.death); if (a < 0.25) { E(p, 14 * (1 - a * 4), [5, 4.2, 1.6], 1); E(p, 24 * (1 - a * 4), [0.8, 0.6, 0.2], 0.5); }
       for (let i = 0; i < 4; i++) { const w = BY['w' + i]; for (let k = 1; k <= 10; k++) { const tb = t - k * 0.04; if (tb < w.born) break; E(basePos(w, tb), 0.7 * (1 - k / 11), [3.6, 3.0, 1.2], (1 - k / 11) * (1 - smooth(1.2, 2.4, a))); } } } }
   // the breath
-  const br = breathAt(t);
   for (const b of BREATH) { if (t < b.t0 || t > b.t1 + 0.8) continue;
     const aim = b.aim(), n = Math.floor((Math.min(t, b.t1) - b.t0) * 150);
     for (let i = Math.max(0, n - 120); i <= n; i++) { const tb = b.t0 + i / 150, a = t - tb; if (a < 0 || a > 0.8) continue;
@@ -123,8 +122,8 @@ function fxFrame(t, cam, states){
       const f = 1 - smooth(0.15, 0.8, a);
       if (i % 2 === 0) E(p, 0.35 + a * 4.2, a < 0.07 ? [3.2, 2.4, 1.2] : [2.6 * f + 0.25, 0.95 * f + 0.06, 0.15 * f], (0.6 - a * 0.5));
       if (a > 0.35 && i % 3 === 0) E(V.add(p, [0, a * 2, 0]), 1.2 + a * 5, [0.14, 0.12, 0.11], 0.35 * (1 - a), SMK(i)); }
-    if (t <= b.t1) pl = [aim, [5.5, 2.4, 0.7]]; }
-  if (br) pl = pl || [br.aim(), [5.5, 2.4, 0.7]];
+    /* v5.1: the breath light eases in and out; it used to switch on and off in one frame and flip the whole ground from blue to amber */
+    const lw = smooth(b.t0, b.t0 + 0.4, t) * (1 - smooth(b.t1, b.t1 + 0.8, t)); if (lw > (pl ? pl[2] : 0)) pl = [aim, [5.5, 2.4, 0.7], lw]; }
   // the flag burning, the tower burning, the tower breaking
   const fb = FLAG_BURN(t); if (fb > 0 && t < 40.5) { const M = poleMatrix(t); for (let k = 0; k < 16; k++) { const u = hash1(k * 3.3), v = (t * 1.6 + hash1(k)) % 1;
       const lp = [FLAG.x + 0.3 + u * 4.2, FLAG.y + 6 + v * 3 * fb, FLAG.z], wp = [M[0]*lp[0] + M[4]*lp[1] + M[8]*lp[2] + M[12], M[1]*lp[0] + M[5]*lp[1] + M[9]*lp[2] + M[13], M[2]*lp[0] + M[6]*lp[1] + M[10]*lp[2] + M[14]];
