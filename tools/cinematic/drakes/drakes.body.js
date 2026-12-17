@@ -34,8 +34,17 @@ const GUIDE = (() => {
 })();
 function guideAt(t){ const f = clamp(t * 120, 0, GUIDE.n - 1.001), i = Math.floor(f), u = f - i, a = GUIDE.a;
   return [a[i*3] + (a[i*3+3]-a[i*3])*u, a[i*3+1] + (a[i*3+4]-a[i*3+1])*u, a[i*3+2] + (a[i*3+5]-a[i*3+2])*u]; }
-function guideFrame(t){ const p = guideAt(t); let d = V.sub(guideAt(t + 0.25), guideAt(t - 0.25)); d[1] *= 0.3; if (V.len(d) < 0.05) d = V.sub(guideAt(t + 1.5), guideAt(t - 1.5)); d[1] = 0;
-  const F = V.norm(d), R = V.norm(V.cross([0,1,0], F)); return { p, F, R, U:[0,1,0] }; }
+// v5: the heading the formation hangs off, smoothed over ~1.5 s. The route turns 90 degrees at every maze corner, and a dragon
+// flying 20-36 units off it was swung through those corners frame by frame: the jitter, and the banking it drove.
+const GHEAD = (() => { const n = GUIDE.n, a = GUIDE.a, raw = new Float32Array(n * 2), out = new Float32Array(n * 2), W = 72, sg = 30;
+  for (let i = 0; i < n; i++) { const i0 = Math.max(0, i - 30), i1 = Math.min(n - 1, i + 30); let dx = a[i1*3] - a[i0*3], dz = a[i1*3+2] - a[i0*3+2]; const l = Math.hypot(dx, dz);
+    if (l > 1e-4) { raw[i*2] = dx / l; raw[i*2+1] = dz / l; } else if (i) { raw[i*2] = raw[i*2-2]; raw[i*2+1] = raw[i*2-1]; } else raw[1] = 1; }
+  for (let i = 0; i < n; i++) { let x = 0, z = 0; for (let k = -W; k <= W; k++) { const j = Math.min(n - 1, Math.max(0, i + k)), w = Math.exp(-(k * k) / (2 * sg * sg)); x += raw[j*2] * w; z += raw[j*2+1] * w; }
+    const l = Math.hypot(x, z) || 1; out[i*2] = x / l; out[i*2+1] = z / l; }
+  return out; })();
+function guideHeading(t){ const f = clamp(t * 120, 0, GUIDE.n - 1.001), i = Math.floor(f), u = f - i, h = GHEAD; const x = h[i*2] + (h[i*2+2] - h[i*2]) * u, z = h[i*2+1] + (h[i*2+3] - h[i*2+1]) * u, l = Math.hypot(x, z) || 1; return [x / l, 0, z / l]; }
+function guideFrame(t){ const p = guideAt(t);
+  const F = guideHeading(t), R = V.norm(V.cross([0,1,0], F)); return { p, F, R, U:[0,1,0] }; }
 
 /* ---------------- the base: fire, and then ice ---------------- */
 const FLAG = { c:30, r:36 }; FLAG.x = (FLAG.c + 0.5) * S; FLAG.z = (FLAG.r + 0.5) * S; FLAG.y = H(FLAG.x, FLAG.z);

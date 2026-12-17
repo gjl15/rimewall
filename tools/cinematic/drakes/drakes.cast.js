@@ -4,38 +4,42 @@
    ===================================================================================================== */
 const CAST = [
   // a wide V, spaced for real wingspans (an Elder spans ~15 units, the Siege Drake ~29)
-  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 21], death:26.4, split:true, ph:0.3, fly:{ f:0.58, n:4, g:1.9, up:0.92, dn:-0.58 } },
-  { id:'e1', cfg:'elder', sc:0.37, form:[-16, 1.2, 10], death:20.2, ph:1.1, fly:{ f:0.66, n:4, g:1.5, up:0.9, dn:-0.55 } },
-  { id:'e2', cfg:'elder', sc:0.37, form:[36, 2.5, 3], death:21.6, ph:2.0, fly:{ f:0.62, n:3, g:1.7, up:0.9, dn:-0.55 } },
-  { id:'e3', cfg:'elder', sc:0.37, form:[-30, -1.5, -3], death:23.0, ph:2.7, fly:{ f:0.68, n:4, g:1.4, up:0.9, dn:-0.55 } },
-  { id:'e4', cfg:'elder', sc:0.37, form:[8, -2.5, -8], death:24.3, ph:3.6, fly:{ f:0.64, n:4, g:1.6, up:0.9, dn:-0.55 } },
-  { id:'siege', cfg:'siege', sc:0.62, form:[20, 4.5, 14], ph:0, fly:{ f:0.42, n:3, g:2.6, up:0.98, dn:-0.62 } },
+  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 21], death:26.4, split:true, ph:0.3, fly:{ f:0.46, n:3, g:2.6, up:0.78, dn:-0.5 } },
+  { id:'e1', cfg:'elder', sc:0.37, form:[-16, 1.2, 10], death:20.2, ph:1.1, fly:{ f:0.52, n:3, g:2.2, up:0.76, dn:-0.48 } },
+  { id:'e2', cfg:'elder', sc:0.37, form:[36, 2.5, 3], death:21.6, ph:2.0, fly:{ f:0.5, n:3, g:2.4, up:0.76, dn:-0.48 } },
+  { id:'e3', cfg:'elder', sc:0.37, form:[-30, -1.5, -3], death:23.0, ph:2.7, fly:{ f:0.54, n:3, g:2.0, up:0.76, dn:-0.48 } },
+  { id:'e4', cfg:'elder', sc:0.37, form:[8, -2.5, -8], death:24.3, ph:3.6, fly:{ f:0.51, n:3, g:2.3, up:0.76, dn:-0.48 } },
+  { id:'siege', cfg:'siege', sc:0.62, form:[20, 4.5, 14], ph:0, fly:{ f:0.34, n:2, g:3.2, up:0.82, dn:-0.52 } },
 ];
 const WSLOT = [[-11, 1.5, -4], [11, 2.2, -3], [-6, -2.2, -12], [6, -1.6, -11]];
-for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:26.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.9, n:6, g:0.6, up:0.85, dn:-0.6 } });
+for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:26.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.2, n:4, g:1.1, up:0.75, dn:-0.5 } });
 /* ---------------- how they fly ----------------
    A slow, full downstroke (58% of the beat, wings spread and cupped against the air), then a quicker
    upstroke with the wrist and elbow folded and the span drawn in. A few beats, then a glide on held wings.
    The body lifts on each downstroke and settles on the upstroke. */
-function wingbeat(c, t, hover){
+function wingbeatRaw(c, t, hover){
   const F = c.fly, ease = (x) => x * x * (3 - 2 * x);
-  const f = hover ? 0.72 : F.f, n = hover ? 1e9 : F.n, g = hover ? 0 : F.g, up = hover ? 1.02 : F.up, dn = hover ? -0.78 : F.dn;
+  const f = hover ? 0.5 : F.f, n = hover ? 1e9 : F.n, g = hover ? 0 : F.g, up = hover ? 0.9 : F.up, dn = hover ? -0.62 : F.dn;
   const cyc = n / f + g, tau = ((t + c.ph * 1.7) % cyc + cyc) % cyc, flapping = tau < n / f;
   const u = (tau * f) % 1, D0 = 0.65, down = u < D0;   // a heavy animal: a long power stroke, a quick recovery
-  let flap = down ? up + (dn - up) * ease(u / D0) : dn + (up - dn) * ease((u - D0) / (1 - D0));
-  let fold = down ? 0.04 : 0.58 * Math.sin(Math.PI * (u - D0) / (1 - D0));
-  let billow = down ? -1 : 0.45, curl = down ? 0.42 : -0.32, bob = -Math.cos(Math.PI * (down ? u / D0 : 1 + (u - D0) / (1 - D0))), pitch = down ? 0.07 * Math.sin(Math.PI * u / D0) : 0;   // lifted by each downstroke, sinking on the recovery
+  const pm = down ? 0.5 * u / D0 : 0.5 + 0.5 * (u - D0) / (1 - D0), sw = Math.sin(2 * Math.PI * pm);
+  const load = Math.max(0, sw), rec = Math.max(0, -sw);   // 0 at both turnarounds, so nothing snaps
+  const flap = down ? up + (dn - up) * ease(u / D0) : dn + (up - dn) * ease((u - D0) / (1 - D0));
+  const fold = 0.04 + 0.5 * rec, billow = -0.9 * load + 0.35 * rec, curl = 0.05 + 0.32 * load - 0.25 * rec;
+  const bob = -Math.cos(2 * Math.PI * pm), pitch = 0.06 * load;   // lifted by each downstroke, sinking on the recovery
   // into and out of the glide: settle the wings on a shallow dihedral, the tips lifted
-  const toG = hover ? 0 : Math.max(smooth(n / f - 0.35, n / f, tau), 1 - smooth(0, 0.3, tau)) * (flapping ? 1 : 1);
-  const gl = flapping ? (tau > n / f - 0.35 ? toG : (tau < 0.3 ? 1 - smooth(0, 0.3, tau) : 0)) : 1;
-  const G = { flap:0.2 + 0.03 * Math.sin(t * 1.3 + c.ph), fold:0.07, billow:-0.45, curl:0.18, bob:0, pitch:0 };
+  const gl = hover ? 0 : (flapping ? (tau > n / f - 0.6 ? smooth(n / f - 0.6, n / f, tau) : (tau < 0.6 ? 1 - smooth(0, 0.6, tau) : 0)) : 1);
+  const G = { flap:0.2 + 0.03 * Math.sin(t * 1.3 + c.ph), fold:0.07, billow:-0.4, curl:0.15, bob:0, pitch:0 };
   const L = (a, b) => a + (b - a) * gl;
   return { flap:L(flap, G.flap), fold:L(fold, G.fold), billow:L(billow, G.billow), curl:L(curl, G.curl), bob:L(bob, G.bob), pitch:L(pitch, G.pitch) };
 }
+// hovering blends in over time instead of switching: a switch jumped the wing phase and the body by metres in one frame
+function wingbeat(c, t, hover){ if (hover <= 0) return wingbeatRaw(c, t, false); if (hover >= 1) return wingbeatRaw(c, t, true);
+  const a = wingbeatRaw(c, t, false), b = wingbeatRaw(c, t, true), o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * hover; return o; }
 CAST.forEach((c) => { c.mesh = makeDragon(CFG[c.cfg]); });
 const BY = Object.fromEntries(CAST.map((c) => [c.id, c]));
 const MOTHER = BY.mother, SIEGE = BY.siege;
-function inCaveK(p){ return Math.abs(p[0] - DOOR.x) < 26 ? smooth(102, 76, p[2]) : 0; }
+function inCaveK(p){ return (1 - smooth(20, 30, Math.abs(p[0] - DOOR.x))) * smooth(102, 76, p[2]); }
 function formPos(c, t){ const g = guideFrame(t), k = 1 - 0.85 * inCaveK(g.p), f = c.form;
   return V.add(g.p, V.add(V.mul(g.R, f[0] * k + 1.2 * Math.sin(t * 0.9 + c.ph)), V.add([0, f[1] * k + 0.8 * Math.sin(t * 1.3 + c.ph * 2), 0], V.mul(g.F, f[2] * k)))); }
 
@@ -106,11 +110,11 @@ function stateOf(c, t){
     F = V.norm(crashed ? c.fallDir : V.lerp(c.fallDir, V.norm(v), 0.6)); R = V.norm(V.cross([0,1,0], F)); U = V.cross(F, R);
     const rr = crashed ? 1.35 : roll; [R, U] = [V.add(V.mul(R, Math.cos(rr)), V.mul(U, Math.sin(rr))), V.add(V.mul(U, Math.cos(rr)), V.mul(R, -Math.sin(rr)))];
   } else {
-    const pa = basePos(c, t - h), pb = basePos(c, t + h); let v = V.sub(pb, pa);
+    const pa = basePos(c, t - h), pb = basePos(c, t + h); let v = V.sub(basePos(c, t + 0.1), basePos(c, t - 0.1));
     if (scripted) { const s = siegeScripted(t), d = V.sub(s.look, p); d[1] = 0; F = V.len(v) > 0.4 ? V.norm(V.lerp(V.norm([v[0], 0, v[2]]), V.norm(d), 0.75)) : V.norm(d); }
     else F = V.norm(V.len(v) > 1e-4 ? v : guideFrame(t).F);
     R = V.norm(V.cross([0,1,0], F)); U = V.cross(F, R);
-    const acc = V.mul(V.sub(V.add(pa, pb), V.mul(p, 2)), 1 / (h * h));
+    const H2 = 0.3, acc = V.mul(V.sub(V.add(basePos(c, t - H2), basePos(c, t + H2)), V.mul(p, 2)), 1 / (H2 * H2));   // banking from the turn over 0.6 s, not frame noise
     bank = clamp(-V.dot(acc, R) * 0.03, -0.9, 0.9); const cb = Math.cos(bank), sb = Math.sin(bank);
     [R, U] = [V.add(V.mul(R, cb), V.mul(U, sb)), V.add(V.mul(U, cb), V.mul(R, -sb))];
     if (scripted) { const hp = 0.32 * smooth(SCRIPT[0], SCRIPT[0] + 2, t) * (1 - smooth(SCRIPT[1] - 1.2, SCRIPT[1], t)); [F, U] = [V.add(V.mul(F, Math.cos(hp)), V.mul(U, Math.sin(hp))), V.add(V.mul(U, Math.cos(hp)), V.mul(F, -Math.sin(hp)))]; }
@@ -118,7 +122,7 @@ function stateOf(c, t){
   // the pose
   const pose = defaultPose(); pose.t = t + c.ph;
   const hover = scripted ? smooth(SCRIPT[0], SCRIPT[0] + 2, t) * (1 - smooth(SCRIPT[1] - 1, SCRIPT[1], t)) : 0;
-  const wb = wingbeat(c, t, hover > 0.5);
+  const wb = wingbeat(c, t, hover);
   pose.flap = wb.flap; pose.billow = wb.billow; pose.curl = wb.curl; const bobAmt = wb.bob * 0.95 * c.sc / 0.37, pitchAmt = wb.pitch;
   pose.dangle = hover; pose.pouch = c.split ? (t < c.death ? 1 : 0) : 0;
   const cave = inCaveK(p); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) { pose.flap *= 1 - pose.fold * 0.8; pose.flap += pose.fold * 0.25; }

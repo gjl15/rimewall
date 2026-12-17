@@ -143,7 +143,9 @@ function fxFrame(t, cam, states){
 /* =====================================================================================================
    THE CAMERA
    ===================================================================================================== */
-function packCenter(t){ const a = ALIVE_AT(t); if (!a.length) return basePos(SIEGE, t); let s = [0,0,0]; for (const c of a) s = V.add(s, basePos(c, t)); return V.mul(s, 1 / a.length); }
+// v5: a dragon leaves the average over a second after it dies, instead of popping out of it (the camera jumped at every death)
+function packCenter(t){ let s = [0,0,0], wsum = 0; for (const c of CAST) { if (c.born !== undefined) continue; const w = c.death === undefined ? 1 : 1 - smooth(c.death - 0.2, c.death + 1.0, t); if (w <= 0) continue;
+  s = V.add(s, V.mul(basePos(c, c.death === undefined ? t : Math.min(t, c.death - 0.01)), w)); wsum += w; } return wsum > 0 ? V.mul(s, 1 / wsum) : basePos(SIEGE, t); }
 // a camera spot on clear ground: turn away from the preferred bearing until no tower stands close and none blocks the view
 const ALLT = () => [...TOWERS.map((q) => [q.x, q.z]), ...ICE.map((q) => [q.x, q.z])];
 function clearOf(x, z, r){ for (const [a, b] of ALLT()) if (Math.hypot(a - x, b - z) < r) return false; return true; }
@@ -167,9 +169,9 @@ const SH = (() => {
     { t:12.0, f:(t) => { const base = [site0.x, site0.y, site0.z], eye = V.add(base, V.add(V.mul(dir0, -9.5), V.add(V.mul(perp0, 3.2), [0, 2.0, 0])));
         return { eye, at:V.add(V.lerp([site0.x, site0.y + 3.2, site0.z], packCenter(t), 0.12 * smooth(12.5, 15.5, t)), [0, 0.5, 0]), fov:62, focus:9.5, aper:1.0 }; } },
     { t:15.5, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(s.F, -14), V.add(V.mul(s.R, -3), [0, 4, 0]))), at:V.add(s.p, V.add(V.mul(s.F, 30), [0, -3, 0])), fov:56, focus:24, aper:0.35, roll:0.25 }; } },
-    { t:18.0, f:(t) => { const pc = packCenter(t), g = guideFrame(t); return { eye:V.add(pc, V.add(V.mul(g.R, 72), V.add(V.mul(g.F, -6), [0, 3, 0]))), at:V.add(pc, [0, -1, 0]), fov:36, focus:72, aper:0.45 }; } },
+    { t:18.0, f:(t) => { const pc = packCenter(t), g = guideFrame(20.5); /* one bearing for the whole shot: a 72-unit lever off a turning frame swung the camera */ return { eye:V.add(pc, V.add(V.mul(g.R, 72), V.add(V.mul(g.F, -6), [0, 3, 0]))), at:V.add(pc, [0, -1, 0]), fov:36, focus:72, aper:0.45 }; } },
     // she is frosted, hit, and shatters; the camera stays on her
-    { t:23.6, f:(t) => { const tt = Math.min(t, MOTHER.death + 0.05), s = stateOf(MOTHER, tt), p = s.p; return { eye:V.add(p, V.add(V.mul(s.F, 11 + (t - 23.6) * 1.2), V.add(V.mul(s.R, -6.5), [0, -2.2, 0]))), at:V.add(p, [0, 0.6, 0]), fov:50, focus:12, aper:0.9 }; } },
+    { t:23.6, f:(t) => { const tt = Math.min(t, MOTHER.death - 0.02), s = stateOf(MOTHER, tt), p = s.p; return { eye:V.add(p, V.add(V.mul(s.F, 11 + (t - 23.6) * 1.2), V.add(V.mul(s.R, -6.5), [0, -2.2, 0]))), at:V.add(p, [0, 0.6, 0]), fov:50, focus:12, aper:0.9 }; } },
     // her whelps tearing free of her
     { t:26.45, f:(t) => { const p0 = basePos(MOTHER, MOTHER.death), g = guideFrame(MOTHER.death); return { eye:V.add(p0, V.add(V.mul(g.R, -12), V.add(V.mul(g.F, 6), [0, -1, 0]))), at:V.add(p0, [0, 0.5, 0]), fov:50, focus:13, aper:0.9 }; } },
     // and follows her down
@@ -183,7 +185,7 @@ const SH = (() => {
     { t:36.4, f:(t) => ({ eye:eyeFlag, at:V.lerp([FLAG.x, FLAG.y + 7, FLAG.z], stateOf(SIEGE, t).p, 0.3), fov:56, focus:V.len(V.sub([FLAG.x, FLAG.y + 7, FLAG.z], eyeFlag)), aper:0.7 }) },
     { t:38.6, f:(t) => { const base = [TARGET.x, TARGET.y + 3, TARGET.z]; return { eye:eyeTower, at:V.lerp(V.add(base, [0, 1, 0]), stateOf(SIEGE, t).p, 0.42), fov:52, focus:V.len(V.sub(base, eyeTower)), aper:0.4 }; } },
     { t:42.3, f:(t) => { const s = stateOf(SIEGE, t); return { eye:eyeLow, at:V.add(s.p, [0, 1, 0]), fov:62, focus:V.len(V.sub(s.p, eyeLow)), aper:0.5 }; } },
-    { t:44.4, f:(t) => { const s = stateOf(SIEGE, t), k = inCaveK(s.p); return { eye:V.add(s.p, V.add(V.mul(s.F, -13 + 4 * k), [0, 3.8 - 1.2 * k, 0])), at:V.add(s.p, V.add(V.mul(s.F, 20), [0, -2, 0])), fov:60, focus:12, aper:0.3, roll:0.3 }; } },
+    { t:44.4, f:(t) => { const t1 = Math.min(t, T_GATE - 0.05), s0 = stateOf(SIEGE, t1), dF = V.sub(basePos(SIEGE, Math.min(t1 + 0.5, T_GATE - 0.05)), basePos(SIEGE, t1 - 0.5)); dF[1] *= 0.3; const s = { p:s0.p, F:V.norm(dF) }, k = inCaveK(s.p); return { eye:V.add(s.p, V.add(V.mul(s.F, -13 + 4 * k), [0, 3.8 - 1.2 * k, 0])), at:V.add(s.p, V.add(V.mul(s.F, 20), [0, -2, 0])), fov:60, focus:12, aper:0.3, roll:0.3 }; } },
     { t:OUTRO, f:(t) => { const k = smooth(OUTRO, DURATION, t); return { eye:V.lerp([DOOR.x - 46, 38, 36], [DOOR.x - 34, 54, 16], k), at:V.lerp([DOOR.x - 6, 2, 132], [DOOR.x, 0, 118], k), fov:58, focus:80, aper:0.15 }; } },
   ];
 })();
@@ -193,4 +195,7 @@ function viewCam(t){ const s = stateOf(BY[VIEW[0]], t), d = Number(VIEW[2]) || 2
   const dir = k === 'front' ? V.add(s.F, V.mul(s.U, 0.12)) : k === 'top' ? V.add(s.U, V.mul(s.F, -0.02)) : k === 'back' ? V.add(V.mul(s.F, -1), V.mul(s.U, 0.3)) : k === 'q' ? V.add(V.add(s.F, s.R), V.mul(s.U, 0.6)) : V.add(s.R, V.mul(s.U, 0.3));
   const eye = V.add(s.p, V.mul(V.norm(dir), d)); return { eye, at:s.p, fov:32, focus:d, aper:0.05, roll:0 }; }
 function camAt(t){ if (VIEW[0] && BY[VIEW[0]]) { const c = viewCam(t); return c; } let i = 0; while (i + 1 < SH.length && t >= SH[i+1].t) i++; const c = SH[i].f(t);
-  c.eye[1] = Math.max(c.eye[1], H(c.eye[0], c.eye[2]) + 1.2, WATER + 1.5); c.roll = c.roll || 0; return c; }
+    // v5: clear the ground along the shot's own path, eased, not under this frame's eye alone: the stepped terrain dropped the camera metres in a frame
+  const t0 = SH[i].t, t1 = i + 1 < SH.length ? SH[i+1].t - 1e-3 : 1e9; let fl = H(c.eye[0], c.eye[2]) + 1.2, sw = 0, sm = 0;
+  for (let k = -14; k <= 14; k++) { const tk = clamp(t + k * 0.05, t0, t1), e = k ? SH[i].f(tk).eye : c.eye, w = Math.exp(-(k * k) / (2 * 5.5 * 5.5)); sm += (Math.max(H(e[0], e[2]), WATER) + 2.6) * w; sw += w; }
+  c.eye[1] = Math.max(c.eye[1], fl, sm / sw, WATER + 1.5); c.roll = c.roll || 0; return c; }

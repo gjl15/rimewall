@@ -478,8 +478,17 @@ const GUIDE = (() => {
 })();
 function guideAt(t){ const f = clamp(t * 120, 0, GUIDE.n - 1.001), i = Math.floor(f), u = f - i, a = GUIDE.a;
   return [a[i*3] + (a[i*3+3]-a[i*3])*u, a[i*3+1] + (a[i*3+4]-a[i*3+1])*u, a[i*3+2] + (a[i*3+5]-a[i*3+2])*u]; }
-function guideFrame(t){ const p = guideAt(t); let d = V.sub(guideAt(t + 0.25), guideAt(t - 0.25)); d[1] *= 0.3; if (V.len(d) < 0.05) d = V.sub(guideAt(t + 1.5), guideAt(t - 1.5)); d[1] = 0;
-  const F = V.norm(d), R = V.norm(V.cross([0,1,0], F)); return { p, F, R, U:[0,1,0] }; }
+// v5: the heading the formation hangs off, smoothed over ~1.5 s. The route turns 90 degrees at every maze corner, and a dragon
+// flying 20-36 units off it was swung through those corners frame by frame: the jitter, and the banking it drove.
+const GHEAD = (() => { const n = GUIDE.n, a = GUIDE.a, raw = new Float32Array(n * 2), out = new Float32Array(n * 2), W = 72, sg = 30;
+  for (let i = 0; i < n; i++) { const i0 = Math.max(0, i - 30), i1 = Math.min(n - 1, i + 30); let dx = a[i1*3] - a[i0*3], dz = a[i1*3+2] - a[i0*3+2]; const l = Math.hypot(dx, dz);
+    if (l > 1e-4) { raw[i*2] = dx / l; raw[i*2+1] = dz / l; } else if (i) { raw[i*2] = raw[i*2-2]; raw[i*2+1] = raw[i*2-1]; } else raw[1] = 1; }
+  for (let i = 0; i < n; i++) { let x = 0, z = 0; for (let k = -W; k <= W; k++) { const j = Math.min(n - 1, Math.max(0, i + k)), w = Math.exp(-(k * k) / (2 * sg * sg)); x += raw[j*2] * w; z += raw[j*2+1] * w; }
+    const l = Math.hypot(x, z) || 1; out[i*2] = x / l; out[i*2+1] = z / l; }
+  return out; })();
+function guideHeading(t){ const f = clamp(t * 120, 0, GUIDE.n - 1.001), i = Math.floor(f), u = f - i, h = GHEAD; const x = h[i*2] + (h[i*2+2] - h[i*2]) * u, z = h[i*2+1] + (h[i*2+3] - h[i*2+1]) * u, l = Math.hypot(x, z) || 1; return [x / l, 0, z / l]; }
+function guideFrame(t){ const p = guideAt(t);
+  const F = guideHeading(t), R = V.norm(V.cross([0,1,0], F)); return { p, F, R, U:[0,1,0] }; }
 
 /* ---------------- the base: fire, and then ice ---------------- */
 const FLAG = { c:30, r:36 }; FLAG.x = (FLAG.c + 0.5) * S; FLAG.z = (FLAG.r + 0.5) * S; FLAG.y = H(FLAG.x, FLAG.z);
@@ -740,38 +749,42 @@ const CFG = {
    ===================================================================================================== */
 const CAST = [
   // a wide V, spaced for real wingspans (an Elder spans ~15 units, the Siege Drake ~29)
-  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 21], death:26.4, split:true, ph:0.3, fly:{ f:0.58, n:4, g:1.9, up:0.92, dn:-0.58 } },
-  { id:'e1', cfg:'elder', sc:0.37, form:[-16, 1.2, 10], death:20.2, ph:1.1, fly:{ f:0.66, n:4, g:1.5, up:0.9, dn:-0.55 } },
-  { id:'e2', cfg:'elder', sc:0.37, form:[36, 2.5, 3], death:21.6, ph:2.0, fly:{ f:0.62, n:3, g:1.7, up:0.9, dn:-0.55 } },
-  { id:'e3', cfg:'elder', sc:0.37, form:[-30, -1.5, -3], death:23.0, ph:2.7, fly:{ f:0.68, n:4, g:1.4, up:0.9, dn:-0.55 } },
-  { id:'e4', cfg:'elder', sc:0.37, form:[8, -2.5, -8], death:24.3, ph:3.6, fly:{ f:0.64, n:4, g:1.6, up:0.9, dn:-0.55 } },
-  { id:'siege', cfg:'siege', sc:0.62, form:[20, 4.5, 14], ph:0, fly:{ f:0.42, n:3, g:2.6, up:0.98, dn:-0.62 } },
+  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 21], death:26.4, split:true, ph:0.3, fly:{ f:0.46, n:3, g:2.6, up:0.78, dn:-0.5 } },
+  { id:'e1', cfg:'elder', sc:0.37, form:[-16, 1.2, 10], death:20.2, ph:1.1, fly:{ f:0.52, n:3, g:2.2, up:0.76, dn:-0.48 } },
+  { id:'e2', cfg:'elder', sc:0.37, form:[36, 2.5, 3], death:21.6, ph:2.0, fly:{ f:0.5, n:3, g:2.4, up:0.76, dn:-0.48 } },
+  { id:'e3', cfg:'elder', sc:0.37, form:[-30, -1.5, -3], death:23.0, ph:2.7, fly:{ f:0.54, n:3, g:2.0, up:0.76, dn:-0.48 } },
+  { id:'e4', cfg:'elder', sc:0.37, form:[8, -2.5, -8], death:24.3, ph:3.6, fly:{ f:0.51, n:3, g:2.3, up:0.76, dn:-0.48 } },
+  { id:'siege', cfg:'siege', sc:0.62, form:[20, 4.5, 14], ph:0, fly:{ f:0.34, n:2, g:3.2, up:0.82, dn:-0.52 } },
 ];
 const WSLOT = [[-11, 1.5, -4], [11, 2.2, -3], [-6, -2.2, -12], [6, -1.6, -11]];
-for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:26.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.9, n:6, g:0.6, up:0.85, dn:-0.6 } });
+for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:26.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.2, n:4, g:1.1, up:0.75, dn:-0.5 } });
 /* ---------------- how they fly ----------------
    A slow, full downstroke (58% of the beat, wings spread and cupped against the air), then a quicker
    upstroke with the wrist and elbow folded and the span drawn in. A few beats, then a glide on held wings.
    The body lifts on each downstroke and settles on the upstroke. */
-function wingbeat(c, t, hover){
+function wingbeatRaw(c, t, hover){
   const F = c.fly, ease = (x) => x * x * (3 - 2 * x);
-  const f = hover ? 0.72 : F.f, n = hover ? 1e9 : F.n, g = hover ? 0 : F.g, up = hover ? 1.02 : F.up, dn = hover ? -0.78 : F.dn;
+  const f = hover ? 0.5 : F.f, n = hover ? 1e9 : F.n, g = hover ? 0 : F.g, up = hover ? 0.9 : F.up, dn = hover ? -0.62 : F.dn;
   const cyc = n / f + g, tau = ((t + c.ph * 1.7) % cyc + cyc) % cyc, flapping = tau < n / f;
   const u = (tau * f) % 1, D0 = 0.65, down = u < D0;   // a heavy animal: a long power stroke, a quick recovery
-  let flap = down ? up + (dn - up) * ease(u / D0) : dn + (up - dn) * ease((u - D0) / (1 - D0));
-  let fold = down ? 0.04 : 0.58 * Math.sin(Math.PI * (u - D0) / (1 - D0));
-  let billow = down ? -1 : 0.45, curl = down ? 0.42 : -0.32, bob = -Math.cos(Math.PI * (down ? u / D0 : 1 + (u - D0) / (1 - D0))), pitch = down ? 0.07 * Math.sin(Math.PI * u / D0) : 0;   // lifted by each downstroke, sinking on the recovery
+  const pm = down ? 0.5 * u / D0 : 0.5 + 0.5 * (u - D0) / (1 - D0), sw = Math.sin(2 * Math.PI * pm);
+  const load = Math.max(0, sw), rec = Math.max(0, -sw);   // 0 at both turnarounds, so nothing snaps
+  const flap = down ? up + (dn - up) * ease(u / D0) : dn + (up - dn) * ease((u - D0) / (1 - D0));
+  const fold = 0.04 + 0.5 * rec, billow = -0.9 * load + 0.35 * rec, curl = 0.05 + 0.32 * load - 0.25 * rec;
+  const bob = -Math.cos(2 * Math.PI * pm), pitch = 0.06 * load;   // lifted by each downstroke, sinking on the recovery
   // into and out of the glide: settle the wings on a shallow dihedral, the tips lifted
-  const toG = hover ? 0 : Math.max(smooth(n / f - 0.35, n / f, tau), 1 - smooth(0, 0.3, tau)) * (flapping ? 1 : 1);
-  const gl = flapping ? (tau > n / f - 0.35 ? toG : (tau < 0.3 ? 1 - smooth(0, 0.3, tau) : 0)) : 1;
-  const G = { flap:0.2 + 0.03 * Math.sin(t * 1.3 + c.ph), fold:0.07, billow:-0.45, curl:0.18, bob:0, pitch:0 };
+  const gl = hover ? 0 : (flapping ? (tau > n / f - 0.6 ? smooth(n / f - 0.6, n / f, tau) : (tau < 0.6 ? 1 - smooth(0, 0.6, tau) : 0)) : 1);
+  const G = { flap:0.2 + 0.03 * Math.sin(t * 1.3 + c.ph), fold:0.07, billow:-0.4, curl:0.15, bob:0, pitch:0 };
   const L = (a, b) => a + (b - a) * gl;
   return { flap:L(flap, G.flap), fold:L(fold, G.fold), billow:L(billow, G.billow), curl:L(curl, G.curl), bob:L(bob, G.bob), pitch:L(pitch, G.pitch) };
 }
+// hovering blends in over time instead of switching: a switch jumped the wing phase and the body by metres in one frame
+function wingbeat(c, t, hover){ if (hover <= 0) return wingbeatRaw(c, t, false); if (hover >= 1) return wingbeatRaw(c, t, true);
+  const a = wingbeatRaw(c, t, false), b = wingbeatRaw(c, t, true), o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * hover; return o; }
 CAST.forEach((c) => { c.mesh = makeDragon(CFG[c.cfg]); });
 const BY = Object.fromEntries(CAST.map((c) => [c.id, c]));
 const MOTHER = BY.mother, SIEGE = BY.siege;
-function inCaveK(p){ return Math.abs(p[0] - DOOR.x) < 26 ? smooth(102, 76, p[2]) : 0; }
+function inCaveK(p){ return (1 - smooth(20, 30, Math.abs(p[0] - DOOR.x))) * smooth(102, 76, p[2]); }
 function formPos(c, t){ const g = guideFrame(t), k = 1 - 0.85 * inCaveK(g.p), f = c.form;
   return V.add(g.p, V.add(V.mul(g.R, f[0] * k + 1.2 * Math.sin(t * 0.9 + c.ph)), V.add([0, f[1] * k + 0.8 * Math.sin(t * 1.3 + c.ph * 2), 0], V.mul(g.F, f[2] * k)))); }
 
@@ -842,11 +855,11 @@ function stateOf(c, t){
     F = V.norm(crashed ? c.fallDir : V.lerp(c.fallDir, V.norm(v), 0.6)); R = V.norm(V.cross([0,1,0], F)); U = V.cross(F, R);
     const rr = crashed ? 1.35 : roll; [R, U] = [V.add(V.mul(R, Math.cos(rr)), V.mul(U, Math.sin(rr))), V.add(V.mul(U, Math.cos(rr)), V.mul(R, -Math.sin(rr)))];
   } else {
-    const pa = basePos(c, t - h), pb = basePos(c, t + h); let v = V.sub(pb, pa);
+    const pa = basePos(c, t - h), pb = basePos(c, t + h); let v = V.sub(basePos(c, t + 0.1), basePos(c, t - 0.1));
     if (scripted) { const s = siegeScripted(t), d = V.sub(s.look, p); d[1] = 0; F = V.len(v) > 0.4 ? V.norm(V.lerp(V.norm([v[0], 0, v[2]]), V.norm(d), 0.75)) : V.norm(d); }
     else F = V.norm(V.len(v) > 1e-4 ? v : guideFrame(t).F);
     R = V.norm(V.cross([0,1,0], F)); U = V.cross(F, R);
-    const acc = V.mul(V.sub(V.add(pa, pb), V.mul(p, 2)), 1 / (h * h));
+    const H2 = 0.3, acc = V.mul(V.sub(V.add(basePos(c, t - H2), basePos(c, t + H2)), V.mul(p, 2)), 1 / (H2 * H2));   // banking from the turn over 0.6 s, not frame noise
     bank = clamp(-V.dot(acc, R) * 0.03, -0.9, 0.9); const cb = Math.cos(bank), sb = Math.sin(bank);
     [R, U] = [V.add(V.mul(R, cb), V.mul(U, sb)), V.add(V.mul(U, cb), V.mul(R, -sb))];
     if (scripted) { const hp = 0.32 * smooth(SCRIPT[0], SCRIPT[0] + 2, t) * (1 - smooth(SCRIPT[1] - 1.2, SCRIPT[1], t)); [F, U] = [V.add(V.mul(F, Math.cos(hp)), V.mul(U, Math.sin(hp))), V.add(V.mul(U, Math.cos(hp)), V.mul(F, -Math.sin(hp)))]; }
@@ -854,7 +867,7 @@ function stateOf(c, t){
   // the pose
   const pose = defaultPose(); pose.t = t + c.ph;
   const hover = scripted ? smooth(SCRIPT[0], SCRIPT[0] + 2, t) * (1 - smooth(SCRIPT[1] - 1, SCRIPT[1], t)) : 0;
-  const wb = wingbeat(c, t, hover > 0.5);
+  const wb = wingbeat(c, t, hover);
   pose.flap = wb.flap; pose.billow = wb.billow; pose.curl = wb.curl; const bobAmt = wb.bob * 0.95 * c.sc / 0.37, pitchAmt = wb.pitch;
   pose.dangle = hover; pose.pouch = c.split ? (t < c.death ? 1 : 0) : 0;
   const cave = inCaveK(p); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) { pose.flap *= 1 - pose.fold * 0.8; pose.flap += pose.fold * 0.25; }
@@ -1126,7 +1139,9 @@ function fxFrame(t, cam, states){
 /* =====================================================================================================
    THE CAMERA
    ===================================================================================================== */
-function packCenter(t){ const a = ALIVE_AT(t); if (!a.length) return basePos(SIEGE, t); let s = [0,0,0]; for (const c of a) s = V.add(s, basePos(c, t)); return V.mul(s, 1 / a.length); }
+// v5: a dragon leaves the average over a second after it dies, instead of popping out of it (the camera jumped at every death)
+function packCenter(t){ let s = [0,0,0], wsum = 0; for (const c of CAST) { if (c.born !== undefined) continue; const w = c.death === undefined ? 1 : 1 - smooth(c.death - 0.2, c.death + 1.0, t); if (w <= 0) continue;
+  s = V.add(s, V.mul(basePos(c, c.death === undefined ? t : Math.min(t, c.death - 0.01)), w)); wsum += w; } return wsum > 0 ? V.mul(s, 1 / wsum) : basePos(SIEGE, t); }
 // a camera spot on clear ground: turn away from the preferred bearing until no tower stands close and none blocks the view
 const ALLT = () => [...TOWERS.map((q) => [q.x, q.z]), ...ICE.map((q) => [q.x, q.z])];
 function clearOf(x, z, r){ for (const [a, b] of ALLT()) if (Math.hypot(a - x, b - z) < r) return false; return true; }
@@ -1150,9 +1165,9 @@ const SH = (() => {
     { t:12.0, f:(t) => { const base = [site0.x, site0.y, site0.z], eye = V.add(base, V.add(V.mul(dir0, -9.5), V.add(V.mul(perp0, 3.2), [0, 2.0, 0])));
         return { eye, at:V.add(V.lerp([site0.x, site0.y + 3.2, site0.z], packCenter(t), 0.12 * smooth(12.5, 15.5, t)), [0, 0.5, 0]), fov:62, focus:9.5, aper:1.0 }; } },
     { t:15.5, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(s.F, -14), V.add(V.mul(s.R, -3), [0, 4, 0]))), at:V.add(s.p, V.add(V.mul(s.F, 30), [0, -3, 0])), fov:56, focus:24, aper:0.35, roll:0.25 }; } },
-    { t:18.0, f:(t) => { const pc = packCenter(t), g = guideFrame(t); return { eye:V.add(pc, V.add(V.mul(g.R, 72), V.add(V.mul(g.F, -6), [0, 3, 0]))), at:V.add(pc, [0, -1, 0]), fov:36, focus:72, aper:0.45 }; } },
+    { t:18.0, f:(t) => { const pc = packCenter(t), g = guideFrame(20.5); /* one bearing for the whole shot: a 72-unit lever off a turning frame swung the camera */ return { eye:V.add(pc, V.add(V.mul(g.R, 72), V.add(V.mul(g.F, -6), [0, 3, 0]))), at:V.add(pc, [0, -1, 0]), fov:36, focus:72, aper:0.45 }; } },
     // she is frosted, hit, and shatters; the camera stays on her
-    { t:23.6, f:(t) => { const tt = Math.min(t, MOTHER.death + 0.05), s = stateOf(MOTHER, tt), p = s.p; return { eye:V.add(p, V.add(V.mul(s.F, 11 + (t - 23.6) * 1.2), V.add(V.mul(s.R, -6.5), [0, -2.2, 0]))), at:V.add(p, [0, 0.6, 0]), fov:50, focus:12, aper:0.9 }; } },
+    { t:23.6, f:(t) => { const tt = Math.min(t, MOTHER.death - 0.02), s = stateOf(MOTHER, tt), p = s.p; return { eye:V.add(p, V.add(V.mul(s.F, 11 + (t - 23.6) * 1.2), V.add(V.mul(s.R, -6.5), [0, -2.2, 0]))), at:V.add(p, [0, 0.6, 0]), fov:50, focus:12, aper:0.9 }; } },
     // her whelps tearing free of her
     { t:26.45, f:(t) => { const p0 = basePos(MOTHER, MOTHER.death), g = guideFrame(MOTHER.death); return { eye:V.add(p0, V.add(V.mul(g.R, -12), V.add(V.mul(g.F, 6), [0, -1, 0]))), at:V.add(p0, [0, 0.5, 0]), fov:50, focus:13, aper:0.9 }; } },
     // and follows her down
@@ -1166,7 +1181,7 @@ const SH = (() => {
     { t:36.4, f:(t) => ({ eye:eyeFlag, at:V.lerp([FLAG.x, FLAG.y + 7, FLAG.z], stateOf(SIEGE, t).p, 0.3), fov:56, focus:V.len(V.sub([FLAG.x, FLAG.y + 7, FLAG.z], eyeFlag)), aper:0.7 }) },
     { t:38.6, f:(t) => { const base = [TARGET.x, TARGET.y + 3, TARGET.z]; return { eye:eyeTower, at:V.lerp(V.add(base, [0, 1, 0]), stateOf(SIEGE, t).p, 0.42), fov:52, focus:V.len(V.sub(base, eyeTower)), aper:0.4 }; } },
     { t:42.3, f:(t) => { const s = stateOf(SIEGE, t); return { eye:eyeLow, at:V.add(s.p, [0, 1, 0]), fov:62, focus:V.len(V.sub(s.p, eyeLow)), aper:0.5 }; } },
-    { t:44.4, f:(t) => { const s = stateOf(SIEGE, t), k = inCaveK(s.p); return { eye:V.add(s.p, V.add(V.mul(s.F, -13 + 4 * k), [0, 3.8 - 1.2 * k, 0])), at:V.add(s.p, V.add(V.mul(s.F, 20), [0, -2, 0])), fov:60, focus:12, aper:0.3, roll:0.3 }; } },
+    { t:44.4, f:(t) => { const t1 = Math.min(t, T_GATE - 0.05), s0 = stateOf(SIEGE, t1), dF = V.sub(basePos(SIEGE, Math.min(t1 + 0.5, T_GATE - 0.05)), basePos(SIEGE, t1 - 0.5)); dF[1] *= 0.3; const s = { p:s0.p, F:V.norm(dF) }, k = inCaveK(s.p); return { eye:V.add(s.p, V.add(V.mul(s.F, -13 + 4 * k), [0, 3.8 - 1.2 * k, 0])), at:V.add(s.p, V.add(V.mul(s.F, 20), [0, -2, 0])), fov:60, focus:12, aper:0.3, roll:0.3 }; } },
     { t:OUTRO, f:(t) => { const k = smooth(OUTRO, DURATION, t); return { eye:V.lerp([DOOR.x - 46, 38, 36], [DOOR.x - 34, 54, 16], k), at:V.lerp([DOOR.x - 6, 2, 132], [DOOR.x, 0, 118], k), fov:58, focus:80, aper:0.15 }; } },
   ];
 })();
@@ -1176,7 +1191,10 @@ function viewCam(t){ const s = stateOf(BY[VIEW[0]], t), d = Number(VIEW[2]) || 2
   const dir = k === 'front' ? V.add(s.F, V.mul(s.U, 0.12)) : k === 'top' ? V.add(s.U, V.mul(s.F, -0.02)) : k === 'back' ? V.add(V.mul(s.F, -1), V.mul(s.U, 0.3)) : k === 'q' ? V.add(V.add(s.F, s.R), V.mul(s.U, 0.6)) : V.add(s.R, V.mul(s.U, 0.3));
   const eye = V.add(s.p, V.mul(V.norm(dir), d)); return { eye, at:s.p, fov:32, focus:d, aper:0.05, roll:0 }; }
 function camAt(t){ if (VIEW[0] && BY[VIEW[0]]) { const c = viewCam(t); return c; } let i = 0; while (i + 1 < SH.length && t >= SH[i+1].t) i++; const c = SH[i].f(t);
-  c.eye[1] = Math.max(c.eye[1], H(c.eye[0], c.eye[2]) + 1.2, WATER + 1.5); c.roll = c.roll || 0; return c; }
+    // v5: clear the ground along the shot's own path, eased, not under this frame's eye alone: the stepped terrain dropped the camera metres in a frame
+  const t0 = SH[i].t, t1 = i + 1 < SH.length ? SH[i+1].t - 1e-3 : 1e9; let fl = H(c.eye[0], c.eye[2]) + 1.2, sw = 0, sm = 0;
+  for (let k = -14; k <= 14; k++) { const tk = clamp(t + k * 0.05, t0, t1), e = k ? SH[i].f(tk).eye : c.eye, w = Math.exp(-(k * k) / (2 * 5.5 * 5.5)); sm += (Math.max(H(e[0], e[2]), WATER) + 2.6) * w; sw += w; }
+  c.eye[1] = Math.max(c.eye[1], fl, sm / sw, WATER + 1.5); c.roll = c.roll || 0; return c; }
 
 /* =====================================================================================================
    FRAME: shadow map, scene, soft particles, depth of field, bloom, god rays, grade, and K sub-frames
