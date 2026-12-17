@@ -1321,6 +1321,10 @@ body.dev #set-dev, body.dev #dev-unlock-toggle { display:block; }
 .hud-icon-button:disabled { opacity:.36; cursor:not-allowed; }
 .hud-icon-button.undo-live { border-color:#ffd86b; color:#ffd86b; opacity:1; }
 .hud-target { gap:5px; min-width:76px; }
+/* game speed: solo only, so it is simply absent in a room */
+.hud-speed { font-variant-numeric:tabular-nums; min-width:34px; }
+.hud-speed.fast { color:#ffd86b; border-color:#ffd86b88; }
+#speed-button.speed-off, body.playing.arena #speed-button.speed-off { display:none !important; }
 .hud-target b { color:#ffd86b; font-size:8px; letter-spacing:.08em; }
 
 .tower-inspector,.tactical-dock { display:none; }
@@ -1503,6 +1507,7 @@ body.dev #set-dev, body.dev #dev-unlock-toggle { display:block; }
   }
   body.playing.arena .hud .hud-actions { grid-area:actions; justify-self:end; gap:3px; }
   body.playing.arena #pause-button,
+  body.playing.arena #speed-button,
   body.playing.arena #undo-slot,
   body.playing.arena #hud-menu-button { display:flex !important; min-width:30px; min-height:30px; padding:3px 5px; }
   body.playing.arena #restart-button,
@@ -1826,6 +1831,7 @@ body.dev #set-dev, body.dev #dev-unlock-toggle { display:block; }
           </div>
           <div class="hud-actions">
             <button id="pause-button" class="hud-icon-button" aria-pressed="false" title="Pause match" aria-label="Pause match">Ⅱ</button>
+            <button id="speed-button" class="hud-icon-button hud-speed" title="Game speed 1× — tap for 2×" aria-label="Game speed 1×">1×</button>
             <button id="restart-button" class="hud-icon-button" title="Restart match" aria-label="Restart match">↻</button>
             <button id="undo-slot" class="hud-icon-button undo-slot" title="Nothing to undo" aria-label="Undo last build or sale" disabled>↩</button>
             <button id="sl-target" class="hud-icon-button hud-target" title="Targeting for all your towers — tap to switch first / last">🎯 <b id="sl-target-tag">FIRST</b></button>
@@ -8717,6 +8723,7 @@ function renderHud() {
   }
   renderTacticalDock();
   enforceHudContract();   // R1-R3: re-fit the row after every live label is written
+  renderSpeedButton();
   $('pause-button').textContent = battlePaused ? '▶' : 'Ⅱ';
   $('pause-button').title = battlePaused ? 'Resume match' : 'Pause match';
   $('pause-button').setAttribute('aria-label', battlePaused ? 'Resume match' : 'Pause match');
@@ -10283,6 +10290,24 @@ function setupMapZoom() {
 
 /* ---------------- Main loop ---------------- */
 let hudClock = 0;
+/* GAME SPEED. Gene: "in solo mode on survival the creeps walk way too slow."
+   They walk 1.6–3 cells a second, the same in every mode, and wave 1 takes 37 s
+   to cross an empty board; a Survival maze makes that a minute or more, with no
+   rival sends to fill it. Making creeps faster would make Survival harder (the
+   towers get less time on them), so this runs the WHOLE simulation faster
+   instead: walking, firing, wave and income clocks together, balance untouched.
+   Score is computed on simTime, so a 2x run ranks exactly like a 1x one.
+   Solo only: in a room every board must keep the same clock. */
+const GAME_SPEEDS = [1, 2, 3];
+function gameSpeed() { return mp.active ? 1 : (GAME_SPEEDS.includes(profile.gameSpeed) ? profile.gameSpeed : 1); }
+function renderSpeedButton() {
+  const b = document.getElementById('speed-button'); if (!b) return;
+  const v = gameSpeed(), next = GAME_SPEEDS[(GAME_SPEEDS.indexOf(v) + 1) % GAME_SPEEDS.length];
+  b.classList.toggle('speed-off', Boolean(mp.active));
+  b.classList.toggle('fast', v > 1);
+  if (b.textContent !== `${v}×`) b.textContent = `${v}×`;
+  b.title = `Game speed ${v}× — tap for ${next}×`; b.setAttribute('aria-label', `Game speed ${v}×`);
+}
 function frame(now) {
   try { frameBody(now); }
   catch (e) { if (!frame._warned) { frame._warned = true; console.error('frame error (recovered, loop kept alive):', e); try { track('error', { msg: String((e && e.message) || e).slice(0, 200) }); } catch (_) {} } }
@@ -10293,7 +10318,7 @@ function frameBody(now) {
   lastFrame = now;
   if (battleRunning && !battlePaused) {
     // fixed-step accumulator keeps combat deterministic-ish across frame rates
-    let acc = dt * (ghost && !mp.active ? 0.5 : 1);   // solo: time slows to 50% while a tower is staged
+    let acc = dt * (ghost && !mp.active ? 0.5 : 1) * gameSpeed();   // solo: time slows to 50% while a tower is staged
     while (acc > 0) { const step = Math.min(1 / 30, acc); simulate(step); acc -= step; }
     hudClock -= dt;
     if (hudClock <= 0) { hudClock = .2; renderHud(); drawRivalStrip(); if (selectedTowerKey !== null) renderTowerDetails(); renderCommandBar(); }   // renderHud already calls renderCommandSheet
@@ -12934,6 +12959,7 @@ $('drawpad-back-button').addEventListener('click', closeDrawpad);
 $('back-button').addEventListener('click', leaveMatch);
 $('push-wave-button').addEventListener('click', pushWaveForTesting);
 $('pause-button').addEventListener('click', toggleBattlePause);
+$('speed-button')?.addEventListener('click', () => { const i = GAME_SPEEDS.indexOf(gameSpeed()); profile.gameSpeed = GAME_SPEEDS[(i + 1) % GAME_SPEEDS.length]; saveProfile(); renderSpeedButton(); });
 $('restart-button').addEventListener('click', restartMatch);
 $('build-mode-button').addEventListener('click', () => {
   log('Tap any open tile on your half (south of the river) to place the selected tower.');
