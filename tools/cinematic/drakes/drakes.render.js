@@ -2,10 +2,12 @@
 /* =====================================================================================================
    PARTICLES: premultiplied, soft against the scene's depth; smoke and steam are lit puffs
    ===================================================================================================== */
+// Depth needs highp. Rounding it before linearization hid whole bands of
+// flames in the aerial view as the camera moved.
 const PROG_F = {
   fx: program(`in vec2 aQ; in vec4 aI; in vec4 aC; in float aK; uniform mat4 uVP; uniform vec3 uR; uniform vec3 uU; out vec2 vUV; out vec4 vC; out float vK;
     void main(){ float a=fract(aK)*6.283; vec2 q=vec2(aQ.x*cos(a)-aQ.y*sin(a),aQ.x*sin(a)+aQ.y*cos(a)); vec3 wp=aI.xyz+(uR*q.x+uU*q.y)*aI.w; vUV=aQ; vC=aC; vK=aK; gl_Position=uVP*vec4(wp,1.);}`,
-    `in vec2 vUV; in vec4 vC; in float vK; out vec4 o; uniform sampler2D uDepth; uniform vec2 uRes; uniform vec2 uNF;
+    `in vec2 vUV; in vec4 vC; in float vK; out vec4 o; uniform highp sampler2D uDepth; uniform vec2 uRes; uniform vec2 uNF;
     float lin(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
     void main(){ float r=length(vUV); if(r>1.)discard;
       float sd=lin(texture(uDepth,gl_FragCoord.xy/uRes).r), fd=lin(gl_FragCoord.z); if(fd>sd+0.05)discard; float soft=clamp((sd-fd)/1.6,0.,1.); soft*=smoothstep(1.5,7.,fd);
@@ -45,19 +47,21 @@ function frostburst(p, t0, t, seed, k){ const a = t - t0; if (a < 0 || a > 1.1) 
   if (a < 0.14) E(p, (3.4 - a * 20) * k, [2.2, 3.4, 4.6], 1);
   for (let i = 0; i < 12; i++) { const d = V.norm(rnd3(seed + i)), q = V.add(p, V.add(V.mul(d, a * 8 * k), [0, -a * a * 6, 0])); E(q, 0.28, [1.8, 2.8, 3.8], 1 - smooth(0.25, 0.75, a)); }
   puffs(p, t0, t, 5, seed + 30, { col:[0.86, 0.93, 1.0], size:1.1 * k, grow:1.6, rise:0.6, life:1.0, spread:1.8 * k, alpha:0.35 }); }
-function shatter(p, t0, t, seed, big){ const a = t - t0; if (a < 0 || a > 4.5) return; const k = big ? 1 : 0.7;
-  if (a < 0.2) { E(p, (9 - a * 40) * k, [5, 6.5, 8], 1); E(p, 16 * k * (1 - a * 5), [0.6, 0.9, 1.2], 0.6); }
+function shatter(p, t0, t, seed, big){ const a = t - t0; if (a < 0 || a > 2.2) return; const k = big ? 1 : 0.7;
+  // The two flares used to stack with the split and the shard cores.
+  if (a < .16) E(p, (5.8-32*a)*k, [2.4,3.2,4], .5*(1-a/.16));
   for (let i = 0; i < 90; i++) { const d = V.norm(rnd3(seed + i)), sp = 8 + 14 * hash1(seed + i * 2), q = V.add(p, V.add(V.mul(d, a * sp * k), [0, -a * a * 11, 0]));
-    E(q, (0.3 + 0.45 * hash1(seed + i * 5)) * (1 - a * 0.35), [2.4, 3.4, 4.6], 1 - smooth(0.5, 1.5, a)); }
-  if (a < 0.08) E(p, 11 * k, [3, 4, 5], 0.6 * (1 - a / 0.08));   // the instant it breaks
-  // the scalding steam cloud that is the whole point of Shatter
-  puffs(p, t0 + 0.03, t, 26, seed + 300, { col:[1.02, 1.04, 1.08], size:3.0 * k, grow:2.6, rise:2.6, life:4.4, spread:6.5 * k, alpha:0.62 });
-  puffs(V.add(p, [0, -1.5, 0]), t0 + 0.25, t, 12, seed + 600, { col:[0.92, 0.95, 1.0], size:2.4 * k, grow:3, rise:3.6, life:4.2, spread:4 * k, alpha:0.4 }); }
+    E(q, (.17+.32*hash1(seed+i*5))*(1-a*.35), [1.5,2.6,3.6],
+      smooth(0,.12,a)*(1-smooth(.4,1.2,a))); }
+  // Keep steam at the impact site. The whelps have the space below it.
+  puffs(p,t0+.05,t,13,seed+300,{col:[.83,.91,1],size:2.1*k,grow:1.6,rise:3.2,life:2.2,spread:5*k,alpha:.28});
+  puffs(p,t0+.18,t,6,seed+600,{col:[.76,.83,.96],size:1.7*k,grow:2,rise:4,life:1.8,spread:3*k,alpha:.18});
+}
 
 /* ---------------- labels: the game's own words, floating where it happens ---------------- */
 const LABS = [];
-SHATTERS.forEach((s) => LABS.push({ t0:s.t + 0.05, t1:s.t + 1.5, text:'SHATTER', sub:s.lethal ? '' : 'ICE + FIRE', col:'#bff4ff', at:(t) => V.add(basePos(s.c, Math.min(t, s.t + 0.2)), [0, 4, 0]) }));
-LABS.push({ t0:MOTHER.death + 0.25, t1:MOTHER.death + 2.6, text:'SPLIT ON DEATH', sub:'4 CHILDREN · ONE FAMILY', col:'#ffe08a', at:(t) => V.add(basePos(MOTHER, MOTHER.death), [0, 6, 0]) });
+SHATTERS.filter(s=>s.c===BY.e1 || s.c===SIEGE).forEach((s) => LABS.push({ t0:s.t + 0.05, t1:s.t + 1.5, text:'SHATTER', sub:s.lethal ? '' : 'ICE + FIRE', col:'#bff4ff', at:(t) => V.add(basePos(s.c, Math.min(t, s.t + 0.2)), [0, 4, 0]) }));
+LABS.push({ t0:MOTHER.death + 0.25, t1:28.4, text:'SPLIT ON DEATH', sub:'', col:'#ffe08a', at:()=>V.add(MOTHER.crashP,[0,5,0]), split:true });
 const labEls = []; const labRoot = document.getElementById('labs');
 function labEl(i){ while (labEls.length <= i) { const d = document.createElement('div'); d.className = 'ov lab'; labRoot.appendChild(d); labEls.push(d); } return labEls[i]; }
 const CAPS = [[12.4, 15.2, 'THE BUILDER ADDED ICE'], [36.5, 38.6, 'THE SIEGE DRAKE · A FLYING ATTACKER']];
@@ -65,16 +69,19 @@ const CAPS = [[12.4, 15.2, 'THE BUILDER ADDED ICE'], [36.5, 38.6, 'THE SIEGE DRA
 /* ---------------- the effects of one moment ---------------- */
 function fxFrame(t, cam, states){
   FXB.reset(); let pl = null;
+  // Keep a warm trace of the spiral when a brazier is only a few pixels wide.
+  const high=smooth(48,96,cam[1]);
   // braziers and crystals
   for (const tw of FIRE_T) { const dc = Math.hypot(tw.x - cam[0], tw.z - cam[2]); if (dc > 170) continue;
     for (let k = 0; k < 5; k++) { const ph = (t * 1.5 + k / 5 + hash1(tw.i)) % 1, j = rnd3(tw.i * 11 + k);
       E([tw.x + j[0] * 0.5 * (1 - ph), tw.top - 0.6 + ph * 2.6, tw.z + j[2] * 0.5 * (1 - ph)], 1.1 * (1 - ph * 0.6), [3.0 * (1 - ph) + 0.6, 1.2 * (1 - ph) + 0.12, 0.2], 0.9 * (1 - ph)); }
+    if (high>0) E([tw.x,tw.top+2.2,tw.z],2.3,[2,.77,.13],high*.74);
     E([tw.x, tw.top - 0.4, tw.z], 1.9, [0.8, 0.28, 0.05], 0.4); }
   for (const q of ICE) { const b = buildProg(q, t); if (t < q.build - 0.3 || (q === TARGET && t > T_BREAK)) continue;
     if (b < 1) { const a = t - q.build;   // construction: a frost ring and motes spiralling up the rising tower
       for (let k = 0; k < 24; k++) { const ang = k / 24 * 6.283 + t * 2; E([q.x + Math.cos(ang) * 2.1, q.y + 0.2, q.z + Math.sin(ang) * 2.1], 0.45, [0.6, 1.4, 2.4], 0.8 * smooth(-0.3, 0.1, a)); }
       for (let k = 0; k < 18; k++) { const u = (k / 18 + t * 0.8) % 1, ang = u * 12 + k; E([q.x + Math.cos(ang) * 1.6 * (1 - u * 0.5), q.y + u * (q.top - q.y) * b, q.z + Math.sin(ang) * 1.6 * (1 - u * 0.5)], 0.3, [1.6, 2.6, 3.6], 1 - u); } }
-    else { const a = t - (q.build + q.dur); if (a < 0.5) E([q.x, q.top - 1, q.z], 7 * (1 - a * 2), [1.2, 2.2, 3.4], 1 - a * 2);
+    else { const a = t - (q.build + q.dur); if (a < 0.5) E([q.x, q.top - 1, q.z], 3.4 * (1 - a * 2), [.5, 1.2, 2.1], .6*(1 - a * 2));
       const pl2 = 0.65 + 0.35 * Math.sin(t * 2.3 + q.c); E([q.x, q.top, q.z], 1.3, [0.25 * pl2, 0.6 * pl2, 1.0 * pl2], 0.45); } }
   // shots
   let hitGlow = new Map(), shake = 0;
@@ -97,31 +104,32 @@ function fxFrame(t, cam, states){
     if (e.miss && t >= e.vt + (end - 1) * e.flight) { const pe = posAt(end); if (ice) frostburst(pe, e.vt + (end - 1) * e.flight, t, seed, 0.6); else fireball(pe, e.vt + (end - 1) * e.flight, t, seed, 0.5); }
   }
   // Shatter: the kills, and the one he survives
-  for (const s of SHATTERS) { if (t < s.t || t > s.t + 4.5) continue; shatter(basePos(s.c, s.t), s.t, t, s.t * 97, s.lethal); if (t < s.t + 0.3) shake += 0.3 * (1 - (t - s.t) / 0.3); }
+  for (const s of SHATTERS) { if (t < s.t || t > s.t + 4.5) continue; shatter(basePos(s.c, s.t), s.t, t, s.t * 97, s.lethal); if (t < s.t + 0.3) shake += 0.095 * (1 - (t - s.t) / 0.3); }
   // the dying: fire on the body, a smoke trail, the crash, the embers after
   for (const c of CAST) { if (c.death === undefined || t < c.death) continue; const a = t - c.death, seed = c.death * 53;
     if (t < c.crashT) { const p = basePos(c, t);
+      if (c===MOTHER) continue;  // leave the four clean silhouettes against cold ice
       for (let k = 0; k < 6; k++) { const j = rnd3(seed + k + Math.floor(t * 20) * 0.1); E(V.add(p, V.mul(j, 1.6 * c.sc / 0.37)), 1.6 * c.sc / 0.37, [3.2, 1.2, 0.2], 0.8); }
       for (let k = 1; k <= 18; k++) { const tb = t - k * 0.06; if (tb < c.death) break; const q = basePos(c, tb); E(V.add(q, [0, k * 0.08, 0]), (0.9 + k * 0.18) * c.sc / 0.37, [0.12, 0.11, 0.11], 0.55 * (1 - k / 19), SMK(seed + k + Math.floor(tb * 30))); } }
     else { const ac = t - c.crashT;
-      if (ac < 0.2) E(c.crashP, 10 * (1 - ac * 5), [5, 3, 1.2], 1);
-      puffs(c.crashP, c.crashT, t, 18, seed + 1, { col:[0.72, 0.70, 0.68], size:2.4, grow:2.4, rise:1.4, life:3.5, spread:7, alpha:0.55 });
-      fireball(V.add(c.crashP, [0, 0.6, 0]), c.crashT, t, seed + 9, 1.2);
+      if (ac < 0.2) E(c.crashP, 5 * (1 - ac * 5), [3, 1.6, .4], .4);
+      puffs(c.crashP, c.crashT, t, 10, seed + 1, { col:[0.72, 0.70, 0.68], size:1.7, grow:1.5, rise:.9, life:2.2, spread:6, alpha:.24 });
+      fireball(V.add(c.crashP, [0, 0.6, 0]), c.crashT, t, seed + 9, c===MOTHER ? .45 : .85);
       for (let k = 0; k < 3; k++) { const ph = (t * 0.35 + k / 3 + hash1(seed + k)) % 1; E(V.add(c.crashP, [rnd3(seed + k)[0] * 1.5, 0.8 + ph * 9, rnd3(seed + k)[2] * 1.5]), 1.6 + ph * 4, [0.14, 0.13, 0.13], 0.4 * (1 - ph) * smooth(c.crashT + 0.5, c.crashT + 1.5, t), SMK(seed + k * 7 + Math.floor(t * 0.35 + k / 3))); }
       if (Math.hypot(c.crashP[0] - cam[0], c.crashP[2] - cam[2]) < 120) for (let k = 0; k < 4; k++) { const ph = (t * 1.2 + k / 4) % 1; E(V.add(c.crashP, [rnd3(seed + k * 3)[0], 0.4 + ph * 2, rnd3(seed + k * 3)[2]]), 0.9 * (1 - ph), [3, 1.1, 0.2], 1 - ph); } } }
-  // the split: a burst of gold and four whelps tearing out of it
-  { const a = t - MOTHER.death; if (a > 0 && a < 2.4) { const p = basePos(MOTHER, MOTHER.death); if (a < 0.25) { E(p, 14 * (1 - a * 4), [5, 4.2, 1.6], 1); E(p, 24 * (1 - a * 4), [0.8, 0.6, 0.2], 0.5); }
-      for (let i = 0; i < 4; i++) { const w = BY['w' + i]; for (let k = 1; k <= 10; k++) { const tb = t - k * 0.04; if (tb < w.born) break; E(basePos(w, tb), 0.7 * (1 - k / 11), [3.6, 3.0, 1.2], (1 - k / 11) * (1 - smooth(1.2, 2.4, a))); } } } }
+  // Four cool trails against the fading gold of the pouch
+  { const a = t - MOTHER.death; if (a > 0 && a < 2.4) { const p = basePos(MOTHER, MOTHER.death); if (a < .25) E(p, 4*(1-a*4), [1.5,1.1,.4], .32);
+      for (let i = 0; i < 4; i++) { const w = BY['w' + i]; for (let k = 1; k <= 10; k++) { const tb = t - k * 0.04; if (tb < w.born) break; E(basePos(w, tb), 0.5 * (1 - k / 11), [.5, 2.4, 2.6], (1 - k / 11) * (1 - smooth(1.2, 2.4, a))); } } } }
   // the breath
   for (const b of BREATH) { if (t < b.t0 || t > b.t1 + 0.8) continue;
     const aim = b.aim(), n = Math.floor((Math.min(t, b.t1) - b.t0) * 150);
     for (let i = Math.max(0, n - 120); i <= n; i++) { const tb = b.t0 + i / 150, a = t - tb; if (a < 0 || a > 0.8) continue;
       const o = mouthAt(tb), d = V.norm(V.sub(aim, o)), L = V.len(V.sub(aim, o)), j = rnd3(i * 1.7 + b.t0), sp = 34;
       let p = V.add(o, V.add(V.mul(d, Math.min(L, sp * a)), V.mul(j, a * 2.2 + 0.1)));
-      if (sp * a > L) { const over = (sp * a - L) / sp; p = V.add(aim, V.add(V.mul([j[0], 0, j[2]], over * 14), [0, over * 9 + Math.abs(j[1]) * 2, 0])); }
+      if (sp * a > L) { const over = (sp * a - L) / sp; p = V.add(aim, V.add(V.mul([j[0], 0, j[2]], over * 6), [0, over * 6 + Math.abs(j[1]) * 2, 0])); }
       const f = 1 - smooth(0.15, 0.8, a);
-      if (i % 2 === 0) E(p, 0.35 + a * 4.2, a < 0.07 ? [3.2, 2.4, 1.2] : [2.6 * f + 0.25, 0.95 * f + 0.06, 0.15 * f], (0.6 - a * 0.5));
-      if (a > 0.35 && i % 3 === 0) E(V.add(p, [0, a * 2, 0]), 1.2 + a * 5, [0.14, 0.12, 0.11], 0.35 * (1 - a), SMK(i)); }
+      if (i % 2 === 0) E(p, 0.35 + a * 2.6, a < 0.07 ? [3.2, 2.4, 1.2] : [2.6 * f + 0.25, 0.95 * f + 0.06, 0.15 * f], (.48 - a * .49));
+      if (a > 0.35 && i % 3 === 0) E(V.add(p, [0, a * 2, 0]), 1.2 + a * 3, [.08, .06, .05], .55 * (1 - a), SMK(i)); }
     /* v5.1: the breath light eases in and out; it used to switch on and off in one frame and flip the whole ground from blue to amber */
     const lw = smooth(b.t0, b.t0 + 0.4, t) * (1 - smooth(b.t1, b.t1 + 0.8, t)); if (lw > (pl ? pl[2] : 0)) pl = [aim, [5.5, 2.4, 0.7], lw]; }
   // the flag burning, the tower burning, the tower breaking
@@ -131,8 +139,8 @@ function fxFrame(t, cam, states){
   if (t > 39.6 && t < T_BREAK) { const h = smooth(39.6, T_BREAK, t); for (let k = 0; k < 14; k++) { const ph = (t * 1.7 + k / 14) % 1, ang = k * 2.4 + t;
       E([TARGET.x + Math.cos(ang) * 1.4, TARGET.y + 1 + ph * (TARGET.top - TARGET.y) * 1.1, TARGET.z + Math.sin(ang) * 1.4], (1.3 + h) * (1 - ph * 0.5), [3.8, 1.4, 0.25], (1 - ph) * h); }
     puffs([TARGET.x, TARGET.top - 1, TARGET.z], 40.2, t, 10, 777, { col:[0.95, 0.97, 1.0], size:2.0, grow:2, rise:3, life:3, spread:2, alpha:0.4 * h }); }
-  if (t >= T_BREAK) { const p = [TARGET.x, TARGET.y + 3, TARGET.z]; fireball(p, T_BREAK, t, 4242, 2.4);
-    shatter(V.add(p, [0, 1, 0]), T_BREAK, t, 5151, true); puffs(p, T_BREAK, t, 24, 6161, { col:[0.6, 0.58, 0.56], size:2.8, grow:2.8, rise:1.4, life:5, spread:10, alpha:0.55 }); if (t < T_BREAK + 0.6) shake += 0.9 * (1 - (t - T_BREAK) / 0.6); }
+  if (t >= T_BREAK) { const p = [TARGET.x, TARGET.y + 3, TARGET.z]; fireball(p, T_BREAK, t, 4242, 1.35);
+    shatter(V.add(p, [0, 1, 0]), T_BREAK, t, 5151, true); puffs(p, T_BREAK, t, 12, 6161, { col:[0.6, 0.58, 0.56], size:2.1, grow:1.8, rise:1.4, life:2.5, spread:8, alpha:.28 }); if (t < T_BREAK + 0.6) shake += 0.22 * (1 - (t - T_BREAK) / 0.6); }
   // spray as the pack breaks the river's surface
   if (t < 6.5) for (let i = 0; i < 60; i++) { const tb = 0.9 + hash1(i) * 2.2, a = t - tb; if (a < 0 || a > 1.3) continue; const c0 = guideAt(tb), j = rnd3(i * 3.3);
     E([c0[0] + j[0] * 9, WATER + a * (9 + j[1] * 4) - a * a * 9, c0[2] + j[2] * 6], 0.7 + a * 1.8, [0.9, 0.95, 1.0], 0.5 * (1 - a / 1.3), SMK(i)); }
@@ -142,54 +150,85 @@ function fxFrame(t, cam, states){
 /* =====================================================================================================
    THE CAMERA
    ===================================================================================================== */
-// v5: a dragon leaves the average over a second after it dies, instead of popping out of it (the camera jumped at every death)
-function packCenter(t){ let s = [0,0,0], wsum = 0; for (const c of CAST) { if (c.born !== undefined) continue; const w = c.death === undefined ? 1 : 1 - smooth(c.death - 0.2, c.death + 1.0, t); if (w <= 0) continue;
-  s = V.add(s, V.mul(basePos(c, c.death === undefined ? t : Math.min(t, c.death - 0.01)), w)); wsum += w; } return wsum > 0 ? V.mul(s, 1 / wsum) : basePos(SIEGE, t); }
-// a camera spot on clear ground: turn away from the preferred bearing until no tower stands close and none blocks the view
-const ALLT = () => [...TOWERS.map((q) => [q.x, q.z]), ...ICE.map((q) => [q.x, q.z])];
-function clearOf(x, z, r){ for (const [a, b] of ALLT()) if (Math.hypot(a - x, b - z) < r) return false; return true; }
-function sightClear(e, p){ for (let k = 1; k < 12; k++) { const q = V.lerp(e, p, k / 12); for (const [a, b] of ALLT()) if (Math.hypot(a - q[0], b - q[2]) < 2.2 && q[1] < 11) return false; } return true; }
-function pickEye(target, pref, dist, height, r){ for (let k = 0; k < 24; k++) { const ang = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.26, d = [pref[0] * Math.cos(ang) - pref[2] * Math.sin(ang), 0, pref[0] * Math.sin(ang) + pref[2] * Math.cos(ang)];
-    const e = V.add(target, V.mul(d, dist)); e[1] = H(e[0], e[2]) + height; if (clearOf(e[0], e[2], r) && sightClear(e, target)) return e; }
-  const e = V.add(target, V.mul(pref, dist)); e[1] = H(e[0], e[2]) + height + 10; return e; }
+// Fixed bearings or slow, authored arcs. Wingbeats, the direction of a falling
+// body and changes in pack membership must never steer a camera.
+function shot(eye,at,fov,aper=.35,focus=at) {
+  return { eye,at,fov,aper,focus:V.len(V.sub(eye,focus)) };
+}
 const SH = (() => {
-  const site0 = ICE[0], dir0 = V.norm(V.sub(packCenter(14.5), [site0.x, site0.y, site0.z]).map((v, i) => i === 1 ? 0 : v)), perp0 = V.cross([0,1,0], dir0);
-  const e3 = BY.e3, sk = SIEGE_KEYS, dirS = V.norm([sk.atTower[0] - TARGET.x, 0, sk.atTower[2] - TARGET.z]), perpS = V.cross([0,1,0], dirS);
-  const eyeFlag = pickEye([FLAG.x, FLAG.y + 6, FLAG.z], V.mul(sk.toward, 1), 15, 6, 6), eyeTower = pickEye([TARGET.x, TARGET.y + 3, TARGET.z], perpS, 24, 9, 6), eyeLow = pickEye([TARGET.x, TARGET.y, TARGET.z], V.mul(perpS, -1), 12, 2.2, 5.5);
-  const gH = guideFrame(2.8), eyeH = V.add(guideAt(2.6), V.add(V.mul(gH.F, 17), V.mul(gH.R, 5))); eyeH[1] = WATER + 6.5;
-  const eyeA = [1.8, 0, 96]; eyeA[1] = H(eyeA[0], eyeA[2]) + 3.5;   // on the west wall, the pack coming down the lane at us
+  const sk=SIEGE_KEYS, fire=[FLAG.x+1.7,FLAG.y+7,FLAG.z];
+  const ice=ICE[0], crystal=[ice.x,ice.y+3.2,ice.z];
+  const hit=basePos(MOTHER,MOTHER.death), ground=MOTHER.crashP;
+  const floor=[FLAG.x,3,FLAG.z];
+  function reveal(t) {
+    const k=smooth(6.4,8.6,t);
+    return shot(V.add(floor,[17-12*k,121-5*k,57-5*k]),V.add(floor,[0,0,-3+4*k]),55,.08);
+  }
   return [
-    // the hook: out of the river, through the flak, straight at the lens
-    { t:0, f:(t) => ({ eye:eyeH, at:V.add(packCenter(t), [0, 1, 0]), fov:40, focus:V.len(V.sub(packCenter(t), eyeH)), aper:0.4 }) },
-    // v6: the Marauders march down the lane at us first, then the focus racks up to the pack coming over their heads
-    { t:4.4, f:(t) => { const v = MARCH.VAN[2], s = v.s0 + v.v * t, c = MARCH.at(s), van = [c[0], H(c[0], c[1]) + 1.6, c[1]], pc = V.add(packCenter(t), [0, 1, 0]), k = smooth(5.6, 7.6, t);
-        const e = LANE_EYE(); return { eye:e, at:V.lerp(V.lerp(van, pc, 0.04), pc, k), fov:36 + 6 * k, focus:V.len(V.sub(van, e)) + (V.len(V.sub(pc, e)) - V.len(V.sub(van, e))) * k, aper:0.7 }; } },
-    // the family: the mother, the whelps riding under her, and the Siege Drake keeping station beside her
-    { t:8.6, f:(t) => { const m = stateOf(MOTHER, t), e = V.add(m.p, V.add(V.mul(m.F, 15), V.add(V.mul(m.R, -11), [0, -6.5, 0])));   // low, so the whelps under her read against the sky
-        return { eye:e, at:V.add(m.p, V.add(V.mul(m.F, 1.5), V.add(V.mul(m.R, 1.5), [0, -1.8, 0]))), fov:40, focus:V.len(V.sub(m.p, e)), aper:0.9 }; } },
-    { t:12.0, f:(t) => { const base = [site0.x, site0.y, site0.z], eye = V.add(base, V.add(V.mul(dir0, -9.5), V.add(V.mul(perp0, 3.2), [0, 2.0, 0])));
-        return { eye, at:V.add(V.lerp([site0.x, site0.y + 3.2, site0.z], packCenter(t), 0.12 * smooth(12.5, 15.5, t)), [0, 0.5, 0]), fov:62, focus:9.5, aper:1.0 }; } },
-    { t:15.5, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(s.F, -14), V.add(V.mul(s.R, -3), [0, 4, 0]))), at:V.add(s.p, V.add(V.mul(s.F, 30), [0, -3, 0])), fov:56, focus:24, aper:0.35, roll:0.25 }; } },
-    { t:18.0, f:(t) => { const pc = packCenter(t), g = guideFrame(20.5); /* one bearing for the whole shot: a 72-unit lever off a turning frame swung the camera */ return { eye:V.add(pc, V.add(V.mul(g.R, 72), V.add(V.mul(g.F, -6), [0, 3, 0]))), at:V.add(pc, [0, -1, 0]), fov:36, focus:72, aper:0.45 }; } },
-    // she is frosted, hit, and shatters; the camera stays on her
-    { t:23.6, f:(t) => { const tt = Math.min(t, MOTHER.death - 0.02), s = stateOf(MOTHER, tt), p = s.p; return { eye:V.add(p, V.add(V.mul(s.F, 11 + (t - 23.6) * 1.2), V.add(V.mul(s.R, -6.5), [0, -2.2, 0]))), at:V.add(p, [0, 0.6, 0]), fov:50, focus:12, aper:0.9 }; } },
-    // her whelps tearing free of her
-    { t:26.45, f:(t) => { const p0 = basePos(MOTHER, MOTHER.death), g = guideFrame(MOTHER.death); return { eye:V.add(p0, V.add(V.mul(g.R, -12), V.add(V.mul(g.F, 6), [0, -1, 0]))), at:V.add(p0, [0, 0.5, 0]), fov:50, focus:13, aper:0.9 }; } },
-    // and follows her down
-    { t:27.3, f:(t) => { const c = MOTHER, fp = basePos(c, Math.min(t, c.crashT)), side = V.cross([0,1,0], c.fallDir);
-        /* v6: 15 units back put her tumbling wing through the lens for half a second (an orange smear in v5); hold off past her span */
-        /* one bearing for the fall and the landing (a switch at impact swung the camera 123 degrees in a frame), easing in from 24 out to 18 */
-        const d = crashCam(), k = smooth(c.crashT - 0.2, c.crashT + 0.5, t), e = V.add(fp, V.add(V.mul(d, 24 - 6 * k), [0, 12 - 4 * k, 0]));
-        return { eye:e, at:fp, fov:46, focus:V.len(V.sub(e, fp)), aper:0.8 }; } },
-    // he looks down at where she fell
-    { t:28.7, f:(t) => { const s = stateOf(SIEGE, t), h = probeAt(SIEGE, t).head; return { eye:V.add(h, V.add(V.mul(s.F, 8), V.add(V.mul(s.R, 4), [0, -3, 0]))), at:h, fov:44, focus:9.5, aper:1.3 }; } },
-    { t:30.0, f:(t) => { const s = stateOf(SIEGE, t); return { eye:V.add(s.p, V.add(V.mul(sk.toward, -26), [6, 6, 0])), at:V.add(s.p, [0, 1, 0]), fov:46, focus:27, aper:0.6 }; } },
-    { t:34.5, f:(t) => { const s = stateOf(SIEGE, t), e = V.add(s.p, V.add(V.mul(s.F, 15 - (t - 34.5) * 1.5), V.add(V.mul(s.R, 9), [0, -5.5, 0]))); return { eye:e, at:V.add(s.p, V.add(V.mul(s.F, 2.5), [0, 1.5, 0])), fov:50, focus:V.len(V.sub(s.p, e)), aper:0.9 }; } },
-    { t:36.4, f:(t) => ({ eye:eyeFlag, at:V.lerp([FLAG.x, FLAG.y + 7, FLAG.z], stateOf(SIEGE, t).p, 0.3), fov:56, focus:V.len(V.sub([FLAG.x, FLAG.y + 7, FLAG.z], eyeFlag)), aper:0.7 }) },
-    { t:38.6, f:(t) => { const base = [TARGET.x, TARGET.y + 3, TARGET.z]; return { eye:eyeTower, at:V.lerp(V.add(base, [0, 1, 0]), stateOf(SIEGE, t).p, 0.42), fov:52, focus:V.len(V.sub(base, eyeTower)), aper:0.4 }; } },
-    { t:42.3, f:(t) => { const s = stateOf(SIEGE, t); return { eye:eyeLow, at:V.add(s.p, [0, 1, 0]), fov:62, focus:V.len(V.sub(s.p, eyeLow)), aper:0.5 }; } },
-    { t:44.4, f:(t) => { const t1 = Math.min(t, T_GATE - 0.05), s0 = stateOf(SIEGE, t1), dF = V.sub(basePos(SIEGE, Math.min(t1 + 0.5, T_GATE - 0.05)), basePos(SIEGE, t1 - 0.5)); dF[1] *= 0.3; const s = { p:s0.p, F:V.norm(dF) }, k = inCaveK(s.p); return { eye:V.add(s.p, V.add(V.mul(s.F, -13 + 4 * k), [0, 3.8 - 1.2 * k, 0])), at:V.add(s.p, V.add(V.mul(s.F, 20), [0, -2, 0])), fov:60, focus:12, aper:0.3, roll:0.3 }; } },
-    { t:OUTRO, f:(t) => { const k = smooth(OUTRO, DURATION, t); return { eye:V.lerp([DOOR.x - 46, 38, 36], [DOOR.x - 34, 54, 16], k), at:V.lerp([DOOR.x - 6, 2, 132], [DOOR.x, 0, 118], k), fov:58, focus:80, aper:0.15 }; } },
+    // Let the ochre wing and the obsidian head separate before the first eye.
+    { t:0, f:t=>{
+      const h=basePos(SIEGE,t), at=V.lerp(h,basePos(MOTHER,t),.46);
+      return shot([h[0]-44+9*t,6+3*t,21],at,42,.24);
+    }},
+    // The page plays continuously. The edit covers these three holds with eyes.
+    { t:2.6, f:t=>shot([24,56,127],[79,6,89],50,.12) },
+    { t:4.4, f:t=>{
+      const v=MARCH.VAN[1], [x,z]=MARCH.at(v.s0+v.v*t);
+      const eye=[MAZE.at(MARCH.sNear+1)[0],2.5,z-1.7], k=smooth(4.8,6.4,t);
+      return shot(eye,[x,1.6+4.4*k,z],40+4*k,.55);
+    }},
+    { t:6.4, f:reveal },
+    { t:8.6, f:t=>{
+      const m=basePos(MOTHER,t), a=.86+.288*(t-8.6);
+      const eye=V.add(m,[14.8*Math.cos(a),-5.7,14.8*Math.sin(a)]);
+      return shot(eye,V.add(m,[1,-1.6,1]),40,.68,basePos(BY.w1,t));
+    }},
+    // Show several consecutive gaps filling in, not just a single blue prop.
+    { t:12, f:t=>{
+      const k=smooth(12,15.5,t);
+      return shot(V.add(crystal,[14-2*k,11-2*k,-10+3*k]),
+        V.add(crystal,[-1,4*k-3,4+2*k]),52,.26);
+    }},
+    { t:15.5, f:t=>shot([76,74,186],floor,58,.16) },
+    { t:18, f:t=>{
+      const g=guideAt(t), k=smooth(18,23.6,t);
+      const at=V.lerp(g,[FLAG.x,10,FLAG.z],.4);
+      return shot(V.add(at,[-25+12*k,26,55]),at,45,.19);
+    }},
+    // Stay on her across the split. Pull out to keep four distinct flight
+    // paths above the falling body. Land on the same bearing as the attack.
+    { t:23.6, f:t=>{
+      const k=smooth(25.2,27.4,t), down=smooth(26.95,28.25,t);
+      const p=V.lerp(basePos(MOTHER,Math.min(t,MOTHER.death)),hit,smooth(26,26.55,t));
+      const at=V.lerp(V.add(p,[0,-.8,0]),ground,.86*down);
+      return shot(V.add(at,[-8-2*k,1+14*k+4*down,16+3*k-3*down]),at,44+6*k,.32);
+    }},
+    { t:28.7, f:t=>{
+      const h=basePos(SIEGE,t);
+      return shot(V.add(h,[-15,1,11]),V.add(h,[-5,-2,1]),43,.42);
+    }},
+    { t:30, f:t=>shot(V.add(ground,[-17,12,15]),ground,44,.3) },
+    { t:33, f:t=>{
+      const h=basePos(SIEGE,t), k=smooth(33,36.4,t);
+      return shot(V.add(h,[16-4*k,-3,-16]),V.add(h,[0,1,-4]),49,.5);
+    }},
+    // See the cloth broadside and leave daylight between the snout and the pole.
+    { t:36.4, f:t=>shot(V.add(fire,[19,6,17]),V.add(fire,[-2,1,4]),40,.42) },
+    { t:39, f:t=>{
+      const k=smooth(39,43,t);
+      return shot(V.add(sk.tgt,[30-4*k,13,5]),V.add(sk.tgt,[0,4,7]),49,.23);
+    }},
+    { t:43, f:t=>shot(V.add(sk.tgt,[22,6,-3]),V.add(sk.tgt,[-3,12,14]),53,.45) },
+    // Ease off the chase before the portal. Let the family leave the frame.
+    { t:44.4, f:t=>{
+      const p=basePos(SIEGE,t), k=smooth(44.4,47.5,t), stop=smooth(47,48.8,t);
+      const eye=V.lerp([p[0]+10*(1-k),p[1]+9-3*k,p[2]+29],[DOOR.x,10,79],stop);
+      return shot(eye,V.add(eye,[-7*(1-k),-10+5*k,-38]),53,.18,[DOOR.x,8,p[2]]);
+    }},
+    { t:OUTRO, f:t=>{
+      const k=smooth(OUTRO,DURATION,t);
+      return shot([FLAG.x-13+16*k,86+28*k,222],floor,57,.12);
+    }},
   ];
 })();
 // model viewer for design work: ?view=<cast id>:<side|front|top|q|back>[:dist] puts the camera on one dragon (never used by the film)
@@ -197,22 +236,6 @@ const VIEW = (Q.get('view') || '').split(':');
 function viewCam(t){ const s = stateOf(BY[VIEW[0]], t), d = Number(VIEW[2]) || 24 * s.c.sc / 0.37, k = VIEW[1] || 'side';
   const dir = k === 'front' ? V.add(s.F, V.mul(s.U, 0.12)) : k === 'top' ? V.add(s.U, V.mul(s.F, -0.02)) : k === 'back' ? V.add(V.mul(s.F, -1), V.mul(s.U, 0.3)) : k === 'q' ? V.add(V.add(s.F, s.R), V.mul(s.U, 0.6)) : V.add(s.R, V.mul(s.U, 0.3));
   const eye = V.add(s.p, V.mul(V.norm(dir), d)); return { eye, at:s.p, fov:32, focus:d, aper:0.05, roll:0 }; }
-/* v6: after she lands, the Siege Drake hovers over her and the whelps scatter; a fixed offset put his wing through the lens.
-   Try twelve bearings around the crash and keep the one whose closest dragon stays furthest away for the rest of the shot. */
-let CRASH_CAM = null;
-function crashCam(){ if (CRASH_CAM) return CRASH_CAM; const c = MOTHER, side = V.cross([0,1,0], c.fallDir), d0 = V.norm(V.add(V.mul(c.fallDir, -16), V.mul(side, 8)));
-  let best = null;
-  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, d = [d0[0] * Math.cos(a) - d0[2] * Math.sin(a), 0, d0[0] * Math.sin(a) + d0[2] * Math.cos(a)];
-    let m = 1e9;
-    for (let t = 27.3; t <= 28.7; t += 0.05) { const kk = smooth(c.crashT - 0.2, c.crashT + 0.5, t), eye = V.add(basePos(c, Math.min(t, c.crashT)), V.add(V.mul(d, 24 - 6 * kk), [0, 12 - 4 * kk, 0]));
-      if (eye[1] < H(eye[0], eye[2]) + 1.5) m = Math.min(m, 0);
-      for (const o of CAST) { if (o === c) continue; const st = stateOf(o, t); if (!st.visible) continue; m = Math.min(m, V.len(V.sub(st.p, eye)) / (o.sc / 0.37)); } }
-    const score = m - 0.8 * Math.min(a, 2 * Math.PI - a); if (!best || score > best.score) best = { score, d }; }
-  return (CRASH_CAM = best.d); }
-// v6: down in the lane itself, a little above a man's head, looking back up it: from the wall the pillars hid the men
-let LANE_EYE_P = null;
-function LANE_EYE(){ if (LANE_EYE_P) return LANE_EYE_P; const sE = MARCH.sNear + 10, c = MARCH.at(sE), d = V.sub(MARCH.at(sE + 1), MARCH.at(sE - 1)), l = Math.hypot(d[0], d[1]) || 1, R = [-d[1] / l, 0, d[0] / l];
-  const x = c[0], z = c[1]; return (LANE_EYE_P = [x, H(x, z) + 2.9, z]); }
 function camAt(t){ if (VIEW[0] && BY[VIEW[0]]) { const c = viewCam(t); return c; } let i = 0; while (i + 1 < SH.length && t >= SH[i+1].t) i++; const c = SH[i].f(t);
     // v5: clear the ground along the shot's own path, eased, not under this frame's eye alone: the stepped terrain dropped the camera metres in a frame
   const t0 = SH[i].t, t1 = i + 1 < SH.length ? SH[i+1].t - 1e-3 : 1e9; let fl = H(c.eye[0], c.eye[2]) + 1.2, sw = 0, sm = 0;

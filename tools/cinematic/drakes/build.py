@@ -1,4 +1,11 @@
-src = open('whelp.src.html').read().split('\n')
+import json
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+def read(name):
+    return (HERE / name).read_text(encoding='utf-8')
+
+src = read('whelp.src.html').split('\n')
 def find(prefix):
     for i, l in enumerate(src):
         if l.startswith(prefix): return i
@@ -11,8 +18,11 @@ mid = one(mid, "function Mesh(){this.p=[];this.n=[];this.c=[];}", "function Mesh
 mid = one(mid, "for(const v of [a,b,c]){this.p.push(...v);this.n.push(...n);this.c.push(...col);}};", "for(const v of [a,b,c]){this.p.push(...v);this.n.push(...n);this.c.push(...col);this.k.push(this.part);}};")
 mid = one(mid, "attrib(0,buffer(new Float32Array(this.p)),3);attrib(1,buffer(new Float32Array(this.n)),3);attrib(2,buffer(new Float32Array(this.c)),4);\n  gl.bindVertexArray(null);return {vao,count:this.p.length/3};};",
   "attrib(0,buffer(new Float32Array(this.p)),3);attrib(1,buffer(new Float32Array(this.n)),3);attrib(2,buffer(new Float32Array(this.c)),4);attrib(3,buffer(new Float32Array(this.k)),1);\n  gl.bindVertexArray(null);return {vao,count:this.p.length/3};};")
+# A near-plane flake can otherwise fill the lens on a tracking shot.
+mid = one(mid, "float s=0.07+0.06*aI.w;", "float s=(0.07+0.06*aI.w)*smoothstep(1.5,6.,length(p-uCam));")
+mid = one(mid, "   // 61 x 45: the river band and the player's half", "")
 mid = one(mid, "const TOWERS = DATA.towers.map(([c, r, race, tier], i) => ({ c, r, race, tier, i, x:(c+0.5)*S, z:(r+0.5)*S, top:0 }));",
-  "const TOWERS = DATA.towers.map(([c, r, race, tier], i) => ({ c, r, race:1, tier, i, x:(c+0.5)*S, z:(r+0.5)*S, top:0 }));   // a fire base, before the ice")
+  read('drakes.maze.js'))
 mid = one(mid, "for (const [fc, fr, col] of [[4, 23, [0.69,0.49,1.0,0]], [30, 36, [1.0,0.85,0.42,0]]]) {", "for (const [fc, fr, col] of [[4, 23, [0.69,0.49,1.0,0]]]) {   // the middle flag is built separately, to burn")
 # ---- Nano Banana materials: triplanar stone and granite, a textured floor ----
 TEXU = """
@@ -32,9 +42,15 @@ mid = one(mid, "      c=mix(c,rock*(0.7+0.5*nz)*(0.85+0.3*vnoise(vec2(vWP.x+vWP.
   "      float rk=smoothstep(0.35,0.6,slope+nz*0.12); vec3 rc=rock*(0.7+0.5*nz)*(0.85+0.3*vnoise(vec2(vWP.x+vWP.z,vWP.y)*0.6));\n      if(uTexOn>0.5){ rc=triA(uClA,vWP,n,0.07)*1.25; nn=normalize(mix(nn,triN(uClN,vWP,n,0.07),rk)); }\n      c=mix(c,rc,rk);")
 mid = one(mid, "      float sh=shadowAt(vWP,n);float dif=max(dot(n,uSun),0.)*sh;vec3 amb=mix(vec3(0.15,0.15,0.19),vec3(0.32,0.40,0.56),n.y*.5+.5);\n      vec3 col=c*(amb*0.9+SUNC*dif*1.02)+c*pointL(vWP,n);",
   "      float sh=shadowAt(vWP,n);float dif=max(dot(nn,uSun),0.)*sh;vec3 amb=mix(vec3(0.15,0.15,0.19),vec3(0.32,0.40,0.56),nn.y*.5+.5);\n      vec3 col=c*(amb*0.9+SUNC*dif*1.02)+c*pointL(vWP,nn);")
-head = open('drakes.head.html').read()
-body = ''.join(open(f).read() for f in ['drakes.body.js', 'drakes.dragon.js', 'drakes.cast.js', 'drakes.world.js', 'drakes.render.js', 'drakes.frame.js'])
-data = open('whelpdata.js').read()
+head = read('drakes.head.html')
+body = ''.join(read(f) for f in ['drakes.body.js', 'drakes.dragon.js', 'drakes.cast.js', 'drakes.world.js', 'drakes.render.js', 'drakes.frame.js'])
+# Keep the recorded terrain and landmarks, without shipping the unrelated
+# recorded hits and paths. Extend the level floor behind the fixed flag so
+# the outer turn clears the south wall. Only the film uses this apron.
+match = json.loads(read('whelpdata.js').split('=', 1)[1].strip().rstrip(';'))
+rows = match['terr']
+rows[-2:-2] = [rows[-3]] * 10
+data = 'const DATA = ' + json.dumps({'cols': match['cols'], 'terr': rows}, separators=(',', ':')) + ';'
 out = head.replace('/*DATA*/', data) + mid + '\n' + body
-open('../../../test/drakes.html', 'w').write(out)
+(HERE / '../../../test/drakes.html').write_text(out, encoding='utf-8')
 print('ok', len(out))
