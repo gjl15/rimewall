@@ -22,11 +22,12 @@ printf "file 's0.mp4'\nfile 'e1.mp4'\nfile 's1.mp4'\nfile 'e2.mp4'\nfile 's2.mp4
 ffmpeg -loglevel error -y -f concat -safe 0 -i $T/list.txt -i "$WAV" -c:v libx264 -preset slow -crf 22 -vf "fade=in:st=0:d=0.4,hqdn3d=1:1:2:2" \
   -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -shortest "$OUT"
 else
-# v7: the story stops when the mother falls (LAST, default frame 860 = 28.67 s) and the real phone gameplay takes over:
+# v7: the film runs to frame LAST (1586 = 52.9 s, the LEAK beat; 860 would stop at the mother's fall) and the real phone gameplay takes over:
 # TAIL is a finished clip with its own sound (the ad's gameplay and end card), cut in from TAIL_FROM seconds.
 LAST=${LAST:-860}; TAIL_FROM=${TAIL_FROM:-0}; FL=$(python3 -c "print(($LAST + 1) / 30)")
-seg 0 77 $T/s0.mp4; seg 132 464 $T/s1.mp4; seg 540 $LAST $T/s2.mp4
-printf "file 's0.mp4'\nfile 'e1.mp4'\nfile 's1.mp4'\nfile 'e2.mp4'\nfile 's2.mp4'\n" > $T/list.txt
+seg 0 77 $T/s0.mp4; seg 132 464 $T/s1.mp4
+if [ $LAST -le 899 ]; then seg 540 $LAST $T/s2.mp4; printf "file 's0.mp4'\nfile 'e1.mp4'\nfile 's1.mp4'\nfile 'e2.mp4'\nfile 's2.mp4'\n" > $T/list.txt
+else seg 540 899 $T/s2.mp4; seg 990 $LAST $T/s3.mp4; printf "file 's0.mp4'\nfile 'e1.mp4'\nfile 's1.mp4'\nfile 'e2.mp4'\nfile 's2.mp4'\nfile 'e3.mp4'\nfile 's3.mp4'\n" > $T/list.txt; fi
 ffmpeg -loglevel error -y -f concat -safe 0 -i $T/list.txt -c:v libx264 -crf 16 -preset fast -vf "fade=in:st=0:d=0.4,hqdn3d=1:1:2:2,format=yuv420p" $T/film.mp4
 ffmpeg -loglevel error -y -ss $TAIL_FROM -i "$TAIL" -c:v libx264 -crf 16 -preset fast -vf "format=yuv420p,setsar=1" -c:a pcm_s16le -ar 48000 -ac 2 $T/tail.mkv
 TD=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $T/tail.mkv)

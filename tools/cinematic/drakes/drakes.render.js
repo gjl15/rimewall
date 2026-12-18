@@ -64,7 +64,7 @@ SHATTERS.filter(s=>s.c===BY.e1 || s.c===SIEGE).forEach((s) => LABS.push({ t0:s.t
 LABS.push({ t0:MOTHER.death + 0.25, t1:28.4, text:'SPLIT ON DEATH', sub:'', col:'#ffe08a', at:()=>V.add(MOTHER.crashP,[0,5,0]), split:true });
 const labEls = []; const labRoot = document.getElementById('labs');
 function labEl(i){ while (labEls.length <= i) { const d = document.createElement('div'); d.className = 'ov lab'; labRoot.appendChild(d); labEls.push(d); } return labEls[i]; }
-const CAPS = [[12.4, 15.2, 'THE BUILDER ADDED ICE'], [36.5, 38.6, 'THE SIEGE DRAKE · A FLYING ATTACKER']];
+const CAPS = [];   // v7 (Gene): no narration captions. The film speaks through the game's own labels: SHATTER, SPLIT ON DEATH, the lives counter, LEAK.
 
 /* ---------------- the effects of one moment ---------------- */
 function fxFrame(t, cam, states){
