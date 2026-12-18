@@ -1851,7 +1851,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">COMBINED TEST · WATER REWORK</div>
+          <div class="version-pill">EARTH · WOOD · METAL 58</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2149,7 +2149,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
 const races = [
   { id:'ice', name:'Ice', title:'Ice Freezer', builder:'Ice Former', symbol:'❄', color:'#8adcff', desc:'Frost attacks slow everything they touch.', trait:'Slow / control' },
   { id:'fire', name:'Fire', title:'Forge of Fire', builder:'Fire Minion', symbol:'✹', color:'#ff9068', desc:'Splash damage that punishes crowded waves.', trait:'Splash damage' },
-  { id:'earth', name:'Earth', title:'Earth Gate', builder:"Gaia's Servant", symbol:'◒', color:'#d9b070', desc:'Front-line bombardment with wide area damage.', trait:'Front-line AoE' },
+  { id:'earth', name:'Earth', title:'Earth Gate', builder:"Gaia's Servant", symbol:'◒', color:'#d9b070', desc:'Ground fliers with Sandstorm. Cross fissures to trigger earthquakes and aftershocks.', trait:'Seismic control' },
   { id:'tech', name:'Tech', title:'Tech Center', builder:'Scientist', symbol:'⌁', color:'#98acff', desc:'Extreme range artillery against heavy armor.', trait:'Range / artillery' },
   {id:'crystal',name:'Crystal',title:'Crystal Castle',builder:'Crystal Molder',symbol:'◇',color:'#cf9dff',desc:'Legacy formation towers.',trait:'Formations'},
   { id:'poison', name:'Poison', title:'Poison Pool', builder:'Alchemist', symbol:'☣', color:'#b4e870', desc:'Weak bolts that stack a burn. The burn ignores armour entirely.', trait:'Stacking burn' },
@@ -2163,7 +2163,9 @@ const races = [
   { id:'chaos', name:'Chaos', title:'Fractured Spire', builder:'Chaos Weaver', symbol:'◇', color:'#cf9dff', desc:'Armor-piercing shards, channels and pulses.', trait:'Chaos damage' },
   {id:'gem',name:'Gem',title:'Facet Workshop',builder:'Gemcutter',symbol:'◆',color:'#62dbb5',desc:'Touch different gems edge to edge to combine their attacks.',trait:'Gem combinations'},
   {id:'dark',name:'Dark',title:'Dusk Keep',builder:'Reaper',symbol:'☾',color:'#af8be5',desc:'Deals 40% more damage to mobs below half health.',trait:'Finishers'},
-  {id:'light',name:'Light',title:'Dawn Keep',builder:'Beacon Keeper',symbol:'☀',color:'#ffe99f',desc:'Deals 40% more damage to mobs above half health.',trait:'Opening volleys'}
+  {id:'light',name:'Light',title:'Dawn Keep',builder:'Beacon Keeper',symbol:'☀',color:'#ffe99f',desc:'Deals 40% more damage to mobs above half health.',trait:'Opening volleys'},
+  {id:'wood',name:'Wood',title:'Living Grove',builder:'Rootkeeper',symbol:'♧',color:'#82db8d',desc:'Join wood towers edge to edge or diagonally. Worldtree shares growth across the grove.',trait:'Roots / growth'},
+  {id:'metal',name:'Metal',title:'Alloy Works',builder:'Metalsmith',symbol:'⬡',color:'#b0cbff',desc:'Recover fragments with Lodestone, bleed moving mobs and forge six alloys.',trait:'Ricochet / bleed'}
 ];
 
 const playableRaces=races.filter(r=>r.id!=='crystal');
@@ -2172,6 +2174,581 @@ const playableRaces=races.filter(r=>r.id!=='crystal');
    special: splash smallsplash meteor rocket machinegun slow pause frostnova
    crit chain thunder blackhole halve mind paralyze armorshred ion.
    groundOnly towers cannot target air waves. */
+// Bulwark • seismic terrain, living networks, and recovered alloys.
+// This module runs in the authoritative simulation. Only primitive HUD/FX data goes over the wire.
+const trio = (() => {
+  const lines = {
+    earth:[
+      ['Seismic Wave',10,10,1.15,7,'Ground pulse • 30% slow, radial shove and wall stun. Landed fliers take triple damage.'],
+      ['Fissure',35,32,1.8,7,'Aim cracks along 8 directions. Cross 3 different axes for an earthquake or 4 for a major quake.'],
+      ['Quicksand',65,27,2,6,'Slow and trap ground mobs. Delays takeoff. Quakes liquefy these pools.'],
+      ['Sandstorm',125,6,.3,9,'Erodes air and ground. 15 hits ground a flier for 3 path cells.'],
+      ['Seismic Eruption',275,270,3,6,'Launches mobs, opens vents along fissures and sends two delayed shocks.'],
+      ['Quake',500,350,5,50,'Expanding fronts cross the board. Collisions launch, stun or knock down.']
+    ],
+    wood:[
+      ['Thorn Tree',5,10,.95,3,'Thorns burst within 3 cells, then pierce 2 more. Strongest near the tree.'],
+      ['Rootbinder',25,55,1.6,4,'Roots for up to 3s then ruptures. Collects nutrients within 4 cells.'],
+      ['Seedspitter',55,52,.8,6,'Seeds infect ground and air for 6s and spread at maturity or death.'],
+      ['Vineweaver',90,90,1.4,6,'Links 4 mobs for 5s. Shares speed and 10% of each direct hit.'],
+      ['Blossom',160,100,1.6,5,'Pollen boosts nearby towers and marks mobs for +10% Wood damage. Scatters leaves.'],
+      ['Canopy',270,160,2,6,'24 piercing leaves over 2s. Each can critically strike air or ground.'],
+      ['Worldtree',500,260,2.5,8,'Connect Wood along edges or diagonals. Shared growth, root pulses and Flourish every 20s.']
+    ],
+    metal:[
+      ['Iron Needle',5,9,.8,5,'Pierces armor and up to three mobs. Iron fragments build fatigue.'],
+      ['Silver Mirror',20,22,.9,6,'Silver shots reflect from tower faces and expose targets to critical hits.'],
+      ['Gold Gilder',45,42,1,5,'Gilding raises vulnerability and kill bounty up to 15%.'],
+      ['Lodestone',85,80,1,6,'Pulls fragments to inflict movement bleed. Fires recovered metal back.'],
+      ['Platinum Crucible',165,143,1.1,6,'Platinum boosts extraction and echoes secondary hits.'],
+      ['Forge',270,230,1.15,7,'Place beside two material towers. Pick an alloy in Inspect. Needs recovered stock from Lodestone.'],
+      ['Metalstorm',500,95,1.25,8,'Sweeps air and ground with recovered metals, redistributing their effects.']
+    ]
+  };
+  const defs = {};
+  for (const [id,list] of Object.entries(lines)) defs[id]=list.map(([name,cost,dmg,cd,range,desc],i)=>({
+    name,cost,dmg,cd,range,desc,special:id+'Skill'+i,fieldSkill:true,
+    groundOnly:id==='earth'?i!==3:id==='wood'&&i<2,
+    armorPierce:id==='metal'&&!i?6:0
+  }));
+  const art={};
+  const icons=[
+    '2 13 7 13 10 4 14 20 17 11 22 11','4 3 14 7 10 12 19 21 6 15 9 9 4 3',
+    '3 6 21 6 16 11 8 11 17 15 12 21 7 15','3 7 17 7 20 4 17 2|2 12 22 12|5 17 17 17 20 20 17 22',
+    '2 21 9 11 15 11 22 21 2 21|12 7 12 2|6 8 3 5|18 8 21 5',
+    '7 3 2 12 7 21|17 3 22 12 17 21|12 6 8 12 12 18 16 12 12 6',
+    '12 22 12 3|5 17 12 20 20 12|3 8 12 14 17 5|5 3 5 9',
+    '12 2 12 12 3 17 2 22|12 12 20 15 22 21|12 12 12 21|6 9 18 9',
+    '4 21 16 9|8 17 7 10 13 4 21 3 20 11 14 17 8 17',
+    '2 4 7 4 17 20 22 20|2 20 7 20 17 4 22 4|4 12 20 12',
+    '12 9 8 5 12 2 16 5 12 9 19 7 22 11 19 15 13 13 17 19 12 22 7 19 11 13 5 15 2 11 5 7 12 9',
+    '2 14 6 7 12 3 18 7 22 14 2 14|12 14 12 22|7 14 7 18|17 14 17 18',
+    '4 21 12 17 20 21|12 17 12 3|2 9 12 14 22 9|5 4 12 9 19 4',
+    '3 21 10 10 21 3 14 14 3 21|4 12 12 20',
+    '3 4 3 20 9 14 16 21 21 10|15 10 21 10 21 16',
+    '12 2 21 7 21 17 12 22 3 17 3 7 12 2|12 7 16 12 12 17 8 12 12 7',
+    '3 3 8 3 8 15 12 18 16 15 16 3 21 3 21 16 16 22 8 22 3 16 3 3|3 8 8 8|16 8 21 8',
+    '3 8 21 8 17 18 7 18 3 8|12 18 12 22|7 3 9 5|15 5 17 3',
+    '2 9 22 9 19 14 14 14 14 18 18 21 6 21 10 18 10 14 6 14 2 9|8 3 15 3 15 6 8 6 8 3',
+    '12 2 15 8 22 8 17 13 20 21 12 17 4 21 7 13 2 8 9 8 12 2|12 10 12 14'
+  ];
+  Object.values(defs).flat().forEach((d,i)=>{
+    art[d.name]={color:i<6?'#ffbd69':i<13?'#8beb93':['#b0c5dc','#e9fbff','#ffd655','#fa8383','#9adfff','#ffae58','#e6cbff'][i-13],
+      paths:icons[i].split('|').map(p=>p.match(/\d+ \d+/g).map((q,j)=>[j?'L':'M',...q.split(' ').map(Number)]))};
+  });
+  const materials=['Fe','Ag','Au',null,'Pt'];
+  const recipes=[[0,1,'Barbed Ricochet'],[0,2,'Gilded Shrapnel'],[0,4,'Catalytic Extraction'],[1,2,'Electrum'],[1,4,'Catalytic Reflection'],[2,4,'Noble Catalyst']];
+  const seat=t=>elementSeat(t), center=t=>({x:t.c+.5,y:t.r+.5}), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const grid=(a,b)=>Math.abs(Math.floor(a.x)-Math.floor(b.x))+Math.abs(Math.floor(a.y)-Math.floor(b.y));
+  const mobs=(t,p,r,air=false)=>creeps.filter(c=>c.hp>0&&c.half===halfOfRow(t.r)&&(air||!c.air)&&dist(c,p)<=r+1e-6);
+  const active=t=>towers.get(t.key)===t&&!underConstruction(t);
+  const near=t=>{const a=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+    if(!inBounds(t.r+i,t.c+j))continue;
+    const n=towers.get(idx(t.r+i,t.c+j));if(n&&n!==t&&seat(n)===seat(t)&&!underConstruction(n))a.push(n);
+  }return a};
+  const hit=(t,c,d)=>{if(c.hp>0)applyDamage(c,d,t)};
+  const dot=(t,c,d)=>{if(c.hp>0)withHitCredit(null,null,()=>applyDamage(c,d,t,true))};
+  const fx=(t,p,r,color,life=.45,end=null,shape='ring')=>pushFx({kind:'trio',shape,x:p.x,y:p.y,x2:end?.x,y2:end?.y,radius:r,color,life,until:simTime+life,mapSeatKey:mpTowerSeatKey(t)});
+  const ray=(t,a,b,color,life=.23)=>fx(t,a,0,color,life,b);
+  function draw(ctx,e,remain){
+    const k=1-Math.min(1,remain/e.life),x=e.x*CELL,y=e.y*CELL;
+    ctx.strokeStyle=ctx.fillStyle=e.color;ctx.lineWidth=1.7;ctx.globalAlpha=.9*(1-k*k);
+    ctx.beginPath();
+    if(e.x2!=null){
+      const dx=e.x2*CELL-x,dy=e.y2*CELL-y;
+      ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(x+k*dx,y+k*dy,4,2,Math.atan2(dy,dx),0,Math.PI*2);ctx.fill();
+    }else{
+      const r=e.radius*CELL*(e.shape==='pool'?1:e.shape==='front'?k:.15+.85*k);
+      ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.globalAlpha*=.18;ctx.fill();
+      if(e.shape==='pool'){ctx.globalAlpha*=3;for(let i=1;i<4;i++){ctx.beginPath();ctx.ellipse(x,y,r*i/4,r*i/5,k+i,0,Math.PI*2);ctx.stroke()}}
+    }
+  }
+  let groups,cracks,pools,waves,jobs,locks,armed;
+  function reset(){groups=new Map();cracks=[];pools=[];waves=[];jobs=[];locks=new Map();armed=new Map()}
+  reset();
+  function group(t){
+    const key=seat(t);
+    if(!groups.has(key))groups.set(key,{magnets:0,food:0,rank:0,roots:[],trees:[],stock:[],bloom:0,next:Infinity});
+    return groups.get(key);
+  }
+  function later(t,seconds,run){if(jobs.length<1500)jobs.push({t,at:simTime+seconds,run,tier:t.tier})}
+  function control(c,time,kind='down'){
+    if(c.boss||c.air||c.hp<=0)return;
+    c.stunUntil=Math.max(c.stunUntil||0,simTime+time);c.knockUntil=simTime+time;c.knockKind=kind;
+  }
+  function shove(t,c,p,d,stun){
+    if(c.boss||c.air||c.hp<=0||(c._shove||0)>simTime)return;
+    let a=dist(c,p)>.001?Math.atan2(c.y-p.y,c.x-p.x):Math.atan2(c.y-t.r-.5,c.x-t.c-.5);
+    for(let i=0;i<d*8;i++){
+      const x=c.x+Math.cos(a)/8,y=c.y+Math.sin(a)/8,r=Math.floor(y),col=Math.floor(x);
+      const open=(r,col)=>inBounds(r,col)&&halfOfRow(r)===c.half&&cellOpen(r,col,null,false,-1);
+      if(!open(r,col)||!open(Math.floor(c.y),col)||!open(r,Math.floor(c.x))){control(c,stun);break}
+      c.x=x;c.y=y;
+    }
+    waterInvalidatePath(c);c._shove=simTime+1.5;
+  }
+  function quakeEvent(j,boost=false){
+    const {t,p,key,lines}=j,major=lines.length===4;
+    const d=j.d*(major?2:1.5)*(boost?1.25:1),r=(major?4:3)+(boost?1:0),sec=(major?3:2)+(boost?.5:0);
+    locks.set(key,simTime+4);armed.delete(key);
+    elementFx(major?'MAJOR QUAKE':'EARTHQUAKE',p,t,r);
+    for(const c of mobs(t,p,r)){hit(t,c,d);control(c,major?1:.75);elementSlow(c,major?50:40,sec)}
+    for(const s of pools)if(dist(s,p)<=r+2)s.liquid=true;
+    const path=lines.flatMap(l=>l.cells);
+    for(let i=1;i<=(major?2:1);i++)later(t,sec+i,()=>{
+      for(const l of lines)ray(t,center(l.t),l.cells.at(-1),'#ffe4ad',.55);
+      for(const c of mobs(t,p,24))if(path.some(q=>dist(q,c)<=(major?2:1))){
+        dot(t,c,d*.25);elementSlow(c,major?30:20,major?1.5:1);
+        if(c.hp>0)resolveElementHit(c,t,towerLiveStats(t),{tremor:true,damage:d*.25});
+      }
+    });
+  }
+  function junction(t,p){
+    const key=seat(t)+'/'+p.key;
+    if((locks.get(key)||0)>simTime)return;
+    const axes=[[],[],[],[]];
+    for(const l of cracks)if(l.keys.has(p.key)&&seat(l.t)===seat(t))axes[l.axis].push(l);
+    if(axes.filter(a=>a.length).length<3)return;
+    let best=[];
+    function match(i,list){
+      if(best.length===4||list.length+4-i<=best.length)return;
+      if(list.length>best.length)best=list;
+      if(i===4)return;
+      for(const l of axes[i])if(!list.some(o=>o.t===l.t))match(i+1,[...list,l]);
+      match(i+1,list);
+    }
+    match(0,[]);
+    if(best.length<3)return;
+    const j={t,p,key,lines:best,d:Math.max(...best.map(l=>l.d)),at:armed.get(key)?.at??simTime+.28};
+    armed.set(key,j);
+  }
+  function earth(t,s,c){
+    const p={x:c.x,y:c.y},a=center(t),d=s.dmg;
+    if(t.tier===0){
+      fx(t,p,2.3,'#ffbb65');
+      for(const j of armed.values())if(seat(j.t)===seat(t)&&grid(p,j.p)<=2)quakeEvent(j,true);
+      for(const m of mobs(t,p,3.3)){
+        const n=grid(p,m);if(n>2)continue;
+        const landed=!!m.waterGroundUntil;
+        hit(t,m,d*[1.5,1,.5][n]*(landed?3:1));
+        elementSlow(m,landed?45:30,landed?3:1.5);
+        if((m._shove||0)<=simTime)control(m,landed?1:.4);
+        shove(t,m,p,(n===2?.5:1)*(landed?2:1),landed?2:1);
+      }
+    }else if(t.tier===1){
+      const dir=Math.round(Math.atan2(c.y-a.y,c.x-a.x)*4/Math.PI),angle=dir*Math.PI/4;
+      cracks.push({t,d,axis:(dir+8)%4,dx:Math.round(Math.cos(angle)),dy:Math.round(Math.sin(angle)),start:simTime,until:simTime+6,cells:[],keys:new Set(),seen:new Set()});
+      if(cracks.length>240)cracks.shift();
+    }else if(t.tier===2){
+      pools.push({...p,t,until:simTime+6});if(pools.length>120)pools.shift();
+      fx(t,p,2,'#eba44c',6,null,'pool');for(const m of mobs(t,p,2))hit(t,m,d);
+    }else if(t.tier===3){
+      fx(t,a,s.range,'#efca79',.6);
+      for(const m of mobs(t,a,s.range,true)){
+        hit(t,m,d);if(m.hp<=0)continue;
+        if(!m.air){elementSlow(m,30,.5);continue}
+        if((m._stormReady||0)>simTime)continue;
+        m.stormHits=(m.stormHits||0)+1;
+        if(m.stormHits>=15){m.stormHits=0;m._stormReady=simTime+3+4*rng();groundFlyingMob(m,.01);m.walkLeft=3}
+      }
+    }else if(t.tier===4){
+      const sites=[p];
+      for(const l of cracks)if(seat(l.t)===seat(t)&&l.cells.some(q=>dist(q,p)<=2)){
+        for(const q of l.cells)if(sites.length<4&&sites.every(x=>dist(q,x)>2))sites.push(q);
+      }
+      for(const pool of pools)if(dist(pool,p)<=4){pool.liquid=true;elementFx('MUD BURST',pool,t,2);for(const m of mobs(t,pool,2))hit(t,m,d*.25)}
+      function erupt(echo){
+        const seen=new Set();
+        sites.forEach((q,i)=>{
+          fx(t,q,i?1:2,echo?'#f9deb3':'#f4934c');
+          for(const m of mobs(t,q,i?1:2))if(!seen.has(m)){
+            seen.add(m);const damage=d*(i?.4:1);
+            if(echo){dot(t,m,damage*.2);elementSlow(m,20,1)}else{hit(t,m,damage);control(m,1,'up')}
+          }
+        });
+      }
+      erupt(false);later(t,1,()=>erupt(true));later(t,2,()=>erupt(true));
+    }else{
+      const radius=Math.hypot(COLS,ROWS/2);
+      waves.push({t,a,d,r:0,seen:new Set(),radius});fx(t,a,radius,'#ffc675',radius/5,null,'front');
+    }
+    if(!c.air&&c.hp>0&&t.tier!==1&&t.tier!==5)resolveElementHit(c,t,s,{tremor:t.tier===0});
+  }
+  function terrain(dt){
+    pools=pools.filter(p=>active(p.t)&&p.until>simTime&&p.t.tier===2);
+    cracks=cracks.filter(l=>active(l.t)&&l.until>simTime&&l.t.tier===1);
+    for(const [k,v] of locks)if(v<=simTime)locks.delete(k);
+    for(const l of cracks){
+      const {t,dx,dy}=l;
+      const count=Math.min(10,Math.floor((simTime-l.start)*8));
+      while(l.cells.length<count&&!l.done){
+        const n=l.cells.length+1,r=t.r+dy*n,c=t.c+dx*n;
+        if(!inBounds(r,c)||halfOfRow(r)!==halfOfRow(t.r)){l.done=true;break}
+        const p={x:c+.5,y:r+.5,key:idx(r,c)};
+        l.cells.push(p);l.keys.add(p.key);junction(t,p);
+      }
+      if(l.cells.length&&(l.last!==l.cells.length||simTime>=l.redraw)){
+        l.last=l.cells.length;l.redraw=simTime+1;
+        ray(t,center(t),l.cells.at(-1),'#df9955',Math.min(l.until-simTime,l.done||l.last===10?1.15:.2));
+      }
+      for(const c of creeps)if(c.hp>0&&!c.air&&c.half===halfOfRow(t.r)&&l.keys.has(idx(Math.floor(c.y),Math.floor(c.x)))&&!l.seen.has(c.id)){
+        l.seen.add(c.id);withHitCredit(t,new Set(),()=>hit(t,c,l.d));
+        if(c.hp>0){elementField('earth',t,c,towerLiveStats(t),{line:{dx:dx/Math.hypot(dx,dy),dy:dy/Math.hypot(dx,dy)},radius:1,ground:true},1.5,l.d);resolveElementHit(c,t,towerLiveStats(t))}
+      }
+    }
+    for(const [k,j] of armed){
+      if(!j.lines.every(l=>cracks.includes(l)))armed.delete(k);
+      else if(j.at<=simTime)quakeEvent(j);
+    }
+    waves=waves.filter(w=>active(w.t)&&w.r<w.radius);
+    for(const w of waves){
+      w.r+=5*dt;
+      for(const j of armed.values())if(seat(w.t)===seat(j.t)&&Math.abs(dist(w.a,j.p)-w.r)<.5)quakeEvent(j);
+      for(const c of mobs(w.t,w.a,w.r+.35)){
+        const r=dist(c,w.a);if(r<w.r-5*dt-.45||w.seen.has(c.id))continue;
+        w.seen.add(c.id);resolveElementHit(c,w.t,towerLiveStats(w.t),{tremor:true});withHitCredit(w.t,new Set(),()=>hit(w.t,c,w.d*(r>=10?.5:r>=5?.75:1)));
+        const prev=c._front;
+        if(prev&&prev.t!==w.t&&simTime-prev.at<=.16&&!(c._collision>simTime)){
+          const cosine=((c.x-w.a.x)*(c.x-prev.a.x)+(c.y-w.a.y)*(c.y-prev.a.y))/Math.max(.001,r*dist(prev.a,c));
+          if(cosine<.96){
+            c._collision=simTime+2;
+            control(c,cosine<-.92?1.25:Math.abs(cosine)<.2?1.5:1,cosine<-.92?'up':Math.abs(cosine)<.2?'stun':'down');
+            elementFx('INTERFERENCE',c,w.t,1.2);
+          }
+        }
+        c._front={t:w.t,a:w.a,at:simTime};
+      }
+    }
+  }
+  function sand(c,dt){
+    if(c.air)return;
+    let inSand=false,liquid=false;
+    for(const p of pools)if(c.half===halfOfRow(p.t.r)&&dist(c,p)<=2){inSand=true;liquid||=p.liquid}
+    if(inSand){
+      c._sink=(c._sink||0)+dt*(liquid?2:1);c._liquid||=liquid;
+      elementSlow(c,c._sink>=2?50:c._sink>=1?30:15,.12);
+      if(c._sink>=3&&!(c._trap>simTime)){control(c,1.25);c._trap=simTime+6}
+    }else if(c._sink){
+      if(c.waterGroundUntil)c.waterGroundUntil=Math.max(c.waterGroundUntil,simTime+[.5,1,2,3][Math.min(3,Math.floor(c._sink))]+(c._liquid?2:0));
+      c._sink=0;c._liquid=false;
+    }
+  }
+
+  // A single breadth-first walk from all completed Worldtrees per seat.
+  function resources(dt){
+    for(const g of groups.values()){g.roots=[];g.trees=[];g.magnets=0}
+    const wood=[],metal=[],flowers=[];
+    for(const t of towers.values()){
+      if(underConstruction(t)||t.tier>=7)continue;
+      if(t.raceId==='wood'){
+        const g=group(t);wood.push(t);t.linked=false;
+        if(t.tier===6){g.trees.push(t);t.linked=true}
+        if(t.tier===4)flowers.push(t);
+      }else if(t.raceId==='metal'){
+        const g=group(t);metal.push(t);if(t.tier===3)g.magnets++;
+      }
+    }
+    for(const t of flowers){
+      const radius=group(t).bloom>simTime?7:5;
+      for(const v of towers.values())if(Math.abs(t.r-v.r)<=radius&&Math.abs(t.c-v.c)<=radius&&Math.hypot(t.r-v.r,t.c-v.c)<=radius&&seat(v)===seat(t)){v.pollenUntil=simTime+.2;if(radius===7)v.richPollen=simTime+.2;}
+    }
+    for(const g of groups.values()){
+      g.stock.length=Math.min(g.stock.length,g.magnets*32,160);
+      if(!g.trees.length){g.next=Infinity;g.bloom=0;continue}
+      const queue=g.trees.slice();
+      for(const t of queue){
+        if(t.tier===1)g.roots.push(t);
+        for(const v of near(t))if(v.raceId==='wood'&&v.tier<7&&!v.linked){v.linked=true;queue.push(v)}
+      }
+      for(const t of g.trees)g.food+=dt*(t.pollenUntil>simTime?1.2:1);
+      if(g.next===Infinity)g.next=simTime+20;
+      if(simTime>=g.next){
+        g.bloom=simTime+5;g.next=simTime+20;
+        for(const tree of g.trees)elementFx('FLOURISH',center(tree),tree,4);
+        for(const c of creeps)for(const seed of c._seeds||[])if(group(seed.t)===g)seed.age+=2;
+      }
+      g.rank=Math.floor((Math.sqrt(1+.08*g.food)-1)/2);
+    }
+    for(const t of wood){
+      const g=group(t);t.growth=t.linked?g.rank:0;t.nutrients=Math.floor(g.food);t.flourish=t.linked&&g.bloom>simTime;
+    }
+    for(const t of metal)if(t.tier>=3){
+      const g=group(t);t.stockText=materials.map((m,i)=>m?m+' '+g.stock.filter(f=>f.mat===i).length:'').filter(Boolean).join(' · ');
+      if(t.tier===5){
+        const found=near(t).filter(n=>n.raceId==='metal').map(n=>n.tier);
+        t.alloys=recipes.map(([a,b],i)=>found.includes(a)&&found.includes(b)?i:-1).filter(i=>i>=0);
+        if(!t.alloys.includes(t.recipe))t.recipe=t.alloys[0]??-1;
+      }
+    }
+  }
+  function feed(t,n){if(t.linked&&active(t)&&group(t).trees.length)group(t).food+=n}
+  function seed(t,c,d,gen=0){
+    if(c.hp<=0||(c._seeds?.length||0)>=3)return;
+    (c._seeds??=[]).push({t,d,age:0,gen});
+  }
+  function disperse(c,s){
+    if(s.used)return;s.used=true;
+    if(s.gen>=2)return;
+    for(const m of mobs(s.t,c,3,true).filter(m=>m!==c).slice(0,2)){
+      seed(s.t,m,s.d*.5,s.gen+1);ray(s.t,c,m,'#c5f376');
+    }
+    if(!s.gen&&s.age>=6){
+      const p={x:c.x,y:c.y};
+      for(let i=1;i<=8;i++)later(s.t,i,()=>{
+        const m=mobs(s.t,p,3,true)[0];if(m){ray(s.t,p,m,'#86cb50');dot(s.t,m,s.d*.2)}
+        if(i===8)feed(s.t,1);
+      });
+    }
+  }
+  function death(c){
+    for(const g of groups.values())if(g.roots.some(t=>active(t)&&halfOfRow(t.r)===c.half&&grid(center(t),c)<=4))g.food+=5;
+    const credited=new Set();
+    for(const s of c._seeds||[]){
+      if(!credited.has(seat(s.t))){feed(s.t,3);credited.add(seat(s.t))}
+      disperse(c,s);
+    }
+    if(c.pollinated>simTime&&c._flower){
+      feed(c._flower,1);fx(c._flower,c,2,'#ebea76');
+      for(const m of mobs(c._flower,c,2,true))m.pollinated=simTime+2;
+    }
+  }
+  function rootBreak(c){
+    const r=c._root;if(!r)return;
+    c._root=null;c.rootUntil=simTime;c.rootImmuneUntil=simTime+3;
+    if(c.hp>0){fx(r.t,c,1,'#99d482');dot(r.t,c,r.d*.5*(r.t.pollenUntil>simTime?1.2:1))}
+  }
+  function grow(c,dt){
+    const r=c._root;
+    if(r){
+      const time=Math.min(dt,Math.max(0,3-r.age));r.age+=time;feed(r.t,time);
+      dot(r.t,c,r.d*time/3);
+      if(r.age>=3-1e-8||simTime>=c.rootUntil)rootBreak(c);
+    }
+    if(c._seeds?.length){
+      for(const s of c._seeds){
+        if(c.hp<=0)break;
+        s.age+=dt*(s.t.pollenUntil>simTime?1.25:1);
+        if(!s.germ&&s.age>=2){s.germ=true;feed(s.t,2)}
+        dot(s.t,c,s.d*dt*(s.age<2?.1:s.age<4?.15:.25));
+        if(s.age>=6)disperse(c,s);
+      }
+      c._seeds=c._seeds.filter(s=>!s.used);
+    }
+    if(c._vine){
+      const v=c._vine;
+      if(v.until<=simTime)c._vine=null;
+      else if(!v.stopped&&c._root){
+        v.stopped=true;
+        for(const m of v.list)if(m._vine===v&&!m.boss&&m.hp>0)m.stunUntil=Math.max(m.stunUntil||0,simTime+.5);
+      }
+    }
+  }
+  function wood(t,s,c){
+    const a=center(t),d=s.dmg,g=group(t),b=t.flourish;
+    if(t.tier===0){
+      const angle=Math.atan2(c.y-a.y,c.x-a.x);
+      function burst(){
+        fx(t,a,3,'#8ad357');ray(t,{x:a.x+3*Math.cos(angle),y:a.y+3*Math.sin(angle)},{x:a.x+5*Math.cos(angle),y:a.y+5*Math.sin(angle)},'#bae66a');
+        for(const m of mobs(t,a,5.7)){
+          const n=grid(a,m),x=m.x-a.x,y=m.y-a.y;
+          if(n<=3)hit(t,m,d*[1,1,.75,.5][n]);
+          else if(Math.abs(y*Math.cos(angle)-x*Math.sin(angle))<=.58){
+            const along=x*Math.cos(angle)+y*Math.sin(angle);
+            if(along>3&&along<=5.5)hit(t,m,d*(along<=4.5?.5:.25));
+          }
+        }
+      }
+      burst();if(b)later(t,.2,burst);
+    }else if(t.tier===1){
+      if(!c._root&&!(c.rootUntil>simTime)&&!(c.rootImmuneUntil>simTime)&&!c.boss){
+        c.rootUntil=simTime+3;c._root={t,d:d*(b?1.5:1),age:0,taken:0};
+        fx(t,c,.75,'#9cd570',3,null,'pool');grantTowerXp(t,1);
+      }else hit(t,c,d*.4);
+    }else if(t.tier===2){
+      ray(t,a,c,'#c6f662');hit(t,c,d*.35);seed(t,c,d);
+    }else if(t.tier===3){
+      const list=[c,...mobs(t,c,4,true).filter(m=>m!==c)].slice(0,b?6:4);
+      const vine={list,until:simTime+(t.pollenUntil>simTime?6:5)};
+      for(const m of list){m._vine=vine;ray(t,c,m,'#64dc8d',1);if(list.length>1)feed(t,1)}
+      hit(t,c,d);
+    }else{
+      if(t.tier===4){
+        fx(t,a,s.range,'#f7e487');
+        for(const m of mobs(t,a,s.range,true)){m.pollinated=simTime+3;m._flower=t}
+      }
+      if(t.tier===6){
+        fx(t,a,4,'#74ffb2');
+        const pulse=()=>{const seen=new Set();
+          for(const root of g.roots)for(const m of mobs(t,center(root),5))if(!seen.has(m)&&grid(center(root),m)<=4){
+            seen.add(m);hit(t,m,d*(m._root?1.5:.75));
+          }};
+        pulse();if(b)later(t,.5,pulse);
+      }
+      const count=t.tier===5?(b?36:24):t.tier===6?16:8, credited=new Set();
+      for(let i=0;i<count;i+=4)later(t,2*i/count,()=>withHitCredit(t,credited,()=>{
+        const list=mobs(t,a,s.range,true).sort((x,y)=>dist(a,x)-dist(a,y));
+        if(!list.length)return;
+        for(let j=0;j<4;j++){
+          const m=list[Math.min(list.length-1,Math.floor(rng()**1.6*list.length))];
+          if(!m||m.hp<=0)continue;
+          const angle=Math.atan2(m.y-a.y,m.x-a.x);
+          if(j<2)ray(t,a,m,'#a5ed76',.34);
+          const next=list.find(o=>o!==m&&o.hp>0&&dist(a,o)>dist(a,m)&&Math.abs((o.y-a.y)*Math.cos(angle)-(o.x-a.x)*Math.sin(angle))<.45&&((o.x-a.x)*Math.cos(angle)+(o.y-a.y)*Math.sin(angle))>0);
+          for(const v of [m,next])if(v)hit(t,v,d*.08*(rng()<.1?2:1));
+        }
+      }));
+    }
+  }
+  function embed(t,c,mat,cycles=0){
+    if(c.hp<=0)return;
+    const fragments=c._frags??=[];
+    if(fragments.length<24&&cycles<3)fragments.push({owner:seat(t),mat,cycles});
+    if(mat===0)c.fatigue=Math.min(10,(c.fatigue||0)+1);
+    if(mat===1)c.silverUntil=simTime+3;
+    if(mat===2)c.gild=Math.min(5,(c.gild||0)+1);
+    if(mat===4)c.catalyst=simTime+4;
+  }
+  function wound(t,c,n,d){
+    if(c.hp<=0||!n)return;
+    const bleeds=c._bleeds??=new Map(),old=bleeds.get(seat(t));
+    bleeds.set(seat(t),{t,n:Math.min(12,n+(old?.until>simTime?old.n:0)),d,until:simTime+10});
+  }
+  function walk(c,step){
+    if(c.walkLeft)c.walkLeft=Math.max(0,c.walkLeft-step);
+    if(!c._bleeds||c.hp<=0)return;
+    for(const [key,b] of c._bleeds){
+      if(b.until<=simTime)c._bleeds.delete(key);
+      else dot(b.t,c,b.n*b.d*step);
+    }
+  }
+  // March the reflected ray in sub-cell increments. A face is hit only on entry.
+  function ricochet(t,c,damage,onHit){
+    let p={x:c.x,y:c.y},origin=center(t),angle=Math.atan2(p.y-origin.y,p.x-origin.x);
+    let dx=Math.cos(angle),dy=Math.sin(angle),bounces=0,start=p;
+    const seen=new Set([c]),list=mobs(t,p,10,true);
+    ray(t,origin,p,'#b7e5ff');onHit(c,damage);
+    const solid=(x,y)=>towers.has(idx(Math.floor(y),Math.floor(x)));
+    for(let i=0;i<72;i++){
+      const x=p.x+dx/8,y=p.y+dy/8;
+      if(!inBounds(Math.floor(y),Math.floor(x))||halfOfRow(Math.floor(y))!==c.half)break;
+      if(solid(x,y)&&!solid(p.x,p.y)){
+        ray(t,start,p,'#b7e5ff');start=p;if(++bounces>3)break;
+        const wallX=solid(x,p.y),wallY=solid(p.x,y);
+        if(wallX||!wallY)dx=-dx;if(wallY)dy=-dy;
+        damage*=.8;continue;
+      }
+      p={x,y};
+      for(const m of list)if(m.hp>0&&!seen.has(m)&&dist(p,m)<.45){
+        seen.add(m);damage*=.8;onHit(m,damage);if(seen.size>=5){ray(t,start,p,'#bcdaff');return}
+      }
+    }
+    ray(t,start,p,'#b7e5ff');
+  }
+  function metal(t,s,c){
+    const a=center(t),d=s.dmg,g=group(t),stock=g.stock;
+    if(t.tier===0){
+      const angle=Math.atan2(c.y-a.y,c.x-a.x),dx=Math.cos(angle),dy=Math.sin(angle);
+      const list=mobs(t,a,s.range,true).filter(m=>Math.abs((m.y-a.y)*dx-(m.x-a.x)*dy)<.5&&(m.x-a.x)*dx+(m.y-a.y)*dy>=0);
+      ray(t,a,{x:a.x+s.range*dx,y:a.y+s.range*dy},'#d4d9ed');
+      for(const m of [c,...list.filter(m=>m!==c).sort((u,v)=>dist(a,u)-dist(a,v))].slice(0,3)){hit(t,m,d);embed(t,m,0)}
+    }else if(t.tier===1)ricochet(t,c,d,(m,v)=>{hit(t,m,v);embed(t,m,1)});
+    else if(t.tier===2||t.tier===4){
+      ray(t,a,c,t.tier===2?'#ffda4d':'#bdeafc');embed(t,c,t.tier);hit(t,c,d);
+    }else if(t.tier===3){
+      if(t.repel&&stock.length){
+        const ammo=stock.shift();t.repel=false;ray(t,a,c,'#ff9270');hit(t,c,d*1.4);embed(t,c,ammo.mat,ammo.cycles);return;
+      }
+      t.repel=true;fx(t,a,s.range,'#f87776');
+      for(const m of mobs(t,a,s.range,true)){
+        let n=0;
+        m._frags=m._frags?.filter(f=>{
+          if(f.owner!==seat(t)||n>=6||stock.length>=Math.min(160,32*g.magnets))return true;
+          stock.push({...f,cycles:f.cycles+1});n++;return false;
+        });
+        if(!n)continue;
+        ray(t,m,a,'#ff847e');const mult=m.catalyst>simTime?1.5:1;
+        wound(t,m,n,d*.025*mult);hit(t,m,d*.35*n*mult);
+      }
+      if(c.hp>0)hit(t,c,d*.65);
+    }else if(t.tier===5){
+      const recipe=recipes[t.recipe];
+      const pair=recipe?.slice(0,2).map(mat=>stock.find(f=>f.mat===mat));
+      if(!pair||!pair.every(Boolean)){ray(t,a,c,'#edaa75');hit(t,c,d*.4);return}
+      for(const f of pair)stock.splice(stock.indexOf(f),1);
+      elementFx(recipe[2],c,t);
+      function fire(m,v){
+        if(m===c)for(const f of pair)embed(t,m,f.mat,f.cycles);
+        switch(t.recipe){
+          case 0:wound(t,m,2,d*.03);if(m!==c)embed(t,m,0,3);break;
+          case 1:if(m!==c)embed(t,m,2,3);break;
+          case 2:m.catalyst=simTime+5;wound(t,m,3,d*.055);break;
+          case 3:if(m!==c){embed(t,m,1,3);embed(t,m,2,3)}break;
+          case 4:if(!(t._echo>simTime)){t._echo=simTime+1;dot(t,m,v*.6)}break;
+          case 5:m.gild=5;m.catalyst=simTime+6;break;
+        }
+        hit(t,m,v);
+      }
+      if(pair.some(f=>f.mat===1))ricochet(t,c,d*1.3,fire);
+      else{
+        ray(t,a,c,'#ffc760');fire(c,d*1.4);
+        if(t.recipe===1)for(const m of mobs(t,c,2,true))if(m!==c)fire(m,d*.6);
+      }
+    }else{
+      fx(t,a,s.range,'#b8c5ef');
+      for(const m of mobs(t,a,s.range,true)){
+        const f=stock.shift();if(f){embed(t,m,f.mat,f.cycles);ray(t,a,m,'#e2d7ff')}
+        hit(t,m,d*(f?2:1));
+      }
+    }
+  }
+  function attack(t,s,dt){
+    t.cooldown-=dt;if(t.cooldown>0)return;
+    const c=pickTarget(t,s);
+    if(!c){t.cooldown=.09;return}
+    t.cooldown=s.cd;
+    withHitCredit(t,new Set(),()=>({earth,wood,metal})[t.raceId](t,s,c));
+  }
+  function tick(dt){
+    resources(dt);terrain(dt);
+    const pending=jobs;jobs=[];
+    for(const job of pending)if(active(job.t)&&job.t.tier===job.tier){
+      if(job.at<=simTime)job.run();else jobs.push(job);
+    }
+  }
+  function afterDamage(c,t,d,isDot){
+    if(c._root&&!isDot&&(c._root.taken+=d)>=c.maxHp*.1)rootBreak(c);
+    if(isDot)return;
+    const v=c._vine;
+    if(v?.until>simTime)for(const m of v.list)if(m!==c&&m._vine===v&&m.hp>0)dot(t,m,d*.1);
+    if(c.hp>0&&t?.raceId==='metal'&&c.catalyst>simTime&&!(c._echo>simTime)){
+      c._echo=simTime+1.5;dot(t,c,d*.25);
+    }
+  }
+  function stats(t,s){
+    if(t.raceId==='wood'&&s.fieldSkill){
+      s.dmg=Math.round(s.dmg*(1+.05*(t.growth||0))*1000)/1000;
+      if(t.tier===4&&t.flourish)s.range+=2;
+    }
+    if(t.pollenUntil>simTime)s.cd/=1+(t.richPollen>simTime?1.5:1)*(t.raceId==='wood'?([0,5].includes(t.tier)?.15:0):.05);
+    return s;
+  }
+  function info(t,button){
+    if(t.raceId==='wood'){
+      const n=t.growth||0;
+      return '<p>Worldtree · '+(t.linked?'Connected · +'+5*n+'% damage · '+t.nutrients+' / '+50*(n+1)*(n+2)+' nutrients'+(t.flourish?' · Flourish':''):'Connect to a Worldtree by edge or corner')+'</p>';
+    }
+    if(t.raceId!=='metal'||t.tier<3)return '';
+    let html='<p>Recovered · '+(t.stockText||'No fragments')+'</p>';
+    if(t.tier===5)recipes.forEach(([a,b,label],i)=>{
+      const name=materials[a]+' + '+materials[b]+' · '+label;
+      html+=t.alloys?.includes(i)?button('alloy:'+i,name,i===t.recipe):'<p>Needs adjacent '+name+'</p>';
+    });
+    return html;
+  }
+  return {defs,art,attack,tick,reset,stats,info,afterDamage,death,walk,sand,grow,draw};
+})();
+
 const TOWERS = {
   ice:[
     /* ICE'S MIDDLE WAS A CLIFF. Measured gold-per-dps down the ladder read
@@ -2200,20 +2777,7 @@ const TOWERS = {
     { name:'Ashmaker', cost:280, dmg:105, cd:.22, range:5.5, special:'machinegun', desc:'A machine-gun stream of fire. No splash.' },
     { name:'Pyroclast Rod', cost:350, dmg:125, cd:.35, range:5.5, special:'smallsplash', desc:'Very fast staff fire with light splash.' }
   ],
-  /* EARTH is the splash race, and it pays for that by standing close. Every tier
-     but one is short reach with a wide blast, so an Earth wall has to be built
-     ON the route rather than lobbing from behind it. The exception is the
-     Bramble Speck: long reach, almost no damage, a five second cooldown, and it
-     roots what it hits — targeting BOSSES first, which is the one thing a
-     splash wall cannot handle on its own. */
-  earth:[
-    { name:'Verdant Spring', cost:10, dmg:9, cd:1.0, range:3.2, special:'smallsplash', desc:'Close-range earth shock with a light blast.' },
-    { name:'Rootwarden', cost:40, dmg:52, cd:1.0, range:3.4, special:'splash', desc:'Boulder bursts bomb the front line. Stands close.' },
-    { name:"Worldheart Coffer", cost:100, dmg:130, cd:1.5, range:3.4, special:'splash', desc:'A wide blast over a short stretch of lane.' },
-    { name:"Earth's Soul", cost:200, dmg:390, cd:1.2, range:3.6, special:'splash', desc:'Massive earthen impacts at melee reach.' },
-    { name:'Worldheart', cost:350, dmg:580, cd:1.0, range:3.8, special:'meteor', desc:'The living world drops mountains on whatever is next to it.' },
-    { name:'Bramble Speck', cost:170, dmg:20, cd:5.0, range:9.5, special:'entangle', desc:'Long reach, barely any damage: roots its target for 1.6s and goes for BOSSES first.' }
-  ],
+  ...trio.defs,
   /* TECH IS AN ARSENAL, NOT A POWER LADDER.
      Gene: "perhaps we explore a new way for tech, similar to ninja, as bolt is
      the only tower, but through it you can upgrade into different types of
@@ -2436,7 +3000,7 @@ const TOWERS = {
     {name:'Geyser',cost:120,dmg:60,cd:2,range:4,special:'watergeyser',desc:'Line of eruptions creates puddles for 3s. Ground enemies can be lifted for 1s and splash on landing; puddles create orthogonal waves.',groundOnly:true},
     {name:'Torrent',cost:250,dmg:100,cd:1,range:5,special:'watertorrent',critChance:.25,critMult:2.5,desc:'High-pressure burst pierces five enemies, retaining 85% damage per pierce; 25% chance of 2.5x critical damage.',groundOnly:true},
     {name:'Tsunami',cost:350,dmg:150,cd:2.2,range:7,special:'watertsunami',desc:'Broad powerful wave, 40% chance to push ground enemies back 2.5 cells; leaves puddles for 3s.',groundOnly:true},
-    {name:'Rainfall',cost:500,dmg:12,cd:.3,range:7,special:'waterrainfall',critChance:.2,critMult:2,desc:'Hits every ground and air enemy in range; successive Rainfall hits share +0.5% damage per stack, capped at +50%. Air grounds at 50 hits (25 with Mist) for 4s; 10s cooldown.'}
+    {name:'Rainfall',cost:500,dmg:12,cd:.3,range:9,special:'waterrainfall',critChance:.2,critMult:2,desc:'Hits every ground and air enemy in range; successive Rainfall hits share +0.5% damage per stack, capped at +50%. Air grounds at 50 hits (25 with Mist) for 4s; 10s cooldown.'}
   ]
 };
 /* THE LASER CANNON IS GONE. Gene, on the four open calls: "none except the one
@@ -2623,6 +3187,7 @@ function armorReduction(armor) { const k = armor * .06; return k / (1 + k); }
 const ATTACK_PROFILE = {
   ice:{ label:'Frost', vs:{ light:1.15, heavy:1.25, fortified:.55 } },
   fire:{ label:'Blast', vs:{ unarmored:1.25, medium:1.25, fortified:.65 } },
+  wood:{label:'Growth',vs:{}},metal:{label:'Alloy',vs:{}},
   earth:{ label:'Siege', vs:{ light:.6, heavy:1.15, fortified:1.55 } },
   wind:{ label:'Pierce', vs:{ unarmored:1.3, light:1.5, medium:1.1, heavy:.6, fortified:.4 } },
   tech:{ label:'Pierce', vs:{ unarmored:1.3, light:1.5, medium:1.1, heavy:.6, fortified:.4 } },
@@ -3090,7 +3655,7 @@ function towerLiveStats(tower) {
     if (formation.bonus === 'range') stats.range += 1;
     stats.crystalBonus = formation.bonus;
   }
-  return waterBuffStats(tower,stats);
+  return trio.stats(tower,waterBuffStats(tower,stats));
 }
 
 /* October test batch: crystal formations, Tech designation, critical profiles. */
@@ -3185,6 +3750,9 @@ function batchAction(group,action) {
   } else if (action.startsWith('painter:')) {
     const mode=action.slice(8); if(!['armor','focus'].includes(mode)) return;
     group.filter(t=>towerDef(t.raceId,t.tier).special==='targetpainter').forEach(t=>t.painterMode=mode);
+  } else if (/^alloy:[0-5]$/.test(action)) {
+    const id=Number(action.slice(-1));
+    for(const t of group)if(t.raceId==='metal'&&t.tier===5&&t.alloys?.includes(id))t.recipe=id;
   } else if (action.startsWith('stone:') || action.startsWith('earth:')) {
     const [race,style]=action.split(':');
     const allowed=race==='stone'?['frequent','heavy','steady']:['fault','tremor'];
@@ -3199,20 +3767,12 @@ function batchAction(group,action) {
   towersVersion += 1;
 }
 function batchStateKey(group) {
-  return group.map(t=>[t.key,t.level,t.rank,Math.floor(t.rankBank||0),t.crystalBonus,t.formationRevision,t.earthStyle,t.stoneStyle,t.painterMode,t.preferMarked].join(':')).join(';')+':'+towersVersion;
+  return group.map(t=>[t.key,t.level,t.rank,Math.floor(t.rankBank||0),t.crystalBonus,t.formationRevision,t.recipe,t.alloys,t.stockText,t.growth,t.linked,t.flourish,t.nutrients,t.earthStyle,t.stoneStyle,t.painterMode,t.preferMarked].join(':')).join(';')+':'+towersVersion;
 }
 function earthEffectHtml(group) {
-  const earth = group.filter(t => t.raceId === 'earth' && towerDef(t.raceId,t.tier).special !== 'bulwark');
-  if (!earth.length) return '';
-  const count = style => earth.filter(t => t.earthStyle === style).length;
-  const fault = count('fault'), tremor = count('tremor'), none = earth.length - fault - tremor;
-  const parts = [];
-  if (fault) parts.push(`${fault} Fault Line`);
-  if (tremor) parts.push(`${tremor} Tremor`);
-  if (none) parts.push(`${none} no effect chosen`);
-  const label = fault === earth.length ? 'Fault Line' : tremor === earth.length ? 'Tremor'
-    : none === earth.length ? 'No effect chosen' : `Mixed — ${parts.join(' · ')}`;
-  return `<div class="earth-effect-status" role="status"><strong>Active effect: ${label}</strong>${none === earth.length ? '<small>Choose Fault Line or Tremor below.</small>' : ''}</div>`;
+  const t=group[0];if(t?.raceId!=='earth')return '';
+  const d=towerDef(t.raceId,t.tier);
+  return d.fieldSkill?'<div class="earth-effect-status"><strong>'+d.name+'</strong>'+d.desc+'</div>':'';
 }
 function batchPanelHtml(group) {
   const t=group[0]; if(!t || towerDef(t.raceId,t.tier).special==='bulwark') return '';
@@ -3230,7 +3790,8 @@ function batchPanelHtml(group) {
       html+=button('painter:armor','Armor Analysis · +6 penetration',t.painterMode!=='focus')+button('painter:focus','Coordinated Fire · up to +15%',t.painterMode==='focus');
     } else html+=button('marked',`Prioritize marked: ${t.preferMarked?'ON':'OFF'} · relay distance 6`,t.preferMarked);
   }
-  if(t.raceId==='stone' || t.raceId==='earth') {
+  html+=trio.info(t,button);
+  if(t.raceId==='stone') {
     const cost=Math.max(10,Math.ceil(towerDef(t.raceId,t.tier).cost*.3));
     const options=t.raceId==='stone'?{frequent:'45% crit · 1.8×',heavy:'18% crit · 3.5×',steady:'Every 4th hit · 2.5×'}:{fault:'Fault Line · 35% damage behind target',tremor:'Tremor · delayed 25% ground splash'};
     html+=Object.entries(options).map(([k,v])=>{
@@ -3940,7 +4501,7 @@ function loadProfile() {
 function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (error) { /* per-browser only */ } }
 function raceUnlocked(raceId) {
   if (raceId==='crystal') return false;
-  if (['chaos','gem','dark','light'].includes(raceId) || profile.devUnlockAll || DEFAULT_RACES.includes(raceId)) return true;
+  if (['chaos','gem','dark','light','wood','metal'].includes(raceId) || profile.devUnlockAll || DEFAULT_RACES.includes(raceId)) return true;
   return ACHIEVEMENTS.some((a) => a.unlocks === raceId && profile.achievements[a.id]);
 }
 function unlockHint(raceId) {
@@ -4762,6 +5323,7 @@ function rng() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 function resetMatchState() {
+  trio.reset();
   waterReset();
   aiRemoteAttacks.clear();
   ELEMENT_FIELDS.clear(); elementTickAt = 0;
@@ -5192,6 +5754,8 @@ function pushDot(creep, dps, dur, tag, nonLethal) {
 }
 function updateCreep(creep, dt) {
   const now = simTime;
+  if(creep.hp<=0)return;
+  trio.sand(creep,dt);trio.grow(creep,dt);if(creep.hp<=0)return;
   waterRestoreFlight(creep);
   if (creep.waterLanding && creep.waterLanding.until <= now) waterLand(creep);
   const reactionDps = (creep.elementBurnUntil > now ? creep.elementBurnDps : 0)
@@ -5372,6 +5936,8 @@ function updateCreep(creep, dt) {
   const node = creep.path[creep.pathStep];
   moveAlong(creep, node, dt);
   if (Math.abs(creep.x - (node.c + .5)) < .08 && Math.abs(creep.y - (node.r + .5)) < .08) {
+    if(creep.hp<=0)return;
+    if(creep.walkLeft||creep._bleeds)trio.walk(creep, Math.hypot(creep.x-node.c-.5,creep.y-node.r-.5));
     creep.x = node.c + .5; creep.y = node.r + .5;
     creep.pathStep += 1;
   }
@@ -5386,12 +5952,18 @@ function moveAlong(creep, node, dt) {
   if (creep.windSlows) {
     for (const slow of creep.windSlows) if (slow.until > simTime) windPct = Math.max(windPct,slow.pct);
   }
-  const speed = creep.spd * (1 - Math.min(92, Math.max(frostPct, otherPct, windPct, waterMoveSlow(creep))) / 100 * (1 - (creep.slowResistance || 0)));
+  const v=creep._vine;
+  let speed=creep.spd * (1 - Math.min(92, Math.max(frostPct, otherPct, windPct, waterMoveSlow(creep))) / 100 * (1 - (creep.slowResistance || 0)));
+  if(v?.until>simTime)for(const m of v.list)if(m.hp>0&&m._vine===v&&m!==creep){
+    const slow=Math.max(m.frostUntil>simTime?m.frostPct||0:0,m.slowUntil>simTime?m.slowPct||0:0,waterMoveSlow(m),...(m.windSlows||[]).filter(a=>a.until>simTime).map(a=>a.pct));
+    speed=Math.min(speed,m.spd*(1-Math.min(92,slow)/100*(1-(m.slowResistance||0))));
+  }
   const tx = node.c + .5, ty = node.r + .5;
   const dx = tx - creep.x, dy = ty - creep.y;
   const dist = Math.hypot(dx, dy) || 1;
-  const step = Math.min(dist, speed * dt);
+  const step = Math.min(Math.hypot(dx,dy), speed * dt);
   creep.x += dx / dist * step; creep.y += dy / dist * step;
+  trio.walk(creep,step);
   /* THE CYCLE IS DRIVEN BY DISTANCE, NOT BY THE CLOCK. Tying it to simTime
      would have everything on the board stepping at one rate — a frozen creep
      would march on the spot, a creep at 85% frost would stride exactly as fast
@@ -5505,6 +6077,14 @@ function creditDamagedEnemy(tower,creep,damage) {
 function applyDamage(creep, amount, tower, isDot = false, opts) {
   if (creep.hp <= 0 || !Number.isFinite(amount)) return;
   let raw = amount;
+  if(!isDot){
+    if(creep.gild)raw*=1+creep.gild*.03;
+    if(tower?.raceId==='wood'&&creep.pollinated>simTime)raw*=1.1;
+    if(tower?.raceId==='metal'){
+      raw*=1+(creep.fatigue||0)*.03;
+      if(creep.silverUntil>simTime&&rng()<.2)raw*=2;
+    }
+  }
   if ((tower?.raceId==='dark' && creep.hp<creep.maxHp*.5) ||
       (tower?.raceId==='light' && creep.hp>creep.maxHp*.5)) raw*=1.4;
   if(tower && tower.raceId!=='water' && !isDot && !opts?.waterCritHandled && raw>0 && waterMistActive(creep,tower) && rng()<WATER.otherCrit){
@@ -5550,7 +6130,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
       const pierce = (stats.armorPierce || 0) + (painter && painter.painterMode !== 'focus' ? 6 : 0) + (tower.raceId === 'gravity' ? TRAIT.gravArmorPierce : 0);
       const bulwarkShred = (creep.bulwarkArmorShredUntil || 0) > simTime ? (creep.bulwarkArmorShredPct || 0) : 0;
       const maceShred = (creep.maceArmorShredUntil || 0) > simTime ? (creep.maceArmorShred || 0) : 0;
-      const effectiveArmor = Math.max(0, creep.armor * (1 - bulwarkShred) - (creep.armorShred || 0) - maceShred - pierce
+      const effectiveArmor = Math.max(0, creep.armor * (tower.raceId==='metal'?1-(creep.fatigue||0)*.05:1) * (1 - bulwarkShred) - (creep.armorShred || 0) - maceShred - pierce
         - (creep.elementShredUntil > simTime ? creep.elementShred : 0));
       dmg *= 1 - armorReduction(effectiveArmor);
     }
@@ -5602,15 +6182,17 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
   }
   if (creep.hp <= 0) {
     creep.hp = 0;
+    trio.death(creep);
     recordAiSendOutcome(creep,'killed');
     /* An ally's kill pays the ALLY, not the human on its half. Otherwise a
        teammate is a pure gift: free towers whose bounties land in your purse. */
     const purse = (arenaActive() && arenaPurseForSeat(tower?mpTowerSeatKey(tower):creep.damageSeat)) || allyPurse(tower) || (creep.half === PLAYER_HALF ? player : enemy);
     const owner = creep.half === PLAYER_HALF ? player : enemy;
-    if (!creep.sent) { purse.gold += creep.bounty * BOUNTY_MULT; }
-    else { purse.gold += creep.bounty; }   // send kill: bounty = its income value
+    const reward=creep.bounty*(1+.03*(creep.gild||0));
+    if (!creep.sent) { purse.gold += reward * BOUNTY_MULT; }
+    else { purse.gold += reward; }   // send kill: bounty = its income value
     if (creep.half === PLAYER_HALF) {
-      const paid = creep.sent ? creep.bounty : creep.bounty * BOUNTY_MULT;
+      const paid = creep.sent ? reward : reward * BOUNTY_MULT;
       // only YOUR kills show gold and chime — an ally's bounty is not yours
       if (purse === player) {
         if (paid >= 1) pushFx({ kind:'num', x:creep.x, y:creep.y - .7, text:`+${Math.round(paid)}g`, until:simTime + .9, color:'#ffd86b' });
@@ -5653,6 +6235,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     }
     if (creep.splitCount) splitRosterCreep(creep);
   }
+  if(creep._root||creep._vine||creep.catalyst)trio.afterDamage(creep,tower,dmg,isDot);
 }
 /* One frost application: the ramp, the freeze, and the frostbite proc.
    Every Ice tower and the frost nova splash route through here, so the ramp is
@@ -6336,7 +6919,7 @@ function waterMoveSlow(creep){
   return Math.max(creep.waterTidalUntil>simTime?WATER.tidalSlow:0,waterPuddleCell(r,c,creep.half)?WATER.puddleSlow:0);
 }
 function waterReach(tower,stats,creep){return tower.raceId==='water'&&stats.groundOnly&&creep.air&&!waterMistActive(creep,tower)?stats.range*.5:stats.range;}
-function waterTargetRange(tower,stats,creep){return Math.hypot(creep.x-tower.c-.5,creep.y-tower.r-.5)<=waterReach(tower,stats,creep)+1e-9;}
+function waterTargetRange(tower,stats,creep){if(stats.fieldSkill&&tower.raceId==='wood'&&tower.tier<2)return Math.abs(Math.floor(creep.x)-tower.c)+Math.abs(Math.floor(creep.y)-tower.r)<=stats.range;return Math.hypot(creep.x-tower.c-.5,creep.y-tower.r-.5)<=waterReach(tower,stats,creep)+1e-9;}
 function canHitAir(tower,stats,creep){return !stats.groundOnly||tower.raceId==='water';}
 function waterEligible(tower,stats,creep){return creep.hp>0&&creep.half===halfOfRow(tower.r)&&(!creep.air||canHitAir(tower,stats,creep));}
 function waterDamage(tower,stats,creep,amount){
@@ -6352,7 +6935,7 @@ function waterInvalidatePath(creep){
   creep.state='walk';creep.blockTargetKey=null;
 }
 function waterRestoreFlight(creep){
-  if(creep.waterGroundUntil&&simTime>=creep.waterGroundUntil){
+  if(creep.waterGroundUntil&&!creep._sink&&!(creep.walkLeft>0)&&simTime>=creep.waterGroundUntil){
     creep.air=true;creep.waterGroundUntil=0;waterInvalidatePath(creep);
   }
 }
@@ -7151,6 +7734,7 @@ function updateTower(tower, dt) {
   }
   settleTowerRanks(tower);
   const beamStats = towerLiveStats(tower);
+  if(beamStats.fieldSkill)return trio.attack(tower,beamStats,dt);
   if(beamStats.special==='chaospulse'){
     tower.cooldown-=dt;
     if(tower.cooldown>0 || !pickTarget(tower,beamStats))return;
@@ -8803,6 +9387,7 @@ function simulate(dt) {
     if (pendingSpawns[i].at <= simTime && creeps.length < 280) { const s = pendingSpawns.splice(i, 1)[0]; spawningWaveIdx = s.waveIdx; spawnCreep(s.waveDef, s.half, s.side, false); spawningWaveIdx = null; }   // defer (don't drop) spawns when the board is saturated — endless perf floor
   }
   if (pendingSendBatches.length) drainSendBatches();
+  trio.tick(dt);
   tickElementFields();
   if (isRosterWars()) applyRosterAuras(dt);
   creeps.forEach((creep) => mpWithEffectSeat(mp.active?mpCreepSeatKey(creep):null,()=>updateCreep(creep, dt)));
@@ -9489,6 +10074,7 @@ function ninjaIdentityIconHtml(stats) {
 // Shared vector paths keep menu icons and map tower marks identical.
 const WIND_ICON_ART = {"windtornado":{"color":"#a9f5e9","paths":[[["M",2,5],["L",22,5],["L",6,10],["L",19,10],["L",9,15],["L",16,15],["L",11,21]]]},"windneedle":{"color":"#a6ecd9","paths":[[["M",3,9],["L",17,9]],[["M",2,13],["L",21,13],["L",16,8]],[["M",21,13],["L",16,18]],[["M",4,17],["L",11,17]]]},"windgale":{"color":"#82d8ff","paths":[[["M",21,7],["L",8,7],["Q",4,7,4,10]],[["M",21,12],["L",3,12],["L",7,8]],[["M",3,12],["L",7,16]],[["M",20,17],["L",12,17],["Q",9,17,9,20]]]},"windrazor":{"color":"#d3ffb0","paths":[[["M",5,19],["Q",5,8,14,3],["Q",10,11,5,19]],[["M",10,21],["Q",11,12,20,7],["Q",15,16,10,21]],[["M",3,10],["L",5,8]],[["M",18,3],["L",18,6]],[["M",16.5,4.5],["L",19.5,4.5]]]},"windvortex":{"color":"#c8bdff","paths":[[["M",12,12],["L",13.0,12.0],["L",13.13,12.26],["L",13.19,12.58],["L",13.15,12.93],["L",13.01,13.29],["L",12.77,13.63],["L",12.42,13.92],["L",11.97,14.12],["L",11.46,14.22],["L",10.91,14.18],["L",10.34,14.0],["L",9.81,13.68],["L",9.34,13.21],["L",8.98,12.62],["L",8.76,11.92],["L",8.71,11.15],["L",8.84,10.36],["L",9.16,9.59],["L",9.68,8.89],["L",10.37,8.3],["L",11.21,7.87],["L",12.16,7.64],["L",13.18,7.64],["L",14.2,7.87],["L",15.18,8.35],["L",16.05,9.06],["L",16.75,9.98],["L",17.24,11.07],["L",17.47,12.28],["L",17.43,13.54],["L",17.08,14.79],["L",16.45,15.97],["L",15.53,17.0],["L",14.39,17.81],["L",13.05,18.35],["L",11.59,18.59],["L",10.07,18.48],["L",8.59,18.02],["L",7.22,17.22],["L",6.04,16.11],["L",5.12,14.72],["L",4.53,13.14],["L",4.3,11.42],["L",4.48,9.66],["L",5.05,7.95],["L",6.02,6.39],["L",7.34,5.06],["L",8.96,4.04],["L",10.8,3.4],["L",12.78,3.19],["L",14.78,3.44]]]},"windtempest":{"color":"#ffe6a0","paths":[[["M",3,12],["L",8,6],["L",12,10],["L",16,6],["L",21,12]],[["M",12,10],["L",12,3]],[["M",9,6],["L",12,3],["L",15,6]],[["M",3,16],["L",17,16],["Q",22,16,20,19],["Q",19,21,17,19]],[["M",5,20],["L",12,20]]]}};
 const BUILDER_ICON_ART = {
+  ...trio.art,
   'Dusk Thorn':{color:'#d89afa',paths:[
     [['M',5,21],['Q',13,16,17,3],['Q',19,15,5,21]],
     [['M',11,17],['L',5,11],['L',12,13]],[['M',15,11],['L',21,7],['L',17,14]]]},
@@ -10752,6 +11338,7 @@ function drawEffect(ctx, effect) {
     const _cx = effect.x * CELL, _cy = effect.y * CELL;
     ctx.translate(_cx, _cy); ctx.scale(FX_SCALE, FX_SCALE); ctx.translate(-_cx, -_cy);
   }
+  if(effect.kind==='trio'){trio.draw(ctx,effect,remain);ctx.restore();return}
   if(effect.kind==='waterline'){
     if(effect.tsunami){
       const k=clamp01(1-remain/.4),dx=(effect.x2-effect.x1)*CELL,dy=(effect.y2-effect.y1)*CELL,d=Math.hypot(dx,dy)||1;
@@ -16276,8 +16863,14 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-01-tower-build-menu';
+const RELEASE_TAG = '2026-12-18-earth-wood-metal';
 const RELEASE_NOTES = [
+  { date:'2026-12-18', title:'Earth, Wood and Metal', items:[
+    'Earth • Cross three or four fissure axes. Use Sandstorm to land fliers, hold them in Quicksand and hit them with Seismic Wave. Rainfall and Sandstorm reach 9 cells.',
+    'Wood • Link trees along edges and corners. Worldtree turns nutrients into shared damage. Inspect connected towers to check growth.',
+    'Metal • Lodestone extracts fragments. Place a Forge beside two material towers, then inspect it to choose an alloy. Bleed deals damage as mobs move.',
+    'Refresh every player to EARTH · WOOD · METAL 58 before creating a room.'
+  ]},
   { date:'2026-12-01', title:'Compact tower Build menu', items:[
     'Tap a tower emblem or name to select it. Hold to open its stats. The panel stays open while you read. On a keyboard, focus the tower and press F2.'
   ]},

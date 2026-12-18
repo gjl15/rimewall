@@ -1,0 +1,84 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {boot,fundedArena}=require('../audit/runtime.cjs');
+function play(code){
+  return boot().value(`(()=>{
+    const r=SOUTH_TOP+6,x=12.5,y=r+.5;
+    function put(id,i,a=0,b=0,owner='player'){
+      const t=makeTower(r+b,12+a,id,i,owner);t.buildUntil=0;towers.set(t.key,t);return t;
+    }
+    function fire(t){t.cooldown=0;updateTower(t,.01)}
+    function tick(dt=.05){simTime+=dt;trio.tick(dt)}
+    ${code}
+  })()`);
+}
+
+test('All 20 towers register, attack and render in the real web simulation',()=>{
+  const rows=play(`
+    const out=[];
+    for(const id of ['earth','wood','metal'])for(const [i,s] of TOWERS[id].entries()){
+      towers.clear();trio.reset();creeps.length=0;effects.length=0;
+      const t=put(id,i),c=testCreep(x+1,y),hp=c.hp;
+      testCreep(x+2,y);tick();fire(t);
+      for(let n=0;n<65;n++){tick();trio.grow(c,.05)}
+      for(const e of effects)if(e.kind==='trio')drawEffect(document.createElement('canvas').getContext('2d'),e);
+      if(c.hp<hp&&Number.isFinite(c.hp)&&raceUnlocked(id)&&buildTowerEmblem(towerDef(id,i)).includes('data-builder-icon'))out.push(s.name);
+    }return out;`);
+  assert.equal(rows.length,20,rows.join(' / '));
+});
+test('Seismic pulse bands, grounded flier multiplier, air immunity and both 9-cell radii',()=>{
+ assert.deepEqual(play(`
+ const t=put('earth',0),a=testCreep(x+2,y),b=testCreep(x+3,y),c=testCreep(x+3,y+1),f=testCreep(x+2,y,{air:true}),g=testCreep(x+2,y,{waterGroundUntil:20});
+ fire(t);return [a,b,c,f,g].map(m=>1e6-m.hp).concat(TOWERS.water.at(-1).range,TOWERS.earth[3].range)`),[15,10,5,0,45,9,9]);
+});
+test('Two parallel fissures cannot substitute for a third axis. Major requires four.',()=>{
+ for(const [n,label] of [[2,[]],[3,['EARTHQUAKE']],[4,['MAJOR QUAKE']]]){
+  assert.deepEqual(play(`
+   testCreep(x,y);
+   for(const [i,j] of [[-2,0],[2,0],[0,-2],[-2,-2],[2,-2]].slice(0,${n+1}))fire(put('earth',1,i,j));
+   for(let k=0;k<20;k++)tick();return effects.filter(e=>e.text?.includes('QUAKE')).map(e=>e.text)`),label);
+ }
+});
+test('Sandstorm grounds after 15 hits. Sand holds takeoff until exit grace expires',()=>{
+ assert.deepEqual(play(`
+ const t=put('earth',3),m=testCreep(x+1,y,{air:true});
+ for(let i=0;i<14;i++)fire(t);const before=m.air;fire(t);const landed=!m.air;
+ fire(put('earth',2,-1));trio.sand(m,3);tick(1);waterRestoreFlight(m);const held=!m.air;
+ trio.walk(m,3);m.x+=5;trio.sand(m,.1);waterRestoreFlight(m);const grace=!m.air;
+ tick(3.1);waterRestoreFlight(m);return [before,landed,held,grace,m.air]`),[true,true,true,true,true]);
+});
+test('Worldtree links diagonally, overlap credits once, bridge sale suspends and reconnect restores',()=>{
+ assert.deepEqual(play(`
+ const tree=put('wood',6),bridge=put('wood',0,1,1),a=put('wood',1,2,2),b=put('wood',1,3,2);
+ tick();for(let i=0;i<20;i++)applyDamage(testCreep(x+2,y+3,{hp:1}),5,tree);tick();
+ const food=a.nutrients;const mult=towerLiveStats(b).dmg;
+ towers.delete(bridge.key);tick();const off=a.linked;put('wood',0,1,1);tick();return [food,mult,off,a.growth]`),[100,57.75,false,1]);
+});
+test('Wood roots rupture on external damage, then grant immunity',()=>{
+ assert.deepEqual(play(`
+ const t=put('wood',1),m=testCreep(x+1,y,{hp:1000,maxHp:1000});fire(t);trio.grow(m,1.5);applyDamage(m,100,null);
+ return [m.hp,m.rootUntil<=simTime,m.rootImmuneUntil>simTime]`),[845,true,true]);
+});
+test('Lodestone bleeds on movement, stops on roots and caps a lethal payout at one kill',()=>{
+ assert.deepEqual(play(`
+ const a=put('metal',0),t=put('metal',3,-1),m=testCreep(x+1,y);tick();fire(a);fire(t);
+ const hp=m.hp;m.rootUntil=simTime+1;moveAlong(m,{r,c:17},.5);const idle=m.hp===hp;
+ trio.walk(m,2);const loss=hp-m.hp;m.hp=1;trio.walk(m,2);trio.walk(m,2);return [idle,loss,m.hp,t.kills]`),[true,4,0,1]);
+});
+test('All six recipes consume both fragments once and lose access when an ingredient is sold',()=>{
+ for(let i=0;i<6;i++)assert.deepEqual(play(`
+ const t=put('metal',5),l=put('metal',3,-2),c=testCreep(x+2,y);
+ const [a,b]=[[0,1],[0,2],[0,4],[1,2],[1,4],[2,4]][${i}];
+ const left=put('metal',a,-1),right=put('metal',b,0,-1);
+ tick();fire(left);fire(right);fire(l);tick();const first=t.recipe;fire(t);tick();
+ const used=t.stockText;towers.delete(left.key);tick();return [first,used,t.recipe]`),[i,'Fe 0 · Ag 0 · Au 0 · Pt 0',-1]);
+});
+test('Guest can select only an available alloy and receives the authoritative selection',async()=>{
+ const {host,guest,flush}=await fundedArena();
+ host.run(`const forgeRow=SOUTH_TOP+6;
+ for(const [tier,col,row] of [[5,12,0],[0,11,0],[1,13,0],[2,12,1]]){
+ const t=makeTower(forgeRow+row,col,'metal',tier,'player');t.mapSeatKey='south:1';t.buildUntil=0;towers.set(t.key,t)}
+ trio.tick(.1);arenaBroadcast(true)`);flush();
+ guest.run("selectedGroupKeys=[idx(SOUTH_TOP+6,12)];towerAction('batch:alloy:3')");flush();
+ for(const side of [host,guest])assert.equal(side.run('towers.get(idx(SOUTH_TOP+6,12)).recipe'),3);
+});

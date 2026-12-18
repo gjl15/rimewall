@@ -1,3 +1,10 @@
+## 2026-12-18 — Earth, Wood and Metal 58
+
+- Earth now has Seismic Wave, Fissure, Quicksand, Sandstorm, Seismic Eruption and Quake. Cross three or four axes for earthquakes. Land fliers first. Sandstorm and Rainfall have a base radius of 9.
+- Wood connects across edges and corners. Worldtree activates growth, adds 5% damage per nutrient rank and triggers Flourish. Inspect a tower to see its connection.
+- Metal uses Iron, Silver, Gold and Platinum. Pair material towers beside a Forge and inspect it to choose an alloy. Add Lodestone to recover ammunition. Roots stop movement bleed.
+- Initial playtest tuning. Use the same version on both devices and create a new room.
+
 ## 2026-12-04 — Water rework
 
 - Ground-specialist Water towers hit air at 50% range; Mist restores full range for 3s. Mist grants the marking player's towers +10 percentage points crit chance, or +20 for Water.

@@ -96,7 +96,8 @@ test('build cards show one emblem and the full name on every tower picker', () =
       assert.deepEqual(cards.map(card => card[2].match(/class="build-name">([^<]+)<\/span>/)[1]), names);
       for (const [, , contents] of cards) {
         assert.match(contents, /class="build-emblem[^"]*" aria-hidden="true"/);
-        assert.doesNotMatch(contents, /<small\b|<b\b|<i\b|\b(?:dps|gold|lumber)\b/i);
+        // Gold Gilder is a tower name. Keep checking every other part of the card for prices.
+        assert.doesNotMatch(contents.replaceAll('Gold Gilder','Gilder'), /<small\b|<b\b|<i\b|\b(?:dps|gold|lumber)\b/i);
       }
       assert.doesNotMatch(markup, /class="sheet-detail"/);
     }
