@@ -92,25 +92,40 @@ function spineAt(s, pose){ const t = pose.t, u = pose.und;
   return [x, y, z]; }
 function defaultPose(){ return { t:0, und:1, flap:0, fold:0, curl:0, jaw:0, yaw:0, pitch:0, limp:0, dangle:0, pouch:1, billow:0, hs:0, tb1:0, tb2:0 }; }
 function makeDragon(cfg){
-  const NS = 60, RS = 18;
+  const NS = 128, RS = 40;   // v7: twice the rings and sides, so the silhouette curves instead of faceting
   let rec = true, vi = 0, PA = null;
   const P = [], C = [], UV = [], I = [];
   const vtx = (p, col, mat, u, v) => { if (rec) { P.push(p[0], p[1], p[2]); C.push(col[0], col[1], col[2], mat); UV.push(u, v); } else { PA[vi*3] = p[0]; PA[vi*3+1] = p[1]; PA[vi*3+2] = p[2]; } return vi++; };
   const tri = (a, b, c) => { if (rec) I.push(a, b, c); };
   const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
-  function tube(pts, radii, n, col, mat){
-    let prev = -1;
+  const WELD = [];   // v7: ring seams share a normal, so no lit crease runs down the body
+  function tube(pts, radii, n, col, mat, ulen){
+    let prev = -1; const uk = ulen === undefined ? 0.5 : ulen / Math.max(1, pts.length - 1);
     for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i-1)], b = pts[Math.min(pts.length-1, i+1)]; const T = V.norm(V.sub(b, a));
       const ref = Math.abs(T[1]) < 0.9 ? [0,1,0] : [1,0,0]; const R = V.norm(V.cross(ref, T)), U = V.cross(T, R); const base = vi;
-      for (let k = 0; k < n; k++) { const ang = k / n * Math.PI * 2; vtx(V.add(pts[i], V.add(V.mul(R, Math.cos(ang) * radii[i]), V.mul(U, Math.sin(ang) * radii[i]))), col, mat, i * 0.5, k / n); }
+      for (let k = 0; k < n; k++) { const ang = k / n * Math.PI * 2; vtx(V.add(pts[i], V.add(V.mul(R, Math.cos(ang) * radii[i]), V.mul(U, Math.sin(ang) * radii[i]))), col, mat, i * uk, k / n); }
       if (prev >= 0) for (let k = 0; k < n; k++) quad(prev + k, prev + (k+1) % n, base + (k+1) % n, base + k);
       prev = base; }
-    const tip = vtx(V.add(pts[pts.length-1], V.mul(V.norm(V.sub(pts[pts.length-1], pts[pts.length-2])), radii[radii.length-1] * 3 + 0.1)), col, mat, pts.length * 0.5, 0);
+    const tip = vtx(V.add(pts[pts.length-1], V.mul(V.norm(V.sub(pts[pts.length-1], pts[pts.length-2])), radii[radii.length-1] * 3 + 0.1)), col, mat, pts.length * uk, 0);
     for (let k = 0; k < n; k++) tri(prev + k, prev + (k+1) % n, tip);
   }
   const octa = (c, r, col, mat) => { const b = vi; const d = [[r,0,0],[-r,0,0],[0,r,0],[0,-r,0],[0,0,r],[0,0,-r]]; for (const q of d) vtx(V.add(c, q), col, mat, 0, 0);
     [[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]].forEach(([a, e, f]) => tri(b+a, b+e, b+f)); };
   const mix3 = (a, b, k) => [a[0] + (b[0]-a[0])*k, a[1] + (b[1]-a[1])*k, a[2] + (b[2]-a[2])*k];
+  /* v7 detail helpers. Catmull-Rom through a few control points, so limbs and horns bend instead of kinking at each joint */
+  const crPts = (pts, sub) => { const out = [], n = pts.length;
+    for (let i = 0; i < n - 1; i++) { const p0 = pts[Math.max(0, i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(n-1, i+2)];
+      for (let j = 0; j < sub; j++) { const t = j / sub, t2 = t * t, t3 = t2 * t;
+        out.push([0, 1, 2].map((a) => 0.5 * (2*p1[a] + (-p0[a] + p2[a]) * t + (2*p0[a] - 5*p1[a] + 4*p2[a] - p3[a]) * t2 + (-p0[a] + 3*p1[a] - 3*p2[a] + p3[a]) * t3))); } }
+    out.push(pts[n-1].slice()); return out; };
+  const crRad = (r, sub) => { const out = []; for (let i = 0; i < r.length - 1; i++) for (let j = 0; j < sub; j++) out.push(r[i] + (r[i+1] - r[i]) * j / sub); out.push(r[r.length-1]); return out; };
+  const stube = (pts, radii, n, col, mat, sub) => tube(crPts(pts, sub), crRad(radii, sub), n, col, mat, (pts.length - 1) * 0.5);   // same surface coordinates as the coarse tube, so the scales keep their size
+  const sphere = (c, r, col, mat, la, lo) => { const b = vi;
+    for (let i = 0; i <= la; i++) { const th = Math.PI * i / la; for (let j = 0; j < lo; j++) { const ph = 2 * Math.PI * j / lo; vtx([c[0] + r * Math.sin(th) * Math.cos(ph), c[1] + r * Math.cos(th), c[2] + r * Math.sin(th) * Math.sin(ph)], col, mat, i / la, j / lo); } }   // laid out like a tube's coordinates, so the scales match the limb they sit on
+    for (let i = 0; i < la; i++) for (let j = 0; j < lo; j++) { const a = b + i * lo + j, a2 = b + i * lo + (j + 1) % lo; quad(a, a + lo, a2 + lo, a2); } };
+  // a four-sided spike with a real base, not a flat card that vanishes edge-on
+  const spike = (base, dA, dB, tip, col, colT, mat) => { const b = vi; vtx(V.add(base, dA), col, mat, 0, 0); vtx(V.add(base, dB), col, mat, 0, 0); vtx(V.sub(base, dA), col, mat, 0, 0); vtx(V.sub(base, dB), col, mat, 0, 0);
+    const t = vtx(tip, colT, mat, 0, 1); for (let k = 0; k < 4; k++) tri(b + k, b + (k + 1) % 4, t); };
   let out = {};
   const prof0 = prof, B = cfg.body || {};
   function gen(pose){
@@ -129,27 +144,43 @@ function makeDragon(cfg){
         if (s < 0.10 && sa < -0.02 && pose.jaw > 0) p = rotAround(p, hinge, jawAxis, pose.jaw * (0.4 + 0.6 * (0.10 - s) / 0.10 + 0.4));
         const col = mouth ? [0.32, 0.04, 0.04] : sa > 0.3 ? mix3(cfg.flank, cfg.dorsal, Math.min(1, (sa - 0.3) / 0.4)) : sa < -0.4 ? mix3(cfg.flank, cfg.belly, Math.min(1, (-sa - 0.4) / 0.3)) : cfg.flank;
         vtx(p, col, mouth ? 7 : 6, s * DL, k / RS); }
+      if (rec) WELD.push([ringBase + i * (RS + 1), ringBase + i * (RS + 1) + RS]);
       if (i > 0) { const a0 = ringBase + (i - 1) * (RS + 1), b0 = ringBase + i * (RS + 1); for (let k = 0; k < RS; k++) quad(a0 + k, b0 + k, b0 + k + 1, a0 + k + 1); } }
-    const snout = vtx(V.add(sp[0], V.add(V.mul(fr[0][0], 1.6), V.mul(fr[0][2], -0.25))), cfg.flank, 6, 0, 0.25); for (let k = 0; k < RS; k++) tri(snout, ringBase + k + 1, ringBase + k);
+    // v7: a rounded muzzle, five rings closing over the nose, not a fan to a point
+    { const [T0, R0, U0] = fr[0], [w0, h0] = prof(ss[0]), NC = 5, L = 1.5; let prev = ringBase;
+      for (let c = 1; c <= NC; c++) { const th = c / NC * Math.PI / 2, base = vi, cs = Math.cos(th), sn = Math.sin(th);
+        for (let k = 0; k <= RS; k++) { const a = k / RS * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+          let p = V.add(sp[0], V.add(V.mul(T0, L * sn), V.add(V.mul(R0, ca * w0 * cs), V.mul(U0, sa * h0 * cs - 0.25 * sn))));
+          if (sa < -0.02 && pose.jaw > 0) p = rotAround(p, hinge, jawAxis, pose.jaw * 1.4);
+          const mouth = Math.abs(sa) < 0.24 * cs + 0.02;
+          const col = mouth ? [0.32, 0.04, 0.04] : sa > 0.3 ? mix3(cfg.flank, cfg.dorsal, Math.min(1, (sa - 0.3) / 0.4)) : sa < -0.4 ? mix3(cfg.flank, cfg.belly, Math.min(1, (-sa - 0.4) / 0.3)) : cfg.flank;
+          vtx(p, col, mouth ? 7 : 6, -0.1 * c, k / RS); }
+        if (rec) WELD.push([base, base + RS]);
+        for (let k = 0; k < RS; k++) quad(base + k, prev + k, prev + k + 1, base + k + 1); prev = base; }
+      for (const sd of [-1, 1]) { const th = 0.62, q = V.add(sp[0], V.add(V.mul(T0, L * Math.sin(th)), V.add(V.mul(R0, sd * w0 * Math.cos(th) * 0.5), V.mul(U0, h0 * Math.cos(th) * 0.72 - 0.25 * Math.sin(th))))); sphere(q, 0.1, [0.02, 0.02, 0.02], 7, 4, 8); } }   // nostrils, set into the top of the muzzle
     const tl = ringBase + (NS - 1) * (RS + 1), tip = vtx(V.add(sp[NS-1], V.mul(fr[NS-1][0], -0.8)), cfg.dorsal, 6, DL, 0.25); for (let k = 0; k < RS; k++) tri(tip, tl + k, tl + k + 1);
     const at = (s) => { const i = idxOf(s); return { p:sp[i], T:fr[i][0], R:fr[i][1], U:fr[i][2], w:prof(s)[0], h:prof(s)[1] }; };
     // teeth: an upper row hanging, a lower row that rides the jaw
     for (const side of [-1, 1]) for (let j = 0; j < 5; j++) { const q = at(0.012 + 0.017 * j), base = V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.92), V.mul(q.U, -0.06 * q.h)));
-      const a = vtx(V.add(base, V.mul(q.T, 0.16)), cfg.bone, 8, 0, 0), b = vtx(V.add(base, V.mul(q.T, -0.16)), cfg.bone, 8, 0, 0), c = vtx(V.add(base, V.mul(q.U, -0.5)), cfg.bone, 8, 0, 0); tri(a, b, c);
+      spike(base, V.mul(q.T, 0.16), V.mul(q.R, 0.1), V.add(base, V.mul(q.U, -0.5)), cfg.bone, cfg.bone, 8);
       let lb = V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.85), V.mul(q.U, -0.3 * q.h))); let lt = V.add(lb, V.mul(q.U, 0.42));
       if (pose.jaw > 0) { const ang = pose.jaw * (0.4 + 0.6 * (0.10 - (0.012 + 0.017 * j)) / 0.10 + 0.4); lb = rotAround(lb, hinge, jawAxis, ang); lt = rotAround(lt, hinge, jawAxis, ang); }
-      const d = vtx(V.add(lb, V.mul(q.T, 0.14)), cfg.bone, 8, 0, 0), e = vtx(V.add(lb, V.mul(q.T, -0.14)), cfg.bone, 8, 0, 0), f = vtx(lt, cfg.bone, 8, 0, 0); tri(d, e, f); }
+      spike(lb, V.mul(q.T, 0.14), V.mul(q.R, 0.09), lt, cfg.bone, cfg.bone, 8); }
     // eyes and the brow over them
-    for (const side of [-1, 1]) { const q = at(0.05); octa(V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.8), V.mul(q.U, q.h * 0.34))), 0.24, cfg.eye, 1);
-      const b0 = V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.86), V.mul(q.U, q.h * 0.62))); const b = vi;
-      vtx(V.add(b0, V.mul(q.T, 0.55)), cfg.dorsal, 6, 1, 0.3); vtx(V.add(b0, V.mul(q.T, -0.6)), cfg.dorsal, 6, 2, 0.3); vtx(V.add(b0, V.add(V.mul(q.R, side * 0.35), V.mul(q.U, 0.2))), cfg.dorsal, 6, 1.5, 0.35); tri(b, b + 1, b + 2); }
+    for (const side of [-1, 1]) { const q = at(0.05); sphere(V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.84), V.mul(q.U, q.h * 0.32))), 0.27, cfg.eye, 1, 8, 12);
+      const b0 = V.add(q.p, V.add(V.mul(q.R, side * q.w * 0.86), V.mul(q.U, q.h * 0.62)));   // v7: a heavy brow ridge with a hooded edge, not one triangle
+      stube([V.add(b0, V.mul(q.T, 0.7)), V.add(b0, V.add(V.mul(q.R, side * 0.2), V.mul(q.U, 0.12))), V.add(b0, V.add(V.mul(q.T, -0.75), V.mul(q.U, 0.08)))], [0.07, 0.2, 0.06], 8, cfg.dorsal, 6, 4);
+      for (let j = 0; j < 3; j++) { const cb = V.add(q.p, V.add(V.mul(q.R, side * q.w * (0.95 - 0.04 * j)), V.add(V.mul(q.U, -q.h * 0.15), V.mul(q.T, -0.5 - 0.45 * j))));   // cheek spurs along the jaw line
+        spike(cb, V.mul(q.T, 0.14), V.mul(q.U, 0.1), V.add(cb, V.add(V.mul(q.R, side * 0.22), V.mul(q.T, -0.55 - 0.1 * j))), cfg.dorsal, cfg.bone, 8); } }
     // horns
     for (const [s0, side, up, len, outK, r0] of cfg.horns) { const q = at(s0), root = V.add(q.p, V.add(V.mul(q.U, q.h * 0.55), V.mul(q.R, side * q.w * 0.5))); const pts = [], rad = [];
       for (let k = 0; k <= 5; k++) { const u = k / 5; pts.push(V.add(root, V.add(V.mul(q.T, -len * u), V.add(V.mul(q.U, up * len * u * (1 - 0.7 * u)), V.mul(q.R, side * outK * len * u))))); rad.push(r0 * (1 - u * 0.9)); }
-      tube(pts, rad, 6, cfg.bone, 8); }
+      stube(pts, rad, 12, cfg.bone, 8, 3); }
     // the dorsal ridge
     for (let s = 0.11; s < 0.93; s += 0.03) { const q = at(s), hs = (0.35 + 1.0 * prof(s)[0] / 2.2) * cfg.spike, b = V.add(q.p, V.mul(q.U, q.h * 0.9));
-      const a = vtx(V.add(b, V.mul(q.T, 0.38)), cfg.dorsal, 8, s * DL, 0), c = vtx(V.add(b, V.mul(q.T, -0.38)), cfg.dorsal, 8, s * DL, 0), d = vtx(V.add(b, V.add(V.mul(q.U, hs), V.mul(q.T, -0.6 * hs))), cfg.bone, 8, s * DL, 1); tri(a, d, c); }
+      spike(b, V.mul(q.T, 0.38), V.mul(q.R, 0.1 + 0.06 * hs), V.add(b, V.add(V.mul(q.U, hs), V.mul(q.T, -0.6 * hs))), cfg.dorsal, cfg.bone, 8);
+      const q2 = at(s + 0.015), b2 = V.add(q2.p, V.mul(q2.U, q2.h * 0.9)), h2 = hs * 0.45;   // a small spine between each pair of big ones
+      spike(b2, V.mul(q2.T, 0.2), V.mul(q2.R, 0.07), V.add(b2, V.add(V.mul(q2.U, h2), V.mul(q2.T, -0.6 * h2))), cfg.dorsal, cfg.bone, 8); }
     // v4: two legs, not four. The wings ARE the arms (bat, pterosaur): six limbs is an insect's body plan.
     // Hind legs with heavy haunches, trailing back under the tail in flight like a bird's, swinging down and forward in a hover.
     const LEG = {};
@@ -160,9 +191,10 @@ function makeDragon(cfg){
       const ankle = V.add(knee, L3(V.add(V.mul(q.U, -0.25 * lk), V.mul(q.T, -1.6 * lk)), V.add(V.mul(q.U, -1.3 * lk), V.mul(q.T, -0.5 * lk))));
       const toe = V.add(ankle, L3(V.add(V.mul(q.U, -0.1 * lk), V.mul(q.T, -0.9 * lk)), V.add(V.mul(q.U, -0.3 * lk), V.mul(q.T, 0.9 * lk))));
       LEG[side] = { hip, knee, ankle };
-      tube([hip, V.lerp(hip, knee, 0.5), knee, ankle, toe], [1.05 * lk, 0.82 * lk, 0.55 * lk, 0.36 * lk, 0.2 * lk], 8, cfg.flank, 6);
+      stube([hip, V.lerp(hip, knee, 0.5), knee, ankle, toe], [1.05 * lk, 0.82 * lk, 0.55 * lk, 0.36 * lk, 0.2 * lk], 16, cfg.flank, 6, 4);
       for (let c = -1; c <= 1; c++) { const cb = V.add(toe, V.mul(q.R, c * 0.26 * lk)), tf = V.norm(V.sub(toe, ankle));
-        const a = vtx(V.add(cb, V.mul(q.U, 0.12)), cfg.bone, 8, 0, 0), b = vtx(V.add(cb, V.mul(q.R, 0.12)), cfg.bone, 8, 0, 0), e = vtx(V.add(cb, V.add(V.mul(tf, 0.7 * lk), V.mul(q.U, -0.35 * lk))), cfg.bone, 8, 0, 0); tri(a, b, e); tri(b, a, e); } }
+        const tip = V.add(cb, V.add(V.mul(tf, 0.7 * lk), V.mul(q.U, -0.35 * lk)));
+        stube([cb, V.add(cb, V.add(V.mul(tf, 0.42 * lk), V.mul(q.U, -0.05 * lk))), tip], [0.11 * lk, 0.07 * lk, 0.015], 7, cfg.bone, 8, 3); } }   // hooked talons
     // the wings
     const wq = at(0.31), mouthLocal = V.add(at(0.0).p, V.add(V.mul(at(0.0).T, 1.0), V.mul(at(0.0).U, -0.35)));
     out.wingTips = [];
@@ -176,13 +208,13 @@ function makeDragon(cfg){
       const wd = V.norm(V.add(V.mul(D2, 1 - fold * 0.7), V.mul(wq.T, 0.28 - fold * 1.1)));
       const wrist = V.add(elbow, V.mul(wd, 6.2 * cw * (1 - fold * 0.3)));
       const Nw = V.mul(V.norm(V.cross(D2, wq.T)), -side);
-      const betas = [0.12, 0.52, 0.95, 1.4], lens = [7.0, 7.8, 6.6, 5.2], K = 6, J = 4;
+      const betas = [0.12, 0.52, 0.95, 1.4], lens = [7.0, 7.8, 6.6, 5.2], K = 15, J = 10;   // v7: 2.5x the membrane grid
       const fingers = betas.map((b, f) => { let dir = V.norm(V.add(V.mul(D3, Math.cos(b)), V.mul(back, Math.sin(b)))); dir = V.norm(V.lerp(dir, back, fold * 0.75));
         const pts = []; for (let k = 0; k <= K; k++) { const u = k / K; pts.push(V.add(wrist, V.add(V.mul(dir, lens[f] * cw * u * (1 - fold * 0.5)), V.mul(Nw, pose.curl * lens[f] * cw * u * u * 0.14)))); } return pts; });
       out.wingTips.push(fingers[1][K]);
       const bill = -pose.billow;
       const panel = (A, B, pi) => { const base = vi;
-        for (let k = 0; k <= K; k++) for (let j = 0; j <= J; j++) { const v = j / J, sc = 1 - 0.22 * Math.sin(Math.PI * v) * (k / K);
+        for (let k = 0; k <= K; k++) for (let j = 0; j <= J; j++) { const v = j / J, sc = 1 - 0.3 * Math.sin(Math.PI * v) * Math.pow(k / K, 1.5);   // v7: a deeper scallop between the fingers
           const kk = Math.min(K, k * sc); const k0 = Math.floor(kk), k1 = Math.min(K, k0 + 1), fk = kk - k0;
           const pa = V.lerp(A[k0], A[k1], fk), pb = V.lerp(B[k0], B[k1], fk);
           let p = V.lerp(pa, pb, v); p = V.add(p, V.mul(Nw, Math.sin(Math.PI * v) * Math.sin(Math.PI * k / K) * (0.7 * bill - 0.45) * cw));   // billow, and a constant sag between the fingers
@@ -196,20 +228,22 @@ function makeDragon(cfg){
       const f3 = fingers[3].map((p, k) => V.lerp(k === 0 ? elbow : p, p, k === 0 ? 0 : 1)); f3[0] = wrist;
       const inner = []; for (let k = 0; k <= K; k++) inner.push(V.lerp(V.lerp(elbow, S0, 0.0), flank[k], 0));
       panel(fingers[3], flank.map((p, k) => k === 0 ? V.lerp(S0, wrist, 0.35) : p), 3);
-      tube([S0, V.lerp(S0, elbow, 0.5), elbow, wrist], [1.6 * cw, 1.2 * cw, 0.88 * cw, 0.66 * cw], 8, cfg.dorsal, 6);
-      octa(elbow, 1.15 * cw, cfg.dorsal, 6); octa(wrist, 0.95 * cw, cfg.dorsal, 6);   // knuckles at the elbow and wrist
-      for (let f = 0; f < 4; f++) tube(fingers[f].filter((_, k) => k % 2 === 0), [0.6, 0.42, 0.24, 0.07].map((r) => r * cw), 5, cfg.dorsal, 6);
-      const tc = vi; vtx(V.add(wrist, V.mul(wq.U, 0.2)), cfg.bone, 8, 0, 0); vtx(V.add(wrist, V.mul(wq.U, -0.2)), cfg.bone, 8, 0, 0); vtx(V.add(wrist, V.add(V.mul(wq.T, 2.0 * cw), V.mul(wq.U, 0.4))), cfg.bone, 8, 0, 0); tri(tc, tc + 1, tc + 2); tri(tc + 1, tc, tc + 2);   // the thumb claw
+      stube([S0, V.lerp(S0, elbow, 0.5), elbow, wrist], [1.6 * cw, 1.2 * cw, 0.88 * cw, 0.66 * cw], 16, cfg.dorsal, 6, 4);
+      sphere(elbow, 0.9 * cw, cfg.dorsal, 6, 8, 14); sphere(wrist, 0.7 * cw, cfg.dorsal, 6, 8, 14);   // knuckles at the elbow and wrist
+      for (let f = 0; f < 4; f++) stube(fingers[f].filter((_, k) => k % 5 === 0), [0.6, 0.42, 0.24, 0.07].map((r) => r * cw), 9, cfg.dorsal, 6, 4);
+      stube([wrist, V.add(wrist, V.add(V.mul(wq.T, 1.1 * cw), V.mul(wq.U, 0.45 * cw))), V.add(wrist, V.add(V.mul(wq.T, 2.0 * cw), V.mul(wq.U, 0.25 * cw)))], [0.24 * cw, 0.14 * cw, 0.02], 7, cfg.bone, 8, 3);   // the thumb claw, hooked
     }
     // the tail's spade
-    { const q = at(0.985), b = vtx(q.p, cfg.dorsal, 8, 0, 0); const l = vtx(V.add(q.p, V.add(V.mul(q.R, 1.4), V.mul(q.T, -0.6))), cfg.mem, 8, 0, 0), e = vtx(V.add(q.p, V.mul(q.T, -2.4)), cfg.mem, 8, 0, 0), r = vtx(V.add(q.p, V.add(V.mul(q.R, -1.4), V.mul(q.T, -0.6))), cfg.mem, 8, 0, 0); tri(b, l, e); tri(b, e, r); }
+    { const q = at(0.985), c0 = V.add(q.p, V.mul(q.T, -0.9)), ring = [q.p, V.add(q.p, V.add(V.mul(q.R, 1.4), V.mul(q.T, -0.6))), V.add(q.p, V.mul(q.T, -2.4)), V.add(q.p, V.add(V.mul(q.R, -1.4), V.mul(q.T, -0.6)))];   // v7: a spade with thickness
+      const b = vi; ring.forEach((p, k) => vtx(p, k ? cfg.mem : cfg.dorsal, 8, 0, 0)); const up = vtx(V.add(c0, V.mul(q.U, 0.22)), cfg.dorsal, 8, 0, 0), dn = vtx(V.add(c0, V.mul(q.U, -0.22)), cfg.dorsal, 8, 0, 0);
+      for (let k = 0; k < 4; k++) { tri(b + k, b + (k + 1) % 4, up); tri(b + (k + 1) % 4, b + k, dn); } }
     // the whelps riding in the pouch
     if (cfg.pouch) for (let k = 0; k < 4; k++) { const q = at(0.375 + 0.032 * k), r = 0.0001; /* the real whelps ride here now */ const hd = V.add(q.p, V.add(V.mul(q.U, -q.h * 1.62), V.add(V.mul(q.R, (k - 1.5) * 0.7), V.mul(q.T, 0.3))));
       octa(hd, r, [0.14, 0.62, 0.62], 6); octa(V.add(hd, V.mul(q.T, r * 1.1)), r * 0.55, [0.14, 0.62, 0.62], 6);
       for (const sd of [-1, 1]) octa(V.add(hd, V.add(V.mul(q.R, sd * r * 0.6), V.add(V.mul(q.T, r * 0.55), V.mul(q.U, r * 0.25)))), r * 0.2, [1, 0.8, 0.3], 1); }
     out.mouth = mouthLocal; out.head = at(0.05).p; out.chest = at(0.38).p;
   }
-  gen(defaultPose()); rec = false;
+  gen(defaultPose()); rec = false; if (vi > 65535) throw new Error('dragon mesh too big for 16-bit indices: ' + vi);
   const nv = vi; PA = new Float32Array(P); const NA = new Float32Array(nv * 3);
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const pb = buffer(PA, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); attrib(0, pb, 3);
@@ -223,6 +257,7 @@ function makeDragon(cfg){
         const e1x = PA[b]-PA[a], e1y = PA[b+1]-PA[a+1], e1z = PA[b+2]-PA[a+2], e2x = PA[c]-PA[a], e2y = PA[c+1]-PA[a+1], e2z = PA[c+2]-PA[a+2];
         const nx = e1y*e2z - e1z*e2y, ny = e1z*e2x - e1x*e2z, nz = e1x*e2y - e1y*e2x;
         NA[a]+=nx; NA[a+1]+=ny; NA[a+2]+=nz; NA[b]+=nx; NA[b+1]+=ny; NA[b+2]+=nz; NA[c]+=nx; NA[c+1]+=ny; NA[c+2]+=nz; }
+      for (const [a, b] of WELD) for (let j = 0; j < 3; j++) { const v = NA[a*3+j] + NA[b*3+j]; NA[a*3+j] = v; NA[b*3+j] = v; }
       gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PA); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, NA); } };
 }
 const CFG = {

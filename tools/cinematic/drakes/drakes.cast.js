@@ -4,15 +4,15 @@
    ===================================================================================================== */
 const CAST = [
   // a wide V, spaced for real wingspans (an Elder spans ~15 units, the Siege Drake ~29)
-  { id:'mother', cfg:'mother', sc:0.46, form:[0, 0.5, 21], death:26.4, split:true, ph:0.3, fly:{ f:0.46, n:3, g:2.6, up:0.78, dn:-0.5 } },
-  { id:'e1', cfg:'elder', sc:0.37, form:[-16, 1.2, 10], death:20.2, ph:1.1, fly:{ f:0.52, n:3, g:2.2, up:0.76, dn:-0.48 } },
-  { id:'e2', cfg:'elder', sc:0.37, form:[36, 2.5, 3], death:21.6, ph:2.0, fly:{ f:0.5, n:3, g:2.4, up:0.76, dn:-0.48 } },
-  { id:'e3', cfg:'elder', sc:0.37, form:[-30, -1.5, -3], death:23.0, ph:2.7, fly:{ f:0.54, n:3, g:2.0, up:0.76, dn:-0.48 } },
-  { id:'e4', cfg:'elder', sc:0.37, form:[8, -2.5, -8], death:24.3, ph:3.6, fly:{ f:0.51, n:3, g:2.3, up:0.76, dn:-0.48 } },
-  { id:'siege', cfg:'siege', sc:0.62, form:[20, 4.5, 14], ph:0, fly:{ f:0.34, n:2, g:3.2, up:0.82, dn:-0.52 } },
+  { id:'mother', cfg:'mother', sc:0.6, form:[0, 0.5, 21], death:26.4, split:true, ph:0.3, fly:{ f:0.46, n:3, g:2.6, up:0.78, dn:-0.5 } },
+  { id:'e1', cfg:'elder', sc:0.48, form:[-16, 1.2, 10], death:20.2, ph:1.1, fly:{ f:0.52, n:3, g:2.2, up:0.76, dn:-0.48 } },
+  { id:'e2', cfg:'elder', sc:0.48, form:[36, 2.5, 3], death:21.6, ph:2.0, fly:{ f:0.5, n:3, g:2.4, up:0.76, dn:-0.48 } },
+  { id:'e3', cfg:'elder', sc:0.48, form:[-30, -1.5, -3], death:23.0, ph:2.7, fly:{ f:0.54, n:3, g:2.0, up:0.76, dn:-0.48 } },
+  { id:'e4', cfg:'elder', sc:0.48, form:[8, -2.5, -8], death:24.3, ph:3.6, fly:{ f:0.51, n:3, g:2.3, up:0.76, dn:-0.48 } },
+  { id:'siege', cfg:'siege', sc:0.8, form:[20, 4.5, 14], ph:0, fly:{ f:0.34, n:2, g:3.2, up:0.82, dn:-0.52 } },
 ];
 const WSLOT = [[-11, 1.5, -4], [11, 2.2, -3], [-6, -2.2, -12], [6, -1.6, -11]];
-for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.2, born:26.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.2, n:4, g:1.1, up:0.75, dn:-0.5 } });
+for (let i = 0; i < 4; i++) CAST.push({ id:'w' + i, cfg:'whelp', sc:0.24, born:26.4, slot:WSLOT[i], ph:i * 1.7 + 0.4, wi:i, fly:{ f:1.2, n:4, g:1.1, up:0.75, dn:-0.5 } });
 /* ---------------- how they fly ----------------
    A slow, full downstroke (58% of the beat, wings spread and cupped against the air), then a quicker
    upstroke with the wrist and elbow folded and the span drawn in. A few beats, then a glide on held wings.

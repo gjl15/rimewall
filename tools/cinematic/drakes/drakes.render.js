@@ -194,7 +194,7 @@ const SH = (() => {
 })();
 // model viewer for design work: ?view=<cast id>:<side|front|top|q|back>[:dist] puts the camera on one dragon (never used by the film)
 const VIEW = (Q.get('view') || '').split(':');
-function viewCam(t){ const s = stateOf(BY[VIEW[0]], t), d = Number(VIEW[2]) || 24 * s.c.sc / 0.37, k = VIEW[1] || 'side';
+function viewCam(t){ const s0 = stateOf(BY[VIEW[0]], t), s = VIEW[3] === 'head' ? Object.assign({}, s0, { p:probeAt(BY[VIEW[0]], t).head }) : s0, d = Number(VIEW[2]) || 24 * s.c.sc / 0.37, k = VIEW[1] || 'side';
   const dir = k === 'front' ? V.add(s.F, V.mul(s.U, 0.12)) : k === 'top' ? V.add(s.U, V.mul(s.F, -0.02)) : k === 'back' ? V.add(V.mul(s.F, -1), V.mul(s.U, 0.3)) : k === 'q' ? V.add(V.add(s.F, s.R), V.mul(s.U, 0.6)) : V.add(s.R, V.mul(s.U, 0.3));
   const eye = V.add(s.p, V.mul(V.norm(dir), d)); return { eye, at:s.p, fov:32, focus:d, aper:0.05, roll:0 }; }
 /* v6: after she lands, the Siege Drake hovers over her and the whelps scatter; a fixed offset put his wing through the lens.
