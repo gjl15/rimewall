@@ -9,6 +9,65 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 18, 2026 — Abdy's builder designs, part 3: Metal and Wood (Claude)
+
+Two new builders from Abdy's sheets, appended after Sports so no existing race, synergy or multiplayer code
+moves. Both are unlocked in this test build. Metal is rose-gold and rends heavy armour (weak into
+unarmored); Wood is green and thorns light armour (weak into fortified).
+
+**Metal — fragments and bleeding.** Every Metal hit embeds a fragment in its target (up to 10; each new one
+keeps them all for another 8s), shown as slivers round the creep.
+
+- **Iron Needle** (10g): a cheap spike that embeds a fragment every hit.
+- **Silver Mirror** (40g): each shot glances off its mark into up to 2 more creeps within 2.2 cells, for 70%
+  and then 49%, never the same creep twice. Every creep it touches takes a fragment.
+- **Gold Gilder** (100g): gilds its mark for 4s. A gilded creep takes 12% more from every tower (it does not
+  stack) and pays 25% more bounty if it dies gilded.
+- **Lodestone** (200g): a pulse over its reach, ground and air. It strikes the creep furthest along, then rips
+  every fragment out of every creep in reach: 12% of its damage per fragment, and the hole becomes a **wound**
+  that bleeds 3% of its damage per fragment for every cell the creep *walks*, for 6 cells. A creep that is
+  rooted, stunned or frozen does not bleed. A stronger wound replaces a weaker one; they never stack.
+- **Metalstorm** (350g): its mark and every creep within 1.8 cells (60%), each left with a fragment.
+- **Forge** (170g sidegrade): a weak shot of its own, but every Metal tower of yours within 2 cells embeds 2
+  fragments a hit and deals 15% more.
+
+**Wood — roots, seeds and a growing forest.**
+
+- **Thorn Tree** (10g): a ring of thorns around itself, ground and air: full damage within 1 cell, 70%
+  within 2, 50% at the edge.
+- **Rootbinder** (40g): roots a ground creep for 1.5s and squeezes it for 60% of the hit a second while it is
+  held; when it breaks free it ruptures for 50%. Then 3s before it can be rooted again. Bosses are slowed 40%
+  instead. It picks creeps it can actually root.
+- **Seedspitter** (100g): plants a seed (3 at most in one creep) that grows: 10% of the hit a second, then
+  15%, then 25%. At 6s, or if its host dies, it scatters a seed into each of the 2 nearest creeps. Those deal
+  half and never spread again, so a pack cannot chain forever.
+- **Vineweaver** (200g): ties its mark to up to 3 creeps within 2 cells for 5s. They all walk at the slowest
+  one's pace, and 10% of any direct hit on one lands on each of the others. Shared damage is never shared
+  again, and damage over time never is. The vines are drawn between them.
+- **Worldtree** (350g): crushes its mark and every ground creep within 1.5 cells (60%). It is the **Heart of
+  the Forest**: while you own one, every creep your Wood towers kill feeds 1 nutrient (3 if it died rooted or
+  seeded). Growth rank r needs 25×r×(r+1) nutrients (50 for rank 1, 10,500 for rank 20) and is +5% on every
+  Wood tower you own, to +100%. Sell every Worldtree and the rank waits, dormant, until you build another; it
+  resets each match. "GROWTH n" floats over your Worldtrees on a rank-up and the tower panel shows the count.
+- **Canopy** (170g sidegrade): throws a leaf at up to 6 different creeps in reach, fliers included, each with
+  a 10% chance to crit for 2×. Wood's answer to air.
+
+**Reactions.** 37 new ones, so every pair of the 20 elements still reacts: Metal with each of the others
+(Embrittlement, Superheated Shrapnel, Oxidation, Conductive Relay, Shrapnel Tunnel, Magnetic Pull, Reflection,
+Entropy, Critical Laceration, Fabrication, Composite Shot, Kinetic Transfer, Beam Redirection and more), Wood
+with each (Wildfire, Frostwood, Irrigation, Seed Dispersal, Conductive Roots, Fertile Soil, Petrified Wood,
+Toxic Flora, Dense Forest, Photosynthesis, Decomposition, Amber and more), and **Ironwood** for the two of them.
+190 reactions in all; the Elements chart lists them.
+
+**Synergy.** Both lead and lend like every other element: 760 synergy towers now, each pair with its own name
+(Blast Furnace, Magnet Core, Ironwood Grove, Mangrove, Lightning Oak…). Metal lends gilding (+12% taken for
+2s); Wood lends a seed.
+
+- Not taken: the full alloy system (fragments of different metals with their own effects), Blossom, and the
+  rule that nutrients only flow to Wood towers connected to a Worldtree (here every Wood tower you own grows).
+  The Lodestone's pulse also strikes its lead creep for full damage, so it is never a 200g tower that does
+  nothing on a board without fragments. Balance is first numbers, untested in a full match.
+
 ## December 18, 2026 — Abdy's builder designs, part 2: seismic Earth (Claude)
 
 From Abdy's Earth redesign sheet ("the most unique mechanics in the game"). Same costs, damage and reach

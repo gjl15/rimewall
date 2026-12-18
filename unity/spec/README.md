@@ -7,12 +7,12 @@ Every number the port needs, as the game holds it at load time.
 
 | File | Contents |
 |---|---|
-| `races.json` | The 18 elements: id, name, symbol, colour |
+| `races.json` | The 20 elements: id, name, symbol, colour |
 | `towers.json` | Every element's tower line (`byElement`), the Bulwark Stake, Water Polo, Water's constants |
-| `synergy.json` | All 612 synergy towers (`towers[].key` is `lead\|tier`: 100+ primary, 200+ specialist), `kits`, `pairRules` (320 signatures), constants |
+| `synergy.json` | All 760 synergy towers (`towers[].key` is `lead\|tier`: 100+ primary, 200+ specialist), `kits`, `pairRules` (320 signatures), constants |
 | `sends.json` | 45 sends, shrine and lumber constants |
 | `waves.json` | 25 base waves, period, loop and late-growth constants |
-| `reactions.json` | 153 reactions: primer, trigger, description. Behaviour is code: see `runReaction` |
+| `reactions.json` | 190 reactions: primer, trigger, description. Behaviour is code: see `runReaction` |
 | `armor.json` | Armour classes, the element-vs-class matrix, the reduction formula |
 | `economy.json` | `TRAIT` and the income constants |
 | `board.json` | The default board: dimensions, terrain rows (codes in `terrainCodes`), buildable masks per half, spawns, routes |

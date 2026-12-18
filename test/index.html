@@ -2434,7 +2434,11 @@ const races = [
   /* SPORTS (Gene, 2026-12-09: "a sports race that has basketballs ... shooting meteors baseballs throwing
      bullets bowling balls rolling down the lanes tennis rackets hitting splash"). Original players only: no
      real athlete's name or likeness, this is a commercial game. Appended last so MP race indexes hold. */
-  { id:'sports', name:'Sports', title:'Grand Stadium', builder:'Head Coach', symbol:'🏀', color:'#ff6470', desc:'Rackets, fastballs, kicks, bowling, golf and slam dunks. Hot streak: every hit that follows the last within a beat adds 4% damage, up to +40%.', trait:'Hot streak' }
+  { id:'sports', name:'Sports', title:'Grand Stadium', builder:'Head Coach', symbol:'🏀', color:'#ff6470', desc:'Rackets, fastballs, kicks, bowling, golf and slam dunks. Hot streak: every hit that follows the last within a beat adds 4% damage, up to +40%.', trait:'Hot streak' },
+  /* METAL and WOOD (Abdy's builder designs, part 3, 2026-12-18). Appended last, so every existing race
+     index, synergy tier code and multiplayer race code stays where it was. */
+  { id:'metal', name:'Metal', title:'Iron Foundry', builder:'Smith', symbol:'⚒', color:'#f39cc8', desc:'Every hit embeds a fragment. Ricochets, gilding and blade storms load creeps with metal; the Lodestone rips it out and leaves a wound that bleeds while they walk.', trait:'Fragments / bleed' },
+  { id:'wood', name:'Wood', title:'Elder Grove', builder:'Grovekeeper', symbol:'❦', color:'#62c96e', desc:'Thorns, roots, growing seeds and vines that tie creeps together. While you own a Worldtree, every Wood kill grows the whole forest stronger.', trait:'Roots / growth' }
 ];
 
 /* Six towers per race (Earth has five); each line ends on its own tower.
@@ -2720,6 +2724,26 @@ const TOWERS = {
     {name:'Torrent',cost:250,dmg:200,cd:1,range:5,special:'watertorrent',critChance:.25,critMult:2.5,desc:'High-pressure burst pierces five enemies, retaining 85% damage per pierce; 25% chance of 2.5x critical damage.',groundOnly:true},
     {name:'Tsunami',cost:350,dmg:300,cd:2.2,range:7,special:'watertsunami',desc:'Broad powerful wave, 40% chance to push ground enemies back 2.5 cells; leaves puddles for 3s.',groundOnly:true},
     {name:'Rainfall',cost:500,dmg:24,cd:.3,range:7,special:'waterrainfall',critChance:.2,critMult:2,desc:'Hits every ground and air enemy in range; successive Rainfall hits share +0.5% damage per stack, capped at +50%. Air grounds at 50 hits (25 with Mist) for 4s; 10s cooldown.'}
+  ],
+  /* METAL: fragments and bleeding. Every hit embeds a fragment (cap 10, 8s); the Lodestone cashes
+     them as damage and a wound that bleeds per cell walked. Forge is the 170g specialist sidegrade. */
+  metal:[
+    { name:'Iron Needle', cost:10, dmg:12, cd:.9, range:5, special:'fragment', desc:'A cheap forged spike. Every hit embeds a fragment in its target, for a Lodestone to rip out later.' },
+    { name:'Silver Mirror', cost:40, dmg:44, cd:1.1, range:5, special:'ricochet', desc:'Every shot glances off its mark into up to 2 more creeps within 2.2 cells, for 70% and then 49%, never the same creep twice. Each one takes a fragment.' },
+    { name:'Gold Gilder', cost:100, dmg:120, cd:1.2, range:5, special:'gild', desc:'Gilds its mark for 4s: it takes 12% more damage from every tower, and if it dies gilded its bounty pays 25% more.' },
+    { name:'Lodestone', cost:200, dmg:260, cd:1.6, range:4.5, special:'lodestone', desc:'A magnetic pulse, ground and air: it strikes the creep furthest along and rips the fragments out of every creep in reach, leaving a wound that bleeds while it walks.' },
+    { name:'Metalstorm', cost:350, dmg:300, cd:.9, range:4.5, special:'metalstorm', desc:'A storm of blades: its mark and every creep within 1.8 cells (at 60%), each left with a fragment.' },
+    { name:'Forge', cost:170, dmg:30, cd:2, range:3, special:'forge', desc:'A weak shot of its own. Metal towers within 2 cells embed 2 fragments a hit instead of 1 and deal 15% more damage.' }
+  ],
+  /* WOOD: roots, seeds and a growing forest. Worldtree is the capstone and the Heart of the Forest;
+     Canopy is the 170g specialist sidegrade and Wood's answer to fliers. */
+  wood:[
+    { name:'Thorn Tree', cost:10, dmg:10, cd:1.1, range:2.2, special:'thornring', desc:'A ring of thorns around itself, ground and air: full damage within 1 cell, 70% within 2, 50% at the edge.' },
+    { name:'Rootbinder', cost:40, dmg:40, cd:2.2, range:4, special:'rootbind', desc:'Roots a ground creep for 1.5s and squeezes it the whole time, then it ruptures when it breaks free. Bosses are slowed 40% instead.' },
+    { name:'Seedspitter', cost:100, dmg:60, cd:1.3, range:5, special:'seedspit', desc:'Plants a seed (3 at most in one creep) that hurts more as it grows. After 6s, or if its host dies, it scatters into the 2 nearest creeps.' },
+    { name:'Vineweaver', cost:200, dmg:180, cd:1.8, range:4.5, special:'vinelink', desc:'Ties its mark to up to 3 creeps within 2 cells for 5s: they all walk at the slowest one\'s pace, and 10% of any direct hit on one lands on the others.' },
+    { name:'Worldtree', cost:350, dmg:320, cd:1.2, range:5, special:'worldtree', desc:'Crushes its mark and every ground creep within 1.5 cells (60%). The Heart of the Forest: while you own one, your Wood kills grow every Wood tower stronger.' },
+    { name:'Canopy', cost:170, dmg:14, cd:1, range:5.5, special:'canopy', desc:'Throws a leaf at up to 6 different creeps in reach, ground or air, each with a 10% chance to crit for 2x. Wood\'s answer to fliers.' }
   ]
 };
 /* THE LASER CANNON IS GONE. Gene, on the four open calls: "none except the one
@@ -2917,16 +2941,16 @@ function armorReduction(armor) { const k = armor * .06; return k / (1 + k); }
    by the blue frost-born) and Electricity (by the amber spirits), so no two elements in the
    Random-pair pool share a weakness to the commonest armour. */
 const ARMOR_RULES = {
-  unarmored:{ weak:['fire', 'beam', 'ninja'], resist:['electricity', 'gravity'] },
-  light:{ weak:['wind', 'electricity'], resist:['earth', 'stone'] },
+  unarmored:{ weak:['fire', 'beam', 'ninja'], resist:['electricity', 'gravity', 'metal'] },
+  light:{ weak:['wind', 'electricity', 'wood'], resist:['earth', 'stone'] },
   medium:{ weak:['tech', 'poison', 'sports'], resist:['ice'] },
-  heavy:{ weak:['ice', 'gravity'], resist:['wind', 'tech', 'ninja'] },
-  fortified:{ weak:['earth', 'stone'], resist:['fire', 'beam', 'poison', 'sports'] },
+  heavy:{ weak:['ice', 'gravity', 'metal'], resist:['wind', 'tech', 'ninja'] },
+  fortified:{ weak:['earth', 'stone'], resist:['fire', 'beam', 'poison', 'sports', 'wood'] },
 };
 const ARMOR_STRONG = 1.5, ARMOR_WEAK = .6;
 const ARMOR_COLORS = { unarmored:'#ffb15c', light:'#7fe08a', medium:'#6ea8ff', heavy:'#ff6b6b', fortified:'#b98cff', siege:'#ffd84a' };
 const ATTACK_LABELS = { ice:'Frost', fire:'Blast', earth:'Siege', wind:'Gust', tech:'Pierce', crystal:'Chaos', poison:'Venom',
-  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water', chaos:'Chaos', gem:'Facet', dark:'Dusk', light:'Dawn', sports:'Sport' };   // Water: full damage to every class
+  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water', chaos:'Chaos', gem:'Facet', dark:'Dusk', light:'Dawn', sports:'Sport', metal:'Rend', wood:'Thorn' };   // Water: full damage to every class
 const ATTACK_PROFILE = (() => {
   const out = {};
   Object.keys(ATTACK_LABELS).forEach((id) => { out[id] = { label:ATTACK_LABELS[id], vs:{} }; });
@@ -3148,6 +3172,18 @@ function specialBlurb(sp) {
     shatter:`+${Math.round((TRAIT.shatterMult - 1) * 100)}% against anything already slowed or frozen — and Ice slows everything.`,
     splinter:`A shard peels off into one neighbouring creep for ${pct(TRAIT.splinterMult)}.`,
     entangle:`Roots the target for ${TRAIT.entangleDur}s and targets BOSSES first. Bosses are slowed hard instead of rooted.`,
+    fragment:`Every hit embeds a fragment: a creep holds up to ${METAL.fragCap}, and each new one keeps them all for another ${METAL.fragLife}s. A Lodestone rips them out.`,
+    ricochet:`Glances off its mark into up to ${METAL.ricochetN} more creeps within ${METAL.ricochetR} cells, for ${pct(METAL.ricochetMult)} and then ${pct(METAL.ricochetMult * METAL.ricochetMult)} of the hit, never the same creep twice. Every creep it touches takes a fragment.`,
+    gild:`Gilds its mark for ${METAL.gildDur}s: it takes ${pct(METAL.gildDmg)} more damage from every tower (gilding does not stack), and a creep that dies gilded pays ${pct(METAL.gildBounty)} more bounty. Embeds a fragment.`,
+    lodestone:`A pulse over its whole reach, ground and air. It strikes the creep furthest along for its full damage, and every creep carrying fragments takes ${pct(METAL.extractPer)} of its damage per fragment as they are ripped out. The hole becomes a WOUND: ${pct(METAL.bleedPer)} of its damage per fragment for every cell the creep walks, for ${METAL.bleedCells} cells. A creep standing still does not bleed; a stronger wound replaces a weaker one.`,
+    metalstorm:`Hits its mark and every creep within ${METAL.stormR} cells for ${pct(METAL.stormMult)}, embedding a fragment in each.`,
+    forge:`Its own shot is weak. Every Metal tower of yours within ${METAL.forgeR} cells (diagonals count) embeds ${METAL.forgeFrags} fragments a hit instead of 1 and deals +${pct(METAL.forgeDmg)} damage. Several Forges do not stack.`,
+    thornring:`A pulse around itself that hits every creep in reach, ground and air: ${pct(WOOD.thornFalloff[0])} within 1 cell, ${pct(WOOD.thornFalloff[1])} within 2, ${pct(WOOD.thornFalloff[2])} beyond.`,
+    rootbind:`Roots a ground creep for ${WOOD.rootDur}s and constricts it for ${pct(WOOD.constrict)} of the hit a second while it is held; when it breaks free it ruptures for ${pct(WOOD.rupture)}. Then it cannot be rooted again for ${WOOD.rootImmune}s. Bosses are slowed ${WOOD.bossSlow}% for ${WOOD.rootDur}s instead; fliers just take the hit.`,
+    seedspit:`Plants a seed (at most ${WOOD.seedMax} in one creep) that grows: ${pct(WOOD.seedRates[0])} of the hit a second for 2s, then ${pct(WOOD.seedRates[1])}, then ${pct(WOOD.seedRates[2])}. When it matures at ${WOOD.seedLife}s, or its host dies, it sends a seed into each of the ${WOOD.seedSpreadN} nearest creeps within ${WOOD.seedSpreadR} cells. Those deal ${pct(WOOD.seedGen2)} and never spread again.`,
+    vinelink:`Ties its mark to up to ${WOOD.vineN} nearest creeps within ${WOOD.vineR} cells for ${WOOD.vineDur}s. Linked creeps all walk at the slowest one's pace, and ${pct(WOOD.vineShare)} of any direct tower hit on one is dealt to each of the others (shared damage is never shared again, and damage over time never is).`,
+    worldtree:`Hits its mark and every ground creep within ${WOOD.treeR} cells for ${pct(WOOD.treeMult)}. HEART OF THE FOREST: while you own a Worldtree, every creep your Wood towers kill feeds ${WOOD.nutrient} nutrient (${WOOD.nutrientFed} if it died rooted or seeded). Growth rank r needs ${WOOD.growthBase}×r×(r+1) nutrients in all and gives every Wood tower you own +${pct(WOOD.growthStep)} per rank, to rank ${WOOD.growthCap} (+${pct(WOOD.growthStep * WOOD.growthCap)}). Selling every Worldtree keeps the rank but sends it dormant.`,
+    canopy:`Throws a leaf at up to ${WOOD.canopyN} different creeps in reach, ground and air, each with its own ${pct(WOOD.canopyCrit)} chance to crit for ${WOOD.canopyCritMult}x.`,
     sandstorm:`Fliers first: drags one down to walk ${EARTH.stormCells} cells of the path, where Earth's quakes can reach it. On the ground, slows everything around its mark ${EARTH.stormSlow}% for ${EARTH.stormSlowDur}s.`,
     bulwark:`No attack at all. It exists to be hit: ${BULWARK_TOWER.hpMult}x the hit points of an ordinary tower, so the front row can soak attackers while the towers behind keep firing.`,
     beam:`A continuous ray rather than a volley: damage lands every frame, so the rate holds at any framerate.`,
@@ -3440,6 +3476,7 @@ function towerLiveStatsCompute(tower) {
     if (formation.bonus === 'range') stats.range += 1;
     stats.crystalBonus = formation.bonus;
   }
+  if (tower.raceId === 'metal' && metalForged(tower)) { stats.dmg = Math.round(stats.dmg * (1 + METAL.forgeDmg) * 1000) / 1000; stats.forged = true; }
   return stats;
 }
 
@@ -3525,6 +3562,287 @@ function monolithPincer(tower) {
     if (o && o.raceId === 'stone' && o.tier === 2 && o.owner === tower.owner && isWalkable(mr, mc) && !towers.has(idx(mr, mc))) { on = true; break; }
   }
   tower._pincerV = towersVersion; tower._pincer = on; return on;
+}
+/* METAL (Abdy's builder designs, part 3, 2026-12-18): fragments and bleeding. Every Metal hit
+   embeds a FRAGMENT in its target (a per-creep count, cap 10; each new one keeps them all for
+   another 8 s). Silver Mirror ricochets, Gold Gilder gilds (+12% taken from every tower, +25%
+   bounty if it dies gilded), Metalstorm sprays fragments round its mark, and a Forge makes the
+   Metal towers beside it embed two a hit. The Lodestone CASHES them: each pulse rips every
+   fragment out of every creep in reach for 12% of its damage apiece, and turns them into a WOUND
+   that bleeds only while the creep walks (stacks x 3% of the Lodestone's damage per cell walked,
+   for 6 cells). A stronger wound replaces a weaker one; they never stack. Deterministic. */
+const METAL = { fragCap:10, fragLife:8, ricochetR:2.2, ricochetN:2, ricochetMult:.7, gildDur:4, gildDmg:.12, gildBounty:.25,
+  extractPer:.12, bleedPer:.03, bleedCells:6, stormR:1.8, stormMult:.6, forgeR:2, forgeFrags:2, forgeDmg:.15 };
+function metalFrags(c) { return c && (c.fragUntil || 0) > simTime ? (c.frags || 0) : 0; }
+function metalEmbed(c, n) {
+  if (!c || c.hp <= 0 || !(n > 0)) return;
+  c.frags = Math.min(METAL.fragCap, metalFrags(c) + n); c.fragUntil = simTime + METAL.fragLife;
+}
+function metalGilded(c) { return !!c && (c.gildUntil || 0) > simTime; }
+/* THE FORGE AURA, cached per board change like the Monolith pincer: a Metal tower within 2 cells
+   (Chebyshev) of a Forge that belongs to the same player embeds 2 fragments a hit and deals +15%. */
+let metalForgeV = -1, metalForgeList = [];
+function metalForged(tower) {
+  if (!tower || tower.raceId !== 'metal') return false;
+  if (tower._forgeV === towersVersion) return tower._forge;
+  if (metalForgeV !== towersVersion) {
+    metalForgeV = towersVersion; metalForgeList = [];
+    towers.forEach((t) => { if (t.raceId === 'metal' && towerDefRaw('metal', t.tier).special === 'forge') metalForgeList.push(t); });
+  }
+  tower._forgeV = towersVersion;
+  tower._forge = metalForgeList.some((f) => f !== tower && f.owner === tower.owner && (f.allySeat ?? null) === (tower.allySeat ?? null)
+    && Math.max(Math.abs(f.r - tower.r), Math.abs(f.c - tower.c)) <= METAL.forgeR);
+  return tower._forge;
+}
+function metalFragsPerHit(tower) { return metalForged(tower) ? METAL.forgeFrags : 1; }
+// every Metal projectile hit: embed, then the rung's own trick. dmg is the hit as it left the tower.
+function metalHit(tower, stats, projectile, target, dmg) {
+  const n = metalFragsPerHit(tower), sp = stats.special, half = projectile.half;
+  if (target.hp > 0) metalEmbed(target, n);
+  if (sp === 'gild' && target.hp > 0) {
+    if (!metalGilded(target)) pushFx({ kind:'num', x:target.x, y:target.y - .8, text:'GILDED', until:simTime + .8, color:'#ffd36b' });
+    target.gildUntil = simTime + METAL.gildDur;
+  }
+  if (sp === 'ricochet' && !projectile.bounced) {
+    const seen = new Set([target.id]);
+    let from = target, m = 1;
+    for (let i = 0; i < METAL.ricochetN; i += 1) {
+      let next = null, nd = Infinity;
+      for (const o of creeps) {
+        if (o.hp <= 0 || o.half !== half || seen.has(o.id)) continue;
+        const d = Math.hypot(o.x - from.x, o.y - from.y);
+        if (d <= METAL.ricochetR && d < nd) { nd = d; next = o; }
+      }
+      if (!next) break;
+      m *= METAL.ricochetMult;
+      pushFx({ kind:'streak', x1:from.x, y1:from.y, x2:next.x, y2:next.y, color:'#e8eef7', until:simTime + .22 });
+      applyDamage(next, dmg * m, tower);
+      if (next.hp > 0) { metalEmbed(next, n); applyHitEffects(next, tower, stats); }
+      seen.add(next.id); from = next;
+    }
+  }
+  if (sp === 'metalstorm') {
+    for (const o of creeps) {
+      if (o === target || o.hp <= 0 || o.half !== half || Math.hypot(o.x - target.x, o.y - target.y) > METAL.stormR) continue;
+      applyDamage(o, dmg * METAL.stormMult, tower);
+      metalEmbed(o, n);
+    }
+    pushFx({ kind:'pulse', x:target.x, y:target.y, radius:METAL.stormR, color:'#f7a8cf', until:simTime + .3 });
+  }
+}
+/* THE LODESTONE PULSE: hits the creep furthest along in reach (ground or air) for its full
+   damage, then extracts every fragment in reach. Returns false when nothing is in reach. */
+function metalLodestone(tower, stats) {
+  const cx = tower.c + .5, cy = tower.r + .5, half = halfOfRow(tower.r);
+  const inReach = creeps.filter((c) => c.hp > 0 && c.half === half && Math.hypot(c.x - cx, c.y - cy) <= stats.range);
+  if (!inReach.length) return false;
+  creditAttack(tower, stats);
+  pushFx({ kind:'pulse', x:cx, y:cy, radius:stats.range, color:stats.color, until:simTime + .45, look:stats.name });
+  let lead = inReach[0];
+  for (const c of inReach) if (creepProgress(c) > creepProgress(lead)) lead = c;
+  for (const c of inReach) {
+    const s = metalFrags(c);
+    if (!s || c.hp <= 0) continue;
+    c.frags = 0; c.fragUntil = 0;
+    pushFx({ kind:'streak', x1:c.x, y1:c.y, x2:cx, y2:cy, color:'#f7a8cf', until:simTime + .28 });
+    applyDamage(c, stats.dmg * METAL.extractPer * s, tower);
+    if (c.hp <= 0) continue;
+    const per = s * stats.dmg * METAL.bleedPer, w = c.wound, left = w && w.left > 0 ? w.per * w.left : 0;
+    if (per * METAL.bleedCells >= left) c.wound = { per, left:METAL.bleedCells, tower };
+    pushFx({ kind:'num', x:c.x, y:c.y - .8, text:`WOUND ×${s}`, until:simTime + .8, color:'#ff6b81' });
+  }
+  if (lead.hp > 0) { applyDamage(lead, stats.dmg, tower); if (lead.hp > 0) applyHitEffects(lead, tower, stats); }
+  return true;
+}
+// called from moveAlong with the distance actually walked this step: a stationary creep never bleeds
+function metalBleed(c, step) {
+  const w = c.wound;
+  if (!w || w.left <= 0) { c.wound = null; return; }
+  const d = Math.min(step, w.left), amt = w.per * d;
+  w.left -= d;
+  if (w.left <= 1e-6) c.wound = null;
+  applyDamage(c, amt, w.tower, true);
+  c.bleedShown = (c.bleedShown || 0) + amt;
+  if (c.bleedShown >= Math.max(4, c.maxHp * .004)) {
+    pushFx({ kind:'num', x:c.x + (Math.random() - .5) * .3, y:c.y - .35, text:`${Math.round(c.bleedShown)}`, until:simTime + .6, color:'#ff6b81' });
+    c.bleedShown = 0;
+  }
+}
+
+/* WOOD (Abdy's builder designs, part 3, 2026-12-18): roots, seeds and a growing forest.
+   Thorn Tree pulses thorns round itself; Rootbinder roots, squeezes and ruptures; Seedspitter
+   plants seeds that grow for 6 s and scatter once (second-generation seeds never spread, so it is
+   bounded); Vineweaver ties up to four creeps to the slowest one's pace and shares 10% of any
+   direct hit between them (never re-shared, never DoTs); Worldtree crushes a patch and is the HEART
+   OF THE FOREST: while its owner has one, every kill by their Wood towers feeds nutrients (3 if the
+   creep died rooted or seeded), and growth rank r (25*r*(r+1) nutrients) is +5% on every Wood tower
+   they own, to rank 20. Canopy throws six leaves, ground and air. Seeded rng() only. */
+const WOOD = { thornFalloff:[1, .7, .5], rootDur:1.5, rootImmune:3, constrict:.6, rupture:.5, bossSlow:40,
+  seedMax:3, seedLife:6, seedRates:[.10, .15, .25], seedSpreadR:2.5, seedSpreadN:2, seedGen2:.5,
+  vineR:2, vineN:3, vineDur:5, vineShare:.10, treeR:1.5, treeMult:.6, growthStep:.05, growthCap:20, growthBase:25,
+  nutrient:1, nutrientFed:3, canopyN:6, canopyCrit:.1, canopyCritMult:2 };
+const woodVines = [], woodGrowth = new Map();
+let woodTreeV = -1, woodTreeOwners = new Set();
+function metalWoodReset() { woodVines.length = 0; woodGrowth.clear(); woodTreeV = -1; metalForgeV = -1; }
+function woodOwnerKey(t) { return t.owner + ':' + (t.allySeat ?? ''); }
+function woodGrowthOf(t) { const k = woodOwnerKey(t); let g = woodGrowth.get(k); if (!g) woodGrowth.set(k, g = { n:0, rank:0 }); return g; }
+function woodGrowthNeed(rank) { return WOOD.growthBase * rank * (rank + 1); }
+function woodHasTree(t) {
+  if (woodTreeV !== towersVersion) {
+    woodTreeV = towersVersion; woodTreeOwners = new Set();
+    towers.forEach((o) => { if (o.raceId === 'wood' && towerDefRaw('wood', o.tier).special === 'worldtree') woodTreeOwners.add(woodOwnerKey(o)); });
+  }
+  return woodTreeOwners.has(woodOwnerKey(t));
+}
+// the growth bonus on every Wood hit and Wood DoT; dormant (x1) while its owner has no Worldtree
+function woodGrowthMult(t) {
+  if (!woodGrowth.size || !woodHasTree(t)) return 1;
+  const g = woodGrowth.get(woodOwnerKey(t));
+  return g ? 1 + WOOD.growthStep * g.rank : 1;
+}
+function woodNutrient(tower, creep) {
+  if (!woodHasTree(tower)) return;
+  const g = woodGrowthOf(tower);
+  g.n += ((creep.rootUntil || 0) > simTime || (creep.seeds && creep.seeds.length)) ? WOOD.nutrientFed : WOOD.nutrient;
+  let up = false;
+  while (g.rank < WOOD.growthCap && g.n >= woodGrowthNeed(g.rank + 1)) { g.rank += 1; up = true; }
+  if (!up) return;
+  const key = woodOwnerKey(tower);
+  towers.forEach((t) => { if (t.raceId === 'wood' && woodOwnerKey(t) === key && towerDefRaw('wood', t.tier).special === 'worldtree')
+    pushFx({ kind:'num', x:t.c + .5, y:t.r - .2, text:`GROWTH ${g.rank}`, until:simTime + 1.2, color:'#8ff59a', big:true, rx:true }); });
+}
+function woodPlant(c, tower, dmg, gen) {
+  if (!c || c.hp <= 0) return false;
+  const seeds = c.seeds || (c.seeds = []);
+  if (seeds.length >= WOOD.seedMax) return false;
+  seeds.push({ at:simTime, dmg, gen, tower });
+  return true;
+}
+// a first-generation seed that matures or loses its host sends one seed each to the 2 nearest creeps
+function woodSpread(host, s) {
+  const near = creeps.filter((o) => o !== host && o.hp > 0 && o.half === host.half && Math.hypot(o.x - host.x, o.y - host.y) <= WOOD.seedSpreadR)
+    .sort((a, b) => Math.hypot(a.x - host.x, a.y - host.y) - Math.hypot(b.x - host.x, b.y - host.y)).slice(0, WOOD.seedSpreadN);
+  for (const o of near) if (woodPlant(o, s.tower, s.dmg * WOOD.seedGen2, 2))
+    pushFx({ kind:'streak', x1:host.x, y1:host.y, x2:o.x, y2:o.y, color:'#8ff59a', until:simTime + .3 });
+}
+function woodSeedsOnDeath(c) {
+  const seeds = c.seeds; c.seeds = null;
+  if (seeds) for (const s of seeds) if (s.gen === 1) woodSpread(c, s);
+}
+function woodSeedRate(age) { return WOOD.seedRates[age < 2 ? 0 : age < 4 ? 1 : 2]; }
+// per creep per tick: constriction while rooted, the rupture on release, and the seeds growing
+function woodTick(c, dt) {
+  if (c.hp <= 0) return;
+  const wr = c.woodRoot;
+  if (wr) {
+    if ((c.rootUntil || 0) > simTime) applyDamage(c, wr.dps * dt, wr.tower, true);
+    else {
+      c.woodRoot = null;
+      applyDamage(c, wr.rupture, wr.tower);
+      pushFx({ kind:'num', x:c.x, y:c.y - .8, text:'RUPTURE', until:simTime + .8, color:'#8ff59a' });
+    }
+  }
+  const list = c.seeds;
+  if (!list || !list.length) return;
+  for (let i = list.length - 1; i >= 0 && c.hp > 0; i -= 1) {
+    const s = list[i], age = simTime - s.at;
+    if (age >= WOOD.seedLife) { list.splice(i, 1); if (s.gen === 1) woodSpread(c, s); continue; }
+    applyDamage(c, s.dmg * woodSeedRate(age) * dt, s.tower, true);
+  }
+}
+function woodThornPulse(tower, stats) {
+  const cx = tower.c + .5, cy = tower.r + .5, half = halfOfRow(tower.r);
+  const inReach = creeps.filter((c) => c.hp > 0 && c.half === half && Math.hypot(c.x - cx, c.y - cy) <= stats.range);
+  if (!inReach.length) return false;
+  creditAttack(tower, stats);
+  pushFx({ kind:'pulse', x:cx, y:cy, radius:stats.range, color:stats.color, until:simTime + .4, look:stats.name });
+  for (const c of inReach) {
+    const d = Math.hypot(c.x - cx, c.y - cy), m = WOOD.thornFalloff[d <= 1 ? 0 : d <= 2 ? 1 : 2];
+    applyDamage(c, stats.dmg * m, tower);
+    if (c.hp > 0) applyHitEffects(c, tower, stats);
+  }
+  return true;
+}
+function woodCanopyVolley(tower, stats, target) {
+  const cx = tower.c + .5, cy = tower.r + .5, half = halfOfRow(tower.r);
+  const others = creeps.filter((c) => c !== target && c.hp > 0 && c.half === half && Math.hypot(c.x - cx, c.y - cy) <= stats.range)
+    .sort((a, b) => creepProgress(b) - creepProgress(a)).slice(0, WOOD.canopyN - 1);
+  for (const mark of [target, ...others]) projectiles.push({ tower, stats, target:mark, half, style:'canopy',
+    x:cx, y:cy, sx:cx, sy:cy, tx:mark.x, ty:mark.y, t:0, dur:projectileFlightTime('canopy') });
+  if (half === PLAYER_HALF) mpEmitShot(tower, stats, target);
+}
+// every Wood projectile hit
+function woodHit(tower, stats, projectile, target, dmg) {
+  const sp = stats.special, half = projectile.half;
+  if (sp === 'rootbind' && target.hp > 0 && !target.air) {
+    if (target.boss) {
+      target.slowUntil = Math.max(target.slowUntil || 0, simTime + WOOD.rootDur);
+      target.slowPct = Math.max((target.slowUntil > simTime ? target.slowPct : 0) || 0, WOOD.bossSlow);
+    } else if ((target.rootImmuneUntil || 0) <= simTime && (target.rootUntil || 0) <= simTime) {
+      target.rootUntil = simTime + WOOD.rootDur;
+      target.rootImmuneUntil = target.rootUntil + WOOD.rootImmune;
+      target.rootTowerKey = tower.key; target.knockKind = 'root'; target.knockUntil = target.rootUntil;
+      target.woodRoot = { dps:stats.dmg * WOOD.constrict, rupture:stats.dmg * WOOD.rupture, tower };
+      pushFx({ kind:'num', x:target.x, y:target.y - .6, text:'⩗', until:simTime + .7, color:'#8ff59a' });
+    }
+  }
+  if (sp === 'seedspit' && target.hp > 0 && woodPlant(target, tower, stats.dmg, 1))
+    pushFx({ kind:'num', x:target.x, y:target.y - .6, text:'SEED', until:simTime + .6, color:'#8ff59a' });
+  if (sp === 'vinelink' && target.hp > 0) {
+    const members = [target, ...creeps.filter((o) => o !== target && o.hp > 0 && o.half === half && Math.hypot(o.x - target.x, o.y - target.y) <= WOOD.vineR)
+      .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y)).slice(0, WOOD.vineN)];
+    if (members.length > 1) {
+      const g = { members, until:simTime + WOOD.vineDur };
+      for (const m of members) m.vine = g;
+      for (let i = woodVines.length - 1; i >= 0; i -= 1) if (woodVines[i].until <= simTime) woodVines.splice(i, 1);
+      woodVines.push(g); if (woodVines.length > 60) woodVines.shift();
+    }
+  }
+  if (sp === 'worldtree') for (const o of creeps) {
+    if (o === target || o.hp <= 0 || o.air || o.half !== half || Math.hypot(o.x - target.x, o.y - target.y) > WOOD.treeR) continue;
+    applyDamage(o, dmg * WOOD.treeMult, tower);
+  }
+}
+function woodVineActive(c) { const g = c.vine; return !!g && g.until > simTime ? g : null; }
+// linked creeps walk at the slowest living member's pace: a slow on the faster ones
+function woodVineSpeed(creep, speed, g) {
+  for (const o of g.members) if (o !== creep && o.hp > 0 && o.vine === g) speed = Math.min(speed, creepSpeedNow(o));
+  return speed;
+}
+// 10% of a DIRECT tower hit on one linked creep lands on each of the others; shared damage never re-shares
+function woodVineShare(creep, dealt, tower) {
+  const g = woodVineActive(creep);
+  if (!g) return;
+  for (const o of g.members) if (o !== creep && o.hp > 0 && o.vine === g) applyDamage(o, dealt * WOOD.vineShare, tower, true, { vineShare:true });
+}
+function drawWoodVines(ctx) {
+  if (!woodVines.length) return;
+  ctx.save(); ctx.lineCap = 'round';
+  for (let i = woodVines.length - 1; i >= 0; i -= 1) {
+    const g = woodVines[i], live = g.members.filter((m) => m.hp > 0 && m.vine === g);
+    if (g.until <= simTime || live.length < 2) { woodVines.splice(i, 1); continue; }
+    const a = Math.min(1, (g.until - simTime) / .5), hub = live[0];
+    for (let j = 1; j < live.length; j += 1) {
+      const p = live[j], x1 = hub.x * CELL, y1 = hub.y * CELL, x2 = p.x * CELL, y2 = p.y * CELL;
+      const mx = (x1 + x2) / 2 - (y2 - y1) * .18, my = (y1 + y2) / 2 + (x2 - x1) * .18;
+      ctx.globalAlpha = .7 * a; ctx.strokeStyle = '#21401f'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+      ctx.globalAlpha = .95 * a; ctx.strokeStyle = '#6fd06b'; ctx.lineWidth = 1.3; ctx.stroke();
+      const lx = (x1 + 2 * mx + x2) / 4, ly = (y1 + 2 * my + y2) / 4;
+      ctx.fillStyle = '#9af08f'; ctx.beginPath(); ctx.ellipse(lx, ly, 2.2, 1.1, Math.atan2(y2 - y1, x2 - x1) + .7, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+// the creep inspector line: what Metal and Wood have left on it
+function metalWoodReadout(c) {
+  const bits = [];
+  const fr = metalFrags(c); if (fr) bits.push(`${fr} fragment${fr > 1 ? 's' : ''}`);
+  if (metalGilded(c)) bits.push('gilded (+12% taken)');
+  if (c.wound) bits.push(`wound: ${Math.round(c.wound.per)} a cell for ${c.wound.left.toFixed(1)} cells`);
+  if (c.seeds && c.seeds.length) bits.push(`${c.seeds.length} seed${c.seeds.length > 1 ? 's' : ''}`);
+  if (woodVineActive(c)) bits.push('vine-linked');
+  return bits.length ? `<br><span style="color:#f7a8cf">${bits.join(' · ')}</span>` : '';
 }
 /* EARTH'S GEOLOGY. Fissures are short cracks (2.6 cells) laid along the line of an Earth shot
    at the impact. When a new crack crosses a live one from a DIFFERENT Earth tower at 35 degrees
@@ -3662,7 +3980,7 @@ function batchAction(group,action) {
   towersVersion += 1;
 }
 function batchStateKey(group) {
-  return group.map(t=>[t.key,t.level,t.rank,Math.floor(t.rankBank||0),t.crystalBonus,t.formationRevision,t.earthStyle,t.stoneStyle,t.painterMode,t.preferMarked].join(':')).join(';')+':'+towersVersion;
+  return group.map(t=>[t.key,t.level,t.rank,Math.floor(t.rankBank||0),t.crystalBonus,t.formationRevision,t.earthStyle,t.stoneStyle,t.painterMode,t.preferMarked,t.raceId==='wood'?woodGrowthOf(t).rank:''].join(':')).join(';')+':'+towersVersion;
 }
 function batchPanelHtml(group) {
   const t=group[0]; if(!t || towerDef(t.raceId,t.tier).special==='bulwark') return '';
@@ -3679,6 +3997,11 @@ function batchPanelHtml(group) {
     if(towerDef(t.raceId,t.tier).special==='targetpainter') {
       html+=button('painter:armor','Armor Analysis · +6 penetration',t.painterMode!=='focus')+button('painter:focus','Coordinated Fire · up to +15%',t.painterMode==='focus');
     } else html+=button('marked',`Prioritize marked: ${t.preferMarked?'ON':'OFF'} · relay distance 6`,t.preferMarked);
+  }
+  if(t.raceId==='metal') html+=`<p>${metalForged(t)?`Forged: a Forge within ${METAL.forgeR} cells, so it embeds ${METAL.forgeFrags} fragments a hit and deals +${Math.round(METAL.forgeDmg*100)}%.`:`Not forged: build a Forge within ${METAL.forgeR} cells to embed ${METAL.forgeFrags} fragments a hit and deal +${Math.round(METAL.forgeDmg*100)}%.`}</p>`;
+  if(t.raceId==='wood') {
+    const g=woodGrowthOf(t), on=woodHasTree(t);
+    html+=`<p>Heart of the Forest: growth rank ${g.rank}/${WOOD.growthCap} · ${on?`+${Math.round(g.rank*WOOD.growthStep*100)}% to every Wood tower`:'dormant until you own a Worldtree'} · ${Math.floor(g.n)} nutrients${g.rank<WOOD.growthCap?`, ${woodGrowthNeed(g.rank+1)} for rank ${g.rank+1}`:''}.</p>`;
   }
   if(t.raceId==='stone' || t.raceId==='earth') {
     const cost=Math.max(10,Math.ceil(towerDef(t.raceId,t.tier).cost*.3));
@@ -4557,7 +4880,7 @@ function applyStoreScopeClasses() { try { document.body.classList.toggle('basic'
   } catch (error) { /* storage blocked: nothing to carry */ }
 })();
 const PROFILE_KEY = 'rimewall-profile-v1';
-const DEFAULT_RACES = SITE_DEV_BUILD ? ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'dark', 'light', 'sports'] : STORE_START;
+const DEFAULT_RACES = SITE_DEV_BUILD ? ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'dark', 'light', 'sports', 'metal', 'wood'] : STORE_START;
 const ACHIEVEMENTS = [
   { id:'first_win', icon:'🏆', name:'First Blood', desc:'Win a match', unlocks:'earth' },
   { id:'wave_15', icon:'🌊', name:'Storm Chaser', desc:'Reach wave 15', unlocks:'electricity' },
@@ -4638,7 +4961,9 @@ const SFX = (() => {
     chaos:() => { tone(300, 0.09, 'square', 0.03, 600); tone(317, 0.09, 'square', 0.025, 190); },
     gem:() => { tone(2200, 0.09, 'triangle', 0.045); tone(3300, 0.06, 'sine', 0.02); },
     dark:() => { tone(120, 0.16, 'sawtooth', 0.04, 70); },
-    light:() => { const t = ctx.currentTime; [880, 1108, 1320].forEach((f, i) => tone(f, 0.12, 'triangle', 0.022, null, t + i * 0.015)); }
+    light:() => { const t = ctx.currentTime; [880, 1108, 1320].forEach((f, i) => tone(f, 0.12, 'triangle', 0.022, null, t + i * 0.015)); },
+    metal:() => { const t = ctx.currentTime; tone(1480, 0.09, 'triangle', 0.04, 1180, t); tone(2230, 0.07, 'sine', 0.02, null, t + 0.012); noise(0.03, 0.022, 3800); },
+    wood:() => { tone(240, 0.07, 'triangle', 0.07, 170); noise(0.05, 0.03, 650); }
   };
   const sportVoices = {
     'Tennis Ace':() => { tone(620, 0.035, 'square', 0.05, 380); noise(0.03, 0.035, 2000); },
@@ -5682,7 +6007,7 @@ function rng() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 function resetMatchState() {
-  waterReset(); earthReset();
+  waterReset(); earthReset(); metalWoodReset();
   aiRemoteAttacks.clear();
   matchSeed = ((pendingSeed != null ? pendingSeed : Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 1;
   pendingSeed = null; lastMatchSeed = matchSeed; seedRng(matchSeed);
@@ -6156,6 +6481,7 @@ function updateCreep(creep, dt) {
     if (dps) applyDamage(creep, dps * dt, null, true);
     if (nonLethalDps) applyDamage(creep, nonLethalDps * dt, null, true, { nonLethal:true });
   }
+  if (creep.woodRoot || (creep.seeds && creep.seeds.length)) woodTick(creep, dt);   // WOOD: constriction, rupture, growing seeds
   if (creep.venom > 0) {
     if (now >= creep.venomUntil) {
       /* THE POOL PAYS OUT; IT IS NOT DELETED.
@@ -6335,8 +6661,9 @@ function updateCreep(creep, dt) {
     creep.pathStep += 1;
   }
 }
-function moveAlong(creep, node, dt) {
-  if (creep.frozenUntil > simTime || (creep.rootUntil || 0) > simTime) return;
+/* How fast a creep would walk right now, every slow applied (split out of moveAlong so a Vineweaver
+   link can hold a pack to its slowest member's pace). */
+function creepSpeedNow(creep) {
   const frostPct = creep.frostUntil > simTime ? (creep.frostPct || 0) : 0;
   const otherPct = creep.slowUntil > simTime ? (creep.slowPct || 0) : 0;
   // ceiling raised 80 -> 92: the old cap sat below Ice's own ramp, so the top
@@ -6345,7 +6672,13 @@ function moveAlong(creep, node, dt) {
   if (creep.windSlows) {
     for (const slow of creep.windSlows) if (slow.until > simTime) windPct = Math.max(windPct,slow.pct);
   }
-  const speed = creep.spd * (1 + ((creep.auraHasteUntil || 0) > simTime ? creep.auraHaste : 0)) * (1 - Math.min(92, Math.max(frostPct, otherPct, windPct, waterMoveSlow(creep), earthSandSlow(creep))) / 100 * (1 - (creep.slowResistance || 0)));
+  return creep.spd * (1 + ((creep.auraHasteUntil || 0) > simTime ? creep.auraHaste : 0)) * (1 - Math.min(92, Math.max(frostPct, otherPct, windPct, waterMoveSlow(creep), earthSandSlow(creep))) / 100 * (1 - (creep.slowResistance || 0)));
+}
+function moveAlong(creep, node, dt) {
+  if (creep.frozenUntil > simTime || (creep.rootUntil || 0) > simTime) return;
+  let speed = creepSpeedNow(creep);
+  const vine = creep.vine && creep.vine.until > simTime ? creep.vine : null;
+  if (vine) speed = woodVineSpeed(creep, speed, vine);   // VINEWEAVER: the pack walks at its slowest member's pace
   if (!creep.air && earthSands.length) creep.sandT = (creep.sandT || 0) + dt;
   const tx = node.c + .5, ty = node.r + .5;
   const dx = tx - creep.x, dy = ty - creep.y;
@@ -6360,6 +6693,7 @@ function moveAlong(creep, node, dt) {
      the distance actually covered gets all three right for free: slow it and it
      steps slower, freeze it and the foot stops mid-air. */
   creep.walked = (creep.walked || 0) + step;
+  if (creep.wound && step > 0) metalBleed(creep, step);   // LODESTONE: a wound bleeds per cell actually walked
   // SANDSTORM: a grounded flier takes off again after walking EARTH.stormCells of the path
   if (creep.sandGroundFrom !== undefined && creep.walked - creep.sandGroundFrom >= EARTH.stormCells) { creep.sandGroundFrom = undefined; creep.waterGroundUntil = simTime; waterRestoreFlight(creep); }
   /* A PACK, NOT A POINT. Gene: "a lot of the creeps get staked together."
@@ -6499,6 +6833,8 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     raw *= 1 + Math.min(.15, count * .03);
   }
   if ((creep.exposedUntil || 0) > simTime) raw *= 1 + (creep.exposedPct || 0);   // RESONANCE
+  if (tower && (creep.gildUntil || 0) > simTime) raw *= 1 + METAL.gildDmg;         // GOLD GILDER: +12% from every tower
+  if (tower && tower.raceId === 'wood') raw *= woodGrowthMult(tower);               // HEART OF THE FOREST
   if (tower && !isDot && tower.r !== undefined) raw *= synergyDamageMult(creep, tower);   // SYNERGY: setup and rally
   // shields absorb first at raw value — armor and the matrix do NOT apply to the shield layer
   if (creep.shield > 0 && !(opts && opts.bypassShield)) {
@@ -6550,7 +6886,10 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
   // NON-LETHAL: chips a creep down but can never land the killing blow, so it
   // never steals a bounty or a kill credit from the tower that earned it.
   if (opts && opts.nonLethal) dmg = Math.min(dmg, Math.max(0, creep.hp - 1));
+  // VINEWEAVER: a direct tower hit on a linked creep shares 10% of what landed (never DoTs, never re-shared)
+  const vineDealt = !isDot && tower && creep.vine && !(opts && opts.vineShare) && creep.vine.until > simTime ? Math.min(dmg, Math.max(0, creep.hp)) : 0;
   creep.hp -= dmg;
+  if (vineDealt > 0) woodVineShare(creep, vineDealt, tower);
   if (!isDot) creep.hitAt = simTime;
   /* §6: a damage numeral is set in the serif at max(9, cell*.62), rises 14px
      and fades over 500ms — and a crit reads gold rather than merely larger. */
@@ -6583,10 +6922,11 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
        teammate is a pure gift: free towers whose bounties land in your purse. */
     const purse = allyPurse(tower) || (creep.half === PLAYER_HALF ? player : enemy);
     const owner = creep.half === PLAYER_HALF ? player : enemy;
-    if (!creep.sent) { purse.gold += creep.bounty * BOUNTY_MULT; }
-    else { purse.gold += creep.bounty; }   // send kill: bounty = its income value
+    const gilt = (creep.gildUntil || 0) > simTime ? 1 + METAL.gildBounty : 1;   // GOLD GILDER: a gilded kill pays 25% more
+    if (!creep.sent) { purse.gold += creep.bounty * BOUNTY_MULT * gilt; }
+    else { purse.gold += creep.bounty * gilt; }   // send kill: bounty = its income value
     if (creep.half === PLAYER_HALF) {
-      const paid = creep.sent ? creep.bounty : creep.bounty * BOUNTY_MULT;
+      const paid = (creep.sent ? creep.bounty : creep.bounty * BOUNTY_MULT) * gilt;
       // only YOUR kills show gold and chime — an ally's bounty is not yours
       if (purse === player) {
         if (paid >= 1) pushFx({ kind:'num', x:creep.x, y:creep.y - .7, text:`+${Math.round(paid)}g`, until:simTime + .9, color:'#ffd86b' });
@@ -6604,6 +6944,8 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
       if (creep.boss && !creep.sent) award('boss_slain');
     }
     if (tower) tower.kills += 1;
+    if (tower && tower.raceId === 'wood') woodNutrient(tower, creep);      // feeds the forest (before the seeds leave)
+    if (creep.seeds && creep.seeds.length) woodSeedsOnDeath(creep);       // first-generation seeds scatter
     pushFx({ kind:'death', x:creep.x, y:creep.y, color:roleColors[creep.role] || '#ff9faf', until:simTime + .35,
       frame:genCreepFrame(creep), size:(roleStyle[creep.role] || roleStyle.standard).size + (creep.sent ? 1 : 0), air:!!creep.air });
     /* DEATH PAYLOADS: killing one of these is not purely good news — it mends or
@@ -6860,6 +7202,45 @@ const REACTIONS = [
   { id:'redcard', name:'RED CARD', primer:['dark'], trigger:'sports', color:'#ff6070', vis:'tslash', fx:{ stun:{ dur:.8 }, shred:{ pct:.2, dur:3 } }, desc:'Sent off: it is stunned 0.8 s and 20% of its armour cracks for 3 s.' },
   { id:'spotlight', name:'SPOTLIGHT', primer:['light'], trigger:'sports', color:'#fff6c0', vis:'tring', fx:{ burst:1, expose:{ pct:.3, dur:3 } }, desc:'All eyes on it: the full hit as bonus damage, and it takes 30% more damage for 3 s.' },
   { id:'sunder', name:'SUNDER', primer:['beam'], trigger:'ninja', color:'#d8fff4', vis:'tslash', fx:{ burst:2, true:true }, desc:'A cut along the light: 2× the hit as bonus damage.' },
+  /* METAL (2026-12-18): with every element, Metal is the one that lands */
+  { id:'embrittle', name:'EMBRITTLEMENT', primer:['ice'], trigger:'metal', color:'#dff6ff', vis:'tshards', fx:{ burst:1, shred:{ pct:.3, dur:3 } }, desc:'Frozen metal goes brittle: the full hit lands again as bonus damage, and 30% of its armour cracks for 3 s.' },
+  { id:'superheated', name:'SUPERHEATED SHRAPNEL', primer:['fire'], trigger:'metal', color:'#ffb08a', vis:'tburst', fx:{ burn:{ m:.4, dur:3, r:1.5, n:4 } }, desc:'Red-hot fragments: it and up to 3 creeps within 1.5 tiles burn for 40% of the hit a second for 3 s.' },
+  { id:'oredeposit', name:'ORE DEPOSIT', primer:['earth'], trigger:'metal', color:'#e6c48a', vis:'tcloud', fx:{ splash:{ m:.6, r:2, n:5 }, slow:{ pct:25, dur:2 } }, desc:'The ground gives up its ore: up to 4 creeps within 2 tiles take 60% of the hit, and it is slowed 25% for 2 s.' },
+  { id:'fabrication', name:'FABRICATION', primer:['tech'], trigger:'metal', color:'#c4ceff', vis:'tburst', fx:{ burst:1.2, expose:{ pct:.15, dur:3 } }, desc:'The workshop retools the round: 1.2× the hit as bonus damage, and it takes 15% more damage for 3 s.' },
+  { id:'alloylattice', name:'ALLOY LATTICE', primer:['crystal'], trigger:'metal', color:'#e8c8ff', vis:'tarcs', fx:{ chain:{ m:.6, r:2.5, n:3 }, shred:{ pct:.2, dur:3 } }, desc:'Crystal bonds into the metal: 3 creeps within 2.5 tiles take 60% of the hit, and 20% of its armour cracks for 3 s.' },
+  { id:'contaminated', name:'CONTAMINATED FRAGMENTS', primer:['poison'], trigger:'metal', color:'#d0f080', vis:'tcloud', fx:{ venom:{ m:.5, r:1.5, n:3 } }, desc:'Tainted fragments: it and up to 2 creeps within 1.5 tiles take 50% of the hit as stacking venom.' },
+  { id:'deeperfragments', name:'DEEPER FRAGMENTS', primer:['stone'], trigger:'metal', color:'#e4e8f2', vis:'tshards', fx:{ burst:1.6, shred:{ pct:.25, dur:4 } }, desc:'Stone drives the fragments home: 1.6× the hit as bonus damage, and 25% of its armour cracks for 4 s.' },
+  { id:'conductiverelay', name:'CONDUCTIVE RELAY', primer:['electricity'], trigger:'metal', color:'#fff0a0', vis:'tarcs', fx:{ chain:{ m:.8, r:3, n:3 } }, desc:'The current rides the metal: it arcs to 3 creeps within 3 tiles for 80% of the hit each.' },
+  { id:'magneticpull', name:'MAGNETIC PULL', primer:['gravity'], trigger:'metal', color:'#f0b0f0', vis:'tring', fx:{ splash:{ m:.5, r:1.5, n:4 }, stun:{ dur:.4, r:1.5, n:4 } }, desc:'Everything metal is dragged together: up to 3 creeps within 1.5 tiles take 50% of the hit, and up to 4 ground creeps there (the mark included) are pinned 0.4 s.' },
+  { id:'beamredirect', name:'BEAM REDIRECTION', primer:['beam'], trigger:'metal', color:'#c8fff0', vis:'tarcs', fx:{ chain:{ m:1, r:3.5, n:2 } }, desc:'A polished plate bends the light: it jumps to 2 creeps within 3.5 tiles for the full hit.' },
+  { id:'laceration', name:'CRITICAL LACERATION', primer:['ninja'], trigger:'metal', color:'#ffffff', vis:'tslash', fx:{ burst:2, slow:{ pct:30, dur:2 } }, desc:'A blade finds the fragment: 2× the hit as bonus damage, and it is slowed 30% for 2 s.' },
+  { id:'shrapneltunnel', name:'SHRAPNEL TUNNEL', primer:['wind'], trigger:'metal', color:'#d8fff0', vis:'tcloud', fx:{ splash:{ m:.55, r:2.5, n:6 }, push:.6 }, desc:'The gale throws the shards: up to 5 creeps within 2.5 tiles take 55% of the hit, and the mark is blown 0.6 tiles back.' },
+  { id:'oxidation', name:'OXIDATION', primer:['water'], trigger:'metal', color:'#e0a070', vis:'tcloud', fx:{ shred:{ pct:.35, dur:4 }, slow:{ pct:20, dur:2 } }, desc:'Rust sets in: 35% of its armour corrodes for 4 s, and it is slowed 20% for 2 s.' },
+  { id:'warpedmetal', name:'WARPED METAL', primer:['chaos'], trigger:'metal', color:'#e0b0ff', vis:'tburst', fx:{ splash:{ m:.6, r:2.5, n:4, true:true } }, desc:'The metal twists into something else: up to 3 creeps within 2.5 tiles take 60% of the hit, through armour.' },
+  { id:'compositeshot', name:'COMPOSITE SHOT', primer:['gem'], trigger:'metal', color:'#b0f0d8', vis:'tshards', fx:{ burst:1.5, chain:{ m:.5, r:2, n:2 } }, desc:'A gem set in steel: 1.5× the hit as bonus damage, and 2 creeps within 2 tiles take 50%.' },
+  { id:'entropy', name:'ENTROPY', primer:['dark'], trigger:'metal', color:'#c8a8f0', vis:'tcloud', fx:{ expose:{ pct:.25, dur:4 }, shred:{ pct:.15, dur:4 } }, desc:'Metal decays in the dark: it takes 25% more damage, and 15% of its armour rots away, for 4 s.' },
+  { id:'reflection', name:'REFLECTION', primer:['light'], trigger:'metal', color:'#fff4c8', vis:'tring', fx:{ burst:1, splash:{ m:.4, r:2, n:4 } }, desc:'Polished metal flashes the light back: the full hit as bonus damage, and up to 3 creeps within 2 tiles take 40%.' },
+  { id:'kinetictransfer', name:'KINETIC TRANSFER', primer:['sports'], trigger:'metal', color:'#ffa0b0', vis:'tburst', fx:{ burst:1.4, stun:{ dur:.4 } }, desc:'The ball hands its momentum to the metal: 1.4× the hit as bonus damage, and it is stunned 0.4 s.' },
+  { id:'ironwood', name:'IRONWOOD', primer:['wood'], trigger:'metal', color:'#d8c0a0', vis:'tshards', fx:{ burst:1.2, stun:{ dur:.5 }, shred:{ pct:.2, dur:3 } }, desc:'Wood as hard as iron: 1.2× the hit as bonus damage, it is stunned 0.5 s, and 20% of its armour cracks for 3 s.' },
+  /* WOOD (2026-12-18): with every element but Metal, Wood is the one that lands */
+  { id:'frostwood', name:'FROSTWOOD', primer:['ice'], trigger:'wood', color:'#c8f4ff', vis:'tcloud', fx:{ slow:{ pct:40, dur:2.5, r:1.5, n:3 } }, desc:'Sap freezes in the bark: it and up to 2 creeps within 1.5 tiles are slowed 40% for 2.5 s.' },
+  { id:'wildfire', name:'WILDFIRE', primer:['fire'], trigger:'wood', color:'#ffb060', vis:'tburst', fx:{ burn:{ m:.5, dur:4, r:2, n:5 } }, desc:'Dry wood catches: it and up to 4 creeps within 2 tiles burn for 50% of the hit a second for 4 s.' },
+  { id:'fertilesoil', name:'FERTILE SOIL', primer:['earth'], trigger:'wood', color:'#c8d890', vis:'tring', fx:{ burst:.8, stun:{ dur:.6 } }, desc:'Roots grip rich ground: 0.8× the hit as bonus damage, and it is held fast 0.6 s.' },
+  { id:'sawmill', name:'SAWMILL', primer:['tech'], trigger:'wood', color:'#c8d8ff', vis:'tslash', fx:{ burst:1.3, shred:{ pct:.2, dur:3 } }, desc:'The saw bites: 1.3× the hit as bonus damage, and 20% of its armour is stripped for 3 s.' },
+  { id:'amber', name:'AMBER', primer:['crystal'], trigger:'wood', color:'#ffc870', vis:'tshards', fx:{ burst:.5, freeze:.8 }, desc:'Crystal sap sets hard: 0.5× the hit as bonus damage, and it is caught in amber for 0.8 s (a boss is slowed 50% for 1.6 s instead).' },
+  { id:'toxicflora', name:'TOXIC FLORA', primer:['poison'], trigger:'wood', color:'#c0f070', vis:'tcloud', fx:{ venom:{ m:.7, r:1.5, n:3 } }, desc:'Poisoned blooms: it and up to 2 creeps within 1.5 tiles take 70% of the hit as stacking venom.' },
+  { id:'petrifiedwood', name:'PETRIFIED WOOD', primer:['stone'], trigger:'wood', color:'#d8dccc', vis:'tshards', fx:{ burst:1.8, slow:{ pct:30, dur:2 } }, desc:'Wood turned to stone: 1.8× the hit as bonus damage, and it is slowed 30% for 2 s.' },
+  { id:'conductiveroots', name:'CONDUCTIVE ROOTS', primer:['electricity'], trigger:'wood', color:'#e8f890', vis:'tarcs', fx:{ chain:{ m:.7, r:2.5, n:4 }, slow:{ pct:20, dur:1.5, r:2.5, n:5 } }, desc:'The current runs through the roots: 4 creeps within 2.5 tiles take 70% of the hit, and it and up to 4 there are slowed 20% for 1.5 s.' },
+  { id:'denseforest', name:'DENSE FOREST', primer:['gravity'], trigger:'wood', color:'#b8e0a0', vis:'tring', fx:{ slow:{ pct:45, dur:2, r:2, n:5 } }, desc:'The forest closes in: it and up to 4 creeps within 2 tiles are slowed 45% for 2 s.' },
+  { id:'sunshaft', name:'SUNSHAFT', primer:['beam'], trigger:'wood', color:'#d8ffe0', vis:'tarcs', fx:{ splash:{ m:.8, r:2, n:4 } }, desc:'Light pours through the leaves: up to 3 creeps within 2 tiles take 80% of the hit.' },
+  { id:'bamboostrike', name:'BAMBOO STRIKE', primer:['ninja'], trigger:'wood', color:'#e8ffe0', vis:'tslash', fx:{ burst:1.8, stun:{ dur:.3 } }, desc:'A cane cut from the thicket: 1.8× the hit as bonus damage, and it is dazed 0.3 s.' },
+  { id:'seeddispersal', name:'SEED DISPERSAL', primer:['wind'], trigger:'wood', color:'#d0ffc8', vis:'tcloud', fx:{ burn:{ m:.3, dur:4, r:3, n:6 } }, desc:'The wind scatters seeds: it and up to 5 creeps within 3 tiles take 30% of the hit a second for 4 s.' },
+  { id:'irrigation', name:'IRRIGATION', primer:['water'], trigger:'wood', color:'#a8e8f0', vis:'tcloud', fx:{ burst:1.2, slow:{ pct:30, dur:2 } }, desc:'The roots drink deep: 1.2× the hit as bonus damage, and it is slowed 30% for 2 s.' },
+  { id:'overgrowth', name:'OVERGROWTH', primer:['chaos'], trigger:'wood', color:'#c8b0f0', vis:'tburst', fx:{ splash:{ m:.5, r:2, n:5, true:true }, slow:{ pct:25, dur:2 } }, desc:'Something grows wrong: up to 4 creeps within 2 tiles take 50% of the hit through armour, and it is slowed 25% for 2 s.' },
+  { id:'jaderoot', name:'JADE ROOT', primer:['gem'], trigger:'wood', color:'#a0f0c0', vis:'tshards', fx:{ burst:1.4, expose:{ pct:.15, dur:3 } }, desc:'Jade grows into the wood: 1.4× the hit as bonus damage, and it takes 15% more damage for 3 s.' },
+  { id:'decomposition', name:'DECOMPOSITION', primer:['dark'], trigger:'wood', color:'#b0a090', vis:'tcloud', fx:{ venom:{ m:.5 }, shred:{ pct:.25, dur:4 } }, desc:'Rot sets in: 50% of the hit as stacking venom, and 25% of its armour decays for 4 s.' },
+  { id:'photosynthesis', name:'PHOTOSYNTHESIS', primer:['light'], trigger:'wood', color:'#f0ffb0', vis:'tring', fx:{ burst:1.3, expose:{ pct:.2, dur:3 } }, desc:'Sunlit leaves surge: 1.3× the hit as bonus damage, and it takes 20% more damage for 3 s.' },
+  { id:'battingpractice', name:'BATTING PRACTICE', primer:['sports'], trigger:'wood', color:'#ffc8a0', vis:'tburst', fx:{ burst:1.5, push:1 }, desc:'A wooden bat connects: 1.5× the hit as bonus damage, and the mark is knocked 1 tile back.' },
 ];
 const reactionPairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const REACTION_BY_PAIR = new Map();
@@ -6891,7 +7272,7 @@ const SYN_BASE = 100;
 const SYN_SPECIALIST_BASE = 200; // alternate role; stable primary IDs remain 100+
 const SYN = { selfRxCd:2.5, selfRxPower:.5, setupPct:.15, setupDur:2.5, follow:.35, rally:.10, rallyR:2.2, costControl:300, costDamage:340, dpsControl:200, dpsDamage:290 };   // dpsDamage 330 -> 290 (2026-12-14): a 340g damage synergy tower dealt 1.4x Fire's best tower
 const SYN_CONTROL_SCORE = { gravity:.95, ice:.9, water:.85, wind:.75, earth:.65, gem:.55, sports:.5, poison:.45, electricity:.38,
-  crystal:.32, tech:.27, light:.22, beam:.18, stone:.15, dark:.12, chaos:.1, fire:.08, ninja:.05 };
+  crystal:.32, tech:.27, light:.22, beam:.18, stone:.15, dark:.12, chaos:.1, fire:.08, ninja:.05, wood:.6, metal:.2 };
 const SYN_SHAPE_MULT = { single:1, splash:.78, chain:.78, pierce:.82, bounce:.8, pulse:.72 };
 /* Each element as a LEAD: how it delivers (shape), the art it stands on (rep: [control, damage] rung),
    what it controls with, what it kills with. As a PARTNER it lends `minor`. */
@@ -6968,9 +7349,19 @@ const SYN_KIT = {
     control:{ push:[1, .3], strike:.4 }, damage:{ streak:[.06, .6] }, minor:{ streak:[.03, .3] },
     ctext:'passes to 2 more creeps, a 30% chance to kick its mark a cell back, and when all 3 are hit they are stunned 0.4s', cshort:'kicks back · strikes',
     dtext:'passes to 2 more creeps, on a hot streak of +6% a hit, to +60%', dshort:'hot streak +60%', mtext:'a hot streak of +3% a hit, to +30%' },
+  metal:{ shape:{ kind:'bounce', n:2, m:.7 }, cd:1, range:5, rep:[2, 4], look:{ shot:'nail', trail:'glint', hit:'shards' },
+    control:{ slow:[20, 1.5], shred:[.2, 3] }, damage:{ armorPierce:6, crit:[.25, 2.2] }, minor:{ expose:[.12, 2] },
+    ctext:'bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s', cshort:'bounces · rends armour',
+    dtext:'bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×', dshort:'pierces 6 · 25% crit', mtext:'gilding: its mark takes 12% more from every tower for 2s' },
+  wood:{ shape:{ kind:'splash', r:1.5, m:.55 }, cd:1.1, range:5, rep:[1, 4], look:{ shot:'seed', trail:'none', hit:'bloom', lob:5 },
+    control:{ slow:[20, 1.5], rootEvery:3, root:1.2 }, damage:{ burn:[.3, 4] }, minor:{ burn:[.1, 4] },
+    ctext:'slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s', cshort:'slows · roots every 3rd',
+    dtext:'plants a seed in everything it hits that deals 30% of the hit a second for 4s', dshort:'seeds 30%/s', mtext:'a seed worth 10% of the hit a second for 4s' },
 };
 const SYN_SHAPE_TEXT = { single:'one target', splash:'bursts on its mark', chain:'arcs between creeps', pierce:'runs through a line', bounce:'bounces between creeps', pulse:'pulses around itself' };
 const SYN_NAMES = {"ice>fire": "Steam Vent", "fire>ice": "Frostfire Brazier", "ice>earth": "Permafrost Spire", "earth>ice": "Glacier Ram", "ice>tech": "Cryo Turret", "tech>ice": "Icebreaker Rail", "ice>crystal": "Rime Prism", "crystal>ice": "Frost Geode", "ice>poison": "Cold Venom Well", "poison>ice": "Frostbite Spitter", "ice>stone": "Hailstone Keep", "stone>ice": "Avalanche Maul", "ice>electricity": "Freezing Coil", "electricity>ice": "Hailstorm Conductor", "ice>gravity": "Black Ice Lance", "gravity>ice": "Glacial Well", "ice>beam": "Frostlight Pylon", "beam>ice": "Cryo Laser", "ice>ninja": "Snowblind Dojo", "ninja>ice": "Icicle Blade", "ice>wind": "Blizzard Spire", "wind>ice": "Sleet Razor", "ice>water": "Ice Floe", "water>ice": "Hail Torrent", "ice>chaos": "Fractured Frost", "chaos>ice": "Rime Rift", "ice>gem": "Frozen Sapphire", "gem>ice": "Diamond Dust", "ice>dark": "Winter Night", "dark>ice": "Frost Reaper", "ice>light": "Snowglare Beacon", "light>ice": "Parhelion Lance", "ice>sports": "Hockey Rink", "sports>ice": "Slapshot Cannon", "fire>earth": "Volcano", "earth>fire": "Magma Bog", "fire>tech": "Flamethrower Rig", "tech>fire": "Thermite Snare", "fire>crystal": "Molten Glass Kiln", "crystal>fire": "Heat Mirage Prism", "fire>poison": "Toxic Inferno", "poison>fire": "Choking Smoke", "fire>stone": "Magma Hammer", "stone>fire": "Lava Crust", "fire>electricity": "Plasma Torch", "electricity>fire": "Plasma Net", "fire>gravity": "Meteor Forge", "gravity>fire": "Star Core", "fire>beam": "Solar Burner", "beam>fire": "Heat Haze Lens", "fire>ninja": "Smoke Bomb Den", "ninja>fire": "Flame Katana", "fire>wind": "Fire Tornado", "wind>fire": "Wildfire Gust", "fire>water": "Boiling Kettle", "water>fire": "Steam Geyser", "fire>chaos": "Chaos Pyre", "chaos>fire": "Warpflame Snare", "fire>gem": "Ruby Furnace", "gem>fire": "Smoldering Facet", "fire>dark": "Hellfire Brand", "dark>fire": "Ashen Dread", "fire>light": "Sunfire Crown", "light>fire": "Blinding Flare", "fire>sports": "Fireball Pitcher", "sports>fire": "Fire Drill", "earth>tech": "Tremor Mine", "tech>earth": "Drill Rig", "earth>crystal": "Geode Trap", "crystal>earth": "Quartz Quake", "earth>poison": "Tar Pit", "poison>earth": "Rot Garden", "earth>stone": "Landslide", "stone>earth": "Bedrock Crusher", "earth>electricity": "Grounding Rod", "electricity>earth": "Seismic Coil", "earth>gravity": "Tectonic Fist", "gravity>earth": "Sinkhole", "earth>beam": "Root Lantern", "beam>earth": "Core Drill Laser", "earth>ninja": "Bamboo Snare", "ninja>earth": "Stonefist Monk", "earth>wind": "Sandblaster", "wind>earth": "Dust Devil", "earth>water": "Riverbed Ram", "water>earth": "Mudslide", "earth>chaos": "Fault Line", "chaos>earth": "Rift Quake", "earth>gem": "Crystal Cavern", "gem>earth": "Gemstone Avalanche", "earth>dark": "Grasping Grave", "dark>earth": "Barrow Reaper", "earth>light": "Sunbaked Clay", "light>earth": "Dawnbreaker Hammer", "earth>sports": "Sand Trap", "sports>earth": "Rock Bowler", "tech>crystal": "Prism Rail", "crystal>tech": "Refractor Grid", "tech>poison": "Venom Dart Launcher", "poison>tech": "Gas Canister", "tech>stone": "Pneumatic Clamp", "stone>tech": "Wrecking Ball", "tech>electricity": "Railgun", "electricity>tech": "Taser Grid", "tech>gravity": "Mass Driver", "gravity>tech": "Tractor Beam", "tech>beam": "Laser Fence", "beam>tech": "Orbital Laser", "tech>ninja": "Grapple Launcher", "ninja>tech": "Cyber Ronin", "tech>wind": "Jet Cannon", "wind>tech": "Turbine Fan", "tech>water": "Torpedo Bay", "water>tech": "Water Cannon", "tech>chaos": "Glitch Trap", "chaos>tech": "Antimatter Gun", "tech>gem": "Diamond Drill", "gem>tech": "Stasis Sapphire", "tech>dark": "Blackout Jammer", "dark>tech": "Night Sniper", "tech>light": "Flashbang Mortar", "light>tech": "Solar Cannon", "tech>sports": "Pitching Cannon", "sports>tech": "Tennis Ball Machine", "crystal>poison": "Venom Prism", "poison>crystal": "Toxic Geode", "crystal>stone": "Petrified Lattice", "stone>crystal": "Diamond Hammer", "crystal>electricity": "Lightning Prism", "electricity>crystal": "Quartz Oscillator", "crystal>gravity": "Neutron Shard", "gravity>crystal": "Crystal Singularity", "crystal>beam": "Refraction Web", "beam>crystal": "Prism Laser", "crystal>ninja": "Mirror Dojo", "ninja>crystal": "Glass Blade", "crystal>wind": "Shard Storm", "wind>crystal": "Chime Spire", "crystal>water": "Hydro Prism", "water>crystal": "Crystal Spring", "crystal>chaos": "Broken Mirror", "chaos>crystal": "Void Crystal", "crystal>gem": "Gem Lattice", "gem>crystal": "Faceted Snare", "crystal>dark": "Obsidian Mirror", "dark>crystal": "Shadow Shard", "crystal>light": "Kaleidoscope", "light>crystal": "Sunstone Prism", "crystal>sports": "Trophy Cannon", "sports>crystal": "Glass Court", "poison>stone": "Sulfur Pit", "stone>poison": "Acid Boulder", "poison>electricity": "Galvanic Sludge", "electricity>poison": "Toxic Coil", "poison>gravity": "Crushing Miasma", "gravity>poison": "Plague Vortex", "poison>beam": "Sickly Glow", "beam>poison": "Radiation Ray", "poison>ninja": "Blowgun Nest", "ninja>poison": "Venom Fang", "poison>wind": "Toxic Gust", "wind>poison": "Spore Cloud", "poison>water": "Acid Rain", "water>poison": "Swamp", "poison>chaos": "Mutagen Vat", "chaos>poison": "Entropy Spore", "poison>gem": "Poisoned Emerald", "gem>poison": "Jade Snare", "poison>dark": "Nightshade", "dark>poison": "Plague Reaper", "poison>light": "Fever Lamp", "light>poison": "Purifier", "poison>sports": "Spitball Pitcher", "sports>poison": "Dirty Tackle", "stone>electricity": "Thunderstone", "electricity>stone": "Lodestone Coil", "stone>gravity": "Asteroid Slinger", "gravity>stone": "Gravestone Anchor", "stone>beam": "Sunstone Crusher", "beam>stone": "Petrifying Gaze", "stone>ninja": "Stone Garden", "ninja>stone": "Rock Fist", "stone>wind": "Gravel Cyclone", "wind>stone": "Sandstorm", "stone>water": "Riverstone Sling", "water>stone": "Rapids", "stone>chaos": "Cursed Statue", "chaos>stone": "Shattered Rune", "stone>gem": "Gemstone Crusher", "gem>stone": "Amethyst Ward", "stone>dark": "Gargoyle", "dark>stone": "Tombstone", "stone>light": "Solar Monolith", "light>stone": "Sunlit Obelisk", "stone>sports": "Shot Put", "sports>stone": "Curling Sheet", "electricity>gravity": "Railstorm", "gravity>electricity": "Magnetar", "electricity>beam": "Tesla Lamp", "beam>electricity": "Arc Laser", "electricity>ninja": "Shock Dojo", "ninja>electricity": "Thunder Blade", "electricity>wind": "Storm Front", "wind>electricity": "Thunderhead", "electricity>water": "Electric Eel", "water>electricity": "Shock Tide", "electricity>chaos": "Overload Field", "chaos>electricity": "Chaos Lightning", "electricity>gem": "Topaz Tesla", "gem>electricity": "Piezo Crystal", "electricity>dark": "Blackout", "dark>electricity": "Black Lightning", "electricity>light": "Strobe", "light>electricity": "Sunbolt", "electricity>sports": "Power Serve", "sports>electricity": "Buzzer", "gravity>beam": "Event Lens", "beam>gravity": "Lensing Ray", "gravity>ninja": "Weighted Chains", "ninja>gravity": "Falling Star Kick", "gravity>wind": "Cyclone Core", "wind>gravity": "Pressure Front", "gravity>water": "Maelstrom", "water>gravity": "Tidal Force", "gravity>chaos": "Void Anchor", "chaos>gravity": "Singularity Shard", "gravity>gem": "Dense Diamond", "gem>gravity": "Neutron Gem", "gravity>dark": "Abyss", "dark>gravity": "Event Reaper", "gravity>light": "Lens of Dawn", "light>gravity": "Supernova", "gravity>sports": "Zero-G Court", "sports>gravity": "Moonshot", "beam>ninja": "Laser Tripwire", "ninja>beam": "Photon Blade", "beam>wind": "Sunwind Ray", "wind>beam": "Mirage Wind", "beam>water": "Refraction Jet", "water>beam": "Rainbow Mist", "beam>chaos": "Scrambler Ray", "chaos>beam": "Disintegrator", "beam>gem": "Gem Laser", "gem>beam": "Spotlight Sapphire", "beam>dark": "Shadow Lamp", "dark>beam": "Night Ray", "beam>light": "Sunbeam Lance", "light>beam": "Lighthouse", "beam>sports": "Laser Pitch", "sports>beam": "Laser Tag Arena", "ninja>wind": "Gale Blade", "wind>ninja": "Wind Walker Shrine", "ninja>water": "Rain Blade", "water>ninja": "Riptide Dojo", "ninja>chaos": "Chaos Blade", "chaos>ninja": "Shadow Clone Rift", "ninja>gem": "Diamond Edge", "gem>ninja": "Jade Dojo", "ninja>dark": "Assassin's Shade", "dark>ninja": "Night Terror", "ninja>light": "Dawn Blade", "light>ninja": "Dazzling Dojo", "ninja>sports": "Karate Kick", "sports>ninja": "Dodgeball Dojo", "wind>water": "Squall", "water>wind": "Monsoon", "wind>chaos": "Chaos Cyclone", "chaos>wind": "Warp Gust", "wind>gem": "Wind Chimes", "gem>wind": "Gem Sling", "wind>dark": "Howling Night", "dark>wind": "Banshee", "wind>light": "Solar Sail", "light>wind": "Dawn Gust", "wind>sports": "Kite Field", "sports>wind": "Curveball Ace", "water>chaos": "Whirlpool Rift", "chaos>water": "Black Tide", "water>gem": "Pearl Lagoon", "gem>water": "Aquamarine", "water>dark": "Drowned Depths", "dark>water": "Kraken", "water>light": "Rainbow Falls", "light>water": "Sunlit Wave", "water>sports": "Wave Pool", "sports>water": "Water Polo", "chaos>gem": "Shattered Opal", "gem>chaos": "Cursed Gem", "chaos>dark": "Void Reaper", "dark>chaos": "Nightmare", "chaos>light": "Corrupted Sun", "light>chaos": "Eclipse Lamp", "chaos>sports": "Knuckleball", "sports>chaos": "Wild Pitch Mound", "gem>dark": "Onyx Ward", "dark>gem": "Black Diamond", "gem>light": "Prism Crown", "light>gem": "Radiant Cut", "gem>sports": "Diamond Field", "sports>gem": "Championship Ring", "dark>light": "Eclipse Blade", "light>dark": "Twilight Lantern", "dark>sports": "Sudden Death", "sports>dark": "Night Game", "light>sports": "Golden Goal", "sports>light": "Floodlit Field"};
+// METAL and WOOD (2026-12-18): their pairs, both ways
+Object.assign(SYN_NAMES, {"metal>ice": "Quench Tank", "ice>metal": "Rimeplate Spire", "metal>fire": "Blast Furnace", "fire>metal": "Molten Pour", "metal>earth": "Ore Crusher", "earth>metal": "Iron Vein", "metal>tech": "Rivet Cannon", "tech>metal": "Smeltery Rig", "metal>crystal": "Alloy Prism", "crystal>metal": "Chrome Geode", "metal>poison": "Rust Needle", "poison>metal": "Acid Etcher", "metal>stone": "Anvil Mount", "stone>metal": "Ironbound Menhir", "metal>electricity": "Copper Coil", "electricity>metal": "Arc Welder", "metal>gravity": "Magnet Core", "gravity>metal": "Ferrous Well", "metal>beam": "Mirror Array", "beam>metal": "Cutting Laser", "metal>ninja": "Razor Wire", "ninja>metal": "Steel Kunai", "metal>wind": "Shrapnel Fan", "wind>metal": "Brass Gale", "metal>water": "Rust Tide", "water>metal": "Pressure Pipe", "metal>chaos": "Warped Alloy", "chaos>metal": "Rift Shrapnel", "metal>gem": "Jeweller's Lathe", "gem>metal": "Platinum Setting", "metal>dark": "Grave Iron", "dark>metal": "Black Iron Scythe", "metal>light": "Gilded Mirror", "light>metal": "Polished Halo", "metal>sports": "Iron Discus", "sports>metal": "Hammer Throw", "metal>wood": "Ironbark Lathe", "wood>metal": "Ironwood Grove", "wood>ice": "Frostwood Bower", "ice>wood": "Hoarfrost Pine", "wood>fire": "Ember Grove", "fire>wood": "Wildfire Torch", "wood>earth": "Deep Root", "earth>wood": "Loam Mound", "wood>tech": "Lumber Mill", "tech>wood": "Chainsaw Rig", "wood>crystal": "Amber Grove", "crystal>wood": "Petal Prism", "wood>poison": "Toxic Briar", "poison>wood": "Rotwood Bog", "wood>stone": "Mossy Cairn", "stone>wood": "Petrified Oak", "wood>electricity": "Lightning Oak", "electricity>wood": "Static Thicket", "wood>gravity": "Strangler Fig", "gravity>wood": "Heavy Bough", "wood>beam": "Sunshaft Grove", "beam>wood": "Leaf Lens", "wood>ninja": "Bamboo Grove", "ninja>wood": "Thorn Dart", "wood>wind": "Whistling Willow", "wind>wood": "Seed Gale", "wood>water": "Mangrove", "water>wood": "Irrigation Sluice", "wood>chaos": "Twisted Grove", "chaos>wood": "Wildgrowth Rift", "wood>gem": "Jade Orchard", "gem>wood": "Emerald Seedling", "wood>dark": "Hollow Elm", "dark>wood": "Withering Hex", "wood>light": "Sunlit Glade", "light>wood": "Dawn Canopy", "wood>sports": "Batting Cage", "sports>wood": "Fairway Grove"});
 const SYN_PAIR_RULES = {
   "water>electricity:control": {
     "name": "Shock Tide",
@@ -10618,6 +11009,7 @@ function resolveProjectileHit(projectile) {
       dmg *= cm.mult * (monolithPincer(tower) ? STONE_CMP.pincer : 1);
       if (cm.collapse) { collapse = true; dmg *= 1 + STONE_CMP.collapseBonus; }
     }
+    if (stats.special === 'canopy' && rng() < WOOD.canopyCrit) { dmg *= WOOD.canopyCritMult; crit = true; }   // each leaf rolls its own crit
     if ((stats.special === 'swordcrit' || stats.special === 'golfcrit') && rng() < Math.min(1,(stats.critChance || .3)+(waterMistActive(target,tower)?WATER.otherCrit:0))) { dmg *= stats.critMult || 2.5; crit = true; }
     if (stats.special === 'ion' && target.hp > 500) dmg += 500;
     /* --- per-tier specials. Each declared special does something; a tower that
@@ -10700,6 +11092,8 @@ function resolveProjectileHit(projectile) {
       pushFx({ kind:'impact', x:target.x, y:target.y, color:'#bcc6da', big:true, until:simTime + .45, look:stats.name });
     }
     if (isEarth && !target.air && !projectile.bounced) earthImpact(tower, stats, projectile, target);
+    if (tower && tower.raceId === 'metal') metalHit(tower, stats, projectile, target, dmg);
+    if (tower && tower.raceId === 'wood') woodHit(tower, stats, projectile, target, dmg);
     // the non-pulsing gravity tiers carry their impulse on the shot instead
     if (tower && tower.raceId === 'gravity' && target.hp > 0 && rng() < TRAIT.gravSlowChance * tierPot(tower)) gravityImpulse(target, tower, stats);
     if (crit) pushFx({ kind:'num', x:target.x, y:target.y - .6, text:`${Math.round(dmg)}!`, until:simTime + .9, color:'#ffc93d', big:true });
@@ -11066,6 +11460,16 @@ function pickTarget(tower, stats) {
     });
     if (marked.length) return marked.sort((a,b) => creepProgress(b)-creepProgress(a))[0];
   }
+  if (stats.special === 'rootbind') {
+    // a ground non-boss creep it can actually root first, then whoever is furthest along
+    const rootable = (c) => (!c.air && !c.boss && (c.rootImmuneUntil || 0) <= simTime && (c.rootUntil || 0) <= simTime) ? 1 : 0;
+    return inRange.sort((a, b) => rootable(b) - rootable(a) || creepProgress(b) - creepProgress(a))[0];
+  }
+  if (stats.special === 'seedspit') {
+    // a creep with room for another seed first
+    const room = (c) => ((c.seeds ? c.seeds.length : 0) < WOOD.seedMax) ? 1 : 0;
+    return inRange.sort((a, b) => room(b) - room(a) || creepProgress(b) - creepProgress(a))[0];
+  }
   if (stats.special === 'sandstorm') {
     // fliers first (grounding them is the point), then whoever is furthest along
     return inRange.sort((a, b) => (b.air ? 1 : 0) - (a.air ? 1 : 0) || creepProgress(b) - creepProgress(a))[0];
@@ -11091,6 +11495,7 @@ function projectileFlightTime(special, stats) {
   if (special === 'golfcrit') return .42;    // a drive hangs in the air
   if (special === 'sportskick') return .26;
   if (special === 'chain') return .09;
+  if (special === 'canopy') return .2;       // a leaf, thrown
   // long enough to read as a throw, short enough that a .85s cadence still lands
   if (special === 'spearthrow') return .16;
   if (special === 'meteor') return .5;
@@ -11350,6 +11755,11 @@ function updateTower(tower, dt) {
     else tower.cooldown = .08;
     return;
   }
+  if (stats.special === 'lodestone' || stats.special === 'thornring') {
+    if (stats.special === 'lodestone' ? metalLodestone(tower, stats) : woodThornPulse(tower, stats)) tower.cooldown = stats.cd;
+    else tower.cooldown = .12;
+    return;
+  }
   if (stats.special === 'thunder' || (tower.raceId === 'gravity' && gravPulses(stats.special))) {
     if (firePulse(tower, stats)) tower.cooldown = stats.cd;
     else tower.cooldown = .12;
@@ -11362,6 +11772,7 @@ function updateTower(tower, dt) {
      damage into three different creeps is a different weapon from one bolt at
      full damage, and the point of it against a crowd — so it picks the leaders
      it is not already shooting rather than stacking the same body. */
+  if (stats.special === 'canopy') { woodCanopyVolley(tower, stats, target); return; }
   if (stats.special === 'multishot' && (stats.shots || 1) > 1) {
     const reach = stats.range;
     const cx = tower.c + .5, cy = tower.r + .5;
@@ -13610,7 +14021,7 @@ function redrawBoard() { boardRedraws += 1; boardCtx.clearRect(0, 0, BOARD_W, BO
    no element is louder than another by accident. */
 const RW_ELEMENT = {
   ice:'#8adcff', fire:'#ff9068', earth:'#d9b070', tech:'#98acff', crystal:'#cf9dff', poison:'#b4e870',
-  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed', chaos:'#b98cff', gem:'#62dbb5', dark:'#af8be5', light:'#ffe99f', sports:'#ff6470' };
+  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed', chaos:'#b98cff', gem:'#62dbb5', dark:'#af8be5', light:'#ffe99f', sports:'#ff6470', metal:'#f39cc8', wood:'#62c96e' };
 /* Plinth slabs per tier: [width, height] in cell units (cell = 20u), bottom first. */
 const RW_SLABS = [[], [[10, 2]], [[13, 2.4]], [[14, 2], [10, 2]], [[16, 2.2], [12, 2.2]], [[18, 2], [14, 2], [10, 2]]];
 const RW_SLAB_COL = ['#9aa7c2', '#b6c1d6', '#c9d3e6'];   // bottom -> top; light hits the top step
@@ -13942,6 +14353,147 @@ function rwBody(ctx, el, a, h, t, tier) {
         rwb_oval(0, -7.45, 0.6, 0.6, gold, true);
         rwb_poly([-5.7, -1, -6, -3.6, -4.8, -3.6, -4.5, -1], hex, true);
         rwb_poly([5.7, -1, 6, -3.6, 4.8, -3.6, 4.5, -1], hex, true);
+      }
+      break;
+    }
+
+    // Metal: a forged needle, a mirror on a stand, a gilding crucible, a horseshoe lodestone,
+    // a sawblade storm on a column, and the Forge itself (furnace, chimney, anvil).
+    case 'metal': {
+      const steel = '#9aa6b8', shine = '#ffffff', molten = '#ffcf6b';
+      if (k === 0) {
+        rwb_poly([-2.8, -0.55, -2.2, -1.7, 2.2, -1.7, 2.8, -0.55], metal, true);
+        rwb_poly([-1.3, -1.7, -0.55, -height + 0.6, 0, -height - 0.5, 0.55, -height + 0.6, 1.3, -1.7], hex, true);
+        rwb_rect(-1.8, -2.7, 3.6, 0.7, dark);
+        rwb_line([-0.25, -3.1, -0.1, -height + 0.3], shine, 0.45);
+      } else if (k === 1) {
+        rwb_poly([-2.6, -0.55, -1.6, -1.8, 1.6, -1.8, 2.6, -0.55], metal, true);
+        rwb_rect(-0.5, -3.6, 1, 1.9, steel);
+        const my = -height + 2.8;
+        rwb_rect(-3.5, my - 0.4, 0.9, 0.8, metal);
+        rwb_rect(2.6, my - 0.4, 0.9, 0.8, metal);
+        rwb_oval(0, my, 3.05, 3.05, hex, true);
+        rwb_oval(0, my, 2.15, 2.15, '#dfe8f3', true);
+        rwb_line([-1.3, my + 1, 1, my - 1.3], shine, 0.7);
+        rwb_line([-0.3, my + 1.5, 1.4, my - 0.2], shine, 0.35);
+      } else if (k === 2) {
+        rwb_line([-2.6, -0.55, -1.8, -2.8], metal, 0.9);
+        rwb_line([2.6, -0.55, 1.8, -2.8], metal, 0.9);
+        rwb_line([0, -0.55, 0, -2.6], metal, 0.9);
+        const rim = -height + 2.8;
+        rwb_poly([-3.6, rim, 3.6, rim, 2.6, -2.4, -2.6, -2.4], hex, true);
+        rwb_line([-2.3, rim + 1.4, 2.3, rim + 1.4], '#a5577e', 0.5);
+        rwb_poly([3.4, rim - 0.2, 5.1, rim + 0.5, 3.7, rim + 1.2], gold, true);
+        rwb_rect(-3.9, rim - 0.6, 7.8, 0.9, gold);
+        ctx.strokeRect(-3.9, rim - 0.6, 7.8, 0.9);
+        rwb_oval(0, rim - 0.15, 2.9, 0.42, molten, false);
+        ctx.save(); ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 4);
+        rwb_oval(4.6, rim + 1.9, 0.45, 0.65, molten, false);
+        ctx.restore();
+      } else if (k === 3) {
+        rwb_poly([-4, -0.55, -3.5, -1.7, 3.5, -1.7, 4, -0.55], metal, true);
+        const top = -height + 0.4, cy = -4.9;
+        ctx.fillStyle = hex; ctx.beginPath();
+        ctx.moveTo(-3.5, top); ctx.lineTo(-3.5, cy); ctx.arc(0, cy, 3.5, Math.PI, 0, true);
+        ctx.lineTo(3.5, top); ctx.lineTo(1.6, top); ctx.lineTo(1.6, cy); ctx.arc(0, cy, 1.6, 0, Math.PI, false);
+        ctx.lineTo(-1.6, top); ctx.closePath(); ctx.fill(); ctx.stroke();
+        rwb_line([-2.6, cy + 0.2, -2.3, cy + 1.8], '#ffd0e6', 0.45);
+        rwb_rect(-3.5, top, 1.9, 1.5, '#eef2f7'); ctx.strokeRect(-3.5, top, 1.9, 1.5);
+        rwb_rect(1.6, top, 1.9, 1.5, '#3b4658'); ctx.strokeRect(1.6, top, 1.9, 1.5);
+        ctx.save(); ctx.globalAlpha = 0.55 + 0.3 * Math.sin(time * 3); ctx.strokeStyle = '#ffd0e6'; ctx.lineWidth = 0.45;
+        for (const r of [1.5, 2.5]) { ctx.beginPath(); ctx.ellipse(0, top - 0.1, r, r * 0.55, 0, Math.PI, 0); ctx.stroke(); }
+        ctx.restore();
+      } else if (k === 4) {
+        rwb_poly([-2.6, -0.55, -1.9, -height + 3.4, 1.9, -height + 3.4, 2.6, -0.55], metal, true);
+        rwb_rect(-2.3, -2.9, 4.6, 0.55, dark);
+        const cy = -height + 2.6, pts = [];
+        for (let i = 0; i < 16; i += 1) { const a = i / 16 * Math.PI * 2 + (i % 2 ? 0 : 0.18), r = i % 2 ? 2.7 : 4.2; pts.push(Math.cos(a) * r, cy + Math.sin(a) * r); }
+        rwb_poly(pts, hex, true);
+        rwb_oval(0, cy, 1.9, 1.9, steel, true);
+        rwb_oval(0, cy, 0.75, 0.75, dark, false);
+        for (const [x, y, s] of [[-5.1, cy + 2.4, 1], [5.2, cy + 1.2, -1], [3.4, cy - 4.1, 1]]) rwb_poly([x - 0.9 * s, y + 0.5, x + 0.9 * s, y - 0.6, x + 0.2 * s, y + 0.9], steel, true);
+        ctx.save(); ctx.globalAlpha = 0.5 + 0.5 * Math.sin(time * 6);
+        rwb_line([-1.4, cy - 2.9, 1.4, cy - 2.6], shine, 0.5);
+        ctx.restore();
+      } else {
+        rwb_poly([1.4, -4.5, 1.4, -height + 0.7, 3.6, -height + 0.7, 3.6, -4.5], metal, true);
+        rwb_rect(1, -height, 3, 0.8, dark);
+        ctx.save(); ctx.globalAlpha = 0.3 + 0.15 * Math.sin(time * 2); rwb_oval(2.5, -height - 1.1, 1.3, 0.9, '#aab2bf', false); ctx.restore();
+        rwb_poly([-4.4, -0.55, -4.4, -4.4, -3, -6, 1.6, -6, 2.9, -4.4, 4.4, -4.4, 4.4, -0.55], hex, true);
+        rwb_rect(-4.4, -3.6, 8.8, 0.5, dark);
+        ctx.save(); ctx.globalAlpha = 0.75 + 0.25 * Math.sin(time * 5);
+        ctx.fillStyle = '#ff9a3c'; ctx.beginPath(); ctx.moveTo(-2.6, -0.9); ctx.lineTo(-2.6, -2.2); ctx.arc(-0.6, -2.2, 2, Math.PI, 0); ctx.lineTo(1.4, -0.9); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        rwb_oval(-0.6, -1.5, 1.1, 0.7, molten, false);
+        rwb_poly([-3.6, -6, -3, -6.7, -4.8, -7.1, -4.2, -7.7, 0.8, -7.7, 0.8, -6.9, -0.4, -6.7, 0.2, -6], dark, true);
+        rwb_line([-4, -7.5, 0.6, -7.5], steel, 0.35);
+      }
+      break;
+    }
+
+    // Wood: a thorn bush, a fist of roots, a seed pod, a vine arch, the Worldtree, an acacia canopy.
+    case 'wood': {
+      const bark = '#7a5232', barkD = '#4e331d', leafL = '#b7f0a8';
+      if (k === 0) {
+        rwb_poly([-0.8, -0.55, -0.55, -2.8, 0.55, -2.8, 0.8, -0.55], bark, true);
+        const cy = -height + 2.6, pts = [];
+        for (let i = 0; i < 20; i += 1) { const a = i / 20 * Math.PI * 2, r = i % 2 ? 2.1 : 3.2; pts.push(Math.cos(a) * r, cy + Math.sin(a) * r * 0.9); }
+        rwb_poly(pts, hex, true);
+        rwb_oval(-0.8, cy - 0.7, 0.9, 0.55, leafL, false);
+        for (const [x, y] of [[1.2, cy + 0.6], [-1.3, cy + 0.9], [0.4, cy - 1.2]]) rwb_oval(x, y, 0.34, 0.34, '#d9473f', false);
+      } else if (k === 1) {
+        rwb_poly([-5.2, -0.4, -3.6, -1.7, -2, -1.5, -2.6, -0.55], hex, true);
+        rwb_poly([5.2, -0.4, 3.6, -1.7, 2, -1.5, 2.6, -0.55], hex, true);
+        rwb_poly([-2.9, -0.55, -3.1, -3.4, -2.1, -height + 1.3, -0.6, -height + 0.3, 0.8, -height + 0.7, 2.3, -height + 1.7, 3.1, -3.2, 2.9, -0.55], hex, true);
+        rwb_line([-1.9, -1, -1.3, -3.2, -1.9, -4.6], barkD, 0.55);
+        rwb_line([0.2, -0.9, 0.6, -3.4, 0, -height + 1.4], barkD, 0.55);
+        rwb_line([1.9, -1.1, 2.1, -3], barkD, 0.55);
+        ctx.save(); ctx.strokeStyle = hex; ctx.lineWidth = 0.95; ctx.beginPath(); ctx.arc(1.9, -height + 0.6, 1, Math.PI * 0.9, Math.PI * 2.2); ctx.stroke(); ctx.restore();
+        rwb_oval(-1.3, -height + 1.5, 0.8, 0.45, leafL, false);
+      } else if (k === 2) {
+        rwb_line([0, -0.55, 0, -2.4], bark, 1.1);
+        rwb_poly([0, -1.2, -3.6, -2.3, -1.3, -0.7], hex, true);
+        rwb_poly([0, -1.2, 3.6, -2.3, 1.3, -0.7], hex, true);
+        const cy = -height + 3.4;
+        rwb_poly([-1.4, cy - 2.6, -0.8, cy - 3.9, 0.8, cy - 3.9, 1.4, cy - 2.6], hex, true);
+        rwb_oval(0, cy, 3, 3.15, hex, true);
+        rwb_line([-1.9, cy - 0.6, -1.1, cy + 2.2], leafL, 0.45);
+        rwb_line([1.9, cy - 0.6, 1.1, cy + 2.2], leafL, 0.45);
+        rwb_oval(0, cy - 3.75, 0.85, 0.4, barkD, false);
+        ctx.save(); ctx.globalAlpha = 0.6 + 0.4 * Math.sin(time * 3); rwb_oval(0, cy - 3.8, 0.4, 0.3, '#c98a3c', false); ctx.restore();
+      } else if (k === 3) {
+        rwb_poly([-4, -0.55, -4, -height + 2.6, -2.9, -height + 2.6, -2.9, -0.55], bark, true);
+        rwb_poly([2.9, -0.55, 2.9, -height + 2.6, 4, -height + 2.6, 4, -0.55], bark, true);
+        const cy = -height + 2.8, R = 3.45;
+        ctx.save(); ctx.strokeStyle = '#0c1220aa'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, cy, R, Math.PI, 0); ctx.stroke();
+        ctx.strokeStyle = hex; ctx.lineWidth = 1.7; ctx.stroke();
+        ctx.strokeStyle = leafL; ctx.lineWidth = 0.45; ctx.beginPath(); ctx.arc(0, cy, R, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.restore();
+        for (const deg of [165, 128, 90, 52, 15]) { const a = deg * Math.PI / 180; rwb_oval(Math.cos(a) * R, cy - Math.sin(a) * R, 0.95, 0.55, hex, true); }
+        rwb_line([-1.1, cy - R + 0.2, -1.3, cy - 0.4, -0.9, cy + 0.6], hex, 0.6);
+        rwb_line([1.1, cy - R + 0.2, 1.3, cy - 0.9], hex, 0.6);
+        rwb_poly([-3.1, -0.55, -2.3, -1.9, 2.3, -1.9, 3.1, -0.55], hex, true);
+      } else if (k === 4) {
+        rwb_line([-1.6, -0.65, -4, -0.45], bark, 0.9);
+        rwb_line([1.6, -0.65, 4, -0.45], bark, 0.9);
+        rwb_poly([-2.6, -0.55, -1.4, -2, -1.3, -4.8, 1.3, -4.8, 1.4, -2, 2.6, -0.55], bark, true);
+        const cy = -height + 3.1;
+        rwb_oval(-2.6, cy + 0.9, 2.9, 2.3, hex, true);
+        rwb_oval(2.6, cy + 0.9, 2.9, 2.3, hex, true);
+        rwb_oval(0, cy - 0.9, 3.4, 2.7, hex, true);
+        rwb_oval(-1.2, cy - 1.8, 1.4, 0.75, leafL, false);
+        rwb_oval(2.4, cy + 0.4, 0.9, 0.5, leafL, false);
+        ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * Math.sin(time * 2.4); rwb_oval(0, -2.9, 0.75, 1, '#ffe27a', false); ctx.restore();
+        rwb_line([0, -2, 0, -3.8], barkD, 0.35);
+      } else {
+        rwb_poly([-0.9, -0.55, -0.6, -height + 3.4, 0.6, -height + 3.4, 0.9, -0.55], bark, true);
+        rwb_line([0, -height + 4.4, -2.4, -height + 2.6], bark, 0.7);
+        rwb_line([0, -height + 4.8, 2.6, -height + 2.4], bark, 0.7);
+        rwb_poly([-5.7, -height + 2.7, -4.1, -height + 1.2, 4.1, -height + 1.2, 5.7, -height + 2.7], hex, true);
+        rwb_poly([-3.8, -height + 1.2, -2.6, -height + 0.05, 2.6, -height + 0.05, 3.8, -height + 1.2], hex, true);
+        rwb_line([-3.7, -height + 2, 3.7, -height + 2], leafL, 0.4);
+        ctx.save(); ctx.globalAlpha = 0.45 + 0.4 * Math.sin(time * 3);
+        rwb_oval(3.3, -height + 4.6, 0.7, 0.35, hex, false); rwb_oval(-2.9, -height + 5.8, 0.6, 0.3, leafL, false);
+        ctx.restore();
       }
       break;
     }
@@ -14363,7 +14915,7 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
     ctx.save(); ctx.translate(0, bottom);
     ctx.fillStyle = hex; ctx.strokeStyle = '#0c122099'; ctx.lineWidth = .9; ctx.lineJoin = 'round';
     if (building) ctx.globalAlpha = .6;
-    rwBody(ctx, race, 5, bottom + 8.5, simTime + (tower.key % 97) * .61, tier);
+    rwBody(ctx, race, 5, bottom + 8.5, simTime + (tower.key % 97) * .61, art !== stats && art.tier != null ? art.tier : tier);
     ctx.restore();
   }
   if (stats.synergy) drawSynergyCrest(ctx, stats);
@@ -14605,7 +15157,7 @@ function rmReduced() {
 }
 function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 // map a tower/impact tint back to its element so effects can be flavored by color
-const ELEMENT_BY_COLOR = { '#8adcff':'ice', '#ff9068':'fire', '#d9b070':'earth', '#98acff':'tech', '#cf9dff':'crystal', '#b4e870':'poison', '#bcc6da':'stone', '#ffd65e':'electricity', '#dc94e4':'gravity', '#7ff0cf':'beam', '#eef1f8':'ninja', '#45b9ed':'water', '#ff6470':'sports' };
+const ELEMENT_BY_COLOR = { '#8adcff':'ice', '#ff9068':'fire', '#d9b070':'earth', '#98acff':'tech', '#cf9dff':'crystal', '#b4e870':'poison', '#bcc6da':'stone', '#ffd65e':'electricity', '#dc94e4':'gravity', '#7ff0cf':'beam', '#eef1f8':'ninja', '#45b9ed':'water', '#ff6470':'sports', '#f39cc8':'metal', '#62c96e':'wood' };
 /* THE WAVE HAS TO SURVIVE ITS OWN LIGHT SHOW.
    Creeps are painted first, then projectiles, then effects — so a dense volley
    buries the thing you are trying to read. Gene, on Electricity: "I love the
@@ -14881,6 +15433,12 @@ function drawCreep(ctx, creep) {
   if ((creep.dots && creep.dots.length) || creep.venom > 0) { ctx.fillStyle = '#a7e36e'; ctx.beginPath(); ctx.arc(size, -size, 2.4, 0, Math.PI * 2); ctx.fill(); }
   // STONE COMPRESSION: a grey band closes up around the creep from below; white when the next heavy hit collapses it
   { const cv = stoneCmpNow(creep); if (cv > 4) { const full = cv >= STONE_CMP.collapseAt; ctx.strokeStyle = full ? '#ffffff' : '#bcc6da'; ctx.lineWidth = full ? 2.2 : 1.5; ctx.beginPath(); ctx.arc(0, 0, size + 2.5, Math.PI * .5 - Math.PI * cv / 100, Math.PI * .5 + Math.PI * cv / 100); ctx.stroke(); } }
+  // METAL: fragments as slivers round the rim, gilding as a gold ring, a wound as a red drop; WOOD: seeds as green beads
+  { const fr = metalFrags(creep);
+    if (fr) { ctx.strokeStyle = '#ffd0e6'; ctx.lineWidth = 1.1; for (let i = 0; i < fr; i += 1) { const a = -Math.PI / 2 + i / METAL.fragCap * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * (size + 1), Math.sin(a) * (size + 1)); ctx.lineTo(Math.cos(a) * (size + 3.3), Math.sin(a) * (size + 3.3)); ctx.stroke(); } }
+    if ((creep.gildUntil || 0) > simTime) { ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(0, 0, size + 1.4, 0, Math.PI * 2); ctx.stroke(); }
+    if (creep.wound) { ctx.fillStyle = '#ff4d6a'; ctx.beginPath(); ctx.moveTo(-size, -size - 3); ctx.quadraticCurveTo(-size + 2, -size, -size, -size + 1); ctx.quadraticCurveTo(-size - 2, -size, -size, -size - 3); ctx.fill(); }
+    if (creep.seeds && creep.seeds.length) { ctx.fillStyle = '#8ff59a'; for (let i = 0; i < creep.seeds.length; i += 1) { ctx.beginPath(); ctx.arc(-2.6 + i * 2.6, size + 2, 1.2, 0, Math.PI * 2); ctx.fill(); } } }
   // live venom rate, so you can watch the pool build as more poison towers reach it
   if (creep.venom > 0 && simTime < creep.venomUntil) {
     ctx.fillStyle = '#7ae06a'; ctx.font = '700 7px "DM Mono", monospace'; ctx.textAlign = 'left';
@@ -15069,6 +15627,20 @@ const TOWER_LOOK = {
   'Golf Pro':{ hit:'star', z:1 },
   'Slam Dunker':{ hit:'slam', z:1.5 },
   'Water Polo':{ hit:'splat', z:1 },
+  // METAL
+  'Iron Needle':{ shot:'nail', trail:'none', hit:'shards', z:.8 },
+  'Silver Mirror':{ shot:'nail', trail:'glint', hit:'ring', z:.95, acc:'#ffffff' },
+  'Gold Gilder':{ shot:'orb', trail:'glint', hit:'star', z:1.1, acc:'#ffd36b' },
+  'Lodestone':{ hit:'implode', z:1.3, pulse:'well', acc:'#ffd0e6' },
+  'Metalstorm':{ shot:'nail', trail:'ghost', hit:'shards', z:1.4 },
+  'Forge':{ shot:'nail', trail:'embers', hit:'sparks', z:.9, acc:'#ffb347' },
+  // WOOD
+  'Thorn Tree':{ hit:'bloom', z:.8, pulse:'shove', acc:'#b7f0a8' },
+  'Rootbinder':{ shot:'thorn', trail:'none', hit:'implode', z:1 },
+  'Seedspitter':{ shot:'seed', trail:'none', hit:'bloom', z:1.05, lob:6 },
+  'Vineweaver':{ shot:'thorn', trail:'ribbon', hit:'bloom', z:1.15 },
+  'Worldtree':{ shot:'spore', trail:'none', hit:'quake', z:1.4, lob:7 },
+  'Canopy':{ shot:'leaf', trail:'none', hit:'puff', z:.75 },
 };
 /* SYNERGY looks: the lead element's shot and trail, the partner's impact, the partner's colour as the accent. */
 for (const def of SYNERGY.values()) {
@@ -15077,7 +15649,7 @@ for (const def of SYNERGY.values()) {
   TOWER_LOOK[def.name] = { ...lk, hit:pl.hit || lk.hit || 'splat', acc:RW_ELEMENT[def.partner], z:1.15 };
 }
 function towerLook(stats) { return stats && TOWER_LOOK[stats.name]; }
-const LOOK_ACCENT = { ice:'#eafcff', fire:'#ffe7a0', earth:'#f0dcae', tech:'#edf8ff', crystal:'#f6e8ff', poison:'#e9ffc8', stone:'#f2f4f8', electricity:'#fffbe0', gravity:'#f3d9ff', beam:'#effffa', ninja:'#ffffff', wind:'#f0fff8', water:'#e0f8ff', sports:'#fff1e0' };
+const LOOK_ACCENT = { ice:'#eafcff', fire:'#ffe7a0', earth:'#f0dcae', tech:'#edf8ff', crystal:'#f6e8ff', poison:'#e9ffc8', stone:'#f2f4f8', electricity:'#fffbe0', gravity:'#f3d9ff', beam:'#effffa', ninja:'#ffffff', wind:'#f0fff8', water:'#e0f8ff', sports:'#fff1e0', metal:'#fff3e2', wood:'#e6ffd8' };
 function lookPoly(ctx, pts, fill, stroke, lw) { ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) i ? ctx.lineTo(pts[i], pts[i + 1]) : ctx.moveTo(pts[i], pts[i + 1]); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } }
 function lookDisc(ctx, x, y, r, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); ctx.fill(); }
 function lookStar(ctx, n, r1, r2, fill) { const pts = []; for (let i = 0; i < n * 2; i += 1) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? r2 : r1; pts.push(Math.cos(a) * r, Math.sin(a) * r); } lookPoly(ctx, pts, fill); }
@@ -15119,6 +15691,8 @@ function drawLookShape(ctx, shape, ink, acc, t, reduced) {
     case 'coil': ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= 24; i += 1) { const u = i / 24, xx = -10 + u * 18, yy = Math.sin(u * Math.PI * 6 + spin) * 3; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); lookDisc(ctx, 8, 0, 2, acc); break;
     case 'void': lookDisc(ctx, 0, 0, 4.4, '#1a0f26'); ctx.strokeStyle = ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 4.4, 0, Math.PI * 2); ctx.stroke(); lookDisc(ctx, 0, 0, 1.2, acc); break;
     case 'blackhole': ctx.save(); ctx.rotate(spin * .4); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 9, 3.2, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = acc; ctx.lineWidth = .8; ctx.stroke(); ctx.restore(); lookDisc(ctx, 0, 0, 4.6, '#05030a'); ctx.strokeStyle = acc; ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(0, 0, 4.8, 0, Math.PI * 2); ctx.stroke(); break;
+    case 'nail': ctx.fillStyle = '#5a6577'; ctx.fillRect(-8, -1, 13, 2); lookPoly(ctx, [9.5, 0, 4, -2, 4, 2], acc); lookPoly(ctx, [9.5, 0, 4, -2, 5, 0], ink); ctx.fillStyle = ink; ctx.fillRect(-9, -2.6, 2, 5.2); break;
+    case 'leaf': ctx.save(); ctx.rotate(reduced ? .3 : Math.sin(t * 16) * .6); ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(0, -5, 6.5, 0); ctx.quadraticCurveTo(0, 5, -6, 0); ctx.fill(); ctx.strokeStyle = acc; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(5, 0); ctx.stroke(); ctx.restore(); break;
     default: return false;
   }
   return true;
@@ -15586,6 +16160,20 @@ function rwBolt(ctx, p, race, color, x, y, k, reduced) {
       rwp_disc(ctx, 0, 0, 1.6, '#222835');
       break;
 
+    case 'metal':
+      // Metal: a spinning steel sliver with a rose-gold edge.
+      ctx.rotate(reduced ? 0.3 : ph + t * 16);
+      rwp_shape(ctx, [7, 0, -2, -2.6, -5, 0, -2, 2.6], '#9aa6b8');
+      rwp_shape(ctx, [7, 0, -2, -2.6, -1, 0], ink);
+      break;
+
+    case 'wood':
+      // Wood: a tumbling leaf with a pale vein.
+      ctx.rotate(reduced ? 0.3 : Math.sin(t * 14 + ph) * 0.7);
+      rwp_shape(ctx, [7, 0, 2, -3, -5, -1, -6, 0, -5, 1, 2, 3], ink);
+      rwp_line(ctx, [-6, 0, 6, 0], '#d8ffd0', 0.6);
+      break;
+
     default:
       // Unknown element: a small neutral arrowhead keeps fallback shots legible.
       rwp_shape(ctx, [6, 0, -4, -3, -2, 0, -4, 3], ink);
@@ -15953,6 +16541,12 @@ function drawEffect(ctx, effect) {
     }
     ctx.strokeStyle = effect.color; ctx.globalAlpha = clamp01((1 - k) * .6); ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, 12 * k), 0, Math.PI * 2); ctx.stroke();
+  } else if (effect.kind === 'streak') {   // a Metal ricochet, a Lodestone pull or a seed scattering: one bright straight stroke
+    const a = clamp01(remain / .22), x1 = effect.x1 * CELL, y1 = effect.y1 * CELL, x2 = effect.x2 * CELL, y2 = effect.y2 * CELL;
+    ctx.lineCap = 'round'; ctx.globalAlpha = a * .5; ctx.strokeStyle = effect.color; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.globalAlpha = a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.lineCap = 'butt';
   } else if (effect.kind === 'bolt') {
     const a = Math.min(1, remain / .12);
     const x1 = effect.x1 * CELL, y1 = effect.y1 * CELL, x2 = effect.x2 * CELL, y2 = effect.y2 * CELL;
@@ -16337,6 +16931,7 @@ function renderFrame() {
   });
   drawOpponentMirror(fxCtx);
   drawEarthGround(fxCtx);
+  drawWoodVines(fxCtx);
   drawWaterPuddles(fxCtx);
   towers.forEach((tower) => drawTower(fxCtx, tower));
   creeps.forEach((creep) => {
@@ -17091,7 +17686,10 @@ const BUILD_ABILITY = {
   gemruby:'splash · shares it', gemsapphire:'slows 20% · shares it', gemtopaz:'25% double · shares it', chaospulse:'pulses 3 cells',
   waterripple:'jet pierces 2', waterwhirlpool:'floods 12 cells · slows', watermist:'crit +20 · blinds', watertidal:'wave slows · pushes',
   watergeyser:'eruption line · lifts', watertorrent:'pierces 5 · 25% crit', watertsunami:'great wave · pushes 2.5', waterrainfall:'rains on all · grounds air',
-  bulwark:'wall · upgrade with lumber', sportskick:'30% kicks it back', golfcrit:'25% crit · deep range', waterpolo:'passes to 3 · soaks'
+  bulwark:'wall · upgrade with lumber', sportskick:'30% kicks it back', golfcrit:'25% crit · deep range', waterpolo:'passes to 3 · soaks',
+  fragment:'embeds fragments', ricochet:'ricochets to 2', gild:'+12% taken · +25% bounty', lodestone:'rips fragments · bleed',
+  metalstorm:'blade storm · fragments', forge:'aura: 2 fragments · +15%', thornring:'thorn ring around it', rootbind:'roots 1.5s · ruptures',
+  seedspit:'seeds that grow', vinelink:'links 4 · shares 10%', worldtree:'crushes · grows the forest', canopy:'6 leaves · hits air'
 };
 function buildCardAbility(def, raceId) {
   if (def.syn) return (def.specialist ? 'Specialist · ' : '') + (def.role === 'control' ? '◆ control · ' : '★ damage · ') + def.syn.short;
@@ -17132,7 +17730,7 @@ function showTowerInfo(raceId, tier) {
 function towerSpecialLabel(def) {
   const id = String(def.special || '');
   const bare = id.replace(/^(water|wind)(?=[a-z])/, '');
-  const named = (typeof SPECIAL_NAME !== 'undefined' && SPECIAL_NAME[id]) || ({ smallsplash:'small splash', frostnova:'frost nova', machinegun:'machine gun', armorshred:'armour shred', warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', beamline:'beam line', targetpainter:'target painter', spearthrow:'spear throw', shurikenbounce:'shuriken bounce', shadowcross:'shadow cross', macepulse:'mace pulse', swordcrit:'sword crit', fistcombo:'fist combo' })[id] || bare;
+  const named = (typeof SPECIAL_NAME !== 'undefined' && SPECIAL_NAME[id]) || ({ smallsplash:'small splash', frostnova:'frost nova', machinegun:'machine gun', armorshred:'armour shred', warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', beamline:'beam line', targetpainter:'target painter', spearthrow:'spear throw', shurikenbounce:'shuriken bounce', shadowcross:'shadow cross', macepulse:'mace pulse', swordcrit:'sword crit', fistcombo:'fist combo', fragment:'fragments', ricochet:'ricochet', gild:'gilding', lodestone:'lodestone pull', metalstorm:'metal storm', forge:'forge aura', thornring:'thorn ring', rootbind:'root bind', seedspit:'seeds', vinelink:'vine link', worldtree:'heart of the forest', canopy:'leaf volley' })[id] || bare;
   return named.charAt(0).toUpperCase() + named.slice(1);
 }
 function hideTowerInfo() { $('tower-info')?.classList.add('hidden'); }
@@ -21225,7 +21823,8 @@ function showCardInfo(def, raceId, cardEl) {
 }
 /* The internal ids are one squashed word; readers get spaces. */
 const SPECIAL_NAME = { smallsplash:'small splash', frostnova:'frost nova', machinegun:'machine gun', armorshred:'armour shred',
-  warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', sportskick:'kick', golfcrit:'long drive', waterpolo:'water polo' };
+  warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', sportskick:'kick', golfcrit:'long drive', waterpolo:'water polo',
+  lodestone:'lodestone pull', metalstorm:'metal storm', thornring:'thorn ring', rootbind:'root bind', seedspit:'seeds', vinelink:'vine link', worldtree:'heart of the forest', canopy:'leaf volley' };
 function specialName(id) { return SPECIAL_NAME[id] || id || 'basic'; }
 function hideCardInfo() { $('card-info')?.classList.add('hidden'); }
 /* Every cell on the straight line from a to b, b included. Pointer events arrive
@@ -21906,6 +22505,8 @@ function learnContent() {
       ${row('Air', 'Flies over the maze. Keep some towers that can hit air on every lane.')}
       ${!elementInPlay('water') ? '' : row('Water', 'Puddles slow ground creeps 25% and give a Water tower standing in one more reach and speed.')}
       ${!elementInPlay('sports') ? '' : row('Sports', 'Hot streak: a Sports tower that keeps hitting gains 4% a hit, to +40%.')}
+      ${!elementInPlay('metal') ? '' : row('Metal', `Every Metal hit embeds a fragment (up to ${METAL.fragCap} on a creep, ${METAL.fragLife}s). A Lodestone rips them out for damage and leaves a wound that bleeds only while the creep walks. A Forge doubles the fragments of the Metal towers beside it.`)}
+      ${!elementInPlay('wood') ? '' : row('Wood', `Roots, growing seeds and vines that tie creeps together. While you own a Worldtree, Wood kills feed the forest: each growth rank is +${Math.round(WOOD.growthStep * 100)}% to every Wood tower you own, up to +${Math.round(WOOD.growthStep * WOOD.growthCap * 100)}%.`)}
       ${row('Attackers', 'Lumber sends that tear down the towers they walk past. A Bulwark Stake in front soaks them.')}
       ${row('Settings', 'Tower sounds, Glow & smoke and particles each have their own switch if a busy board is too much.')}
     </div>`),
@@ -22208,7 +22809,7 @@ function renderWispInspect() {
   }
   if (ie && ie.kind === 'creep' && ie.ref && ie.ref.hp > 0) {
     const c = ie.ref, tags = [c.air?'AIR':'', c.role&&c.role!=='standard'?c.role:'', c.regen?'regen':'', c.shieldMax?'shielded':''].filter(Boolean);
-    return close + `<div class="wp-detail"><b><span class="wp-inspect-ico">${c.sent?'⚔':'👾'}</span>${c.name}${c.sent?' (rival send)':''}</b><br>${Math.round(c.hp)}/${c.maxHp} HP${c.shieldMax?` · ${Math.round(c.shield)}/${c.shieldMax} shield`:''}<br>${c.armor} armor · ${c.aClass} · spd ${c.spd.toFixed(1)}<br>${tags.length?tags.join(' · '):'standard'} · worth ${Math.round((c.sent?c.bounty:c.bounty*BOUNTY_MULT))}g${venomReadout(c)}</div>`;
+    return close + `<div class="wp-detail"><b><span class="wp-inspect-ico">${c.sent?'⚔':'👾'}</span>${c.name}${c.sent?' (rival send)':''}</b><br>${Math.round(c.hp)}/${c.maxHp} HP${c.shieldMax?` · ${Math.round(c.shield)}/${c.shieldMax} shield`:''}<br>${c.armor} armor · ${c.aClass} · spd ${c.spd.toFixed(1)}<br>${tags.length?tags.join(' · '):'standard'} · worth ${Math.round((c.sent?c.bounty:c.bounty*BOUNTY_MULT))}g${venomReadout(c)}${metalWoodReadout(c)}</div>`;
   }
   if (ie && ie.kind === 'enemy' && ie.ref) {
     const t = ie.ref, st = towerLiveStats(t), er = races.find(r=>r.id===t.raceId);
@@ -22587,7 +23188,7 @@ function elementsChartHTML() {
   const armors = Object.keys(ARMOR_RULES);
   const short = { unarmored:'Unarm', light:'Light', medium:'Med', heavy:'Heavy', fortified:'Fort' };
   const race = (id) => races.find((r) => r.id === id) || { id, name:id, symbol:'·', color:'#ccd' };
-  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal', 'water', 'chaos', 'gem', 'dark', 'light', 'sports'].filter((id) => races.some((r) => r.id === id));
+  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal', 'water', 'chaos', 'gem', 'dark', 'light', 'sports', 'metal', 'wood'].filter((id) => races.some((r) => r.id === id));
   const rows = order.map((id) => {
     const r = race(id);
     const cells = armors.map((a) => {

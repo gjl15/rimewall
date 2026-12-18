@@ -32,7 +32,9 @@
   "dark": 0.12,
   "chaos": 0.1,
   "fire": 0.08,
-  "ninja": 0.05
+  "ninja": 0.05,
+  "wood": 0.6,
+  "metal": 0.2
  },
  "kits": {
   "ice": {
@@ -804,6 +806,96 @@
    "dtext": "passes to 2 more creeps, on a hot streak of +6% a hit, to +60%",
    "dshort": "hot streak +60%",
    "mtext": "a hot streak of +3% a hit, to +30%"
+  },
+  "metal": {
+   "shape": {
+    "kind": "bounce",
+    "n": 2,
+    "m": 0.7
+   },
+   "cd": 1,
+   "range": 5,
+   "rep": [
+    2,
+    4
+   ],
+   "look": {
+    "shot": "nail",
+    "trail": "glint",
+    "hit": "shards"
+   },
+   "control": {
+    "slow": [
+     20,
+     1.5
+    ],
+    "shred": [
+     0.2,
+     3
+    ]
+   },
+   "damage": {
+    "armorPierce": 6,
+    "crit": [
+     0.25,
+     2.2
+    ]
+   },
+   "minor": {
+    "expose": [
+     0.12,
+     2
+    ]
+   },
+   "ctext": "bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s",
+   "cshort": "bounces · rends armour",
+   "dtext": "bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×",
+   "dshort": "pierces 6 · 25% crit",
+   "mtext": "gilding: its mark takes 12% more from every tower for 2s"
+  },
+  "wood": {
+   "shape": {
+    "kind": "splash",
+    "r": 1.5,
+    "m": 0.55
+   },
+   "cd": 1.1,
+   "range": 5,
+   "rep": [
+    1,
+    4
+   ],
+   "look": {
+    "shot": "seed",
+    "trail": "none",
+    "hit": "bloom",
+    "lob": 5
+   },
+   "control": {
+    "slow": [
+     20,
+     1.5
+    ],
+    "rootEvery": 3,
+    "root": 1.2
+   },
+   "damage": {
+    "burn": [
+     0.3,
+     4
+    ]
+   },
+   "minor": {
+    "burn": [
+     0.1,
+     4
+    ]
+   },
+   "ctext": "slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s",
+   "cshort": "slows · roots every 3rd",
+   "dtext": "plants a seed in everything it hits that deals 30% of the hit a second for 4s",
+   "dshort": "seeds 30%/s",
+   "mtext": "a seed worth 10% of the hit a second for 4s"
   }
  },
  "pairRules": {
@@ -4670,6 +4762,170 @@
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Ice and Sports; needs both. Ice-led: it bursts on its mark; chills 20%, and +80% against a slowed or frozen creep. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off SLAPSHOT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Ice and Sports towers within 2 cells deal +10%."
   },
   {
+   "key": "ice|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "ice",
+   "partner": "metal",
+   "role": "control",
+   "name": "Rimeplate Spire",
+   "cost": 300,
+   "dmg": 156,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "ice",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      40,
+      2
+     ],
+     "freezeEvery": 4,
+     "freeze": 0.8
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "slows 40% · freezes"
+   },
+   "desc": "CONTROL synergy of Ice and Metal; needs both. Ice-led: it bursts on its mark; slows everything it hits 40% for 2s, and every 4th hit freezes its mark solid for 0.8s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off EMBRITTLEMENT by itself. SETUP: a creep it hits takes +15% from your Ice and Metal towers for 2.5s."
+  },
+  {
+   "key": "ice|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "ice",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Rimeplate Spire Assault",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "ice",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "vsSlowed": 0.8
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "chills · +80% vs slowed"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Ice and Metal; needs both. Ice-led: it bursts on its mark; chills 20%, and +80% against a slowed or frozen creep. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off EMBRITTLEMENT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Ice and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "ice|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "ice",
+   "partner": "wood",
+   "role": "control",
+   "name": "Hoarfrost Pine",
+   "cost": 300,
+   "dmg": 156,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "ice",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      40,
+      2
+     ],
+     "freezeEvery": 4,
+     "freeze": 0.8
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "slows 40% · freezes"
+   },
+   "desc": "CONTROL synergy of Ice and Wood; needs both. Ice-led: it bursts on its mark; slows everything it hits 40% for 2s, and every 4th hit freezes its mark solid for 0.8s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off FROSTWOOD by itself. SETUP: a creep it hits takes +15% from your Ice and Wood towers for 2.5s."
+  },
+  {
+   "key": "ice|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "ice",
+   "partner": "wood",
+   "role": "damage",
+   "specialist": true,
+   "name": "Hoarfrost Pine Assault",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "ice",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "vsSlowed": 0.8
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "chills · +80% vs slowed"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Ice and Wood; needs both. Ice-led: it bursts on its mark; chills 20%, and +80% against a slowed or frozen creep. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off FROSTWOOD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Ice and Wood towers within 2 cells deal +10%."
+  },
+  {
    "key": "fire|100",
    "synergy": true,
    "needs": "ice",
@@ -6220,6 +6476,172 @@
     "short": "smoke slows · blinds"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Fire and Sports; needs both. Fire-led: it bursts on its mark; blinding smoke: everything it hits is slowed 25%, and 1 in 5 is stunned 0.25s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off HEATER by itself. SETUP: a creep it hits takes +15% from your Fire and Sports towers for 2.5s."
+  },
+  {
+   "key": "fire|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "fire",
+   "partner": "metal",
+   "role": "damage",
+   "name": "Molten Pour",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "fire",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.6,
+     "m": 0.5
+    },
+    "main": {
+     "burn": [
+      0.35,
+      3
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "burns 35%/s"
+   },
+   "desc": "DAMAGE synergy of Fire and Metal; needs both. Fire-led: it bursts on its mark; sets everything it hits burning for 35% of the hit a second, for 3s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off SUPERHEATED SHRAPNEL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Fire and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "fire|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "fire",
+   "partner": "metal",
+   "role": "control",
+   "specialist": true,
+   "name": "Molten Pour Ward",
+   "cost": 300,
+   "dmg": 126,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "fire",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.6,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      25,
+      1.5
+     ],
+     "stunAll": [
+      0.25,
+      0.2
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "smoke slows · blinds"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Fire and Metal; needs both. Fire-led: it bursts on its mark; blinding smoke: everything it hits is slowed 25%, and 1 in 5 is stunned 0.25s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off SUPERHEATED SHRAPNEL by itself. SETUP: a creep it hits takes +15% from your Fire and Metal towers for 2.5s."
+  },
+  {
+   "key": "fire|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "fire",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Wildfire Torch",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "fire",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.6,
+     "m": 0.5
+    },
+    "main": {
+     "burn": [
+      0.35,
+      3
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "burns 35%/s"
+   },
+   "desc": "DAMAGE synergy of Fire and Wood; needs both. Fire-led: it bursts on its mark; sets everything it hits burning for 35% of the hit a second, for 3s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off WILDFIRE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Fire and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "fire|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "fire",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Wildfire Torch Ward",
+   "cost": 300,
+   "dmg": 126,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "fire",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.6,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      25,
+      1.5
+     ],
+     "stunAll": [
+      0.25,
+      0.2
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "smoke slows · blinds"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Fire and Wood; needs both. Fire-led: it bursts on its mark; blinding smoke: everything it hits is slowed 25%, and 1 in 5 is stunned 0.25s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off WILDFIRE by itself. SETUP: a creep it hits takes +15% from your Fire and Wood towers for 2.5s."
   },
   {
    "key": "earth|100",
@@ -7908,6 +8330,176 @@
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Earth and Sports; needs both. Earth-led: it bursts on its mark; cracks 25% of its armour for 3s, with a 15% chance to stun 0.3s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off GROUND BALL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Earth and Sports towers within 2 cells deal +10%. PAIR SIGNATURE: +28% direct damage against Sports-marked enemies under crowd control; +14% against other Sports-marked enemies."
   },
   {
+   "key": "earth|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "earth",
+   "partner": "metal",
+   "role": "control",
+   "name": "Iron Vein",
+   "cost": 300,
+   "dmg": 206,
+   "cd": 1.2,
+   "range": 4.2,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "earth",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.6
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 0.9
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "sinks every 3rd"
+   },
+   "desc": "CONTROL synergy of Earth and Metal; needs both. Earth-led: it bursts on its mark; slows 20%, and every 3rd hit sinks its mark in the ground for 0.9s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off ORE DEPOSIT by itself. SETUP: a creep it hits takes +15% from your Earth and Metal towers for 2.5s."
+  },
+  {
+   "key": "earth|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "earth",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Iron Vein Assault",
+   "cost": 340,
+   "dmg": 269,
+   "cd": 1.2,
+   "range": 4.2,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "earth",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.6
+    },
+    "main": {
+     "shred": [
+      0.25,
+      3
+     ],
+     "stun": [
+      0.3,
+      0.15
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "shreds armour · stuns"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Earth and Metal; needs both. Earth-led: it bursts on its mark; cracks 25% of its armour for 3s, with a 15% chance to stun 0.3s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off ORE DEPOSIT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Earth and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "earth|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "earth",
+   "partner": "wood",
+   "role": "control",
+   "name": "Loam Mound",
+   "cost": 300,
+   "dmg": 206,
+   "cd": 1.2,
+   "range": 4.2,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "earth",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.6
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 0.9
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "sinks every 3rd"
+   },
+   "desc": "CONTROL synergy of Earth and Wood; needs both. Earth-led: it bursts on its mark; slows 20%, and every 3rd hit sinks its mark in the ground for 0.9s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off FERTILE SOIL by itself. SETUP: a creep it hits takes +15% from your Earth and Wood towers for 2.5s."
+  },
+  {
+   "key": "earth|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "earth",
+   "partner": "wood",
+   "role": "damage",
+   "specialist": true,
+   "name": "Loam Mound Assault",
+   "cost": 340,
+   "dmg": 269,
+   "cd": 1.2,
+   "range": 4.2,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "earth",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.6
+    },
+    "main": {
+     "shred": [
+      0.25,
+      3
+     ],
+     "stun": [
+      0.3,
+      0.15
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "shreds armour · stuns"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Earth and Wood; needs both. Earth-led: it bursts on its mark; cracks 25% of its armour for 3s, with a 15% chance to stun 0.3s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off FERTILE SOIL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Earth and Wood towers within 2 cells deal +10%."
+  },
+  {
    "key": "tech|100",
    "synergy": true,
    "needs": "ice",
@@ -9325,6 +9917,160 @@
     "short": "roots 3 every 3rd"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Tech and Sports; needs both. Tech-led: it runs through a line; every 3rd shot roots up to 3 creeps around its mark for 1s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off INSTANT REPLAY by itself. SETUP: a creep it hits takes +15% from your Tech and Sports towers for 2.5s."
+  },
+  {
+   "key": "tech|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "tech",
+   "partner": "metal",
+   "role": "control",
+   "name": "Smeltery Rig",
+   "cost": 300,
+   "dmg": 236,
+   "cd": 1.6,
+   "range": 9,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "tech",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "roots 3 every 3rd"
+   },
+   "desc": "CONTROL synergy of Tech and Metal; needs both. Tech-led: it runs through a line; every 3rd shot roots up to 3 creeps around its mark for 1s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off FABRICATION by itself. SETUP: a creep it hits takes +15% from your Tech and Metal towers for 2.5s."
+  },
+  {
+   "key": "tech|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "tech",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Smeltery Rig Assault",
+   "cost": 340,
+   "dmg": 308,
+   "cd": 1.6,
+   "range": 9,
+   "special": "synergy",
+   "armorPierce": 8,
+   "repTier": 1,
+   "syn": {
+    "lead": "tech",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "armorPierce": 8,
+     "snipe": 0.4
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "pierces · +40% leader"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Tech and Metal; needs both. Tech-led: it runs through a line; ignores 8 armour, and +40% on the creep furthest along. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off FABRICATION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Tech and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "tech|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "tech",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Chainsaw Rig",
+   "cost": 340,
+   "dmg": 342,
+   "cd": 1.6,
+   "range": 9,
+   "special": "synergy",
+   "armorPierce": 8,
+   "repTier": 1,
+   "syn": {
+    "lead": "tech",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "armorPierce": 8,
+     "snipe": 0.4
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "pierces · +40% leader"
+   },
+   "desc": "DAMAGE synergy of Tech and Wood; needs both. Tech-led: it runs through a line; ignores 8 armour, and +40% on the creep furthest along. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off SAWMILL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Tech and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "tech|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "tech",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Chainsaw Rig Ward",
+   "cost": 300,
+   "dmg": 213,
+   "cd": 1.6,
+   "range": 9,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "tech",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "roots 3 every 3rd"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Tech and Wood; needs both. Tech-led: it runs through a line; every 3rd shot roots up to 3 creeps around its mark for 1s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off SAWMILL by itself. SETUP: a creep it hits takes +15% from your Tech and Wood towers for 2.5s."
   },
   {
    "key": "crystal|100",
@@ -10866,6 +11612,178 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Crystal and Sports; needs both. Crystal-led: it arcs between creeps; slows 30% for 2s, and its mark takes 15% more damage for 2.5s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off TROPHY by itself. SETUP: a creep it hits takes +15% from your Crystal and Sports towers for 2.5s."
   },
   {
+   "key": "crystal|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "crystal",
+   "partner": "metal",
+   "role": "control",
+   "name": "Chrome Geode",
+   "cost": 300,
+   "dmg": 125,
+   "cd": 0.8,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "crystal",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "chain",
+     "n": 2,
+     "r": 2,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "expose": [
+      0.15,
+      2.5
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "slows 30% · exposes"
+   },
+   "desc": "CONTROL synergy of Crystal and Metal; needs both. Crystal-led: it arcs between creeps; slows 30% for 2s, and its mark takes 15% more damage for 2.5s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off ALLOY LATTICE by itself. SETUP: a creep it hits takes +15% from your Crystal and Metal towers for 2.5s."
+  },
+  {
+   "key": "crystal|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "crystal",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Chrome Geode Assault",
+   "cost": 340,
+   "dmg": 163,
+   "cd": 0.8,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "crystal",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "chain",
+     "n": 2,
+     "r": 2,
+     "m": 0.5
+    },
+    "main": {
+     "trueFrac": 0.25,
+     "every": [
+      4,
+      2
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "25% true · 4th 2×"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Crystal and Metal; needs both. Crystal-led: it arcs between creeps; a quarter of every hit again through armour, and every 4th hit lands double. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off ALLOY LATTICE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Crystal and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "crystal|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "crystal",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Petal Prism",
+   "cost": 340,
+   "dmg": 181,
+   "cd": 0.8,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "crystal",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "chain",
+     "n": 2,
+     "r": 2,
+     "m": 0.5
+    },
+    "main": {
+     "trueFrac": 0.25,
+     "every": [
+      4,
+      2
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "25% true · 4th 2×"
+   },
+   "desc": "DAMAGE synergy of Crystal and Wood; needs both. Crystal-led: it arcs between creeps; a quarter of every hit again through armour, and every 4th hit lands double. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off AMBER by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Crystal and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "crystal|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "crystal",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Petal Prism Ward",
+   "cost": 300,
+   "dmg": 112,
+   "cd": 0.8,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "crystal",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "chain",
+     "n": 2,
+     "r": 2,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "expose": [
+      0.15,
+      2.5
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "slows 30% · exposes"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Crystal and Wood; needs both. Crystal-led: it arcs between creeps; slows 30% for 2s, and its mark takes 15% more damage for 2.5s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off AMBER by itself. SETUP: a creep it hits takes +15% from your Crystal and Wood towers for 2.5s."
+  },
+  {
    "key": "poison|100",
    "synergy": true,
    "needs": "ice",
@@ -12285,6 +13203,160 @@
     "short": "slows 35% · venom"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Poison and Sports; needs both. Poison-led: it bursts on its mark; slows 35% for 2.5s and lays a light venom. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off DIRTY PLAY by itself. SETUP: a creep it hits takes +15% from your Poison and Sports towers for 2.5s."
+  },
+  {
+   "key": "poison|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "poison",
+   "partner": "metal",
+   "role": "control",
+   "name": "Acid Etcher",
+   "cost": 300,
+   "dmg": 156,
+   "cd": 1,
+   "range": 7,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "poison",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.45
+    },
+    "main": {
+     "slow": [
+      35,
+      2.5
+     ],
+     "venom": 0.15
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "slows 35% · venom"
+   },
+   "desc": "CONTROL synergy of Poison and Metal; needs both. Poison-led: it bursts on its mark; slows 35% for 2.5s and lays a light venom. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off CONTAMINATED FRAGMENTS by itself. SETUP: a creep it hits takes +15% from your Poison and Metal towers for 2.5s."
+  },
+  {
+   "key": "poison|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "poison",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Acid Etcher Assault",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 1,
+   "range": 7,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "poison",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.45
+    },
+    "main": {
+     "venom": 0.45
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "heavy venom"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Poison and Metal; needs both. Poison-led: it bursts on its mark; stacks venom worth 45% of the hit. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off CONTAMINATED FRAGMENTS by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Poison and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "poison|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "poison",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Rotwood Bog",
+   "cost": 340,
+   "dmg": 226,
+   "cd": 1,
+   "range": 7,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "poison",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.45
+    },
+    "main": {
+     "venom": 0.45
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "heavy venom"
+   },
+   "desc": "DAMAGE synergy of Poison and Wood; needs both. Poison-led: it bursts on its mark; stacks venom worth 45% of the hit. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off TOXIC FLORA by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Poison and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "poison|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "poison",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Rotwood Bog Ward",
+   "cost": 300,
+   "dmg": 140,
+   "cd": 1,
+   "range": 7,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "poison",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.45
+    },
+    "main": {
+     "slow": [
+      35,
+      2.5
+     ],
+     "venom": 0.15
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "slows 35% · venom"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Poison and Wood; needs both. Poison-led: it bursts on its mark; slows 35% for 2.5s and lays a light venom. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off TOXIC FLORA by itself. SETUP: a creep it hits takes +15% from your Poison and Wood towers for 2.5s."
   },
   {
    "key": "stone|100",
@@ -13856,6 +14928,172 @@
     "short": "slows · 25% petrify"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Stone and Sports; needs both. Stone-led: it one target; slows 20% under falling rubble, with a 25% chance to petrify its mark for 0.6s, and cracks 15% of its armour. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off HARDBALL by itself. SETUP: a creep it hits takes +15% from your Stone and Sports towers for 2.5s."
+  },
+  {
+   "key": "stone|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "stone",
+   "partner": "metal",
+   "role": "damage",
+   "name": "Ironbound Menhir",
+   "cost": 340,
+   "dmg": 319,
+   "cd": 1,
+   "range": 4.5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "stone",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "crit": [
+      0.3,
+      2.3
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "30% crit 2.3×"
+   },
+   "desc": "DAMAGE synergy of Stone and Metal; needs both. Stone-led: it one target; a 30% chance to crit for 2.3×. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off DEEPER FRAGMENTS by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Stone and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "stone|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "stone",
+   "partner": "metal",
+   "role": "control",
+   "specialist": true,
+   "name": "Ironbound Menhir Ward",
+   "cost": 300,
+   "dmg": 198,
+   "cd": 1,
+   "range": 4.5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "stone",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "stun": [
+      0.6,
+      0.25
+     ],
+     "shred": [
+      0.15,
+      3
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "slows · 25% petrify"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Stone and Metal; needs both. Stone-led: it one target; slows 20% under falling rubble, with a 25% chance to petrify its mark for 0.6s, and cracks 15% of its armour. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off DEEPER FRAGMENTS by itself. SETUP: a creep it hits takes +15% from your Stone and Metal towers for 2.5s."
+  },
+  {
+   "key": "stone|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "stone",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Petrified Oak",
+   "cost": 340,
+   "dmg": 319,
+   "cd": 1,
+   "range": 4.5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "stone",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "crit": [
+      0.3,
+      2.3
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "30% crit 2.3×"
+   },
+   "desc": "DAMAGE synergy of Stone and Wood; needs both. Stone-led: it one target; a 30% chance to crit for 2.3×. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off PETRIFIED WOOD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Stone and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "stone|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "stone",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Petrified Oak Ward",
+   "cost": 300,
+   "dmg": 198,
+   "cd": 1,
+   "range": 4.5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "stone",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "stun": [
+      0.6,
+      0.25
+     ],
+     "shred": [
+      0.15,
+      3
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "slows · 25% petrify"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Stone and Wood; needs both. Stone-led: it one target; slows 20% under falling rubble, with a 25% chance to petrify its mark for 0.6s, and cracks 15% of its armour. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off PETRIFIED WOOD by itself. SETUP: a creep it hits takes +15% from your Stone and Wood towers for 2.5s."
   },
   {
    "key": "electricity|100",
@@ -15458,6 +16696,178 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Electricity and Sports; needs both. Electricity-led: arcs to 3 more creeps and slows them all 20%, with a 35% chance to stun its mark 0.35s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off BUZZER BEATER by itself. SETUP: a creep it hits takes +15% from your Electricity and Sports towers for 2.5s."
   },
   {
+   "key": "electricity|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "electricity",
+   "partner": "metal",
+   "role": "control",
+   "name": "Arc Welder",
+   "cost": 300,
+   "dmg": 109,
+   "cd": 0.7,
+   "range": 4.8,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "electricity",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "chain",
+     "n": 3,
+     "r": 2.5,
+     "m": 0.6
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "stun": [
+      0.35,
+      0.35
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "arcs · 35% stun"
+   },
+   "desc": "CONTROL synergy of Electricity and Metal; needs both. Electricity-led: arcs to 3 more creeps and slows them all 20%, with a 35% chance to stun its mark 0.35s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off CONDUCTIVE RELAY by itself. SETUP: a creep it hits takes +15% from your Electricity and Metal towers for 2.5s."
+  },
+  {
+   "key": "electricity|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "electricity",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Arc Welder Assault",
+   "cost": 340,
+   "dmg": 143,
+   "cd": 0.7,
+   "range": 4.8,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "electricity",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "chain",
+     "n": 3,
+     "r": 2.5,
+     "m": 0.6
+    },
+    "main": {
+     "chainFull": true,
+     "every": [
+      4,
+      2
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "full arcs · 4th 2×"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Electricity and Metal; needs both. Electricity-led: arcs to 3 more at FULL strength, and every 4th shot is overcharged for 2×. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off CONDUCTIVE RELAY by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Electricity and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "electricity|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "electricity",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Static Thicket",
+   "cost": 340,
+   "dmg": 158,
+   "cd": 0.7,
+   "range": 4.8,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "electricity",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "chain",
+     "n": 3,
+     "r": 2.5,
+     "m": 0.6
+    },
+    "main": {
+     "chainFull": true,
+     "every": [
+      4,
+      2
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "full arcs · 4th 2×"
+   },
+   "desc": "DAMAGE synergy of Electricity and Wood; needs both. Electricity-led: arcs to 3 more at FULL strength, and every 4th shot is overcharged for 2×. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off CONDUCTIVE ROOTS by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Electricity and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "electricity|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "electricity",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Static Thicket Ward",
+   "cost": 300,
+   "dmg": 98,
+   "cd": 0.7,
+   "range": 4.8,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "electricity",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "chain",
+     "n": 3,
+     "r": 2.5,
+     "m": 0.6
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "stun": [
+      0.35,
+      0.35
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "arcs · 35% stun"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Electricity and Wood; needs both. Electricity-led: arcs to 3 more creeps and slows them all 20%, with a 35% chance to stun its mark 0.35s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off CONDUCTIVE ROOTS by itself. SETUP: a creep it hits takes +15% from your Electricity and Wood towers for 2.5s."
+  },
+  {
    "key": "gravity|100",
    "synergy": true,
    "needs": "ice",
@@ -16937,6 +18347,166 @@
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Gravity and Sports; needs both. Gravity-led: it pulses around itself; crushes: +4% of each creep's current health on top of the hit (capped at 3× the hit). From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off SLAM DUNK by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Gravity and Sports towers within 2 cells deal +10%. PAIR SIGNATURE: +20% direct damage against Sports-marked enemies, before the separate current-HP term."
   },
   {
+   "key": "gravity|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "gravity",
+   "partner": "metal",
+   "role": "control",
+   "name": "Ferrous Well",
+   "cost": 300,
+   "dmg": 206,
+   "cd": 1.3,
+   "range": 4,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "gravity",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "pulse",
+     "n": 6,
+     "m": 0.6
+    },
+    "main": {
+     "stun": [
+      0.5,
+      1
+     ],
+     "push": [
+      0.8,
+      0.35
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "slams · shoves back"
+   },
+   "desc": "CONTROL synergy of Gravity and Metal; needs both. Gravity-led: pulses around itself and slams its mark down for 0.5s, with a 35% chance to shove it 0.8 cells back. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off MAGNETIC PULL by itself. SETUP: a creep it hits takes +15% from your Gravity and Metal towers for 2.5s."
+  },
+  {
+   "key": "gravity|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "gravity",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Ferrous Well Assault",
+   "cost": 340,
+   "dmg": 269,
+   "cd": 1.3,
+   "range": 4,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "gravity",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "pulse",
+     "n": 6,
+     "m": 0.6
+    },
+    "main": {
+     "curHp": 0.04
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "+4% current HP"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Gravity and Metal; needs both. Gravity-led: it pulses around itself; crushes: +4% of each creep's current health on top of the hit (capped at 3× the hit). From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off MAGNETIC PULL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Gravity and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "gravity|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "gravity",
+   "partner": "wood",
+   "role": "control",
+   "name": "Heavy Bough",
+   "cost": 300,
+   "dmg": 206,
+   "cd": 1.3,
+   "range": 4,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "gravity",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "pulse",
+     "n": 6,
+     "m": 0.6
+    },
+    "main": {
+     "stun": [
+      0.5,
+      1
+     ],
+     "push": [
+      0.8,
+      0.35
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "slams · shoves back"
+   },
+   "desc": "CONTROL synergy of Gravity and Wood; needs both. Gravity-led: pulses around itself and slams its mark down for 0.5s, with a 35% chance to shove it 0.8 cells back. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off DENSE FOREST by itself. SETUP: a creep it hits takes +15% from your Gravity and Wood towers for 2.5s."
+  },
+  {
+   "key": "gravity|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "gravity",
+   "partner": "wood",
+   "role": "damage",
+   "specialist": true,
+   "name": "Heavy Bough Assault",
+   "cost": 340,
+   "dmg": 269,
+   "cd": 1.3,
+   "range": 4,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "gravity",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "pulse",
+     "n": 6,
+     "m": 0.6
+    },
+    "main": {
+     "curHp": 0.04
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "+4% current HP"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Gravity and Wood; needs both. Gravity-led: it pulses around itself; crushes: +4% of each creep's current health on top of the hit (capped at 3× the hit). From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off DENSE FOREST by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Gravity and Wood towers within 2 cells deal +10%."
+  },
+  {
    "key": "beam|100",
    "synergy": true,
    "needs": "ice",
@@ -18387,6 +19957,172 @@
     "short": "line slows 25%"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Beam and Sports; needs both. Beam-led: slows everything along its line 25%, and its mark takes 10% more damage. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off STADIUM LIGHTS by itself. SETUP: a creep it hits takes +15% from your Beam and Sports towers for 2.5s."
+  },
+  {
+   "key": "beam|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "beam",
+   "partner": "metal",
+   "role": "damage",
+   "name": "Cutting Laser",
+   "cost": 340,
+   "dmg": 107,
+   "cd": 0.5,
+   "range": 9,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "beam",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 3,
+     "m": 0.5
+    },
+    "main": {
+     "focus": [
+      0.1,
+      0.6
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "ramps to +60%"
+   },
+   "desc": "DAMAGE synergy of Beam and Metal; needs both. Beam-led: it runs through a line; each hit on the same creep ramps +10%, to +60%. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off BEAM REDIRECTION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Beam and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "beam|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "beam",
+   "partner": "metal",
+   "role": "control",
+   "specialist": true,
+   "name": "Cutting Laser Ward",
+   "cost": 300,
+   "dmg": 66,
+   "cd": 0.5,
+   "range": 9,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "beam",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 3,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      25,
+      1
+     ],
+     "expose": [
+      0.1,
+      1.5
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "line slows 25%"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Beam and Metal; needs both. Beam-led: slows everything along its line 25%, and its mark takes 10% more damage. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off BEAM REDIRECTION by itself. SETUP: a creep it hits takes +15% from your Beam and Metal towers for 2.5s."
+  },
+  {
+   "key": "beam|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "beam",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Leaf Lens",
+   "cost": 340,
+   "dmg": 107,
+   "cd": 0.5,
+   "range": 9,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "beam",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 3,
+     "m": 0.5
+    },
+    "main": {
+     "focus": [
+      0.1,
+      0.6
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "ramps to +60%"
+   },
+   "desc": "DAMAGE synergy of Beam and Wood; needs both. Beam-led: it runs through a line; each hit on the same creep ramps +10%, to +60%. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off SUNSHAFT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Beam and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "beam|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "beam",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Leaf Lens Ward",
+   "cost": 300,
+   "dmg": 66,
+   "cd": 0.5,
+   "range": 9,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "beam",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 3,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      25,
+      1
+     ],
+     "expose": [
+      0.1,
+      1.5
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "line slows 25%"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Beam and Wood; needs both. Beam-led: slows everything along its line 25%, and its mark takes 10% more damage. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off SUNSHAFT by itself. SETUP: a creep it hits takes +15% from your Beam and Wood towers for 2.5s."
   },
   {
    "key": "ninja|100",
@@ -19861,6 +21597,174 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Ninja and Sports; needs both. Ninja-led: it pulses around itself; hamstrings everything in reach: slowed 35% for 2s, with a 25% chance to stun its mark 0.3s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off TRICK SHOT by itself. SETUP: a creep it hits takes +15% from your Ninja and Sports towers for 2.5s."
   },
   {
+   "key": "ninja|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "ninja",
+   "partner": "metal",
+   "role": "damage",
+   "name": "Steel Kunai",
+   "cost": 340,
+   "dmg": 157,
+   "cd": 0.6,
+   "range": 2.4,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "ninja",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "pulse",
+     "n": 4,
+     "m": 0.7
+    },
+    "main": {
+     "crit": [
+      0.35,
+      2.5
+     ],
+     "execute": 0.12
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "35% crit · executes"
+   },
+   "desc": "DAMAGE synergy of Ninja and Metal; needs both. Ninja-led: it pulses around itself; a 35% chance to crit for 2.5×, and finishes a creep under 12% health outright (not bosses). From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off CRITICAL LACERATION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Ninja and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "ninja|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "ninja",
+   "partner": "metal",
+   "role": "control",
+   "specialist": true,
+   "name": "Steel Kunai Ward",
+   "cost": 300,
+   "dmg": 97,
+   "cd": 0.6,
+   "range": 2.4,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "ninja",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "pulse",
+     "n": 4,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      35,
+      2
+     ],
+     "stun": [
+      0.3,
+      0.25
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "hamstrings · stuns"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Ninja and Metal; needs both. Ninja-led: it pulses around itself; hamstrings everything in reach: slowed 35% for 2s, with a 25% chance to stun its mark 0.3s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off CRITICAL LACERATION by itself. SETUP: a creep it hits takes +15% from your Ninja and Metal towers for 2.5s."
+  },
+  {
+   "key": "ninja|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "ninja",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Thorn Dart",
+   "cost": 340,
+   "dmg": 157,
+   "cd": 0.6,
+   "range": 2.4,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "ninja",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "pulse",
+     "n": 4,
+     "m": 0.7
+    },
+    "main": {
+     "crit": [
+      0.35,
+      2.5
+     ],
+     "execute": 0.12
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "35% crit · executes"
+   },
+   "desc": "DAMAGE synergy of Ninja and Wood; needs both. Ninja-led: it pulses around itself; a 35% chance to crit for 2.5×, and finishes a creep under 12% health outright (not bosses). From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off BAMBOO STRIKE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Ninja and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "ninja|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "ninja",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Thorn Dart Ward",
+   "cost": 300,
+   "dmg": 97,
+   "cd": 0.6,
+   "range": 2.4,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "ninja",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "pulse",
+     "n": 4,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      35,
+      2
+     ],
+     "stun": [
+      0.3,
+      0.25
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "hamstrings · stuns"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Ninja and Wood; needs both. Ninja-led: it pulses around itself; hamstrings everything in reach: slowed 35% for 2s, with a 25% chance to stun its mark 0.3s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off BAMBOO STRIKE by itself. SETUP: a creep it hits takes +15% from your Ninja and Wood towers for 2.5s."
+  },
+  {
    "key": "wind|100",
    "synergy": true,
    "needs": "ice",
@@ -21322,6 +23226,166 @@
     "short": "+80% vs air"
    },
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wind and Sports; needs both. Wind-led: it runs through a line; +80% against fliers. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off CURVEBALL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wind and Sports towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wind|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "wind",
+   "partner": "metal",
+   "role": "control",
+   "name": "Brass Gale",
+   "cost": 300,
+   "dmg": 164,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wind",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "slow": [
+      25,
+      2
+     ],
+     "push": [
+      1,
+      0.25
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "slows · blows back"
+   },
+   "desc": "CONTROL synergy of Wind and Metal; needs both. Wind-led: slows everything it passes 25% for 2s, with a 25% chance to blow its mark a cell back. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off SHRAPNEL TUNNEL by itself. SETUP: a creep it hits takes +15% from your Wind and Metal towers for 2.5s."
+  },
+  {
+   "key": "wind|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "wind",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Brass Gale Assault",
+   "cost": 340,
+   "dmg": 214,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "wind",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "vsAir": 0.8
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "+80% vs air"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wind and Metal; needs both. Wind-led: it runs through a line; +80% against fliers. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off SHRAPNEL TUNNEL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wind and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wind|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "wind",
+   "partner": "wood",
+   "role": "control",
+   "name": "Seed Gale",
+   "cost": 300,
+   "dmg": 164,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wind",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "slow": [
+      25,
+      2
+     ],
+     "push": [
+      1,
+      0.25
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "slows · blows back"
+   },
+   "desc": "CONTROL synergy of Wind and Wood; needs both. Wind-led: slows everything it passes 25% for 2s, with a 25% chance to blow its mark a cell back. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off SEED DISPERSAL by itself. SETUP: a creep it hits takes +15% from your Wind and Wood towers for 2.5s."
+  },
+  {
+   "key": "wind|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "wind",
+   "partner": "wood",
+   "role": "damage",
+   "specialist": true,
+   "name": "Seed Gale Assault",
+   "cost": 340,
+   "dmg": 214,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "wind",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "vsAir": 0.8
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "+80% vs air"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wind and Wood; needs both. Wind-led: it runs through a line; +80% against fliers. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off SEED DISPERSAL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wind and Wood towers within 2 cells deal +10%."
   },
   {
    "key": "water|100",
@@ -22845,6 +24909,172 @@
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Water and Sports; needs both. Water-led: bounces to 2 more creeps, with a 25% chance to crit for 2.5×. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off SPLASH ZONE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Water and Sports towers within 2 cells deal +10%. PAIR SIGNATURE: +25% direct damage against wet Sports-marked targets; +12.5% against other Sports-marked targets."
   },
   {
+   "key": "water|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "water",
+   "partner": "metal",
+   "role": "control",
+   "name": "Pressure Pipe",
+   "cost": 300,
+   "dmg": 160,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "water",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "push": [
+      1,
+      0.2
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "soaks 30% · washes back"
+   },
+   "desc": "CONTROL synergy of Water and Metal; needs both. Water-led: bounces to 2 more creeps and soaks them all (slowed 30% for 2s), with a 20% chance to wash its mark a cell back. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off OXIDATION by itself. SETUP: a creep it hits takes +15% from your Water and Metal towers for 2.5s."
+  },
+  {
+   "key": "water|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "water",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Pressure Pipe Assault",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "water",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "crit": [
+      0.25,
+      2.5
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "bounces · 25% crit"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Water and Metal; needs both. Water-led: bounces to 2 more creeps, with a 25% chance to crit for 2.5×. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off OXIDATION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Water and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "water|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "water",
+   "partner": "wood",
+   "role": "control",
+   "name": "Irrigation Sluice",
+   "cost": 300,
+   "dmg": 160,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "water",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "push": [
+      1,
+      0.2
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "soaks 30% · washes back"
+   },
+   "desc": "CONTROL synergy of Water and Wood; needs both. Water-led: bounces to 2 more creeps and soaks them all (slowed 30% for 2s), with a 20% chance to wash its mark a cell back. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off IRRIGATION by itself. SETUP: a creep it hits takes +15% from your Water and Wood towers for 2.5s."
+  },
+  {
+   "key": "water|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "water",
+   "partner": "wood",
+   "role": "damage",
+   "specialist": true,
+   "name": "Irrigation Sluice Assault",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "water",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "crit": [
+      0.25,
+      2.5
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "bounces · 25% crit"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Water and Wood; needs both. Water-led: bounces to 2 more creeps, with a 25% chance to crit for 2.5×. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off IRRIGATION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Water and Wood towers within 2 cells deal +10%."
+  },
+  {
    "key": "chaos|100",
    "synergy": true,
    "needs": "ice",
@@ -24347,6 +26577,174 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Chaos and Sports; needs both. Chaos-led: it bursts on its mark; confuses: everything it hits is slowed 15%, 3 in 10 are stunned 0.4s, and its mark may stumble back. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off WILD PITCH by itself. SETUP: a creep it hits takes +15% from your Chaos and Sports towers for 2.5s."
   },
   {
+   "key": "chaos|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "chaos",
+   "partner": "metal",
+   "role": "damage",
+   "name": "Rift Shrapnel",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 0.9,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "chaos",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.3,
+     "m": 0.5
+    },
+    "main": {
+     "trueFrac": 0.4
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "+40% true damage"
+   },
+   "desc": "DAMAGE synergy of Chaos and Metal; needs both. Chaos-led: it bursts on its mark; 40% of every hit again, straight through armour. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off WARPED METAL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Chaos and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "chaos|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "chaos",
+   "partner": "metal",
+   "role": "control",
+   "specialist": true,
+   "name": "Rift Shrapnel Ward",
+   "cost": 300,
+   "dmg": 126,
+   "cd": 0.9,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 0,
+   "syn": {
+    "lead": "chaos",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.3,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      15,
+      1.5
+     ],
+     "stunAll": [
+      0.4,
+      0.3
+     ],
+     "push": [
+      0.5,
+      0.2
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "confuses · stuns 30%"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Chaos and Metal; needs both. Chaos-led: it bursts on its mark; confuses: everything it hits is slowed 15%, 3 in 10 are stunned 0.4s, and its mark may stumble back. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off WARPED METAL by itself. SETUP: a creep it hits takes +15% from your Chaos and Metal towers for 2.5s."
+  },
+  {
+   "key": "chaos|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "chaos",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Wildgrowth Rift",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 0.9,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "chaos",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.3,
+     "m": 0.5
+    },
+    "main": {
+     "trueFrac": 0.4
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "+40% true damage"
+   },
+   "desc": "DAMAGE synergy of Chaos and Wood; needs both. Chaos-led: it bursts on its mark; 40% of every hit again, straight through armour. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off OVERGROWTH by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Chaos and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "chaos|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "chaos",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Wildgrowth Rift Ward",
+   "cost": 300,
+   "dmg": 126,
+   "cd": 0.9,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 0,
+   "syn": {
+    "lead": "chaos",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.3,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      15,
+      1.5
+     ],
+     "stunAll": [
+      0.4,
+      0.3
+     ],
+     "push": [
+      0.5,
+      0.2
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "confuses · stuns 30%"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Chaos and Wood; needs both. Chaos-led: it bursts on its mark; confuses: everything it hits is slowed 15%, 3 in 10 are stunned 0.4s, and its mark may stumble back. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off OVERGROWTH by itself. SETUP: a creep it hits takes +15% from your Chaos and Wood towers for 2.5s."
+  },
+  {
    "key": "gem|100",
    "synergy": true,
    "needs": "ice",
@@ -25694,6 +28092,158 @@
     "short": "30% double"
    },
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Gem and Sports; needs both. Gem-led: it one target; a 30% chance to strike twice. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off GOLD MEDAL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Gem and Sports towers within 2 cells deal +10%."
+  },
+  {
+   "key": "gem|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "gem",
+   "partner": "metal",
+   "role": "control",
+   "name": "Platinum Setting",
+   "cost": 300,
+   "dmg": 200,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "gem",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "slow": [
+      25,
+      1.5
+     ],
+     "stun": [
+      0.3,
+      0.25
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "slows · 25% stun"
+   },
+   "desc": "CONTROL synergy of Gem and Metal; needs both. Gem-led: it one target; sapphire-cut: slows 25%, with a 25% chance to stun 0.3s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off COMPOSITE SHOT by itself. SETUP: a creep it hits takes +15% from your Gem and Metal towers for 2.5s."
+  },
+  {
+   "key": "gem|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "gem",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Platinum Setting Assault",
+   "cost": 340,
+   "dmg": 261,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "gem",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "double": 0.3
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "30% double"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Gem and Metal; needs both. Gem-led: it one target; a 30% chance to strike twice. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off COMPOSITE SHOT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Gem and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "gem|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "gem",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Emerald Seedling",
+   "cost": 340,
+   "dmg": 290,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "gem",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "double": 0.3
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "30% double"
+   },
+   "desc": "DAMAGE synergy of Gem and Wood; needs both. Gem-led: it one target; a 30% chance to strike twice. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off JADE ROOT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Gem and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "gem|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "gem",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Emerald Seedling Ward",
+   "cost": 300,
+   "dmg": 180,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "gem",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "slow": [
+      25,
+      1.5
+     ],
+     "stun": [
+      0.3,
+      0.25
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "slows · 25% stun"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Gem and Wood; needs both. Gem-led: it one target; sapphire-cut: slows 25%, with a 25% chance to stun 0.3s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off JADE ROOT by itself. SETUP: a creep it hits takes +15% from your Gem and Wood towers for 2.5s."
   },
   {
    "key": "dark|100",
@@ -27082,6 +29632,168 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Dark and Sports; needs both. Dark-led: it one target; dread: slows 15%, and a creep under half health is slowed 40% with a 25% chance to flee a cell back. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off RED CARD by itself. SETUP: a creep it hits takes +15% from your Dark and Sports towers for 2.5s."
   },
   {
+   "key": "dark|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "dark",
+   "partner": "metal",
+   "role": "damage",
+   "name": "Black Iron Scythe",
+   "cost": 340,
+   "dmg": 290,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "dark",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "underHalf": 0.6,
+     "execute": 0.1
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "+60% wounded · executes"
+   },
+   "desc": "DAMAGE synergy of Dark and Metal; needs both. Dark-led: it one target; +60% against a creep under half health, and finishes one under 10% outright (not bosses). From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off ENTROPY by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Dark and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "dark|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "dark",
+   "partner": "metal",
+   "role": "control",
+   "specialist": true,
+   "name": "Black Iron Scythe Ward",
+   "cost": 300,
+   "dmg": 180,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 0,
+   "syn": {
+    "lead": "dark",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "slow": [
+      15,
+      1.5
+     ],
+     "slowUnder": [
+      40,
+      2
+     ],
+     "pushUnder": [
+      1,
+      0.25
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "dread slows wounded"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Dark and Metal; needs both. Dark-led: it one target; dread: slows 15%, and a creep under half health is slowed 40% with a 25% chance to flee a cell back. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off ENTROPY by itself. SETUP: a creep it hits takes +15% from your Dark and Metal towers for 2.5s."
+  },
+  {
+   "key": "dark|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "dark",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Withering Hex",
+   "cost": 340,
+   "dmg": 290,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "dark",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "underHalf": 0.6,
+     "execute": 0.1
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "+60% wounded · executes"
+   },
+   "desc": "DAMAGE synergy of Dark and Wood; needs both. Dark-led: it one target; +60% against a creep under half health, and finishes one under 10% outright (not bosses). From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off DECOMPOSITION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Dark and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "dark|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "dark",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Withering Hex Ward",
+   "cost": 300,
+   "dmg": 180,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 0,
+   "syn": {
+    "lead": "dark",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "slow": [
+      15,
+      1.5
+     ],
+     "slowUnder": [
+      40,
+      2
+     ],
+     "pushUnder": [
+      1,
+      0.25
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "dread slows wounded"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Dark and Wood; needs both. Dark-led: it one target; dread: slows 15%, and a creep under half health is slowed 40% with a 25% chance to flee a cell back. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off DECOMPOSITION by itself. SETUP: a creep it hits takes +15% from your Dark and Wood towers for 2.5s."
+  },
+  {
    "key": "light|100",
    "synergy": true,
    "needs": "ice",
@@ -28446,6 +31158,166 @@
     "short": "dazzles fresh creeps"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Light and Sports; needs both. Light-led: dazzles: everything it passes is slowed 15%, and a creep over half health has a 50% chance to be stunned 0.35s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off SPOTLIGHT by itself. SETUP: a creep it hits takes +15% from your Light and Sports towers for 2.5s."
+  },
+  {
+   "key": "light|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "light",
+   "partner": "metal",
+   "role": "control",
+   "name": "Polished Halo",
+   "cost": 300,
+   "dmg": 164,
+   "cd": 1,
+   "range": 6,
+   "special": "synergy",
+   "repTier": 0,
+   "syn": {
+    "lead": "light",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      15,
+      1.5
+     ],
+     "stunOver": [
+      0.35,
+      0.5
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "dazzles fresh creeps"
+   },
+   "desc": "CONTROL synergy of Light and Metal; needs both. Light-led: dazzles: everything it passes is slowed 15%, and a creep over half health has a 50% chance to be stunned 0.35s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off REFLECTION by itself. SETUP: a creep it hits takes +15% from your Light and Metal towers for 2.5s."
+  },
+  {
+   "key": "light|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "light",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Polished Halo Assault",
+   "cost": 340,
+   "dmg": 214,
+   "cd": 1,
+   "range": 6,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "light",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.5
+    },
+    "main": {
+     "overHalf": 0.6
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "+60% vs fresh"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Light and Metal; needs both. Light-led: it runs through a line; +60% against a creep over half health. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off REFLECTION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Light and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "light|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "light",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Dawn Canopy",
+   "cost": 340,
+   "dmg": 238,
+   "cd": 1,
+   "range": 6,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "light",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.5
+    },
+    "main": {
+     "overHalf": 0.6
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "+60% vs fresh"
+   },
+   "desc": "DAMAGE synergy of Light and Wood; needs both. Light-led: it runs through a line; +60% against a creep over half health. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off PHOTOSYNTHESIS by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Light and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "light|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "light",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Dawn Canopy Ward",
+   "cost": 300,
+   "dmg": 148,
+   "cd": 1,
+   "range": 6,
+   "special": "synergy",
+   "repTier": 0,
+   "syn": {
+    "lead": "light",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      15,
+      1.5
+     ],
+     "stunOver": [
+      0.35,
+      0.5
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "dazzles fresh creeps"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Light and Wood; needs both. Light-led: dazzles: everything it passes is slowed 15%, and a creep over half health has a 50% chance to be stunned 0.35s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off PHOTOSYNTHESIS by itself. SETUP: a creep it hits takes +15% from your Light and Wood towers for 2.5s."
   },
   {
    "key": "sports|100",
@@ -29816,6 +32688,3239 @@
     "short": "hot streak +60%"
    },
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Sports and Light; needs both. Sports-led: passes to 2 more creeps, on a hot streak of +6% a hit, to +60%. From Light: +25% against fresh creeps. Marks every creep with both elements, so it sets off SPOTLIGHT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Sports and Light towers within 2 cells deal +10%."
+  },
+  {
+   "key": "sports|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "sports",
+   "partner": "metal",
+   "role": "control",
+   "name": "Hammer Throw",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "kitName": "Striker",
+   "syn": {
+    "lead": "sports",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "push": [
+      1,
+      0.3
+     ],
+     "strike": 0.4
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "kicks back · strikes"
+   },
+   "desc": "CONTROL synergy of Sports and Metal; needs both. Sports-led: passes to 2 more creeps, a 30% chance to kick its mark a cell back, and when all 3 are hit they are stunned 0.4s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off KINETIC TRANSFER by itself. SETUP: a creep it hits takes +15% from your Sports and Metal towers for 2.5s."
+  },
+  {
+   "key": "sports|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "sports",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Hammer Throw Assault",
+   "cost": 340,
+   "dmg": 188,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 5,
+   "kitName": "Slam Dunker",
+   "syn": {
+    "lead": "sports",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "streak": [
+      0.06,
+      0.6
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "hot streak +60%"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Sports and Metal; needs both. Sports-led: passes to 2 more creeps, on a hot streak of +6% a hit, to +60%. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off KINETIC TRANSFER by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Sports and Metal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "sports|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "sports",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Fairway Grove",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 5,
+   "kitName": "Slam Dunker",
+   "syn": {
+    "lead": "sports",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "streak": [
+      0.06,
+      0.6
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "hot streak +60%"
+   },
+   "desc": "DAMAGE synergy of Sports and Wood; needs both. Sports-led: passes to 2 more creeps, on a hot streak of +6% a hit, to +60%. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off BATTING PRACTICE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Sports and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "sports|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "sports",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Fairway Grove Ward",
+   "cost": 300,
+   "dmg": 130,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "kitName": "Striker",
+   "syn": {
+    "lead": "sports",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "push": [
+      1,
+      0.3
+     ],
+     "strike": 0.4
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "kicks back · strikes"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Sports and Wood; needs both. Sports-led: passes to 2 more creeps, a 30% chance to kick its mark a cell back, and when all 3 are hit they are stunned 0.4s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off BATTING PRACTICE by itself. SETUP: a creep it hits takes +15% from your Sports and Wood towers for 2.5s."
+  },
+  {
+   "key": "metal|100",
+   "synergy": true,
+   "needs": "ice",
+   "lead": "metal",
+   "partner": "ice",
+   "role": "damage",
+   "name": "Quench Tank",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "ice",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "slow": [
+      15,
+      1.5
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Ice; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Ice: a 15% chill. Marks every creep with both elements, so it sets off EMBRITTLEMENT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Ice towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|200",
+   "synergy": true,
+   "needs": "ice",
+   "lead": "metal",
+   "partner": "ice",
+   "role": "control",
+   "specialist": true,
+   "name": "Quench Tank Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "ice",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "slow": [
+      15,
+      1.5
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Ice; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Ice: a 15% chill. Marks every creep with both elements, so it sets off EMBRITTLEMENT by itself. SETUP: a creep it hits takes +15% from your Metal and Ice towers for 2.5s."
+  },
+  {
+   "key": "metal|101",
+   "synergy": true,
+   "needs": "fire",
+   "lead": "metal",
+   "partner": "fire",
+   "role": "control",
+   "name": "Blast Furnace",
+   "cost": 300,
+   "dmg": 160,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "fire",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.12,
+      3
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "CONTROL synergy of Metal and Fire; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Fire: a 12%-a-second burn. Marks every creep with both elements, so it sets off SUPERHEATED SHRAPNEL by itself. SETUP: a creep it hits takes +15% from your Metal and Fire towers for 2.5s."
+  },
+  {
+   "key": "metal|201",
+   "synergy": true,
+   "needs": "fire",
+   "lead": "metal",
+   "partner": "fire",
+   "role": "damage",
+   "specialist": true,
+   "name": "Blast Furnace Assault",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "fire",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.12,
+      3
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Metal and Fire; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Fire: a 12%-a-second burn. Marks every creep with both elements, so it sets off SUPERHEATED SHRAPNEL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Fire towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|102",
+   "synergy": true,
+   "needs": "earth",
+   "lead": "metal",
+   "partner": "earth",
+   "role": "damage",
+   "name": "Ore Crusher",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "earth",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "stun": [
+      0.3,
+      0.12
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Earth; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Earth: a 12% chance to stun 0.3s. Marks every creep with both elements, so it sets off ORE DEPOSIT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Earth towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|202",
+   "synergy": true,
+   "needs": "earth",
+   "lead": "metal",
+   "partner": "earth",
+   "role": "control",
+   "specialist": true,
+   "name": "Ore Crusher Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "earth",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "stun": [
+      0.3,
+      0.12
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Earth; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Earth: a 12% chance to stun 0.3s. Marks every creep with both elements, so it sets off ORE DEPOSIT by itself. SETUP: a creep it hits takes +15% from your Metal and Earth towers for 2.5s."
+  },
+  {
+   "key": "metal|103",
+   "synergy": true,
+   "needs": "tech",
+   "lead": "metal",
+   "partner": "tech",
+   "role": "damage",
+   "name": "Rivet Cannon",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 10,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "tech",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "armorPierce": 4
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Tech; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Tech: ignores 4 armour. Marks every creep with both elements, so it sets off FABRICATION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Tech towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|203",
+   "synergy": true,
+   "needs": "tech",
+   "lead": "metal",
+   "partner": "tech",
+   "role": "control",
+   "specialist": true,
+   "name": "Rivet Cannon Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 4,
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "tech",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "armorPierce": 4
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Tech; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Tech: ignores 4 armour. Marks every creep with both elements, so it sets off FABRICATION by itself. SETUP: a creep it hits takes +15% from your Metal and Tech towers for 2.5s."
+  },
+  {
+   "key": "metal|104",
+   "synergy": true,
+   "needs": "crystal",
+   "lead": "metal",
+   "partner": "crystal",
+   "role": "damage",
+   "name": "Alloy Prism",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "crystal",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.1,
+      2
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Crystal; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Crystal: refraction: its mark takes 10% more from every tower for 2s. Marks every creep with both elements, so it sets off ALLOY LATTICE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Crystal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|204",
+   "synergy": true,
+   "needs": "crystal",
+   "lead": "metal",
+   "partner": "crystal",
+   "role": "control",
+   "specialist": true,
+   "name": "Alloy Prism Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "crystal",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.1,
+      2
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Crystal; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Crystal: refraction: its mark takes 10% more from every tower for 2s. Marks every creep with both elements, so it sets off ALLOY LATTICE by itself. SETUP: a creep it hits takes +15% from your Metal and Crystal towers for 2.5s."
+  },
+  {
+   "key": "metal|105",
+   "synergy": true,
+   "needs": "poison",
+   "lead": "metal",
+   "partner": "poison",
+   "role": "damage",
+   "name": "Rust Needle",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "poison",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "venom": 0.12
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Poison; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Poison: a light venom. Marks every creep with both elements, so it sets off CONTAMINATED FRAGMENTS by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Poison towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|205",
+   "synergy": true,
+   "needs": "poison",
+   "lead": "metal",
+   "partner": "poison",
+   "role": "control",
+   "specialist": true,
+   "name": "Rust Needle Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "poison",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "venom": 0.12
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Poison; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Poison: a light venom. Marks every creep with both elements, so it sets off CONTAMINATED FRAGMENTS by itself. SETUP: a creep it hits takes +15% from your Metal and Poison towers for 2.5s."
+  },
+  {
+   "key": "metal|106",
+   "synergy": true,
+   "needs": "stone",
+   "lead": "metal",
+   "partner": "stone",
+   "role": "control",
+   "name": "Anvil Mount",
+   "cost": 300,
+   "dmg": 160,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "stone",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "crack": [
+      0.06,
+      0.3,
+      4
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "CONTROL synergy of Metal and Stone; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Stone: every hit cracks 6% more of its armour, up to 30%, for 4s. Marks every creep with both elements, so it sets off DEEPER FRAGMENTS by itself. SETUP: a creep it hits takes +15% from your Metal and Stone towers for 2.5s."
+  },
+  {
+   "key": "metal|206",
+   "synergy": true,
+   "needs": "stone",
+   "lead": "metal",
+   "partner": "stone",
+   "role": "damage",
+   "specialist": true,
+   "name": "Anvil Mount Assault",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "stone",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "crack": [
+      0.06,
+      0.3,
+      4
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Metal and Stone; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Stone: every hit cracks 6% more of its armour, up to 30%, for 4s. Marks every creep with both elements, so it sets off DEEPER FRAGMENTS by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Stone towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|107",
+   "synergy": true,
+   "needs": "electricity",
+   "lead": "metal",
+   "partner": "electricity",
+   "role": "damage",
+   "name": "Copper Coil",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "electricity",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "arc": [
+      0.3,
+      2.2
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Electricity; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Electricity: arcs 30% to one more creep. Marks every creep with both elements, so it sets off CONDUCTIVE RELAY by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Electricity towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|207",
+   "synergy": true,
+   "needs": "electricity",
+   "lead": "metal",
+   "partner": "electricity",
+   "role": "control",
+   "specialist": true,
+   "name": "Copper Coil Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "electricity",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "arc": [
+      0.3,
+      2.2
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Electricity; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Electricity: arcs 30% to one more creep. Marks every creep with both elements, so it sets off CONDUCTIVE RELAY by itself. SETUP: a creep it hits takes +15% from your Metal and Electricity towers for 2.5s."
+  },
+  {
+   "key": "metal|108",
+   "synergy": true,
+   "needs": "gravity",
+   "lead": "metal",
+   "partner": "gravity",
+   "role": "damage",
+   "name": "Magnet Core",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "gravity",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "push": [
+      0.6,
+      0.15
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Gravity; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Gravity: a 15% chance to shove it 0.6 cells back. Marks every creep with both elements, so it sets off MAGNETIC PULL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Gravity towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|208",
+   "synergy": true,
+   "needs": "gravity",
+   "lead": "metal",
+   "partner": "gravity",
+   "role": "control",
+   "specialist": true,
+   "name": "Magnet Core Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "gravity",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "push": [
+      0.6,
+      0.15
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Gravity; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Gravity: a 15% chance to shove it 0.6 cells back. Marks every creep with both elements, so it sets off MAGNETIC PULL by itself. SETUP: a creep it hits takes +15% from your Metal and Gravity towers for 2.5s."
+  },
+  {
+   "key": "metal|109",
+   "synergy": true,
+   "needs": "beam",
+   "lead": "metal",
+   "partner": "beam",
+   "role": "control",
+   "name": "Mirror Array",
+   "cost": 300,
+   "dmg": 160,
+   "cd": 1,
+   "range": 6,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "beam",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "range": 1
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "CONTROL synergy of Metal and Beam; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Beam: +1 range. Marks every creep with both elements, so it sets off BEAM REDIRECTION by itself. SETUP: a creep it hits takes +15% from your Metal and Beam towers for 2.5s."
+  },
+  {
+   "key": "metal|209",
+   "synergy": true,
+   "needs": "beam",
+   "lead": "metal",
+   "partner": "beam",
+   "role": "damage",
+   "specialist": true,
+   "name": "Mirror Array Assault",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 1,
+   "range": 6,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "beam",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "range": 1
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Metal and Beam; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Beam: +1 range. Marks every creep with both elements, so it sets off BEAM REDIRECTION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Beam towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|110",
+   "synergy": true,
+   "needs": "ninja",
+   "lead": "metal",
+   "partner": "ninja",
+   "role": "control",
+   "name": "Razor Wire",
+   "cost": 300,
+   "dmg": 160,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "ninja",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "deathMark": [
+      3,
+      0.5
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "CONTROL synergy of Metal and Ninja; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Ninja: marked for death: every 3rd hit on the same creep deals +50%. Marks every creep with both elements, so it sets off CRITICAL LACERATION by itself. SETUP: a creep it hits takes +15% from your Metal and Ninja towers for 2.5s."
+  },
+  {
+   "key": "metal|210",
+   "synergy": true,
+   "needs": "ninja",
+   "lead": "metal",
+   "partner": "ninja",
+   "role": "damage",
+   "specialist": true,
+   "name": "Razor Wire Assault",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "ninja",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "deathMark": [
+      3,
+      0.5
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Metal and Ninja; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Ninja: marked for death: every 3rd hit on the same creep deals +50%. Marks every creep with both elements, so it sets off CRITICAL LACERATION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Ninja towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|111",
+   "synergy": true,
+   "needs": "wind",
+   "lead": "metal",
+   "partner": "wind",
+   "role": "damage",
+   "name": "Shrapnel Fan",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "wind",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "slow": [
+      10,
+      1.5
+     ],
+     "vsAir": 0.25
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Wind; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Wind: a 10% slow and +25% against fliers. Marks every creep with both elements, so it sets off SHRAPNEL TUNNEL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Wind towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|211",
+   "synergy": true,
+   "needs": "wind",
+   "lead": "metal",
+   "partner": "wind",
+   "role": "control",
+   "specialist": true,
+   "name": "Shrapnel Fan Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "wind",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "slow": [
+      10,
+      1.5
+     ],
+     "vsAir": 0.25
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Wind; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Wind: a 10% slow and +25% against fliers. Marks every creep with both elements, so it sets off SHRAPNEL TUNNEL by itself. SETUP: a creep it hits takes +15% from your Metal and Wind towers for 2.5s."
+  },
+  {
+   "key": "metal|112",
+   "synergy": true,
+   "needs": "water",
+   "lead": "metal",
+   "partner": "water",
+   "role": "damage",
+   "name": "Rust Tide",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "water",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "puddle": 3
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Water; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Water: leaves a puddle under its mark for 3s (ground creeps wade through it 25% slower, and a Water tower standing in one reaches further). Marks every creep with both elements, so it sets off OXIDATION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Water towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|212",
+   "synergy": true,
+   "needs": "water",
+   "lead": "metal",
+   "partner": "water",
+   "role": "control",
+   "specialist": true,
+   "name": "Rust Tide Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "water",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "puddle": 3
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Water; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Water: leaves a puddle under its mark for 3s (ground creeps wade through it 25% slower, and a Water tower standing in one reaches further). Marks every creep with both elements, so it sets off OXIDATION by itself. SETUP: a creep it hits takes +15% from your Metal and Water towers for 2.5s."
+  },
+  {
+   "key": "metal|113",
+   "synergy": true,
+   "needs": "chaos",
+   "lead": "metal",
+   "partner": "chaos",
+   "role": "control",
+   "name": "Warped Alloy",
+   "cost": 300,
+   "dmg": 160,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "chaos",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "trueFrac": 0.2
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "CONTROL synergy of Metal and Chaos; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Chaos: 20% of the hit through armour. Marks every creep with both elements, so it sets off WARPED METAL by itself. SETUP: a creep it hits takes +15% from your Metal and Chaos towers for 2.5s."
+  },
+  {
+   "key": "metal|213",
+   "synergy": true,
+   "needs": "chaos",
+   "lead": "metal",
+   "partner": "chaos",
+   "role": "damage",
+   "specialist": true,
+   "name": "Warped Alloy Assault",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "chaos",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "trueFrac": 0.2
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Metal and Chaos; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Chaos: 20% of the hit through armour. Marks every creep with both elements, so it sets off WARPED METAL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Chaos towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|114",
+   "synergy": true,
+   "needs": "gem",
+   "lead": "metal",
+   "partner": "gem",
+   "role": "damage",
+   "name": "Jeweller's Lathe",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "gem",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "bounty": 2
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Gem; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Gem: kills pay 2 extra gold. Marks every creep with both elements, so it sets off COMPOSITE SHOT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Gem towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|214",
+   "synergy": true,
+   "needs": "gem",
+   "lead": "metal",
+   "partner": "gem",
+   "role": "control",
+   "specialist": true,
+   "name": "Jeweller's Lathe Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "gem",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "bounty": 2
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Gem; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Gem: kills pay 2 extra gold. Marks every creep with both elements, so it sets off COMPOSITE SHOT by itself. SETUP: a creep it hits takes +15% from your Metal and Gem towers for 2.5s."
+  },
+  {
+   "key": "metal|115",
+   "synergy": true,
+   "needs": "dark",
+   "lead": "metal",
+   "partner": "dark",
+   "role": "control",
+   "name": "Grave Iron",
+   "cost": 300,
+   "dmg": 160,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "dark",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "underHalf": 0.25
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "CONTROL synergy of Metal and Dark; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Dark: +25% against the wounded. Marks every creep with both elements, so it sets off ENTROPY by itself. SETUP: a creep it hits takes +15% from your Metal and Dark towers for 2.5s."
+  },
+  {
+   "key": "metal|215",
+   "synergy": true,
+   "needs": "dark",
+   "lead": "metal",
+   "partner": "dark",
+   "role": "damage",
+   "specialist": true,
+   "name": "Grave Iron Assault",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "dark",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "underHalf": 0.25
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Metal and Dark; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Dark: +25% against the wounded. Marks every creep with both elements, so it sets off ENTROPY by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Dark towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|116",
+   "synergy": true,
+   "needs": "light",
+   "lead": "metal",
+   "partner": "light",
+   "role": "damage",
+   "name": "Gilded Mirror",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "light",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "overHalf": 0.25
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Light; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Light: +25% against fresh creeps. Marks every creep with both elements, so it sets off REFLECTION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Light towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|216",
+   "synergy": true,
+   "needs": "light",
+   "lead": "metal",
+   "partner": "light",
+   "role": "control",
+   "specialist": true,
+   "name": "Gilded Mirror Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "light",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "overHalf": 0.25
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Light; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Light: +25% against fresh creeps. Marks every creep with both elements, so it sets off REFLECTION by itself. SETUP: a creep it hits takes +15% from your Metal and Light towers for 2.5s."
+  },
+  {
+   "key": "metal|117",
+   "synergy": true,
+   "needs": "sports",
+   "lead": "metal",
+   "partner": "sports",
+   "role": "damage",
+   "name": "Iron Discus",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "sports",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "streak": [
+      0.03,
+      0.3
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Sports; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off KINETIC TRANSFER by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Sports towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|217",
+   "synergy": true,
+   "needs": "sports",
+   "lead": "metal",
+   "partner": "sports",
+   "role": "control",
+   "specialist": true,
+   "name": "Iron Discus Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "sports",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "streak": [
+      0.03,
+      0.3
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Sports; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off KINETIC TRANSFER by itself. SETUP: a creep it hits takes +15% from your Metal and Sports towers for 2.5s."
+  },
+  {
+   "key": "metal|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "metal",
+   "partner": "wood",
+   "role": "damage",
+   "name": "Ironbark Lathe",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Wood; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off IRONWOOD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Wood towers within 2 cells deal +10%."
+  },
+  {
+   "key": "metal|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "metal",
+   "partner": "wood",
+   "role": "control",
+   "specialist": true,
+   "name": "Ironbark Lathe Ward",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Wood; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off IRONWOOD by itself. SETUP: a creep it hits takes +15% from your Metal and Wood towers for 2.5s."
+  },
+  {
+   "key": "wood|100",
+   "synergy": true,
+   "needs": "ice",
+   "lead": "wood",
+   "partner": "ice",
+   "role": "damage",
+   "name": "Frostwood Bower",
+   "cost": 340,
+   "dmg": 249,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "ice",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "slow": [
+      15,
+      1.5
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "DAMAGE synergy of Wood and Ice; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Ice: a 15% chill. Marks every creep with both elements, so it sets off FROSTWOOD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Ice towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|200",
+   "synergy": true,
+   "needs": "ice",
+   "lead": "wood",
+   "partner": "ice",
+   "role": "control",
+   "specialist": true,
+   "name": "Frostwood Bower Ward",
+   "cost": 300,
+   "dmg": 154,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "ice",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "slow": [
+      15,
+      1.5
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Wood and Ice; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Ice: a 15% chill. Marks every creep with both elements, so it sets off FROSTWOOD by itself. SETUP: a creep it hits takes +15% from your Wood and Ice towers for 2.5s."
+  },
+  {
+   "key": "wood|101",
+   "synergy": true,
+   "needs": "fire",
+   "lead": "wood",
+   "partner": "fire",
+   "role": "control",
+   "name": "Ember Grove",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "fire",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "burn": [
+      0.12,
+      3
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Fire; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Fire: a 12%-a-second burn. Marks every creep with both elements, so it sets off WILDFIRE by itself. SETUP: a creep it hits takes +15% from your Wood and Fire towers for 2.5s."
+  },
+  {
+   "key": "wood|201",
+   "synergy": true,
+   "needs": "fire",
+   "lead": "wood",
+   "partner": "fire",
+   "role": "damage",
+   "specialist": true,
+   "name": "Ember Grove Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "fire",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "burn": [
+      0.12,
+      3
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Fire; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Fire: a 12%-a-second burn. Marks every creep with both elements, so it sets off WILDFIRE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Fire towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|102",
+   "synergy": true,
+   "needs": "earth",
+   "lead": "wood",
+   "partner": "earth",
+   "role": "damage",
+   "name": "Deep Root",
+   "cost": 340,
+   "dmg": 249,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "earth",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "stun": [
+      0.3,
+      0.12
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "DAMAGE synergy of Wood and Earth; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Earth: a 12% chance to stun 0.3s. Marks every creep with both elements, so it sets off FERTILE SOIL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Earth towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|202",
+   "synergy": true,
+   "needs": "earth",
+   "lead": "wood",
+   "partner": "earth",
+   "role": "control",
+   "specialist": true,
+   "name": "Deep Root Ward",
+   "cost": 300,
+   "dmg": 154,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "earth",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "stun": [
+      0.3,
+      0.12
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Wood and Earth; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Earth: a 12% chance to stun 0.3s. Marks every creep with both elements, so it sets off FERTILE SOIL by itself. SETUP: a creep it hits takes +15% from your Wood and Earth towers for 2.5s."
+  },
+  {
+   "key": "wood|103",
+   "synergy": true,
+   "needs": "tech",
+   "lead": "wood",
+   "partner": "tech",
+   "role": "control",
+   "name": "Lumber Mill",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 4,
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "tech",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "armorPierce": 4
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Tech; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Tech: ignores 4 armour. Marks every creep with both elements, so it sets off SAWMILL by itself. SETUP: a creep it hits takes +15% from your Wood and Tech towers for 2.5s."
+  },
+  {
+   "key": "wood|203",
+   "synergy": true,
+   "needs": "tech",
+   "lead": "wood",
+   "partner": "tech",
+   "role": "damage",
+   "specialist": true,
+   "name": "Lumber Mill Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 4,
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "tech",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "armorPierce": 4
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Tech; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Tech: ignores 4 armour. Marks every creep with both elements, so it sets off SAWMILL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Tech towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|104",
+   "synergy": true,
+   "needs": "crystal",
+   "lead": "wood",
+   "partner": "crystal",
+   "role": "control",
+   "name": "Amber Grove",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "crystal",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "expose": [
+      0.1,
+      2
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Crystal; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Crystal: refraction: its mark takes 10% more from every tower for 2s. Marks every creep with both elements, so it sets off AMBER by itself. SETUP: a creep it hits takes +15% from your Wood and Crystal towers for 2.5s."
+  },
+  {
+   "key": "wood|204",
+   "synergy": true,
+   "needs": "crystal",
+   "lead": "wood",
+   "partner": "crystal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Amber Grove Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "crystal",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.1,
+      2
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Crystal; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Crystal: refraction: its mark takes 10% more from every tower for 2s. Marks every creep with both elements, so it sets off AMBER by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Crystal towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|105",
+   "synergy": true,
+   "needs": "poison",
+   "lead": "wood",
+   "partner": "poison",
+   "role": "control",
+   "name": "Toxic Briar",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "poison",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "venom": 0.12
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Poison; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Poison: a light venom. Marks every creep with both elements, so it sets off TOXIC FLORA by itself. SETUP: a creep it hits takes +15% from your Wood and Poison towers for 2.5s."
+  },
+  {
+   "key": "wood|205",
+   "synergy": true,
+   "needs": "poison",
+   "lead": "wood",
+   "partner": "poison",
+   "role": "damage",
+   "specialist": true,
+   "name": "Toxic Briar Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "poison",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "venom": 0.12
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Poison; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Poison: a light venom. Marks every creep with both elements, so it sets off TOXIC FLORA by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Poison towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|106",
+   "synergy": true,
+   "needs": "stone",
+   "lead": "wood",
+   "partner": "stone",
+   "role": "control",
+   "name": "Mossy Cairn",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "stone",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "crack": [
+      0.06,
+      0.3,
+      4
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Stone; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Stone: every hit cracks 6% more of its armour, up to 30%, for 4s. Marks every creep with both elements, so it sets off PETRIFIED WOOD by itself. SETUP: a creep it hits takes +15% from your Wood and Stone towers for 2.5s."
+  },
+  {
+   "key": "wood|206",
+   "synergy": true,
+   "needs": "stone",
+   "lead": "wood",
+   "partner": "stone",
+   "role": "damage",
+   "specialist": true,
+   "name": "Mossy Cairn Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "stone",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "crack": [
+      0.06,
+      0.3,
+      4
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Stone; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Stone: every hit cracks 6% more of its armour, up to 30%, for 4s. Marks every creep with both elements, so it sets off PETRIFIED WOOD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Stone towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|107",
+   "synergy": true,
+   "needs": "electricity",
+   "lead": "wood",
+   "partner": "electricity",
+   "role": "control",
+   "name": "Lightning Oak",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "electricity",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "arc": [
+      0.3,
+      2.2
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Electricity; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Electricity: arcs 30% to one more creep. Marks every creep with both elements, so it sets off CONDUCTIVE ROOTS by itself. SETUP: a creep it hits takes +15% from your Wood and Electricity towers for 2.5s."
+  },
+  {
+   "key": "wood|207",
+   "synergy": true,
+   "needs": "electricity",
+   "lead": "wood",
+   "partner": "electricity",
+   "role": "damage",
+   "specialist": true,
+   "name": "Lightning Oak Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "electricity",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "arc": [
+      0.3,
+      2.2
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Electricity; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Electricity: arcs 30% to one more creep. Marks every creep with both elements, so it sets off CONDUCTIVE ROOTS by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Electricity towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|108",
+   "synergy": true,
+   "needs": "gravity",
+   "lead": "wood",
+   "partner": "gravity",
+   "role": "damage",
+   "name": "Strangler Fig",
+   "cost": 340,
+   "dmg": 249,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "gravity",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "push": [
+      0.6,
+      0.15
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "DAMAGE synergy of Wood and Gravity; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Gravity: a 15% chance to shove it 0.6 cells back. Marks every creep with both elements, so it sets off DENSE FOREST by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Gravity towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|208",
+   "synergy": true,
+   "needs": "gravity",
+   "lead": "wood",
+   "partner": "gravity",
+   "role": "control",
+   "specialist": true,
+   "name": "Strangler Fig Ward",
+   "cost": 300,
+   "dmg": 154,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "gravity",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "push": [
+      0.6,
+      0.15
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Wood and Gravity; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Gravity: a 15% chance to shove it 0.6 cells back. Marks every creep with both elements, so it sets off DENSE FOREST by itself. SETUP: a creep it hits takes +15% from your Wood and Gravity towers for 2.5s."
+  },
+  {
+   "key": "wood|109",
+   "synergy": true,
+   "needs": "beam",
+   "lead": "wood",
+   "partner": "beam",
+   "role": "control",
+   "name": "Sunshaft Grove",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 6,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "beam",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "range": 1
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Beam; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Beam: +1 range. Marks every creep with both elements, so it sets off SUNSHAFT by itself. SETUP: a creep it hits takes +15% from your Wood and Beam towers for 2.5s."
+  },
+  {
+   "key": "wood|209",
+   "synergy": true,
+   "needs": "beam",
+   "lead": "wood",
+   "partner": "beam",
+   "role": "damage",
+   "specialist": true,
+   "name": "Sunshaft Grove Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 6,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "beam",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "range": 1
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Beam; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Beam: +1 range. Marks every creep with both elements, so it sets off SUNSHAFT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Beam towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|110",
+   "synergy": true,
+   "needs": "ninja",
+   "lead": "wood",
+   "partner": "ninja",
+   "role": "control",
+   "name": "Bamboo Grove",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "ninja",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "deathMark": [
+      3,
+      0.5
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Ninja; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Ninja: marked for death: every 3rd hit on the same creep deals +50%. Marks every creep with both elements, so it sets off BAMBOO STRIKE by itself. SETUP: a creep it hits takes +15% from your Wood and Ninja towers for 2.5s."
+  },
+  {
+   "key": "wood|210",
+   "synergy": true,
+   "needs": "ninja",
+   "lead": "wood",
+   "partner": "ninja",
+   "role": "damage",
+   "specialist": true,
+   "name": "Bamboo Grove Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "ninja",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "deathMark": [
+      3,
+      0.5
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Ninja; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Ninja: marked for death: every 3rd hit on the same creep deals +50%. Marks every creep with both elements, so it sets off BAMBOO STRIKE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Ninja towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|111",
+   "synergy": true,
+   "needs": "wind",
+   "lead": "wood",
+   "partner": "wind",
+   "role": "damage",
+   "name": "Whistling Willow",
+   "cost": 340,
+   "dmg": 249,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "wind",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "slow": [
+      10,
+      1.5
+     ],
+     "vsAir": 0.25
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "DAMAGE synergy of Wood and Wind; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Wind: a 10% slow and +25% against fliers. Marks every creep with both elements, so it sets off SEED DISPERSAL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Wind towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|211",
+   "synergy": true,
+   "needs": "wind",
+   "lead": "wood",
+   "partner": "wind",
+   "role": "control",
+   "specialist": true,
+   "name": "Whistling Willow Ward",
+   "cost": 300,
+   "dmg": 154,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "wind",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "slow": [
+      10,
+      1.5
+     ],
+     "vsAir": 0.25
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Wood and Wind; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Wind: a 10% slow and +25% against fliers. Marks every creep with both elements, so it sets off SEED DISPERSAL by itself. SETUP: a creep it hits takes +15% from your Wood and Wind towers for 2.5s."
+  },
+  {
+   "key": "wood|112",
+   "synergy": true,
+   "needs": "water",
+   "lead": "wood",
+   "partner": "water",
+   "role": "damage",
+   "name": "Mangrove",
+   "cost": 340,
+   "dmg": 249,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "water",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "puddle": 3
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "DAMAGE synergy of Wood and Water; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Water: leaves a puddle under its mark for 3s (ground creeps wade through it 25% slower, and a Water tower standing in one reaches further). Marks every creep with both elements, so it sets off IRRIGATION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Water towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|212",
+   "synergy": true,
+   "needs": "water",
+   "lead": "wood",
+   "partner": "water",
+   "role": "control",
+   "specialist": true,
+   "name": "Mangrove Ward",
+   "cost": 300,
+   "dmg": 154,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "water",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "puddle": 3
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Wood and Water; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Water: leaves a puddle under its mark for 3s (ground creeps wade through it 25% slower, and a Water tower standing in one reaches further). Marks every creep with both elements, so it sets off IRRIGATION by itself. SETUP: a creep it hits takes +15% from your Wood and Water towers for 2.5s."
+  },
+  {
+   "key": "wood|113",
+   "synergy": true,
+   "needs": "chaos",
+   "lead": "wood",
+   "partner": "chaos",
+   "role": "control",
+   "name": "Twisted Grove",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "chaos",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "trueFrac": 0.2
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Chaos; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Chaos: 20% of the hit through armour. Marks every creep with both elements, so it sets off OVERGROWTH by itself. SETUP: a creep it hits takes +15% from your Wood and Chaos towers for 2.5s."
+  },
+  {
+   "key": "wood|213",
+   "synergy": true,
+   "needs": "chaos",
+   "lead": "wood",
+   "partner": "chaos",
+   "role": "damage",
+   "specialist": true,
+   "name": "Twisted Grove Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "chaos",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "trueFrac": 0.2
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Chaos; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Chaos: 20% of the hit through armour. Marks every creep with both elements, so it sets off OVERGROWTH by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Chaos towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|114",
+   "synergy": true,
+   "needs": "gem",
+   "lead": "wood",
+   "partner": "gem",
+   "role": "control",
+   "name": "Jade Orchard",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "gem",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "bounty": 2
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Gem; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Gem: kills pay 2 extra gold. Marks every creep with both elements, so it sets off JADE ROOT by itself. SETUP: a creep it hits takes +15% from your Wood and Gem towers for 2.5s."
+  },
+  {
+   "key": "wood|214",
+   "synergy": true,
+   "needs": "gem",
+   "lead": "wood",
+   "partner": "gem",
+   "role": "damage",
+   "specialist": true,
+   "name": "Jade Orchard Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "gem",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "bounty": 2
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Gem; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Gem: kills pay 2 extra gold. Marks every creep with both elements, so it sets off JADE ROOT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Gem towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|115",
+   "synergy": true,
+   "needs": "dark",
+   "lead": "wood",
+   "partner": "dark",
+   "role": "control",
+   "name": "Hollow Elm",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "dark",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "underHalf": 0.25
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Dark; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Dark: +25% against the wounded. Marks every creep with both elements, so it sets off DECOMPOSITION by itself. SETUP: a creep it hits takes +15% from your Wood and Dark towers for 2.5s."
+  },
+  {
+   "key": "wood|215",
+   "synergy": true,
+   "needs": "dark",
+   "lead": "wood",
+   "partner": "dark",
+   "role": "damage",
+   "specialist": true,
+   "name": "Hollow Elm Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "dark",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "underHalf": 0.25
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Dark; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Dark: +25% against the wounded. Marks every creep with both elements, so it sets off DECOMPOSITION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Dark towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|116",
+   "synergy": true,
+   "needs": "light",
+   "lead": "wood",
+   "partner": "light",
+   "role": "control",
+   "name": "Sunlit Glade",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "light",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "overHalf": 0.25
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Light; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Light: +25% against fresh creeps. Marks every creep with both elements, so it sets off PHOTOSYNTHESIS by itself. SETUP: a creep it hits takes +15% from your Wood and Light towers for 2.5s."
+  },
+  {
+   "key": "wood|216",
+   "synergy": true,
+   "needs": "light",
+   "lead": "wood",
+   "partner": "light",
+   "role": "damage",
+   "specialist": true,
+   "name": "Sunlit Glade Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "light",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "overHalf": 0.25
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Light; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Light: +25% against fresh creeps. Marks every creep with both elements, so it sets off PHOTOSYNTHESIS by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Light towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|117",
+   "synergy": true,
+   "needs": "sports",
+   "lead": "wood",
+   "partner": "sports",
+   "role": "control",
+   "name": "Batting Cage",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "sports",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "streak": [
+      0.03,
+      0.3
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Sports; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off BATTING PRACTICE by itself. SETUP: a creep it hits takes +15% from your Wood and Sports towers for 2.5s."
+  },
+  {
+   "key": "wood|217",
+   "synergy": true,
+   "needs": "sports",
+   "lead": "wood",
+   "partner": "sports",
+   "role": "damage",
+   "specialist": true,
+   "name": "Batting Cage Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "sports",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "streak": [
+      0.03,
+      0.3
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Sports; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off BATTING PRACTICE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Sports towers within 2 cells deal +10%."
+  },
+  {
+   "key": "wood|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "wood",
+   "partner": "metal",
+   "role": "control",
+   "name": "Ironwood Grove",
+   "cost": 300,
+   "dmg": 172,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "CONTROL synergy of Wood and Metal; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off IRONWOOD by itself. SETUP: a creep it hits takes +15% from your Wood and Metal towers for 2.5s."
+  },
+  {
+   "key": "wood|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "wood",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Ironwood Grove Assault",
+   "cost": 340,
+   "dmg": 224,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Metal; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off IRONWOOD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Metal towers within 2 cells deal +10%."
   }
  ]
 }

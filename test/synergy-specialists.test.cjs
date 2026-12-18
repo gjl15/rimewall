@@ -18,13 +18,13 @@ const context = new Function(raceCode + '\n' + polo + '\n' +
   'const REACTION_BY_PAIR = new Map(); const reactionPairKey = (a,b) => [a,b].sort().join("|");' +
   catalog + gate + '\nreturn { races, SYNERGY, synergyListFor, comboLocked };')();
 const { races, SYNERGY, synergyListFor, comboLocked } = context;
-assert.equal(races.length, 18);
-assert.equal(SYNERGY.size, 612);
-assert.equal(new Set([...SYNERGY.values()].map(d => d.name)).size, 612);
+assert.equal(races.length, 20);
+assert.equal(SYNERGY.size, 760);
+assert.equal(new Set([...SYNERGY.values()].map(d => d.name)).size, 760);
 for (let i = 0; i < races.length; i++) {
   const a = races[i].id;
   const available = synergyListFor(a);
-  assert.equal(available.length, 34);
+  assert.equal(available.length, 38);
   assert.equal(available.filter(({def}) => !comboLocked(def, {races:[a]})).length, 0);
   for (let j = 0; j < races.length; j++) {
     if (i === j) continue;
@@ -53,4 +53,4 @@ assert.equal(SYNERGY.get('sports|'+(100+water)).name,'Water Polo');
 assert.equal(SYNERGY.get('sports|'+(100+water)).special,'waterpolo');
 assert.equal(SYNERGY.get('water|'+(100+sports)).name,'Wave Pool');
 assert.equal(SYNERGY.get('sports|'+(200+water)).special,'synergy');
-console.log('PASS: 612 unique towers; 153 pairs; opposite roles, partner gating, stable IDs, Water Polo preserved.');
+console.log('PASS: 760 unique towers; 190 pairs; opposite roles, partner gating, stable IDs, Water Polo preserved.');
