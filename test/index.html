@@ -2409,7 +2409,7 @@ const LUMBER_ICON = icon('log', 'ic-lumber');
 const races = [
   { id:'ice', name:'Ice', title:'Ice Freezer', builder:'Ice Former', symbol:'❄', color:'#8adcff', desc:'Frost attacks slow everything they touch.', trait:'Slow / control' },
   { id:'fire', name:'Fire', title:'Forge of Fire', builder:'Fire Minion', symbol:'✹', color:'#ff9068', desc:'Splash damage that punishes crowded waves.', trait:'Splash damage' },
-  { id:'earth', name:'Earth', title:'Earth Gate', builder:"Gaia's Servant", symbol:'◒', color:'#d9b070', desc:'Front-line bombardment with wide area damage.', trait:'Front-line AoE' },
+  { id:'earth', name:'Earth', title:'Earth Gate', builder:"Gaia's Servant", symbol:'◒', color:'#d9b070', desc:'Seismic front line: wide blasts, cracks that quake where two towers cross, quicksand, eruptions and a sandstorm that drags fliers down.', trait:'Seismic AoE' },
   { id:'tech', name:'Tech', title:'Tech Center', builder:'Scientist', symbol:'⌁', color:'#98acff', desc:'Extreme range artillery against heavy armor.', trait:'Range / artillery' },
   { id:'crystal', name:'Crystal', title:'Crystal Castle', builder:'Crystal Molder', symbol:'◇', color:'#cf9dff', desc:'Expensive chaos-damage towers with brutal scaling.', trait:'Late-game power' },
   { id:'poison', name:'Poison', title:'Poison Pool', builder:'Alchemist', symbol:'☣', color:'#b4e870', desc:'Weak bolts that stack a burn. The burn ignores armour entirely.', trait:'Stacking burn' },
@@ -2476,12 +2476,17 @@ const TOWERS = {
      roots what it hits — targeting BOSSES first, which is the one thing a
      splash wall cannot handle on its own. */
   earth:[
-    { name:'Verdant Spring', cost:10, dmg:9, cd:1.0, range:3.8, special:'smallsplash', desc:'Close-range earth shock with a light blast.' },
-    { name:'Rootwarden', cost:40, dmg:52, cd:1.0, range:4, special:'splash', desc:'Boulder bursts bomb the front line. Stands close.' },
-    { name:"Worldheart Coffer", cost:100, dmg:153, cd:1.5, range:4, special:'splash', desc:'A wide blast over a short stretch of lane.' },
-    { name:"Earth's Soul", cost:200, dmg:390, cd:1.2, range:4.2, special:'splash', desc:'Massive earthen impacts at melee reach.' },
-    { name:'Worldheart', cost:350, dmg:580, cd:1.0, range:4.4, special:'meteor', desc:'The living world drops mountains on whatever is next to it.' },
-    { name:'Bramble Speck', cost:170, dmg:20, cd:5.0, range:9.5, special:'entangle', desc:'Long reach, barely any damage: roots its target for 1.6s and goes for BOSSES first.' }
+    /* SEISMIC EARTH (Abdy's Earth redesign, 2026-12-18). Same costs, damage and reach as the
+       old line; the towers now do geology. Two Earth towers whose shots crack the ground at an
+       angle make an EARTHQUAKE where the fissures cross; quicksand liquefies under one;
+       eruptions vent along open fissures; Sandstorm drags fliers down to walk. Fliers stay
+       immune to the seismic part until something grounds them. */
+    { name:'Seismic Wave', spriteName:'Verdant Spring', cost:10, dmg:9, cd:1.0, range:3.8, special:'smallsplash', desc:'A close-range ground pulse with a light blast that slows what it hits 20% for 1s.' },
+    { name:'Fissure', spriteName:'Rootwarden', cost:40, dmg:52, cd:1.0, range:4, special:'splash', desc:'Every hit cracks the ground for 6s. Where two Earth towers\' cracks cross, an EARTHQUAKE goes off.' },
+    { name:"Quicksand", spriteName:'Worldheart Coffer', cost:100, dmg:153, cd:1.5, range:4, special:'splash', desc:'A wide blast that leaves sinking sand for 4s: ground creeps in it slow 15%, deepening to 45%.' },
+    { name:"Seismic Eruption", spriteName:'Earth\'s Soul', cost:200, dmg:390, cd:1.2, range:4.2, special:'splash', desc:'Massive impacts at melee reach. Every hit erupts along open fissures nearby for half damage.' },
+    { name:'Quake', spriteName:'Worldheart', cost:350, dmg:580, cd:1.0, range:4.4, special:'meteor', desc:'Drops mountains next to it and splits the ground both ways, so any other Earth crack through it quakes.' },
+    { name:'Sandstorm', spriteName:'Bramble Speck', cost:170, dmg:20, cd:5.0, range:9.5, special:'sandstorm', desc:'Long reach, barely any damage: drags a flier down to walk 3 cells of the path, or slows ground creeps around its mark 35% for 2s. Fliers first.' }
   ],
   /* TECH IS AN ARSENAL, NOT A POWER LADDER.
      Gene: "perhaps we explore a new way for tech, similar to ninja, as bolt is
@@ -2573,7 +2578,7 @@ const TOWERS = {
        swarms at 0.65 into light. Its own cheapest rung covers that: Cairn is
        what you lay when the runners come, so the element has a floor instead of
        a hole. */
-    { name:'Pebble', cost:10, dmg:14, cd:1.07, range:4.7, special:'crit', vs:{ light:1.55 }, desc:'Cheap stones that can hit double, land hard on lightly-armored runners, and start the crush: every hit compresses.' },
+    { name:'Pebble', spriteName:'Cairn', cost:10, dmg:14, cd:1.07, range:4.7, special:'crit', vs:{ light:1.55 }, desc:'Cheap stones that can hit double, land hard on lightly-armored runners, and start the crush: every hit compresses.' },
     { name:'Boulder Maw', cost:40, dmg:52, cd:1.1, range:5, special:'crit', desc:'Heavy rocks for narrow turns.' },
     /* STONE'S ONE AREA RUNG. Measured, it was the only element in the game with
        essentially no crowd damage at all: one rung in six touched a second body,
@@ -2583,7 +2588,7 @@ const TOWERS = {
        creep. Crit stays the identity on T0, T1 and T4. */
     { name:'Monolith', cost:100, dmg:170, cd:1.2, range:4.8, special:'splash', desc:'Crushing stone waves break over the creeps in front of it. Two Monoliths facing each other across a one-cell lane crush 40% harder.' },
     { name:'Runestone Seer', cost:200, dmg:350, cd:1.1, range:4.7, special:'armorshred', desc:'Faerie fire strips armor for every tower.' },
-    { name:'Titan Maul', cost:285, dmg:420, cd:.95, range:5, special:'crit', desc:'A stone fist from above, with real range. Lands a Structural Collapse on a fully compressed creep.' },
+    { name:'Titan Maul', spriteName:'Quakebreaker', cost:285, dmg:420, cd:.95, range:5, special:'crit', desc:'A stone fist from above, with real range. Lands a Structural Collapse on a fully compressed creep.' },
     { name:'Petrifier', cost:350, dmg:450, cd:3, range:5, special:'paralyze', desc:'Finisher — a creep under 35% health drops to 11 HP, then crits. Bosses resist.' }
   ],
   electricity:[
@@ -3143,6 +3148,7 @@ function specialBlurb(sp) {
     shatter:`+${Math.round((TRAIT.shatterMult - 1) * 100)}% against anything already slowed or frozen — and Ice slows everything.`,
     splinter:`A shard peels off into one neighbouring creep for ${pct(TRAIT.splinterMult)}.`,
     entangle:`Roots the target for ${TRAIT.entangleDur}s and targets BOSSES first. Bosses are slowed hard instead of rooted.`,
+    sandstorm:`Fliers first: drags one down to walk ${EARTH.stormCells} cells of the path, where Earth's quakes can reach it. On the ground, slows everything around its mark ${EARTH.stormSlow}% for ${EARTH.stormSlowDur}s.`,
     bulwark:`No attack at all. It exists to be hit: ${BULWARK_TOWER.hpMult}x the hit points of an ordinary tower, so the front row can soak attackers while the towers behind keep firing.`,
     beam:`A continuous ray rather than a volley: damage lands every frame, so the rate holds at any framerate.`,
     beamline:`A continuous ray that PIERCES: full damage to its mark, and ${pct(TRAIT.beamLineMult)} to every creep the ray passes through on the way there.`,
@@ -3520,8 +3526,97 @@ function monolithPincer(tower) {
   }
   tower._pincerV = towersVersion; tower._pincer = on; return on;
 }
+/* EARTH'S GEOLOGY. Fissures are short cracks (2.6 cells) laid along the line of an Earth shot
+   at the impact. When a new crack crosses a live one from a DIFFERENT Earth tower at 35 degrees
+   or more, the junction quakes: 1.5x the bigger tower's hit to every ground creep within 1.6
+   cells, a 0.6s hold (1.2s and LIQUEFY on quicksand; bosses are never held), and an aftershock
+   at half strength 0.7s later. Both cracks are spent, and an aftershock never makes a crack, so
+   nothing chains. Who cracks: the Fissure tower always, Quake both ways, and any Earth tower set
+   to the Fault style. Deterministic - no rolls. */
+const EARTH = { fissureLife:6, fissureLen:2.6, minAngle:.61, quakeRadius:1.6, quakeMult:1.5, quakeHold:.6, liquefyHold:1.2,
+  aftershockMult:.5, maxFissures:24, sandLife:4, sandRadius:1.1, sandSlowMin:15, sandSlowMax:45, sandRamp:15,
+  ventReach:2.2, ventMult:.5, waveSlow:20, waveSlowDur:1, stormCells:3, stormSlow:35, stormSlowDur:2, stormSlowRadius:1.2 };
+const earthFissures = [], earthSands = [];
+function earthReset() { earthFissures.length = 0; earthSands.length = 0; }
+function segCross(a, b) {
+  const rx = a.x1 - a.x0, ry = a.y1 - a.y0, sx = b.x1 - b.x0, sy = b.y1 - b.y0, d = rx * sy - ry * sx;
+  if (Math.abs(d) < 1e-9) return null;
+  const qx = b.x0 - a.x0, qy = b.y0 - a.y0, t = (qx * sy - qy * sx) / d, u = (qx * ry - qy * rx) / d;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+  const ang = Math.acos(Math.min(1, Math.abs(rx * sx + ry * sy) / (Math.hypot(rx, ry) * Math.hypot(sx, sy))));
+  return { x:a.x0 + t * rx, y:a.y0 + t * ry, ang };
+}
+function earthAddFissure(tower, stats, x, y, ux, uy, half) {
+  const L = EARTH.fissureLen / 2;
+  const f = { half, x0:x - ux * L, y0:y - uy * L, x1:x + ux * L, y1:y + uy * L, key:tower.key, until:simTime + EARTH.fissureLife, dmg:stats.dmg, tower, stats };
+  for (let i = earthFissures.length - 1; i >= 0; i--) if (earthFissures[i].until <= simTime) earthFissures.splice(i, 1);
+  for (const g of earthFissures) {
+    if (g.half !== half || g.key === tower.key) continue;
+    const hit = segCross(f, g); if (!hit || hit.ang < EARTH.minAngle) continue;
+    earthQuake(hit.x, hit.y, half, f.dmg >= g.dmg ? f : g);
+    g.until = simTime; f.until = simTime + .35; break;
+  }
+  if (earthFissures.length >= EARTH.maxFissures) earthFissures.shift();
+  earthFissures.push(f);
+}
+function earthSandAt(x, y, half) { for (const q of earthSands) if (q.half === half && q.until > simTime && Math.hypot(q.x - x, q.y - y) <= EARTH.sandRadius) return q; return null; }
+function earthQuake(x, y, half, src) {
+  const liquefy = !!earthSandAt(x, y, half), dmg = src.dmg * EARTH.quakeMult;
+  for (const c of creeps) if (c.hp > 0 && !c.air && c.half === half && Math.hypot(c.x - x, c.y - y) <= EARTH.quakeRadius) {
+    applyDamage(c, dmg, src.tower); tryHold(c, simTime + (liquefy ? EARTH.liquefyHold : EARTH.quakeHold));
+  }
+  pushFx({ kind:'num', x, y:y - 1.2, text:liquefy ? 'LIQUEFY' : 'EARTHQUAKE', until:simTime + 1.1, color:'#e8b04a', big:true, rx:true });
+  pushFx({ kind:'impact', x, y, color:'#c8913a', big:true, until:simTime + .5, look:src.stats.name });
+  if (matchStats) matchStats.reactions = (matchStats.reactions || 0) + 1;
+  // the aftershock rides the existing Earth aftershock (it hits for stats.dmg * .25 in 1.5 cells and never cracks)
+  projectiles.push({ tower:src.tower, stats:{ ...src.stats, dmg:dmg * EARTH.aftershockMult / .25, special:'aftershock', rankCredited:true }, target:null,
+    half, style:'meteor', x, y, sx:x, sy:y, tx:x, ty:y, t:0, dur:.7, aftershock:true });
+}
+function earthSandSlow(creep) {
+  if (creep.air || !earthSands.length) { creep.sandT = 0; return 0; }
+  if (!earthSandAt(creep.x, creep.y, creep.half)) { creep.sandT = 0; return 0; }
+  return Math.min(EARTH.sandSlowMax, EARTH.sandSlowMin + EARTH.sandRamp * (creep.sandT || 0));
+}
+function earthSandstorm(tower, stats, target) {
+  if (target.air) {
+    groundFlyingMob(target, 9999); target.sandGroundFrom = target.walked || 0;
+    pushFx({ kind:'num', x:target.x, y:target.y - .8, text:'GROUNDED', until:simTime + .9, color:'#e8c47a' });
+  } else for (const c of creeps) if (c.hp > 0 && !c.air && c.half === target.half && Math.hypot(c.x - target.x, c.y - target.y) <= EARTH.stormSlowRadius) {
+    c.slowUntil = Math.max(c.slowUntil || 0, simTime + EARTH.stormSlowDur); c.slowPct = Math.max(c.slowUntil > simTime ? (c.slowPct || 0) : 0, EARTH.stormSlow);
+  }
+  pushFx({ kind:'impact', x:target.x, y:target.y, color:'#d8b36a', big:true, until:simTime + .5, look:stats.name });
+}
+function drawEarthGround(ctx) {
+  if (!earthFissures.length && !earthSands.length) return;
+  ctx.save();
+  for (let i = earthSands.length - 1; i >= 0; i--) { const q = earthSands[i]; if (q.until <= simTime) { earthSands.splice(i, 1); continue; }
+    const a = Math.min(1, (q.until - simTime) / .6); ctx.globalAlpha = .55 * a; ctx.fillStyle = '#b58a4a';
+    ctx.beginPath(); ctx.arc(q.x * CELL, q.y * CELL, EARTH.sandRadius * CELL, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = .5 * a; ctx.strokeStyle = '#6e4f25'; ctx.lineWidth = 1;
+    for (let k = 1; k <= 2; k++) { ctx.beginPath(); ctx.arc(q.x * CELL, q.y * CELL, EARTH.sandRadius * CELL * k / 3, simTime * (k === 1 ? 2 : -1.4), simTime * (k === 1 ? 2 : -1.4) + 4.2); ctx.stroke(); } }
+  ctx.lineCap = 'round';
+  for (const f of earthFissures) { if (f.until <= simTime) continue; const a = Math.min(1, (f.until - simTime) / .8);
+    const mx = (f.x0 + f.x1) / 2 + (f.y1 - f.y0) * .08, my = (f.y0 + f.y1) / 2 - (f.x1 - f.x0) * .08;
+    ctx.globalAlpha = .85 * a; ctx.strokeStyle = '#2a1a0c'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(f.x0 * CELL, f.y0 * CELL); ctx.lineTo(mx * CELL, my * CELL); ctx.lineTo(f.x1 * CELL, f.y1 * CELL); ctx.stroke();
+    ctx.globalAlpha = .9 * a; ctx.strokeStyle = '#e07a2a'; ctx.lineWidth = 1.1; ctx.stroke(); }
+  ctx.restore();
+}
 function earthImpact(tower,stats,projectile,target) {
   if (!tower || tower.raceId !== 'earth' || target.air) return;
+  { const dx = target.x - projectile.sx, dy = target.y - projectile.sy, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, tier = tower.tier;
+    if (tier === 0) { target.slowUntil = Math.max(target.slowUntil || 0, simTime + EARTH.waveSlowDur); target.slowPct = Math.max(target.slowUntil > simTime ? (target.slowPct || 0) : 0, EARTH.waveSlow); }
+    if (tier === 1 || tower.earthStyle === 'fault') earthAddFissure(tower, stats, target.x, target.y, ux, uy, target.half);
+    if (tier === 4) { earthAddFissure(tower, stats, target.x, target.y, ux, uy, target.half); earthAddFissure(tower, stats, target.x, target.y, -uy, ux, target.half); }
+    if (tier === 2) { const q = earthSandAt(target.x, target.y, target.half); if (q) { q.until = simTime + EARTH.sandLife; } else earthSands.push({ half:target.half, x:target.x, y:target.y, until:simTime + EARTH.sandLife }); if (earthSands.length > 24) earthSands.shift(); }
+    if (tier === 3) for (const f of earthFissures) {
+      if (f.half !== target.half || f.until <= simTime) continue;
+      const mx = (f.x0 + f.x1) / 2, my = (f.y0 + f.y1) / 2; if (Math.hypot(mx - target.x, my - target.y) > EARTH.ventReach) continue;
+      const sx = f.x1 - f.x0, sy = f.y1 - f.y0, L2 = sx * sx + sy * sy;
+      for (const c of creeps) { if (c.hp <= 0 || c.air || c.half !== f.half || c === target) continue;
+        const u = Math.max(0, Math.min(1, ((c.x - f.x0) * sx + (c.y - f.y0) * sy) / L2)); if (Math.hypot(c.x - f.x0 - u * sx, c.y - f.y0 - u * sy) <= .7) applyDamage(c, stats.dmg * EARTH.ventMult, tower); }
+      pushFx({ kind:'impact', x:mx, y:my, color:'#ff8a3a', until:simTime + .35, look:stats.name });
+    } }
   if (tower.earthStyle === 'fault') {
     const dx=target.x-projectile.sx,dy=target.y-projectile.sy,len=Math.hypot(dx,dy)||1;
     for (const c of creeps) {
@@ -5587,7 +5682,7 @@ function rng() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 function resetMatchState() {
-  waterReset();
+  waterReset(); earthReset();
   aiRemoteAttacks.clear();
   matchSeed = ((pendingSeed != null ? pendingSeed : Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 1;
   pendingSeed = null; lastMatchSeed = matchSeed; seedRng(matchSeed);
@@ -6250,7 +6345,8 @@ function moveAlong(creep, node, dt) {
   if (creep.windSlows) {
     for (const slow of creep.windSlows) if (slow.until > simTime) windPct = Math.max(windPct,slow.pct);
   }
-  const speed = creep.spd * (1 + ((creep.auraHasteUntil || 0) > simTime ? creep.auraHaste : 0)) * (1 - Math.min(92, Math.max(frostPct, otherPct, windPct, waterMoveSlow(creep))) / 100 * (1 - (creep.slowResistance || 0)));
+  const speed = creep.spd * (1 + ((creep.auraHasteUntil || 0) > simTime ? creep.auraHaste : 0)) * (1 - Math.min(92, Math.max(frostPct, otherPct, windPct, waterMoveSlow(creep), earthSandSlow(creep))) / 100 * (1 - (creep.slowResistance || 0)));
+  if (!creep.air && earthSands.length) creep.sandT = (creep.sandT || 0) + dt;
   const tx = node.c + .5, ty = node.r + .5;
   const dx = tx - creep.x, dy = ty - creep.y;
   const dist = Math.hypot(dx, dy) || 1;
@@ -6264,6 +6360,8 @@ function moveAlong(creep, node, dt) {
      the distance actually covered gets all three right for free: slow it and it
      steps slower, freeze it and the foot stops mid-air. */
   creep.walked = (creep.walked || 0) + step;
+  // SANDSTORM: a grounded flier takes off again after walking EARTH.stormCells of the path
+  if (creep.sandGroundFrom !== undefined && creep.walked - creep.sandGroundFrom >= EARTH.stormCells) { creep.sandGroundFrom = undefined; creep.waterGroundUntil = simTime; waterRestoreFlight(creep); }
   /* A PACK, NOT A POINT. Gene: "a lot of the creeps get staked together."
      Measured, and it was total: twenty creeps walking one route converged into
      a SINGLE cell, with all 190 possible pairs overlapping. Every body chases
@@ -6808,7 +6906,7 @@ const SYN_KIT = {
     dtext:'sets everything it hits burning for 35% of the hit a second, for 3s', dshort:'burns 35%/s', mtext:'a 12%-a-second burn' },
   earth:{ shape:{ kind:'splash', r:1.5, m:.6 }, cd:1.2, range:4.2, rep:[5, 4], look:{ shot:'rock', trail:'dust', hit:'quake' },
     control:{ slow:[20, 1.5], rootEvery:3, root:.9 }, damage:{ shred:[.25, 3], stun:[.3, .15] }, minor:{ stun:[.3, .12] },
-    ctext:'slows 20%, and every 3rd hit roots its mark 0.9s', cshort:'roots every 3rd',
+    ctext:'slows 20%, and every 3rd hit sinks its mark in the ground for 0.9s', cshort:'sinks every 3rd',
     dtext:'cracks 25% of its armour for 3s, with a 15% chance to stun 0.3s', dshort:'shreds armour · stuns', mtext:'a 12% chance to stun 0.3s' },
   tech:{ shape:{ kind:'pierce', behind:2, m:.6 }, cd:1.6, range:9, rep:[3, 1], look:{ shot:'heavybolt', trail:'none', hit:'star' },
     control:{ rootEvery:3, root:1, rootN:3 }, damage:{ armorPierce:8, snipe:.4 }, minor:{ armorPierce:4 },
@@ -10575,6 +10673,7 @@ function resolveProjectileHit(projectile) {
     }
     // frozen counts as slowed — Absolute Zero's whole point is finishing what the wall froze
     if (stats.special === 'shatter' && (target.slowUntil > simTime || target.windSlows?.some(slow => slow.until > simTime) || target.frostUntil > simTime || target.frozenUntil > simTime)) dmg *= TRAIT.shatterMult;
+    if (stats.special === 'sandstorm') earthSandstorm(tower, stats, target);
     if (stats.special === 'entangle' && !target.boss) {
       target.stunUntil = Math.max(target.stunUntil, simTime + TRAIT.entangleDur);
       target.knockKind = 'root'; target.knockUntil = target.stunUntil;
@@ -10966,6 +11065,10 @@ function pickTarget(tower, stats) {
       return painter && Math.hypot(painter.r-tower.r,painter.c-tower.c) <= 6;
     });
     if (marked.length) return marked.sort((a,b) => creepProgress(b)-creepProgress(a))[0];
+  }
+  if (stats.special === 'sandstorm') {
+    // fliers first (grounding them is the point), then whoever is furthest along
+    return inRange.sort((a, b) => (b.air ? 1 : 0) - (a.air ? 1 : 0) || creepProgress(b) - creepProgress(a))[0];
   }
   if (stats.special === 'entangle') {
     // bosses first, then anything not already rooted, then whoever is furthest along
@@ -14902,12 +15005,12 @@ const TOWER_LOOK = {
   'Ashmaker':{ hit:'dust', z:.7 },
   'Pyroclast Rod':{ shot:'comet', trail:'embers', hit:'star', z:1.4 },
   // EARTH
-  'Verdant Spring':{ shot:'seed', trail:'none', hit:'bloom', z:.8 },
-  'Rootwarden':{ shot:'rock', trail:'dust', hit:'quake', z:1 },
-  'Worldheart Coffer':{ shot:'boulder', trail:'dust', hit:'dust', z:1.15, lob:7 },
-  "Earth's Soul":{ shot:'orb', trail:'glint', hit:'quake', z:1.3 },
-  'Worldheart':{ hit:'quake', z:1.6 },
-  'Bramble Speck':{ shot:'thorn', trail:'ribbon', hit:'cross', z:.95 },
+  'Seismic Wave':{ shot:'pebble', trail:'none', hit:'quake', z:.8 },
+  'Fissure':{ shot:'rock', trail:'dust', hit:'quake', z:1 },
+  'Quicksand':{ shot:'boulder', trail:'dust', hit:'dust', z:1.15, lob:7 },
+  'Seismic Eruption':{ shot:'orb', trail:'glint', hit:'quake', z:1.3 },
+  'Quake':{ hit:'quake', z:1.6 },
+  'Sandstorm':{ shot:'pebble', trail:'dust', hit:'dust', z:.95 },
   // TECH
   'Bolt Platform':{ shot:'dart', trail:'ribbon', hit:'cross', z:.9 },
   'Ballista':{ shot:'heavybolt', trail:'none', hit:'star', z:1.3 },
@@ -16233,6 +16336,7 @@ function renderFrame() {
     fxCtx.restore();
   });
   drawOpponentMirror(fxCtx);
+  drawEarthGround(fxCtx);
   drawWaterPuddles(fxCtx);
   towers.forEach((tower) => drawTower(fxCtx, tower));
   creeps.forEach((creep) => {
@@ -16973,7 +17077,7 @@ function buildCardStats(def, raceId) {
    One short phrase per special; the hold still opens the full rules text. */
 const BUILD_ABILITY = {
   snowball:'frost splash', deepfreeze:'triple frost · fast freeze', frostnova:'frost nova splash', shatter:'frost · shatters frozen',
-  smallsplash:'small splash', splash:'splash', meteor:'huge area blast', machinegun:'rapid fire', entangle:'roots 1.6s · bosses first',
+  smallsplash:'small splash', splash:'splash', meteor:'huge area blast', machinegun:'rapid fire', entangle:'roots 1.6s · bosses first', sandstorm:'grounds fliers · slows',
   snipe:'+40% to the lead', multishot:'3 targets a volley', bola:'splash · roots 3rd hit', ion:'+500 on fresh targets',
   rocket:'city-block splash', targetpainter:'marks a target', splinter:'splinters to a 2nd', focus:'ramps on one target',
   resonate:'every 5th: 2× area', poison:'stacking venom', halve:'halves current HP', crit:'crits for double',

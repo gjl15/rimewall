@@ -9,6 +9,30 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 18, 2026 — Abdy's builder designs, part 2: seismic Earth (Claude)
+
+From Abdy's Earth redesign sheet ("the most unique mechanics in the game"). Same costs, damage and reach
+as before; the towers now do geology, and the plant names that overlapped Wood are gone.
+
+- **Seismic Wave** (was Verdant Spring): its pulse slows what it hits 20% for 1s.
+- **Fissure** (was Rootwarden): every hit cracks the ground for 6s along the line of the shot.
+- **EARTHQUAKE.** Where a crack crosses a live crack from a *different* Earth tower at 35° or more, the
+  junction quakes: 1.5× the bigger tower's hit to every ground creep within 1.6 cells, a 0.6s hold, and an
+  aftershock at half strength 0.7s later. Both cracks are spent and aftershocks never crack, so nothing
+  chains. Towers on opposite sides of a lane shooting the same creep make crossing cracks on their own.
+- **Quicksand** (was Worldheart Coffer): leaves sinking sand for 4s; ground creeps in it slow 15%,
+  deepening to 45%. A quake inside sand **LIQUEFIES**: a 1.2s hold instead of 0.6s.
+- **Seismic Eruption** (was Earth's Soul): every hit erupts along open cracks within 2.2 cells for half
+  damage to anything on them.
+- **Quake** (was Worldheart): splits the ground both ways at every impact, so any other Earth crack through
+  it quakes.
+- **Sandstorm** (was Bramble Speck): fliers first, drags one down to walk 3 cells of the path, where the
+  seismic towers can reach it; on the ground it slows everything around its mark 35% for 2s.
+- The **Fault** style now also makes any Earth tower crack the ground. Bosses are never held, as before.
+- Not taken: pushing creeps into towers to stun them (in a maze that is every push) and the "guaranteed"
+  knock-up from colliding waves. The sprites are still the old ones (renamed towers keep their art);
+  seismic art is a follow-up.
+
 ## December 18, 2026 — Abdy's builder designs, part 1: Stone (Claude)
 
 Gene: "take the best of Abdy's new elements, and plug them blending into the proper flow of the game
