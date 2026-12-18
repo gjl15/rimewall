@@ -4,7 +4,7 @@
    accumulated for motion blur and antialiasing
    ===================================================================================================== */
 const PROG_X = {
-  dof: program(FSQ_VS, `uniform sampler2D uScene; uniform sampler2D uDepth; uniform vec2 uNF; uniform float uFocus; uniform float uAper; uniform vec2 uPx; in vec2 vUV; out vec4 o;
+  dof: program(FSQ_VS, `uniform sampler2D uScene; uniform highp sampler2D uDepth; uniform vec2 uNF; uniform float uFocus; uniform float uAper; uniform vec2 uPx; in vec2 vUV; out vec4 o;
     float lin(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
     float coc(float z){ return clamp(uAper*abs(z-uFocus)/max(z,0.1),0.,1.)*13.; }
     void main(){ float zc=lin(texture(uDepth,vUV).r); float cc=coc(zc); vec3 c0=texture(uScene,vUV).rgb; if(cc<0.7){o=vec4(c0,1.);return;}
@@ -121,6 +121,7 @@ function renderSub(t, jit, weight, first){
   gl.useProgram(PROG_D.drg.p); common(PROG_D.drg.u);
   for (const s of states) { const c = s.c, cf = CFG[c.cfg], hg = fx.hitGlow.get(c) || 0;
     let molten = cf.molten; if (c === SIEGE) { molten = 0.3 + 0.35 * smooth(26.6, 30, t) + 0.55 * smooth(33, 34.6, t) + (breathAt(t) ? 0.3 : 0); }
+    gl.uniform1f(PROG_D.drg.u.uBrood,c.born===undefined ? 0 : 1-.65*smooth(27.7,30,t));
     const burn = s.dead ? smooth(c.death, c.death + 1.4, t) : 0;
     gl.uniformMatrix4fv(PROG_D.drg.u.uM, false, modelOf(s)); gl.uniform1f(PROG_D.drg.u.uMolten, molten); gl.uniform1f(PROG_D.drg.u.uFrost, frostOf(c, t)); gl.uniform1f(PROG_D.drg.u.uBurn, burn);
     gl.uniform1f(PROG_D.drg.u.uScaleK, cf.scaleK); gl.uniform1f(PROG_D.drg.u.uIsObs, c === SIEGE ? 1 : 0); gl.uniform1f(PROG_D.drg.u.uJaw, s.pose.jaw); { const hk = Math.min(hg, 1.2); gl.uniform3f(PROG_D.drg.u.uTint, hk * 0.9, hk * 0.35, hk * 0.08); }
@@ -170,23 +171,31 @@ function project(vp, p){ const c = [0,1,2,3].map((r) => vp[r]*p[0] + vp[4+r]*p[1
 function renderAt(t){
   t = Math.max(0, Math.min(DURATION, t));
   const shutter = 0.5 / 30; let last = null;
-  for (let k = 0; k < K_SUB; k++) { const tk = K_SUB > 1 ? t + ((k + 0.5) / K_SUB - 0.5) * shutter : t, j = K_SUB > 1 ? [HALTON[k % 8][0] - 0.5, HALTON[k % 8][1] - 0.5] : [0, 0];
+  // A shutter crossing a cut used to superimpose two unrelated angles.
+  const shotStart=SH.reduce((a,s)=>s.t<=t?s.t:a,0), nextCut=SH.find(s=>s.t>t);
+  for (let k = 0; k < K_SUB; k++) {
+    const tk=clamp(t+((k+.5)/K_SUB-.5)*shutter,shotStart,nextCut ? nextCut.t-1e-6 : DURATION);
+    const j = K_SUB > 1 ? [HALTON[k % 8][0] - 0.5, HALTON[k % 8][1] - 0.5] : [0, 0];
     const r = renderSub(tk, j, 1 / K_SUB, k === 0); if (k === K_SUB - 1 || last === null) last = r; }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0,0,W,Hh);
-  const flash = smooth(T_GATE - 0.25, T_GATE + 0.1, t) * (1 - smooth(OUTRO - 0.05, OUTRO + 0.9, t));
+  const flash = .24*smooth(T_GATE-.13,T_GATE+.08,t)*(1-smooth(T_GATE+.08,OUTRO,t));
   fsq(PROG_X.present, (u)=>{ bindTex(0, FB.accum, u.uT); gl.uniform4f(u.uWhite, 0.86, 0.95, 1.0, flash); });
   // overlays
   const vp = last.vp;
   const cap = CAPS.find(([a, b]) => t >= a && t <= b); EL.cap.textContent = cap ? cap[2] : ''; EL.cap.style.opacity = cap ? (smooth(cap[0], cap[0] + 0.4, t) * (1 - smooth(cap[1] - 0.4, cap[1], t))).toFixed(3) : 0;
-  let li = 0; for (const L of LABS) { if (t < L.t0 || t > L.t1) continue; const s = project(vp, L.at(t)); if (!s) continue; const el = labEl(li++);
-    el.innerHTML = L.text + (L.sub ? `<small>${L.sub}</small>` : ''); el.style.color = L.col; el.style.left = s[0] + 'px'; el.style.top = (s[1] - 24 * smooth(L.t0, L.t0 + 0.4, t)) + 'px';
+  let li = 0; for (const L of LABS) { if (t < L.t0 || t > L.t1) continue; const s = project(vp, L.at(t)); if (!s) continue; if (L.split) { s[0]=innerWidth*.5; s[1]=innerHeight*.85; }
+    if (s[0]<.06*innerWidth || s[0]>.94*innerWidth) continue;
+    const el = labEl(li++);
+    el.innerHTML = L.text + (L.sub ? `<small>${L.sub}</small>` : ''); el.style.color = L.col; el.style.left = s[0] + 'px'; el.style.top = (s[1] - (L.split ? 0 : .035*innerHeight*smooth(L.t0, L.t0 + 0.4, t))) + 'px';
     el.style.opacity = (smooth(L.t0, L.t0 + 0.15, t) * (1 - smooth(L.t1 - 0.4, L.t1, t))).toFixed(3); el.style.transform = `translate(-50%,-50%) scale(${(1.35 - 0.35 * smooth(L.t0, L.t0 + 0.25, t)).toFixed(3)})`; }
   for (let i = li; i < labEls.length; i++) labEls[i].style.opacity = 0;
   const hpOn = t > 39.4 && t < T_BREAK + 0.3, hs = hpOn ? project(vp, [TARGET.x, TARGET.top + 2.2, TARGET.z]) : null;
   EL.hp.style.opacity = hs ? (smooth(39.4, 39.7, t) * (1 - smooth(T_BREAK, T_BREAK + 0.3, t))).toFixed(3) : 0;
   if (hs) { EL.hp.style.left = hs[0] + 'px'; EL.hp.style.top = hs[1] + 'px'; EL.hp.firstChild.style.width = (100 * (1 - smooth(39.4, T_BREAK, t))).toFixed(1) + '%'; }
-  EL.lives.style.opacity = (smooth(OUTRO - 0.2, OUTRO + 0.4, t) * (1 - smooth(OUTRO + 4, OUTRO + 4.6, t))).toFixed(3);
-  const leaked = t >= OUTRO + 0.3; EL.lives.textContent = leaked ? '♥ 24' : '♥ 25'; EL.lives.classList.toggle('hit', leaked && t < OUTRO + 2.2);
+  EL.lives.style.opacity = (smooth(45.4,46,t) * (1 - smooth(OUTRO + 4, OUTRO + 4.6, t))).toFixed(3);
+  const leaked = t>=T_GATE;
+  const pulse=smooth(T_GATE,T_GATE+.1,t)*(1-smooth(T_GATE+.1,T_GATE+.55,t));
+  EL.lives.style.transform='scale('+(1+.28*pulse)+')'; EL.lives.textContent = leaked ? '♥ 24' : '♥ 25'; EL.lives.classList.toggle('hit', leaked && t < OUTRO + 2.2);
   EL.leak.style.opacity = (smooth(OUTRO + 0.2, OUTRO + 0.6, t) * (1 - smooth(OUTRO + 2.8, OUTRO + 3.4, t))).toFixed(3);
   EL.leak.style.transform = `scale(${(1.25 - 0.25 * smooth(OUTRO + 0.2, OUTRO + 0.8, t)).toFixed(3)})`;
   EL.title.style.opacity = (smooth(OUTRO + 3.4, OUTRO + 4.4, t) * (1 - smooth(DURATION - 1.2, DURATION, t))).toFixed(3);

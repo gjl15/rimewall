@@ -8,7 +8,7 @@ const CAST = [
   { id:'e1', cfg:'elder', sc:0.48, form:[-16, 1.2, 10], death:20.2, ph:1.1, fly:{ f:0.52, n:3, g:2.2, up:0.76, dn:-0.48 } },
   { id:'e2', cfg:'elder', sc:0.48, form:[36, 2.5, 3], death:21.6, ph:2.0, fly:{ f:0.5, n:3, g:2.4, up:0.76, dn:-0.48 } },
   { id:'e3', cfg:'elder', sc:0.48, form:[-30, -1.5, -3], death:23.0, ph:2.7, fly:{ f:0.54, n:3, g:2.0, up:0.76, dn:-0.48 } },
-  { id:'e4', cfg:'elder', sc:0.48, form:[8, -2.5, -8], death:24.3, ph:3.6, fly:{ f:0.51, n:3, g:2.3, up:0.76, dn:-0.48 } },
+  { id:'e4', cfg:'elder', sc:0.48, form:[3, -2.5, -8], death:24.3, ph:3.6, fly:{ f:0.51, n:3, g:2.3, up:0.76, dn:-0.48 } },
   { id:'siege', cfg:'siege', sc:0.8, form:[20, 4.5, 14], ph:0, fly:{ f:0.34, n:2, g:3.2, up:0.82, dn:-0.52 } },
 ];
 const WSLOT = [[-11, 1.5, -4], [11, 2.2, -3], [-6, -2.2, -12], [6, -1.6, -11]];
@@ -39,17 +39,41 @@ function wingbeat(c, t, hover){ if (hover <= 0) return wingbeatRaw(c, t, false);
 CAST.forEach((c) => { c.mesh = makeDragon(CFG[c.cfg]); });
 const BY = Object.fromEntries(CAST.map((c) => [c.id, c]));
 const MOTHER = BY.mother, SIEGE = BY.siege;
-function inCaveK(p){ return (1 - smooth(20, 30, Math.abs(p[0] - DOOR.x))) * smooth(102, 76, p[2]); }
-function formPos(c, t){ const g = guideFrame(t), k = 1 - 0.85 * inCaveK(g.p), f = c.form;
-  return V.add(g.p, V.add(V.mul(g.R, f[0] * k + 1.2 * Math.sin(t * 0.9 + c.ph)), V.add([0, f[1] * k + 0.8 * Math.sin(t * 1.3 + c.ph * 2), 0], V.mul(g.F, f[2] * k)))); }
+// The river also runs beneath the door's x coordinate. Only fold on the way out.
+function inCaveK(p,t){ return t>44 ? smooth(108,76,p[2]) : 0; }
+function formPos(c,t){
+  const g=guideFrame(t);
+  if (c===SIEGE && t>=SCRIPT_START_EXIT) {
+    // Come off the destroyed tower on axis and lead the last pair through the portal.
+    const k=smooth(44,47,t), a=Math.max(0,t-T_GATE);
+    return [DOOR.x,g.p[1]+2*(1-k),g.p[2]-k*5-a*21];
+  }
+  // Keep him beyond the falling mother, braking into the look down. The
+  // old outside slot cut right across the lens as the spiral tightened.
+  if (c===SIEGE && t>25.4) {
+    const a=t-26.4;
+    const p=[FLAG.x+34-2*a,FLAG.y+17-.55*a,FLAG.z-2+4.2*a];
+    return V.lerp(formation(c,t,g),p,smooth(25.4,27,t));
+  }
+  return formation(c,t,g);
+}
+function formation(c,t,g){
+  const f=c.form;
+  const river=1-smooth(2.6,4.4,t), coil=smooth(6,9,t);
+  const width=1-.67*river-.5*coil, length=1-.54*coil;
+  const side=f[0]*width+0.6*Math.sin(t*.9+c.ph)-(c.split ? 3.6*smooth(21,24,t) : 0);
+  const lift=f[1]+.5*Math.sin(t*1.3+c.ph*2);
+  return V.add(g.p,V.add(V.mul(g.R,side),V.add([0,lift,0],V.mul(g.F,f[2]*length))));
+}
+const SCRIPT_START_EXIT=43;
 
 /* ---------------- the Siege Drake's business at the flag ---------------- */
 const SIEGE_KEYS = (() => {
   const g = guideFrame(29.5), toward = V.norm([FLAG.x - g.p[0], 0, FLAG.z - g.p[2]]), side = V.norm(V.cross([0,1,0], toward));
   const hoverA = V.add([FLAG.x, FLAG.y, FLAG.z], V.add(V.mul(toward, -21), [0, 19, 0]));
-  const atFlag = V.add([FLAG.x, FLAG.y, FLAG.z], V.add(V.mul(toward, -11), V.add(V.mul(side, 4), [0, 10.5, 0])));
+  const atFlag = V.add([FLAG.x, FLAG.y, FLAG.z], V.add(V.mul(toward, -16), V.add(V.mul(side, 8), [0, 12, 0])));
   const tgt = [TARGET.x, TARGET.y + 3, TARGET.z], away = V.norm([atFlag[0] - tgt[0], 0, atFlag[2] - tgt[2]]);
-  const atTower = V.add(tgt, V.add(V.mul(away, 12), [0, 9, 0]));
+  const atTower = V.add(tgt, V.add(V.mul(away, 17), [0, 10, 0]));
   const flagTop = [FLAG.x, FLAG.y + 7.5, FLAG.z];
   return { hoverA, atFlag, atTower, flagTop, tgt, toward, side, keys:[
     [30.0, null, null], [32.6, hoverA, flagTop], [34.4, V.add(hoverA, [0, 1.4, 0]), flagTop], [35.7, V.add(hoverA, [0, 3.2, 0]), V.add(flagTop, [0, 30, 0])],
@@ -82,13 +106,22 @@ function basePos(c, t){
   if (c === SIEGE && t >= SCRIPT[0] && t <= SCRIPT[1]) return siegeScripted(t).p;
   if (c.born !== undefined) {
     if (t < c.born) { const m = pouchFrame(t); return V.add(m.p, V.add(V.mul(m.R, (c.wi - 1.5) * 0.75), V.add(V.mul(m.U, -2.75 + 0.1 * Math.sin(t * 3 + c.wi)), V.mul(m.F, 1.4 + 0.3 * (c.wi % 2))))); }
-    const a = t - c.born, m0 = aliveFormState(MOTHER, c.born).p, dir = V.norm([Math.cos(c.wi * 1.57 + 0.7), 0.35, Math.sin(c.wi * 1.57 + 0.7)]);
-    const burst = V.add(m0, V.add(V.mul(dir, 9 * smooth(0, 0.9, a)), V.mul(aliveFormState(MOTHER, c.born).v, a * 0.5)));
-    const sp = basePos(SIEGE, t), sf = guideFrame(t), k = 1 - 0.85 * inCaveK(sp);
-    let slot = V.add(sp, V.add(V.mul(sf.R, c.slot[0] * k), V.add([0, c.slot[1] * k + 0.6 * Math.sin(t * 2.1 + c.ph), 0], V.mul(sf.F, c.slot[2] * k))));
-    if (t > SCRIPT[0] + 0.5 && t < SCRIPT[1] + 1) { const ang = t * 0.9 + c.wi * 1.57, orbit = V.add(sp, [Math.cos(ang) * 16, 6 + Math.sin(t * 1.7 + c.wi) * 1.5, Math.sin(ang) * 16]);
-      slot = V.lerp(slot, orbit, smooth(SCRIPT[0] + 0.5, SCRIPT[0] + 2.5, t) * (1 - smooth(SCRIPT[1] - 1, SCRIPT[1] + 1, t))); }
-    return V.lerp(burst, slot, smooth(0.8, 2.6, a));
+    const a=t-c.born, start=aliveFormState(MOTHER,c.born);
+    // Separate first across the frame, then gain height as the mother falls.
+    // Each starts at its own seat instead of popping to the centre of her body.
+    const seat=basePos(c,c.born-1e-5), side=c.wi-1.5;
+    const spread=[side*5, (c.wi%2 ? 6.2 : 2.2)+Math.abs(side), side*.9];
+    const fan=1-Math.pow(1-clamp(a/.95,0,1),3);
+    const burst=V.add(seat,V.add(V.mul(start.v,.45*a),V.mul(spread,fan)));
+    const sp=basePos(SIEGE,t), sf=guideFrame(t), cave=inCaveK(sp,t), k=1-.61*cave;
+    const tail=c.slot[2]*(1-.51*cave);
+    let slot=V.add(sp,V.add(V.mul(sf.R,c.slot[0]*k),V.add([0,c.slot[1]*k+.6*Math.sin(t*2.1+c.ph),0],V.mul(sf.F,tail))));
+    if (t>30 && t<45.6) {
+      const ang=t*.9+c.wi*Math.PI/2;
+      const orbit=V.add(sp,[Math.cos(ang)*15,8+Math.sin(t*1.7+c.wi)*1.5,Math.sin(ang)*15]);
+      slot=V.lerp(slot,orbit,smooth(30,32.5,t)*(1-smooth(43,45.6,t)));
+    }
+    return V.lerp(burst,slot,smooth(.85,3.2,a));
   }
   return formPos(c, t);
 }
@@ -130,7 +163,7 @@ function stateOf(c, t){
     pose.tb1 = wingbeat(c, t - 0.2, hover).bob; pose.tb2 = wingbeat(c, t - 0.45, hover).bob;
     pose.hs = -(wb.bob * 0.95 / 0.37) * 0.6 - pitchAmt * 20 * 0.7; }
   pose.dangle = hover; pose.pouch = c.split ? (t < c.death ? 1 : 0) : 0;
-  const cave = inCaveK(p); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) for (const k of ['flap', 'flap2', 'flap3']) { pose[k] *= 1 - pose.fold * 0.8; pose[k] += pose.fold * 0.25; }
+  const cave = inCaveK(p,t); pose.fold = clamp(cave * 1.1 - 0.1, 0, 0.92); if (pose.fold > 0) for (const k of ['flap', 'flap2', 'flap3']) { pose[k] *= 1 - pose.fold * 0.8; pose[k] += pose.fold * 0.25; }
   if (dead) { const a = t - c.death; pose.flap = crashed ? -0.15 : 0.9 + 0.2 * Math.sin(t * 9); pose.curl = 0.7; pose.limp = Math.min(1, a * 2); pose.jaw = 0.5; pose.und = 0.3; pose.fold = crashed ? 0.35 : 0.1; pose.billow = 0.5; pose.flap2 = pose.flap3 = pose.flap; pose.hs = pose.tb1 = pose.tb2 = 0; }
   // where he looks, and the jaw
   let look = null;
@@ -143,7 +176,7 @@ function stateOf(c, t){
   return { c, p, F, R, U, pose, visible, dead, crashed, bob, t };
 }
 function modelOf(st){ const s = st.scale || (st.c.born !== undefined ? st.c.sc * (0.55 + 0.45 * smooth(st.c.born, st.c.born + 0.8, st.t || 0)) : st.c.sc), b = st.bob || 0; return new Float32Array([st.R[0]*s,st.R[1]*s,st.R[2]*s,0, st.U[0]*s,st.U[1]*s,st.U[2]*s,0, st.F[0]*s,st.F[1]*s,st.F[2]*s,0, st.p[0],st.p[1] + b,st.p[2],1]); }
-function toWorld(st, l){ const s = st.c.sc; return V.add(st.p, V.add(V.mul(st.R, l[0] * s), V.add(V.mul(st.U, l[1] * s), V.mul(st.F, l[2] * s)))); }
+function toWorld(st, l){ const s = st.c.sc; return V.add(V.add(st.p,[0,st.bob,0]), V.add(V.mul(st.R, l[0] * s), V.add(V.mul(st.U, l[1] * s), V.mul(st.F, l[2] * s)))); }
 function probeAt(c, t){ const st = stateOf(c, t), o = c.mesh.probe(st.pose); return { mouth:toWorld(st, o.mouth), head:toWorld(st, o.head), chest:toWorld(st, o.chest) }; }
 const MOUTH = (() => { const t0 = 34.4, t1 = 43.2, n = Math.ceil((t1 - t0) * 160) + 1, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const m = probeAt(SIEGE, t0 + i / 160).mouth; a[i*3] = m[0]; a[i*3+1] = m[1]; a[i*3+2] = m[2]; } return { t0, n, a }; })();

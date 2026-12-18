@@ -7,7 +7,7 @@
 const PROG_D = {
   drg: program(`in vec3 aP; in vec3 aN; in vec4 aC; in vec2 aUV; uniform mat4 uVP; uniform mat4 uM; out vec3 vWP; out vec3 vN; out vec4 vC; out vec2 vUV;
     void main(){vec4 w=uM*vec4(aP,1.);vWP=w.xyz;vN=mat3(uM)*aN;vC=aC;vUV=aUV;gl_Position=uVP*w;}`,
-    `in vec3 vWP; in vec3 vN; in vec4 vC; in vec2 vUV; out vec4 o; uniform vec3 uTint; uniform float uMolten; uniform float uFrost; uniform float uBurn; uniform float uScaleK; uniform float uIsObs; uniform float uJaw;
+    `in vec3 vWP; in vec3 vN; in vec4 vC; in vec2 vUV; out vec4 o; uniform vec3 uTint; uniform float uBrood; uniform float uMolten; uniform float uFrost; uniform float uBurn; uniform float uScaleK; uniform float uIsObs; uniform float uJaw;
     vec3 vorc(vec2 p){ vec2 i=floor(p), f=fract(p); float d1=8., d2=8., id=0.;
       for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 c=i+g; vec2 q=vec2(hash(c),hash(c+17.3))*0.7+0.15; vec2 r=g+q-f; float d=dot(r,r);
         if(d<d1){d2=d1;d1=d;id=hash(c+5.1);} else if(d<d2) d2=d; }
@@ -64,8 +64,12 @@ const PROG_D = {
       float rim=pow(1.-max(dot(n,v),0.),3.); c+=vec3(1.0,0.82,0.62)*rim*0.32*(0.3+dif);
       float fz=smoothstep(0.35,0.65,vnoise(vWP.xz*1.7+vWP.y*1.3));
       c=mix(c,vec3(0.78,0.9,1.0)*(amb*1.5+SUNC*dif)+vec3(0.6,0.85,1.)*pow(max(dot(n,hv),0.),90.)*sh*1.5,clamp(uFrost*(0.55+0.45*fz),0.,1.));
-      c=mix(c,c*0.15,uBurn*0.85); emi+=uBurn*smoothstep(0.6,0.7,vnoise(vWP.xz*2.5+vWP.y*2.+uTime*0.6))*1.6;
+      c=mix(c,c*0.15,uBurn*0.85); emi+=uBurn*smoothstep(.72,.86,vnoise(vWP.xz*2.5+vWP.y*2.+uTime*.6))*.36;
       c+=vec3(1.0,0.34,0.06)*emi*3.2+uTint*(0.12+1.4*rim);   // a hit flashes the edges, it does not fill the body
+      // Cold bounce under the gold pouch. Keep the teal even in deep shadow.
+      c+=uBrood*(vC.rgb*.21+vec3(.035,.27,.29)*rim);
+      // A degenerate scale UV can poison a whole tile of half-float bloom.
+      if(any(isnan(c))||any(isinf(c))) c=vC.rgb*.5;
       o=vec4(applyFog(c,vWP),1.);}`, ['aP','aN','aC','aUV']),
 };
 function rotAround(p, c, axis, ang){ const v = V.sub(p, c), k = axis, cs = Math.cos(ang), sn = Math.sin(ang);

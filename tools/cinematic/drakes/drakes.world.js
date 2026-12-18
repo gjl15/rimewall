@@ -29,7 +29,7 @@ function iceTowerMesh(q){
   const cy = b0 + bh + 0.35, ch = 1.6 + k * 0.45;
   m.part = 5; m.crystal(x, cy, z, 0.5 + k * 0.04, ch, k >= 4 ? iceDeep : ice, 0, 0, rot); centers.push([x, cy + ch * 0.5, z]);
   for (let i = 0; i < 2 + (k >> 1); i++) { m.part = 6 + i; const a = rot + i * 2.1, l = 0.28; m.crystal(x + Math.cos(a) * 0.55, cy, z + Math.sin(a) * 0.55, 0.25 + 0.05 * k, ch * 0.55, ice, Math.cos(a) * l, Math.sin(a) * l, a); centers.push([x + Math.cos(a) * 0.8, cy + ch * 0.3, z + Math.sin(a) * 0.8]); }
-  m.part = 10; m.crystal(x, cy + ch + 1.4, z, 0.22, 0.5, glow, 0, 0, rot); centers.push([x, cy + ch + 1.6, z]);
+  m.part = 10; m.crystal(x, cy + ch + 1.4, z, 0.22, 0.5, glow, 0, 0, rot); centers[10] = [x, cy + ch + 1.6, z];
   q.top = cy + ch + 1.0; q.centers = centers; q.mesh = m.upload(); return q;
 }
 ICE.forEach(iceTowerMesh);
@@ -70,30 +70,59 @@ const FIRE_T = TOWERS.filter((t) => t.tier < 6);
 const EVENTS = (() => {
   const list = []; let id = 0;
   const pos = (c, t) => basePos(c, t);
-  const nearestTower = (arr, p, ok) => { let b = null, bd = 1e9; for (const q of arr) { if (ok && !ok(q)) continue; const d = Math.hypot(q.x - p[0], q.z - p[2]); if (d < bd) { bd = d; b = q; } } return b; };
+  const rangeFor = ice => ice ? 34 : 28;
+  const separation = (q,c,t) => V.len(V.sub(pos(c,t),[q.x,q.top,q.z]));
   const add = (e) => { e.id = id++; e.launch = e.vt - e.flight; list.push(e); };
-  // the scripted kills: frost, frost, then fire = SHATTER
-  for (const c of CAST) { if (c.death === undefined) continue; const td = c.death;
-    for (const dt of [1.5, 0.95, 0.5]) { const p = pos(c, td - dt), q = nearestTower(ICE, p, (q) => buildProg(q, td - dt - 0.5) >= 1); if (q) add({ vt:td - dt, kind:'ice', tw:q, ch:c, miss:0, flight:0.45 }); }
-    const p = pos(c, td), q = nearestTower(FIRE_T, p); add({ vt:td, kind:'fire', tw:q, ch:c, miss:0, flight:0.6, kill:true }); }
-  // the Siege Drake takes one too, and lives
-  for (const dt of [1.4, 0.8]) { const p = pos(SIEGE, 22.6 - dt), q = nearestTower(ICE, p, (q) => buildProg(q, 22.6 - dt - 0.5) >= 1); if (q) add({ vt:22.6 - dt, kind:'ice', tw:q, ch:SIEGE, miss:0, flight:0.45 }); }
-  add({ vt:22.6, kind:'fire', tw:nearestTower(FIRE_T, pos(SIEGE, 22.6)), ch:SIEGE, miss:0, flight:0.6, shatter:true });
-  // the rest of the fire: every tower in reach, on its own clock
-  const next = new Map(); let recent = [];
-  for (let t = 1.0; t < 46.5; t += 1/15) {
-    recent = recent.filter((x) => t - x < 1); if (recent.length >= 6) continue;
-    const alive = ALIVE_AT(t).filter((c) => c.born === undefined || t > c.born + 1.0);
-    if (!alive.length) continue;
-    for (const q of [...FIRE_T, ...ICE]) {
-      const isIce = ICE.includes(q); if (isIce && buildProg(q, t) < 1) continue;
-      if ((next.get(q) || 0) > t) continue;
-      let best = null, bd = isIce ? 34 : 28;
-      for (const c of alive) { const p = pos(c, t + 0.5); const d = Math.hypot(p[0] - q.x, p[1] - (q.top || 6), p[2] - q.z); if (d < bd) { bd = d; best = c; } }
+  // The score holds impact times fixed. If a drake is entering range at
+  // speed, launch a quicker bolt from the nearest completed tower.
+  function hit(ch, vt, kind, outcome={}) {
+    const ice=kind==='ice', range=rangeFor(ice);
+    for (const flight of (ice ? [.45,.35] : [.6,.5])) {
+      let tw=null, best=Infinity;
+      for (const q of (ice ? ICE : FIRE_T)) {
+        if (ice && (buildProg(q,vt-flight)<1 || (q===TARGET && vt-flight>=T_BREAK))) continue;
+        const d=separation(q,ch,vt);
+        if (d<=range && d<best && separation(q,ch,vt-flight)<=range) {
+          tw=q; best=d;
+        }
+      }
+      if (tw) { add({vt,kind,tw,ch,miss:0,flight,...outcome}); return; }
+    }
+    throw new Error('No tower in range for '+ch.id+' at '+vt);
+  }
+  for (const c of CAST) {
+    if (c.death===undefined) continue;
+    for (const dt of [1.5,.95,.5]) hit(c,c.death-dt,'ice');
+    hit(c,c.death,'fire',{kill:true});
+  }
+  // The Siege Drake takes one Shatter and lives.
+  for (const dt of [1.4,.8]) hit(SIEGE,22.6-dt,'ice');
+  hit(SIEGE,22.6,'fire',{shatter:true});
+  // Background volleys. Check range at both ends of the flight and keep
+  // the scripted hits, the silence and the two breath targets clear.
+  const next = new Map(), batteries = [...FIRE_T,...ICE];
+  let cursor=0;
+  for (let frame=30;frame<46*30;frame+=6) {
+    const t=frame/30;
+    if ((t>23.6 && t<44.6) || (t>8.4 && t<12)) continue;
+    const alive=ALIVE_AT(t);
+    for (let i=0;i<batteries.length;i++) {
+      const q=batteries[(cursor+i)%batteries.length], ice=q.build!==undefined;
+      if (ice && (buildProg(q,t)<1 || (q===TARGET && t>=T_BREAK))) continue;
+      if ((next.get(q)||0)>t) continue;
+      const flight=ice ? .45 : .6, vt=t+flight;
+      let best=null, range=rangeFor(ice);
+      for (const c of alive) {
+        if (c.death!==undefined && vt>c.death-1.7) continue;
+        const dist=Math.max(separation(q,c,t),separation(q,c,vt));
+        if (dist<range) { best=c; range=dist; }
+      }
       if (!best) continue;
-      const h = hash1(id * 1.37 + t);
-      add({ vt:t + (isIce ? 0.45 : 0.6), kind:isIce ? 'ice' : 'fire', tw:q, ch:best, miss:h < 0.42 ? (h < 0.21 ? 1 : -1) : 0, flight:isIce ? 0.45 : 0.6 });
-      next.set(q, t + (isIce ? 1.3 : 2.4) + hash1(id * 0.77) * 1.6); recent.push(t); if (recent.length >= 6) break;
+      const h=hash1(id*1.37+t);
+      add({vt,kind:ice ? 'ice' : 'fire',tw:q,ch:best,miss:h<.42 ? (h<.21 ? 1 : -1) : 0,flight});
+      next.set(q,t+(ice ? 1.3 : 2.4)+hash1(id*.77)*1.6);
+      cursor=(cursor+i+1)%batteries.length;
+      break;
     }
   }
   return list.sort((a, b) => a.vt - b.vt);
@@ -107,19 +136,14 @@ const SHATTERS = [...CAST.filter((c) => c.death !== undefined).map((c) => ({ t:c
    Gene: "show some little grunts or orcs walking the maze too". These are the game's own Marauder creep, an original design:
    a hunched brute in a rust tabard and iron cap, a round wooden shield and a spear with an ember tip. About 2.3 units tall
    against a 4-unit maze cell, so the elders (10 long) and the Siege Drake (16) finally read at their size.
-   They walk the real match's lane (DATA.track), re-measured by distance so a frost slow in the recording is not a stall here,
-   corners rounded by half a cell so nobody clips a tower. */
+   The speed is measured along the same spiral the pack flies. */
 const MARCH = (() => {
-  const pts = [], cum = [0];
-  for (let g = 0; g <= GT_END; g += 0.05) { const [cx, cy] = trackAt(g); pts.push([cx * S, (cy - DATA.rt) * S]); }
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i-1] + Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]));
-  const L = cum[cum.length - 1];
-  const raw = (s) => { s = clamp(s, 0, L); let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
-    const f = (s - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo]); return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f]; };
-  const at = (s) => { let x = 0, z = 0; for (let k = -2; k <= 2; k++) { const p = raw(s + k * 0.5); x += p[0]; z += p[1]; } return [x / 5, z / 5]; };
+  const {at, length:L}=MAZE;
   const men = []; const SPEED = 3.4;   // a march, not the game's sprint
+  // The head of the column cannot reach the exit before the breach.
+  const spacing = (MAZE.exit - T_BREAK * SPEED * 1.06) / 13;
   for (let gIdx = 0; gIdx < 14; gIdx++) for (let k = 0; k < 6; k++) { const i = men.length;
-    men.push({ s0:gIdx * L / 14 + k * 3.1 + hash1(i * 7.1) * 0.8 - 40, side:(hash1(i * 3.3) - 0.5) * 1.1, ph:hash1(i * 1.9) * 6.28, sz:0.92 + 0.16 * hash1(i * 5.7), v:SPEED * (0.94 + 0.12 * hash1(i * 2.3)) }); }
+    men.push({ s0:gIdx * spacing + k * 3.1 + hash1(i * 7.1) * 0.8 - 40, side:(hash1(i * 3.3) - 0.5) * 1.1, ph:hash1(i * 1.9) * 6.28, sz:0.92 + 0.16 * hash1(i * 5.7), v:SPEED * (0.94 + 0.12 * hash1(i * 2.3)) }); }
   const MAXV = (men.length + 12) * 420, P = new Float32Array(MAXV * 3), N = new Float32Array(MAXV * 3), C = new Float32Array(MAXV * 4);
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const pb = buffer(P, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); attrib(0, pb, 3); const nb = buffer(N, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); attrib(1, nb, 3);
@@ -165,13 +189,13 @@ const MARCH = (() => {
         const fr = V.add(c0, V.mul(nrm, -0.05 * k)); put(fr, q0, q1, WOOD, V.add(c0, V.mul(nrm, 1)));
         put(V.add(fr, V.mul(nrm, -0.04 * k)), V.add(q0, V.mul(nrm, -0.03 * k)), V.add(q1, V.mul(nrm, -0.03 * k)), WOODD, V.add(c0, V.mul(nrm, 1))); } }
   }
-  // the vanguard: eight men that pass under the camera on the west wall (the 4.4 s shot) just as the pack comes down the lane
-  const eyeA = [1.8, 0, 96]; let sNear = 0, dNear = 1e9; for (let q = 0; q < L; q += 0.5) { const c = at(q), d = Math.hypot(c[0] - eyeA[0], c[1] - eyeA[2]); if (d < dNear) { dNear = d; sNear = q; } }
+  // Keep a straight stretch of the entrance for the eight-man vanguard.
+  const sNear=MAZE.entry-21;
   const VAN = []; for (let k = 0; k < 8; k++) { const v = 3.3, sAt = sNear + 3 - k * 2.6 - (k % 2) * 0.6;   // where each one is at t = 8.6
     const m = { s0:sAt - v * 8.6, side:(k % 2 ? 0.55 : -0.55) + (hash1(k * 9.1) - 0.5) * 0.2, ph:k * 1.3, sz:1.0 + 0.08 * hash1(k * 4.4), v }; men.push(m); VAN.push(m); }
-  // nobody but the vanguard may be in that stretch of lane while the lane camera (4.4-8.6 s, at sNear + 10) is rolling: they walked through the lens
+  // Reserve the approach for the vanguard while the camera is down at spear height.
   for (let i = men.length - 1; i >= 0; i--) { const m = men[i]; if (VAN.includes(m)) continue; const a = m.s0 + m.v * 4.4, b = m.s0 + m.v * 8.6; if (b > sNear - 45 && a < sNear + 16) men.splice(i, 1); }
-  return { L, at, men, VAN, sNear, dNear, count:() => n,
+  return { L, at, men, VAN, sNear, count:() => n,
     update(t){ n = 0;
       for (const m of MARCH_MEN()) {
         const s = m.s0 + m.v * t; if (s < 6 || s > L - 6) continue;
