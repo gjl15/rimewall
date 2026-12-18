@@ -82,3 +82,32 @@ test('Guest can select only an available alloy and receives the authoritative se
  guest.run("selectedGroupKeys=[idx(SOUTH_TOP+6,12)];towerAction('batch:alloy:3')");flush();
  for(const side of [host,guest])assert.equal(side.run('towers.get(idx(SOUTH_TOP+6,12)).recipe'),3);
 });
+
+test('Wood attacks have unique silhouettes, survive the arena wire and preserve combat RNG',()=>{
+ const result=play(`
+   profile.noParticles=false;
+   const rows=[];
+   for(let i=0;i<7;i++){
+     trio.reset();towers.clear();effects.length=0;creeps.length=0;
+     const t=put('wood',i);
+     testCreep(x+2,y);testCreep(x+2,y+1);tick();fire(t);tick();
+     const shots=effects.filter(e=>e.kind==='trio');
+     const wire=arenaUnpack(JSON.parse(JSON.stringify(arenaPack(shots.map(e=>arenaEntity(e,true))))),100);
+     const before=rngState;
+     for(const mode of [true,false]){
+       profile.reduceMotion=mode;
+       for(const row of wire){
+         const e=arenaEntity(row,false);
+         for(const age of [.1,.5,.92])drawEffect(document.createElement('canvas').getContext('2d'),{...e,until:simTime+e.life*(1-age)});
+       }
+     }
+     if(before!==rngState)throw Error('Drawing consumed a combat roll');
+     rows.push([...new Set(wire.map(e=>e.shape))].sort());
+   }
+   return rows`);
+ assert.deepEqual(result,[['woodBurst','woodThorn'],['woodRoots'],['woodSeed'],['woodVine'],['woodPetal','woodPollen'],['woodLeaf'],['woodCrown','woodStar']]);
+});
+test('Wood respects particles off without disabling damage',()=>{
+ assert.equal(play(`profile.noParticles=true;const t=put('wood',2),m=testCreep(x+1,y);fire(t);
+ return m.hp<1e6&&!effects.some(e=>e.kind==='trio')`),true);
+});

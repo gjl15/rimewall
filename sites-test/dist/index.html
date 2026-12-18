@@ -1851,7 +1851,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">EARTH · WOOD · METAL 58</div>
+          <div class="version-pill">WOOD PROJECTILES 59</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2248,10 +2248,108 @@ const trio = (() => {
   }return a};
   const hit=(t,c,d)=>{if(c.hp>0)applyDamage(c,d,t)};
   const dot=(t,c,d)=>{if(c.hp>0)withHitCredit(null,null,()=>applyDamage(c,d,t,true))};
-  const fx=(t,p,r,color,life=.45,end=null,shape='ring')=>pushFx({kind:'trio',shape,x:p.x,y:p.y,x2:end?.x,y2:end?.y,radius:r,color,life,until:simTime+life,mapSeatKey:mpTowerSeatKey(t)});
+  const fx=(t,p,r,color,life=.45,end=null,shape='ring',bend)=>pushFx({kind:'trio',shape,bend,x:p.x,y:p.y,x2:end?.x,y2:end?.y,radius:r,color,life,until:simTime+life,mapSeatKey:mpTowerSeatKey(t)});
   const ray=(t,a,b,color,life=.23)=>fx(t,a,0,color,life,b);
+  // One compact effect per shot. Derive all detail from endpoints and age
+  // so a volley never advances the simulation RNG or sends particle positions.
+  function drawWood(ctx,e,k){
+    const type=e.shape, tau=Math.PI*2, reduced=rmReduced();
+    const u=reduced?.83:Math.min(1,k*1.16),fade=Math.min(1,(1-k)*4);
+    const scale=Math.max(.68,Math.min(1.25,CELL/19));
+    const length=e.radius*CELL/scale,ink='#10222a';
+    ctx.translate(e.x*CELL,e.y*CELL);ctx.scale(scale,scale);
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=fade;
+    function stroke(color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+    function fill(color){ctx.fillStyle=color;ctx.fill()}
+    function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,tau);fill(c)}
+    function leaf(x,y,angle,size,c,vein){
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size,size);
+      ctx.beginPath();ctx.moveTo(-7,1);ctx.quadraticCurveTo(-3,-7,8,-2);
+      ctx.quadraticCurveTo(4,6,-7,1);ctx.closePath();stroke(ink,2.1);fill(c);
+      ctx.beginPath();ctx.moveTo(-8,2);ctx.lineTo(5,-1);stroke(vein,1.2);
+      ctx.restore();
+    }
+    function barb(x,y,angle,size){
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size,size);
+      ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,3.8);ctx.lineTo(-3,0);ctx.lineTo(-6,-3.8);ctx.closePath();
+      stroke(ink,2);fill('#ff9656');ctx.beginPath();ctx.moveTo(-4,-2);ctx.lineTo(8,0);stroke('#fff3ad',1.6);ctx.restore();
+    }
+    if(type==='woodBurst'||type==='woodBreak'){
+      const count=type==='woodBurst'?12:6;
+      for(let i=0;i<count;i++){
+        const a=i*tau/count,r=length*(.18+.82*(1-(1-u)**2));
+        barb(Math.cos(a)*r,Math.sin(a)*r,a,(i%2?.63:.91)*(1-.35*k));
+      }
+      return;
+    }
+    if(type==='woodRoots'){
+      const grow=reduced?1:Math.min(1,k*12);
+      for(let i=0;i<4;i++){
+        ctx.rotate(tau/4);const r=length*(1.3-.55*grow);
+        ctx.beginPath();ctx.moveTo(-r,5);ctx.quadraticCurveTo(-r-4,-6,-r*.42,-r);
+        ctx.lineTo(-r*.42+grow*7,-r+2);stroke(ink,5);stroke('#b76d3e',3.4);stroke('#ffdb8d',1);
+        leaf(-r,-3,-2.4,.47,'#84d55b','#ddffa6');
+      }
+      return;
+    }
+    if(type==='woodPollen'||type==='woodCrown'){
+      const crown=type==='woodCrown',n=crown?10:14;
+      for(let i=0;i<n;i++){
+        const a=i*tau/n+(reduced?0:u*(crown?.3:1.1));
+        const r=length*(.1+.9*u)*(i%2?.72:1),x=r*Math.cos(a),y=r*Math.sin(a);
+        if(crown){
+          ctx.beginPath();ctx.moveTo(x*.57,y*.57);ctx.lineTo(x*.8,y*.8);ctx.lineTo(x,y);
+          ctx.moveTo(x*.8,y*.8);ctx.lineTo(x*.84-y*.13,y*.84+x*.13);stroke('#52efd1',1.6);
+          leaf(x,y,a,.74,'#49dcc3','#fff4ba');
+        }else{
+          dot(x,y,2.7,'#ff8eaa');dot(x+1,y-1,1.6,'#fff1a2');
+        }
+      }
+      return;
+    }
+    const dx=(e.x2-e.x)*CELL/scale,dy=(e.y2-e.y)*CELL/scale;
+    const angle=Math.atan2(dy,dx),len=Math.hypot(dx,dy);
+    ctx.rotate(angle);
+    if(type==='woodVine'){
+      const reach=reduced?len:len*Math.min(1,k*5),bend=Math.min(7,len*.18);
+      ctx.beginPath();ctx.moveTo(0,0);
+      ctx.bezierCurveTo(reach*.3,bend*2,reach*.65,-bend*2,reach,0);
+      stroke(ink,4.8);stroke('#27b37f',3.2);stroke('#baff85',1);
+      for(const f of [.24,.74])leaf(reach*f,f<.5?bend:-bend,f<.5?.87:-.87,.63,'#4ddd85','#e7ff9c');
+      ctx.beginPath();ctx.arc(reach,0,4.5,.3,5.7);stroke('#7bf998',1.7);return;
+    }
+    const seed=type==='woodSeed',petal=type==='woodPetal',crown=type==='woodStar',thorn=type==='woodThorn';
+    const side=e.bend||1;
+    const bend=thorn?0:Math.min(18,len*.29)*(seed?(dx<0?1:-1):side);
+    const height=f=>bend*4*f*(1-f);
+    const pos=thorn?Math.max(0,(u-.55)/.45):u;
+    if(thorn&&u<.55)return;
+    const x=len*pos,y=height(pos),heading=Math.atan2(4*bend*(1-2*pos),len);
+    const back=Math.max(0,pos-.32);
+    ctx.beginPath();ctx.moveTo(len*back,height(back));
+    ctx.quadraticCurveTo(len*(back+pos)/2,height(back)+2*bend*(1-2*back)*(pos-back),x,y);
+    ctx.globalAlpha=fade*.69;stroke(e.color,crown?3.5:2.2);ctx.globalAlpha=fade;
+    ctx.translate(x,y);ctx.rotate(heading);
+    if(thorn){barb(0,0,0,1.13);return}
+    if(seed||petal)ctx.scale(1.16,1.16);
+    if(seed){
+      ctx.beginPath();ctx.ellipse(0,0,6,4.1,0,0,tau);stroke(ink,2.6);fill('#ffab37');
+      ctx.beginPath();ctx.ellipse(-3.6,0,2.6,4.6,0,0,tau);fill('#97512d');
+      dot(2,-1.5,1.6,'#fffac1');leaf(-6,-3,-2.7,.5,'#98eb53','#e1ff99');
+    }else if(petal){
+      ctx.rotate(u*4);for(let i=0;i<5;i++){ctx.rotate(tau/5);dot(4,0,3.35,'#852f58');dot(4,0,2.65,'#ff9cc7')}
+      dot(0,0,2.8,'#fff69b');
+    }else if(crown){
+      for(const a of [-.65,.65])leaf(-5,a*5,a*.7,.8,'#38dabc','#cefff3');
+      ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(0,4);ctx.lineTo(-6,0);ctx.lineTo(0,-4);ctx.closePath();
+      stroke(ink,2);fill('#ffce67');dot(1,0,2.4,'#fffbe2');
+    }else{
+      leaf(0,0,side*(.45+u*3.2),1.22,'#83f043','#efffc7');
+    }
+  }
   function draw(ctx,e,remain){
     const k=1-Math.min(1,remain/e.life),x=e.x*CELL,y=e.y*CELL;
+    if(e.shape?.startsWith('wood'))return drawWood(ctx,e,k);
     ctx.strokeStyle=ctx.fillStyle=e.color;ctx.lineWidth=1.7;ctx.globalAlpha=.9*(1-k*k);
     ctx.beginPath();
     if(e.x2!=null){
@@ -2491,12 +2589,12 @@ const trio = (() => {
     if(s.used)return;s.used=true;
     if(s.gen>=2)return;
     for(const m of mobs(s.t,c,3,true).filter(m=>m!==c).slice(0,2)){
-      seed(s.t,m,s.d*.5,s.gen+1);ray(s.t,c,m,'#c5f376');
+      seed(s.t,m,s.d*.5,s.gen+1);fx(s.t,c,0,'#ffc759',.38,m,'woodSeed');
     }
     if(!s.gen&&s.age>=6){
       const p={x:c.x,y:c.y};
       for(let i=1;i<=8;i++)later(s.t,i,()=>{
-        const m=mobs(s.t,p,3,true)[0];if(m){ray(s.t,p,m,'#86cb50');dot(s.t,m,s.d*.2)}
+        const m=mobs(s.t,p,3,true)[0];if(m){fx(s.t,p,0,'#ffc759',.38,m,'woodSeed');dot(s.t,m,s.d*.2)}
         if(i===8)feed(s.t,1);
       });
     }
@@ -2509,14 +2607,14 @@ const trio = (() => {
       disperse(c,s);
     }
     if(c.pollinated>simTime&&c._flower){
-      feed(c._flower,1);fx(c._flower,c,2,'#ebea76');
+      feed(c._flower,1);fx(c._flower,c,2,'#ebea76',.55,null,'woodPollen');
       for(const m of mobs(c._flower,c,2,true))m.pollinated=simTime+2;
     }
   }
   function rootBreak(c){
     const r=c._root;if(!r)return;
     c._root=null;c.rootUntil=simTime;c.rootImmuneUntil=simTime+3;
-    if(c.hp>0){fx(r.t,c,1,'#99d482');dot(r.t,c,r.d*.5*(r.t.pollenUntil>simTime?1.2:1))}
+    if(c.hp>0){fx(r.t,c,1,'#99d482',.32,null,'woodBreak');dot(r.t,c,r.d*.5*(r.t.pollenUntil>simTime?1.2:1))}
   }
   function grow(c,dt){
     const r=c._root;
@@ -2549,7 +2647,9 @@ const trio = (() => {
     if(t.tier===0){
       const angle=Math.atan2(c.y-a.y,c.x-a.x);
       function burst(){
-        fx(t,a,3,'#8ad357');ray(t,{x:a.x+3*Math.cos(angle),y:a.y+3*Math.sin(angle)},{x:a.x+5*Math.cos(angle),y:a.y+5*Math.sin(angle)},'#bae66a');
+        fx(t,a,3,'#ff944e',.38,null,'woodBurst');
+        fx(t,{x:a.x+3*Math.cos(angle),y:a.y+3*Math.sin(angle)},0,'#ffbe62',.47,
+          {x:a.x+5*Math.cos(angle),y:a.y+5*Math.sin(angle)},'woodThorn');
         for(const m of mobs(t,a,5.7)){
           const n=grid(a,m),x=m.x-a.x,y=m.y-a.y;
           if(n<=3)hit(t,m,d*[1,1,.75,.5][n]);
@@ -2563,22 +2663,22 @@ const trio = (() => {
     }else if(t.tier===1){
       if(!c._root&&!(c.rootUntil>simTime)&&!(c.rootImmuneUntil>simTime)&&!c.boss){
         c.rootUntil=simTime+3;c._root={t,d:d*(b?1.5:1),age:0,taken:0};
-        fx(t,c,.75,'#9cd570',3,null,'pool');grantTowerXp(t,1);
+        fx(t,c,.75,'#9cd570',3,null,'woodRoots');grantTowerXp(t,1);
       }else hit(t,c,d*.4);
     }else if(t.tier===2){
-      ray(t,a,c,'#c6f662');hit(t,c,d*.35);seed(t,c,d);
+      fx(t,a,0,'#ffc759',.38,c,'woodSeed');hit(t,c,d*.35);seed(t,c,d);
     }else if(t.tier===3){
       const list=[c,...mobs(t,c,4,true).filter(m=>m!==c)].slice(0,b?6:4);
       const vine={list,until:simTime+(t.pollenUntil>simTime?6:5)};
-      for(const m of list){m._vine=vine;ray(t,c,m,'#64dc8d',1);if(list.length>1)feed(t,1)}
+      for(const m of list){m._vine=vine;fx(t,m===c?a:c,0,'#64dc8d',.78,m,'woodVine');if(list.length>1)feed(t,1)}
       hit(t,c,d);
     }else{
       if(t.tier===4){
-        fx(t,a,s.range,'#f7e487');
+        fx(t,a,s.range,'#f7e487',.72,null,'woodPollen');
         for(const m of mobs(t,a,s.range,true)){m.pollinated=simTime+3;m._flower=t}
       }
       if(t.tier===6){
-        fx(t,a,4,'#74ffb2');
+        fx(t,a,4,'#74ffb2',.62,null,'woodCrown');
         const pulse=()=>{const seen=new Set();
           for(const root of g.roots)for(const m of mobs(t,center(root),5))if(!seen.has(m)&&grid(center(root),m)<=4){
             seen.add(m);hit(t,m,d*(m._root?1.5:.75));
@@ -2593,7 +2693,10 @@ const trio = (() => {
           const m=list[Math.min(list.length-1,Math.floor(rng()**1.6*list.length))];
           if(!m||m.hp<=0)continue;
           const angle=Math.atan2(m.y-a.y,m.x-a.x);
-          if(j<2)ray(t,a,m,'#a5ed76',.34);
+          if(j<2){
+            const shape=t.tier===4?'woodPetal':t.tier===5?'woodLeaf':'woodStar';
+            fx(t,a,0,t.tier===4?'#ff9ecb':t.tier===6?'#64f9ec':j?'#a5ed76':'#64d640',.39,m,shape,j?1:-1);
+          }
           const next=list.find(o=>o!==m&&o.hp>0&&dist(a,o)>dist(a,m)&&Math.abs((o.y-a.y)*Math.cos(angle)-(o.x-a.x)*Math.sin(angle))<.45&&((o.x-a.x)*Math.cos(angle)+(o.y-a.y)*Math.sin(angle))>0);
           for(const v of [m,next])if(v)hit(t,v,d*.08*(rng()<.1?2:1));
         }
@@ -16863,8 +16966,11 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-18-earth-wood-metal';
+const RELEASE_TAG = '2026-12-18-wood-projectiles';
 const RELEASE_NOTES = [
+  { date:'2026-12-18', title:'Distinct Wood attacks', items:[
+    'Watch for copper thorns, curling roots, amber seeds, twisting vines, pink blossoms, spinning Canopy leaves and gold Worldtree shots with teal trails. Combat stats are unchanged.'
+  ]},
   { date:'2026-12-18', title:'Earth, Wood and Metal', items:[
     'Earth • Cross three or four fissure axes. Use Sandstorm to land fliers, hold them in Quicksand and hit them with Seismic Wave. Rainfall and Sandstorm reach 9 cells.',
     'Wood • Link trees along edges and corners. Worldtree turns nutrients into shared damage. Inspect connected towers to check growth.',

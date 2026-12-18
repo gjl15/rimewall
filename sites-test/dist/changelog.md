@@ -1,3 +1,7 @@
+## 2026-12-18 — Wood projectiles 59
+
+- Seven Wood towers now have distinct attack silhouettes, colors and movement. Reduced motion and particle settings still apply. Combat rules are unchanged.
+
 ## 2026-12-18 — Earth, Wood and Metal 58
 
 - Earth now has Seismic Wave, Fissure, Quicksand, Sandstorm, Seismic Eruption and Quake. Cross three or four axes for earthquakes. Land fliers first. Sandstorm and Rainfall have a base radius of 9.
