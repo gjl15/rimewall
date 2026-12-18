@@ -111,3 +111,33 @@ test('Wood respects particles off without disabling damage',()=>{
  assert.equal(play(`profile.noParticles=true;const t=put('wood',2),m=testCreep(x+1,y);fire(t);
  return m.hp<1e6&&!effects.some(e=>e.kind==='trio')`),true);
 });
+
+test('Fissure locks its off-axis aim, pierces once and ignores airborne mobs',()=>{
+ assert.deepEqual(play(`
+ const t=put('earth',1),m=testCreep(x+5,y+2);
+ fire(t);m.y=y+4;
+ const a=testCreep(x+5,y+2),b=testCreep(x+5,y),c=testCreep(x+7.5,y+3),f=testCreep(x+5,y+2,{air:true});
+ tick(.6);const before=a.hp;tick(.1);const first=a.hp;tick(.6);
+ return [before,first,a.hp,b.hp,c.hp,f.hp,m.hp].map(h=>1e6-h)`),[0,32,32,0,32,0,0]);
+});
+test('Rotated crossings use the acute angle between each pair of actual shots',()=>{
+ for(const [coords,label] of [
+  [[[-3,-1],[1,-3],[-2,-3]],[]],
+  [[[-3,-1],[1,-3],[-1,-2]],['EARTHQUAKE']],
+  [[[-3,-1],[1,-3],[-1,-2],[-2,1]],['MAJOR QUAKE']]
+ ]){
+  assert.deepEqual(play(`
+   testCreep(x,y);
+   for(const [i,j] of ${JSON.stringify(coords)})fire(put('earth',1,i,j));
+   for(let k=0;k<20;k++)tick();
+   return effects.filter(e=>e.text?.includes('QUAKE')).map(e=>e.text)`),label);
+ }
+});
+test('A shot traveling away from the intersection cannot complete a quake',()=>{
+ assert.deepEqual(play(`
+   const m=testCreep(x,y);
+   fire(put('earth',1,-3,0));fire(put('earth',1,0,-3));
+   m.x=x+3;m.y=y+3;fire(put('earth',1,1,1));
+   for(let k=0;k<20;k++)tick();
+   return effects.filter(e=>e.text?.includes('QUAKE')).map(e=>e.text)`),[]);
+});

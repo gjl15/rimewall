@@ -1,3 +1,7 @@
+## 2026-12-18 — Fissure aim 60
+
+- Fissures aim at the mob’s position when fired. Cross cracks from three towers in one cell for an earthquake or four for a major quake. Each pair must cross at least 45° from parallel.
+
 ## 2026-12-18 — Wood projectiles 59
 
 - Seven Wood towers now have distinct attack silhouettes, colors and movement. Reduced motion and particle settings still apply. Combat rules are unchanged.

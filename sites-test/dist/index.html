@@ -1851,7 +1851,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">WOOD PROJECTILES 59</div>
+          <div class="version-pill">FISSURE AIM 60</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2180,7 +2180,7 @@ const trio = (() => {
   const lines = {
     earth:[
       ['Seismic Wave',10,10,1.15,7,'Ground pulse • 30% slow, radial shove and wall stun. Landed fliers take triple damage.'],
-      ['Fissure',35,32,1.8,7,'Aim cracks along 8 directions. Cross 3 different axes for an earthquake or 4 for a major quake.'],
+      ['Fissure',35,32,1.8,7,'Aim directly at a ground mob. Cross cracks from 3 towers in one cell for an earthquake or 4 for a major quake. Each pair must be at least 45° from parallel.'],
       ['Quicksand',65,27,2,6,'Slow and trap ground mobs. Delays takeoff. Quakes liquefy these pools.'],
       ['Sandstorm',125,6,.3,9,'Erodes air and ground. 15 hits ground a flier for 3 path cells.'],
       ['Seismic Eruption',275,270,3,6,'Launches mobs, opens vents along fissures and sends two delayed shocks.'],
@@ -2402,24 +2402,36 @@ const trio = (() => {
       }
     });
   }
-  function junction(t,p){
-    const key=seat(t)+'/'+p.key;
-    if((locks.get(key)||0)>simTime)return;
-    const axes=[[],[],[],[]];
-    for(const l of cracks)if(l.keys.has(p.key)&&seat(l.t)===seat(t))axes[l.axis].push(l);
-    if(axes.filter(a=>a.length).length<3)return;
-    let best=[];
-    function match(i,list){
-      if(best.length===4||list.length+4-i<=best.length)return;
-      if(list.length>best.length)best=list;
-      if(i===4)return;
-      for(const l of axes[i])if(!list.some(o=>o.t===l.t))match(i+1,[...list,l]);
-      match(i+1,list);
+  const crackEps=1e-8;
+  function crackPoint(l,n){return {x:l.a.x+l.dx*n,y:l.a.y+l.dy*n}}
+  function crossing(l,b,previous=0){
+    // Undirected axes: 45° and 135° qualify, but opposing shots are parallel.
+    if(l.t===b.t||l.owner!==b.owner||Math.abs(l.dx*b.dx+l.dy*b.dy)>Math.SQRT1_2+crackEps)return;
+    const det=l.dx*b.dy-l.dy*b.dx,x=b.a.x-l.a.x,y=b.a.y-l.a.y;
+    const n=(x*b.dy-y*b.dx)/det,m=(x*l.dy-y*l.dx)/det;
+    if(n<=previous+crackEps||n>l.reach+crackEps||m<=crackEps||m>b.reach+crackEps)return;
+    const p=crackPoint(l,n);
+    p.key=idx(Math.floor(p.y+crackEps),Math.floor(p.x+crackEps));
+    return p;
+  }
+  function junction(l,previous){
+    // Only inspect newly formed intersections. Every pair must cross in the same cell.
+    for(const b of cracks){
+      const p=crossing(l,b,previous);
+      if(!p)continue;
+      const key=l.owner+'/'+p.key,old=armed.get(key);
+      if((locks.get(key)||0)>simTime||old?.lines.length===4)continue;
+      const candidates=[];
+      let lines;
+      for(const c of cracks){
+        if(crossing(l,c)?.key!==p.key||crossing(b,c)?.key!==p.key)continue;
+        const fourth=candidates.find(o=>crossing(c,o)?.key===p.key);
+        if(fourth){lines=[l,b,c,fourth];break}
+        lines??=[l,b,c];candidates.push(c);
+      }
+      if(lines&&(!old||lines.length>old.lines.length))
+        armed.set(key,{t:l.t,p,key,lines,d:Math.max(...lines.map(o=>o.d)),at:old?.at??simTime+.28});
     }
-    match(0,[]);
-    if(best.length<3)return;
-    const j={t,p,key,lines:best,d:Math.max(...best.map(l=>l.d)),at:armed.get(key)?.at??simTime+.28};
-    armed.set(key,j);
   }
   function earth(t,s,c){
     const p={x:c.x,y:c.y},a=center(t),d=s.dmg;
@@ -2435,8 +2447,12 @@ const trio = (() => {
         shove(t,m,p,(n===2?.5:1)*(landed?2:1),landed?2:1);
       }
     }else if(t.tier===1){
-      const dir=Math.round(Math.atan2(c.y-a.y,c.x-a.x)*4/Math.PI),angle=dir*Math.PI/4;
-      cracks.push({t,d,axis:(dir+8)%4,dx:Math.round(Math.cos(angle)),dy:Math.round(Math.sin(angle)),start:simTime,until:simTime+6,cells:[],keys:new Set(),seen:new Set()});
+      const length=dist(a,p);
+      if(!length)return;
+      const dx=(p.x-a.x)/length,dy=(p.y-a.y)/length;
+      const limit=Math.min(10,dx>0?(COLS-a.x)/dx:dx<0?-a.x/dx:Infinity,
+        dy>0?((t.r<=RIVER_MID?RIVER_MID+1:ROWS)-a.y)/dy:dy<0?((t.r<=RIVER_MID?0:RIVER_MID+1)-a.y)/dy:Infinity);
+      cracks.push({t,d,a,dx,dy,limit,owner:seat(t),reach:0,start:simTime,until:simTime+6,cells:[],seen:new Set()});
       if(cracks.length>240)cracks.shift();
     }else if(t.tier===2){
       pools.push({...p,t,until:simTime+6});if(pools.length>120)pools.shift();
@@ -2478,21 +2494,24 @@ const trio = (() => {
     cracks=cracks.filter(l=>active(l.t)&&l.until>simTime&&l.t.tier===1);
     for(const [k,v] of locks)if(v<=simTime)locks.delete(k);
     for(const l of cracks){
-      const {t,dx,dy}=l;
-      const count=Math.min(10,Math.floor((simTime-l.start)*8));
-      while(l.cells.length<count&&!l.done){
-        const n=l.cells.length+1,r=t.r+dy*n,c=t.c+dx*n;
-        if(!inBounds(r,c)||halfOfRow(r)!==halfOfRow(t.r)){l.done=true;break}
-        const p={x:c+.5,y:r+.5,key:idx(r,c)};
-        l.cells.push(p);l.keys.add(p.key);junction(t,p);
+      const {t,a,dx,dy}=l,previous=l.reach;
+      l.reach=Math.min(l.limit,(simTime-l.start)*8);
+      if(l.reach>previous){
+        if(previous%1)l.cells.pop();
+        for(let i=Math.floor(previous)+1;i<=l.reach;i++)l.cells.push(crackPoint(l,i));
+        if(l.reach%1)l.cells.push(crackPoint(l,l.reach));
+        junction(l,previous);
       }
-      if(l.cells.length&&(l.last!==l.cells.length||simTime>=l.redraw)){
-        l.last=l.cells.length;l.redraw=simTime+1;
-        ray(t,center(t),l.cells.at(-1),'#df9955',Math.min(l.until-simTime,l.done||l.last===10?1.15:.2));
+      const done=l.reach===l.limit;
+      if(l.reach>0&&(!l.redraw||simTime>=l.redraw||(done&&previous<l.limit))){
+        l.redraw=simTime+(done?1:.1);
+        ray(t,a,l.cells.at(-1),'#df9955',Math.min(l.until-simTime,done?1.15:.2));
       }
-      for(const c of creeps)if(c.hp>0&&!c.air&&c.half===halfOfRow(t.r)&&l.keys.has(idx(Math.floor(c.y),Math.floor(c.x)))&&!l.seen.has(c.id)){
+      for(const c of creeps)if(c.hp>0&&!c.air&&c.half===halfOfRow(t.r)&&!l.seen.has(c.id)){
+        const x=c.x-a.x,y=c.y-a.y,along=x*dx+y*dy;
+        if(along<=0||along>l.reach+crackEps||Math.abs(x*dy-y*dx)>.5+crackEps)continue;
         l.seen.add(c.id);withHitCredit(t,new Set(),()=>hit(t,c,l.d));
-        if(c.hp>0){elementField('earth',t,c,towerLiveStats(t),{line:{dx:dx/Math.hypot(dx,dy),dy:dy/Math.hypot(dx,dy)},radius:1,ground:true},1.5,l.d);resolveElementHit(c,t,towerLiveStats(t))}
+        if(c.hp>0){elementField('earth',t,c,towerLiveStats(t),{line:{dx,dy},radius:1,ground:true},1.5,l.d);resolveElementHit(c,t,towerLiveStats(t))}
       }
     }
     for(const [k,j] of armed){
@@ -16966,8 +16985,9 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-18-wood-projectiles';
+const RELEASE_TAG = '2026-12-18-fissure-aim';
 const RELEASE_NOTES = [
+  { date:'2026-12-18', title:'Fissure aim', items:['Fissures aim at the mob’s position when fired. Cross cracks from three towers in one cell for an earthquake or four for a major quake. Each pair must cross at least 45° from parallel.']},
   { date:'2026-12-18', title:'Distinct Wood attacks', items:[
     'Watch for copper thorns, curling roots, amber seeds, twisting vines, pink blossoms, spinning Canopy leaves and gold Worldtree shots with teal trails. Combat stats are unchanged.'
   ]},
