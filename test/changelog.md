@@ -9,6 +9,25 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 18, 2026 — Abdy's builder designs, part 1: Stone (Claude)
+
+Gene: "take the best of Abdy's new elements, and plug them blending into the proper flow of the game
+and other elements / creeps". From Abdy's Stone design workshop:
+
+- **Compression.** Every Stone hit packs the creep: a 0–100 meter shown as a grey band closing around it
+  from below. From 30 the whole Stone wall hits it 10% harder, from 60 20%. Heavy and fortified creeps and
+  bosses pack 25% faster; a creep left alone for 2.5 s loosens at 12 a second.
+- **Structural Collapse.** At 100 (the band turns white) the next crit, Boulder Maw, Monolith or Titan Maul
+  hit collapses it: +50% on that hit, 30% of it to every creep within a cell, and 70 of the meter spent.
+  Pebbles build the meter fastest per gold; the heavy rungs cash it.
+- **Monolith pincer** (Abdy's sketch, X | X across a one-cell lane): two Monoliths two cells apart in a
+  straight line with open floor between them each hit 40% harder. A Monolith wave also packs everything
+  it breaks over, at half rate.
+- **Names.** Cairn is now **Pebble** (Abdy's call) and Quakebreaker is **Titan Maul**, so the name no longer
+  collides with Earth's quakes.
+- Not taken: Megalith and the Rune of Fortification (towers have no health in Rimewall, so durability has
+  nothing to act on), and the full nine-tower roster.
+
 ## December 12, 2026 — Fixes from the app-readiness audit (Claude)
 
 Gene: "Fix the top issues from the Fable audit". The audit (a separate review run on the build before

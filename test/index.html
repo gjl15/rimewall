@@ -2573,7 +2573,7 @@ const TOWERS = {
        swarms at 0.65 into light. Its own cheapest rung covers that: Cairn is
        what you lay when the runners come, so the element has a floor instead of
        a hole. */
-    { name:'Cairn', cost:10, dmg:14, cd:1.07, range:4.7, special:'crit', vs:{ light:1.55 }, desc:'Cheap stones that can hit double, and land hard on lightly-armored runners.' },
+    { name:'Pebble', cost:10, dmg:14, cd:1.07, range:4.7, special:'crit', vs:{ light:1.55 }, desc:'Cheap stones that can hit double, land hard on lightly-armored runners, and start the crush: every hit compresses.' },
     { name:'Boulder Maw', cost:40, dmg:52, cd:1.1, range:5, special:'crit', desc:'Heavy rocks for narrow turns.' },
     /* STONE'S ONE AREA RUNG. Measured, it was the only element in the game with
        essentially no crowd damage at all: one rung in six touched a second body,
@@ -2581,9 +2581,9 @@ const TOWERS = {
        answers a group by 100g. Monolith is where it goes — the description
        already promised "crushing stone waves", it was just doing it to one
        creep. Crit stays the identity on T0, T1 and T4. */
-    { name:'Monolith', cost:100, dmg:170, cd:1.2, range:4.8, special:'splash', desc:'Crushing stone waves break over the creeps in front of it.' },
+    { name:'Monolith', cost:100, dmg:170, cd:1.2, range:4.8, special:'splash', desc:'Crushing stone waves break over the creeps in front of it. Two Monoliths facing each other across a one-cell lane crush 40% harder.' },
     { name:'Runestone Seer', cost:200, dmg:350, cd:1.1, range:4.7, special:'armorshred', desc:'Faerie fire strips armor for every tower.' },
-    { name:'Quakebreaker', cost:285, dmg:420, cd:.95, range:5, special:'crit', desc:'The only stone tower with real range.' },
+    { name:'Titan Maul', cost:285, dmg:420, cd:.95, range:5, special:'crit', desc:'A stone fist from above, with real range. Lands a Structural Collapse on a fully compressed creep.' },
     { name:'Petrifier', cost:350, dmg:450, cd:3, range:5, special:'paralyze', desc:'Finisher — a creep under 35% health drops to 11 HP, then crits. Bosses resist.' }
   ],
   electricity:[
@@ -3480,6 +3480,45 @@ function updatePainter(tower,stats) {
     if (target.paintTowerKey !== tower.key) target.paintWeapons = {};
     target.paintTowerKey = tower.key; target.paintUntil = simTime + .25;
   }
+}
+/* STONE COMPRESSION (Abdy's Stone workshop, 2026-12-18). Every Stone hit packs a creep
+   tighter: a 0-100 meter that makes the rest of the wall hit it harder (+10% from 30,
+   +20% from 60). At 100 the next heavy hit - a crit, a Boulder Maw, Monolith or Titan
+   Maul - is a STRUCTURAL COLLAPSE: +50% on that hit, 30% of it to everything within a
+   cell, and most of the meter spent. Cheap Pebbles build it, the heavy rungs cash it,
+   which keeps the bottom of the line worth owning all game. Heavy and fortified creeps
+   and bosses pack faster (they are the targets Stone exists for); a creep left alone
+   for 2.5 s loosens again. Deterministic: no rolls of its own. */
+const STONE_CMP = { gain:[14,16,12,10,24,8], critMult:2, heavyClass:1.25, decayAfter:2.5, decayPerSec:12,
+  tiers:[[60,.2],[30,.1]], collapseAt:100, collapseBonus:.5, collapseSplash:.3, collapseSpend:70, pincer:1.4 };
+function stoneCmpNow(creep) {
+  const c = creep.cmp || 0; if (c <= 0) return 0;
+  const idle = simTime - (creep.cmpAt || 0) - STONE_CMP.decayAfter;
+  return idle > 0 ? Math.max(0, c - idle * STONE_CMP.decayPerSec) : c;
+}
+function stoneCompress(target, tower, crit, gainK = 1) {
+  let c = stoneCmpNow(target), mult = 1, collapse = false;
+  for (const [at, b] of STONE_CMP.tiers) if (c >= at) { mult += b; break; }
+  if (gainK >= 1 && c >= STONE_CMP.collapseAt && (crit || [1, 2, 4].includes(tower.tier))) { collapse = true; c -= STONE_CMP.collapseSpend; }
+  const heavy = target.boss || target.aClass === 'heavy' || target.aClass === 'fortified';
+  c = Math.min(100, c + (STONE_CMP.gain[tower.tier] ?? 10) * (crit ? STONE_CMP.critMult : 1) * (heavy ? STONE_CMP.heavyClass : 1) * gainK);
+  target.cmp = c; target.cmpAt = simTime;
+  return { mult, collapse };
+}
+/* THE MONOLITH PINCER (Abdy: "deal more damage if placed across from each other",
+   X | X over a one-cell lane). Two Monoliths two cells apart in a straight line,
+   with open floor between them, close on that lane like a vice: +40% each. */
+function monolithPincer(tower) {
+  if (!tower || tower.raceId !== 'stone' || tower.tier !== 2) return false;
+  if (tower._pincerV === towersVersion) return tower._pincer;
+  let on = false;
+  for (const [dr, dc] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) {
+    const r = tower.r + dr, c = tower.c + dc, mr = tower.r + dr / 2, mc = tower.c + dc / 2;
+    if (r < 0 || c < 0 || r >= ROWS || c >= COLS) continue;
+    const o = towers.get(idx(r, c));
+    if (o && o.raceId === 'stone' && o.tier === 2 && o.owner === tower.owner && isWalkable(mr, mc) && !towers.has(idx(mr, mc))) { on = true; break; }
+  }
+  tower._pincerV = towersVersion; tower._pincer = on; return on;
 }
 function earthImpact(tower,stats,projectile,target) {
   if (!tower || tower.raceId !== 'earth' || target.air) return;
@@ -10475,6 +10514,12 @@ function resolveProjectileHit(projectile) {
       const mult = style === 'frequent' ? 1.8 : style === 'heavy' ? 3.5 : style === 'steady' ? 2.5 : TRAIT.stoneCritMult;
       if (style === 'steady' ? (tower.stoneStrikes % 4 === 0 || (waterMistActive(target,tower)&&rng()<WATER.otherCrit/.75)) : rng() < chance) { dmg *= mult; crit = true; }
     }
+    let collapse = false;
+    if (isStone) {
+      const cm = stoneCompress(target, tower, crit);
+      dmg *= cm.mult * (monolithPincer(tower) ? STONE_CMP.pincer : 1);
+      if (cm.collapse) { collapse = true; dmg *= 1 + STONE_CMP.collapseBonus; }
+    }
     if ((stats.special === 'swordcrit' || stats.special === 'golfcrit') && rng() < Math.min(1,(stats.critChance || .3)+(waterMistActive(target,tower)?WATER.otherCrit:0))) { dmg *= stats.critMult || 2.5; crit = true; }
     if (stats.special === 'ion' && target.hp > 500) dmg += 500;
     /* --- per-tier specials. Each declared special does something; a tower that
@@ -10550,6 +10595,11 @@ function resolveProjectileHit(projectile) {
       pushFx({ kind:'num', x:target.x, y:target.y - .6, text:'11!', until:simTime + .9, color:'#a9b3c6' });
     }
     applyDamage(target, dmg, tower,false,{waterCritHandled:isStone||stats.special==='swordcrit'||stats.special==='golfcrit'});
+    if (collapse) {
+      for (const o of creeps) if (o !== target && o.hp > 0 && o.half === target.half && Math.hypot(o.x - target.x, o.y - target.y) <= 1) applyDamage(o, dmg * STONE_CMP.collapseSplash, tower);
+      pushFx({ kind:'num', x:target.x, y:target.y - 1.1, text:'COLLAPSE', until:simTime + 1, color:'#d9e1f0', big:true, rx:true });
+      pushFx({ kind:'impact', x:target.x, y:target.y, color:'#bcc6da', big:true, until:simTime + .45, look:stats.name });
+    }
     if (isEarth && !target.air && !projectile.bounced) earthImpact(tower, stats, projectile, target);
     // the non-pulsing gravity tiers carry their impulse on the shot instead
     if (tower && tower.raceId === 'gravity' && target.hp > 0 && rng() < TRAIT.gravSlowChance * tierPot(tower)) gravityImpulse(target, tower, stats);
@@ -10644,6 +10694,7 @@ function resolveProjectileHit(projectile) {
         // they touch, so a splash hit builds toward a freeze exactly like a direct one
         if (tower && tower.raceId === 'ice' && (stats.special === 'frostnova' || stats.special === 'snowball')) applyFrost(other, tower, stats);
         if (isEarth && !other.boss && rng() < TRAIT.earthStunSplash * tierPot(tower)) tryHold(other, simTime + .1);
+        if (isStone) stoneCompress(other, tower, false, .5);   // a Monolith wave packs everything it breaks over, at half rate
       }
     });
   }
@@ -14725,6 +14776,8 @@ function drawCreep(ctx, creep) {
   }   // end of the vector fallback body
   // status pips: DoT (green), frost (cyan ring), regen (mint +), stasis/stun (gold ✦)
   if ((creep.dots && creep.dots.length) || creep.venom > 0) { ctx.fillStyle = '#a7e36e'; ctx.beginPath(); ctx.arc(size, -size, 2.4, 0, Math.PI * 2); ctx.fill(); }
+  // STONE COMPRESSION: a grey band closes up around the creep from below; white when the next heavy hit collapses it
+  { const cv = stoneCmpNow(creep); if (cv > 4) { const full = cv >= STONE_CMP.collapseAt; ctx.strokeStyle = full ? '#ffffff' : '#bcc6da'; ctx.lineWidth = full ? 2.2 : 1.5; ctx.beginPath(); ctx.arc(0, 0, size + 2.5, Math.PI * .5 - Math.PI * cv / 100, Math.PI * .5 + Math.PI * cv / 100); ctx.stroke(); } }
   // live venom rate, so you can watch the pool build as more poison towers reach it
   if (creep.venom > 0 && simTime < creep.venomUntil) {
     ctx.fillStyle = '#7ae06a'; ctx.font = '700 7px "DM Mono", monospace'; ctx.textAlign = 'left';
@@ -14878,11 +14931,11 @@ const TOWER_LOOK = {
   'Carrion Totem':{ shot:'wisp', trail:'ghost', hit:'implode', z:1.1 },
   'Miasma Vent':{ hit:'puff', z:1.6 },
   // STONE
-  'Cairn':{ shot:'pebble', trail:'none', hit:'dust', z:.8 },
+  'Pebble':{ shot:'pebble', trail:'none', hit:'dust', z:.8 },
   'Boulder Maw':{ shot:'rock', trail:'dust', hit:'quake', z:1.1 },
   'Monolith':{ shot:'slab', trail:'dust', hit:'quake', z:1.3, lob:6 },
   'Runestone Seer':{ shot:'rune', trail:'glint', hit:'rune', z:1 },
-  'Quakebreaker':{ shot:'boulder', trail:'ghost', hit:'star', z:1.3 },
+  'Titan Maul':{ shot:'boulder', trail:'ghost', hit:'star', z:1.3 },
   'Petrifier':{ shot:'lens', trail:'rings', hit:'implode', z:1 },
   // ELECTRICITY
   'Static Post':{ shot:'spark', trail:'sparks', hit:'sparks', z:.8 },
