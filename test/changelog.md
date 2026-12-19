@@ -9,6 +9,11 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 19, 2026 — Shoved creeps no longer cross cliffs (Claude)
+
+- Gene saw creeps get over the cliffs and attack towers inside his maze. Every shove that sends a creep back or forward (Gravity, warp bolts, synergy towers such as Buzzer, reactions that push) slid it in a straight line toward a checkpoint flag, straight over cliffs and through towers. A creep sealed inside a maze has no route out, so it was hard-blocked and broke towers.
+- A shove now walks the creep's real route, so it can only land on ground it could have walked to. Tested across a dense maze: the old shove landed creeps on a cliff, a tower or a sealed pocket 449 times in 672, the new one 0 times. Fixed in the live game too.
+
 ## December 19, 2026 — Earth, Wood and Metal from Abdy's Bulwark 65 (Claude)
 
 Earth, Wood and Metal now play as Abdy designed and built them in his own fork ("Bulwark 65", branch

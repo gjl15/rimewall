@@ -11822,10 +11822,30 @@ function rollGravImpulse(special) {
   for (const k of Object.keys(w)) { roll -= w[k]; if (roll <= 0) return k; }
   return 'slow';
 }
+/* A SHOVE FOLLOWS THE GROUND (Gene, 2026-12-19: "the creeps were somehow crossing over the cliffs ...
+   and attacking the inside of my maze"). This used to slide the creep in a straight line toward a
+   checkpoint flag. Flags sit far across the board, so a 2-5 cell shove (Gravity, warp bolts, the
+   synergy shoves such as Buzzer, reaction pushes) cut straight over cliffs and through towers and
+   left the creep sealed inside a maze, where it had no route out, was hard-blocked and tore towers
+   down. The shove now walks the creep's real route toward that flag, so it can only end on ground
+   it could have walked to. No route, no shove. */
+function routeShove(creep, node, cells) {
+  if (!node || !(cells > 0)) return false;
+  const here = creepCell(creep);
+  if (here.r === node.r && here.c === node.c) return false;
+  const route = findPath(here, { r:node.r, c:node.c });
+  if (!route || route.length < 2) return false;
+  let remain = cells, x = creep.x, y = creep.y;
+  for (let i = 1; i < route.length && remain > 0; i++) {
+    const nx = route[i].c + .5, ny = route[i].r + .5, d = Math.hypot(nx - x, ny - y) || 1, step = Math.min(d, remain);
+    x += (nx - x) / d * step; y += (ny - y) / d * step; remain -= step;
+  }
+  creep.x = x; creep.y = y;
+  return true;
+}
 function shoveCreep(creep, node, cells) {
   if (!node) return;
-  const dx = (node.c + .5) - creep.x, dy = (node.r + .5) - creep.y, d = Math.hypot(dx, dy) || 1;
-  creep.x += dx / d * Math.min(d, cells); creep.y += dy / d * Math.min(d, cells);
+  routeShove(creep, node, cells);
   creep.path = null;
 }
 function gravityImpulse(creep, tower, stats) {
@@ -11890,10 +11910,7 @@ function pushBackCreep(creep) {
   creep.pushUntil = simTime + TRAIT.gravPushCD;
   const goals = creepGoals(creep);
   const prev = goals[Math.max(0, creep.cpIndex - 1)];
-  if (prev) {
-    const dx = (prev.c + .5) - creep.x, dy = (prev.r + .5) - creep.y, d = Math.hypot(dx, dy) || 1;
-    creep.x += dx / d * Math.min(d, 1.5); creep.y += dy / d * Math.min(d, 1.5);
-  }
+  if (prev) routeShove(creep, prev, 1.5);   // along the route, never over a cliff
   if (creep.cpIndex > 0) creep.cpIndex -= 1;   // re-cross the previous flag/checkpoint
   creep.path = null;
   pushFx({ kind:'num', x:creep.x, y:creep.y - .5, text:'«', until:simTime + .6, color:'#c58fd8' });
