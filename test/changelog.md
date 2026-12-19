@@ -9,6 +9,38 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 19, 2026 — Light and Dark become Twilight (Claude)
+
+- Gene decided to merge Light and Dark. They were the two weakest of the 20 elements and the only ones with two towers each (everything else has 6–8). On the line-in-rotation Survival test (every element buys its whole line round and round on one maze, towers split over both lanes, 40 waves) they lost 139 and 143 lives by wave 20 at 1,500g, against a middle of about 63.
+- **Twilight ◐** (apricot `#ffb56f`, the open hue between Fire and Earth on the normalised element palette; builder: Lamplighter). Every tower is a **Dawn** tower (gold shots, ×1.4 against a creep above half health) or a **Dusk** tower (violet shots, ×1.4 against a creep at or below half health). Splash, spears and meteors check each creep they reach, so a Dusk splash hits the wounded half of a pack harder.
+- Six towers:
+
+  | Tower | Half | Cost | Damage | Every | Range | Does |
+  |---|---|---|---|---|---|---|
+  | Dawn Spark | Dawn | 10g | 10 | 0.8s | 5.5 | single shot |
+  | Dusk Thorn | Dusk | 40g | 44 | 0.9s | 5.5 | single shot |
+  | Sun Lance | Dawn | 100g | 140 | 1.15s | 6 | thrown spear (`spearthrow`), 45% through the line behind |
+  | Grave Bell | Dusk | 200g | 380 | 1.2s | 5 | splash, 50% within 1.8 cells |
+  | Daystar Lantern | Dawn | 285g | 680 | 1.6s | 6.5 | meteor, 60% within 2.5 cells |
+  | Equinox | both | 350g | 480 | 1.05s | 6.8 | new special `equinox` |
+
+- **Equinox** is the capstone and uses both halves: each shot is a Dawn shot at a healthy mark and a Dusk shot at a wounded one (its projectile is gold or violet to match), so it always gets the ×1.4. Every hit leaves **Gloam** for 4s (a GLOAM label shows the first time): every Twilight tower deals +20% to that creep. The rule lives in `TWILIGHT`, `twilightPhase`, `twilightMult` and `twilightGloam`, using `simTime` and `applyDamage`; no new randomness.
+- Balance, same test (lives lost by wave 20 / over 40 waves):
+
+  | | 1,500g | 6,000g |
+  |---|---|---|
+  | Light (before) | 139 / 359 | 71 / 283 |
+  | Dark (before) | 143 / 363 | 75 / 287 |
+  | **Twilight** | **62 / 282** | **8 / 193** |
+  | Fire | 64 / 284 | 8 / 192 |
+  | Stone | 68 / 285 | 8 / 182 |
+
+- Light keeps its id, so its race index, its 18 reactions and its synergy tier codes are unchanged; Twilight reacts with every other element in play and leads and partners synergy towers as Light did (its Light-led synergy towers fire as Dawn). Sun Lance moved from rung 1 to rung 2.
+- **Dark is retired, not deleted.** It keeps its place in `races` (a race's index is on the multiplayer wire and inside every synergy tier code), marked `retired:true, mergedInto:'light', tierMap:[1, 3]`. `elementInPlay()` is false for it, so it is out of the race picker, the lobby, the chart, the guides, Learn, reactions, synergy, random picks, allies, the rival and the element of the day (`PLAY_RACES`). Its 19 reactions, its synergy kit and its 12 pair signatures are gone.
+- Migration: a lobby message or roster seat that names Dark (`mpLiveRaces`), a snapshot or teammate row with Dark's index (`liveTowerAt`) and a match log game played as Dark (`liveMatch`, its rungs moved to Dusk Thorn and Grave Bell) all read as Twilight. A Light game logged before today has its Sun Lance moved to rung 2. The profile never stored an element, so it needs nothing.
+- Counts: 19 elements in play (20 entries in `races`), **171 reactions** (was 190), **684 synergy towers** (was 760), 308 pair signatures (was 320). Tests, `tools/harness/allreact.js` (which also now opens a guide to count reactions, since they moved out of the chart), the Unity spec, its README and `unity/TASKS.md` follow.
+- Element guide, Learn row, chart, build cards ("Dawn · +40% over ½ health"), What's New and shot sounds (Dusk towers use Dark's old voice) updated. Two new emblems: Daystar Lantern and Equinox.
+
 ## December 19, 2026 — Element guide (Claude)
 
 - Gene tried Metal and "had no idea what was going on". Every element now has a guide, opened by tapping its row or its button in the Elements chart. It shows in the same window, with a Back button to the chart.
