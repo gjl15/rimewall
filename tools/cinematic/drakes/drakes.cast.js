@@ -172,6 +172,7 @@ function stateOf(c, t){
   if (look && !dead) { const d = V.norm(V.sub(look, p)); pose.yaw = clamp(Math.atan2(V.dot(d, R), V.dot(d, F)), -0.9, 0.9) * 0.9; pose.pitch = clamp(Math.asin(clamp(V.dot(d, U), -1, 1)), -0.7, 0.8) * 0.8; }
   if (c === SIEGE) { for (const [a, b] of ROARS) if (t > a && t < b) { pose.jaw = Math.max(pose.jaw, Math.sin(Math.PI * (t - a) / (b - a)) * 0.6); pose.pitch += 0.45 * Math.sin(Math.PI * (t - a) / (b - a)); }
     const br = breathAt(t); if (br) pose.jaw = Math.max(pose.jaw, 0.75 * smooth(br.t0 - 0.2, br.t0 + 0.1, t)); }
+  if (POSE_OVR && POSE_OVR.id === c.id) for (const k in POSE_OVR) if (k !== 'id') pose[k] = POSE_OVR[k];
   let bob = 0; if (!dead) { bob = bobAmt; const cp = Math.cos(pitchAmt), sp2 = Math.sin(pitchAmt); [F, U] = [V.add(V.mul(F, cp), V.mul(U, sp2)), V.add(V.mul(U, cp), V.mul(F, -sp2))]; }
   return { c, p, F, R, U, pose, visible, dead, crashed, bob, t };
 }

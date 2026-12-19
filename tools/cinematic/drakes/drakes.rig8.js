@@ -9,8 +9,8 @@ const RIG8 = (() => {
   // spine knots: bone i spans SK[i] -> SK[i+1]; the head is its own rigid bone in front of SK[0]
   const SK = [0.095, 0.125, 0.155, 0.185, 0.215, 0.245, 0.28, 0.315, 0.35, 0.385, 0.42, 0.455, 0.49, 0.525, 0.56, 0.595, 0.635, 0.675, 0.715, 0.755, 0.795, 0.835, 0.87, 0.905, 0.94, 0.97, 1.0];
   const BETAS = [0.12, 0.52, 0.95, 1.4], FLEN = [7.0, 7.8, 6.6, 5.2], PH = [0, 0.36, 0.7, 1];   // finger spread, length, phalanx joints along u
-  const ARM = { sx:1.45, sy:1.5, s:0.31, hum:5.6, fore:6.2 }, LEG = { s:0.55, hx:1.35, hy:-0.6, thigh:2.8, shin:2.9, foot:1.5 };
-  const JAW = { hinge:[0, -0.42, 0.55], k:1.05 };
+  const ARM = { sx:1.45, sy:1.5, s:0.31, hum:5.6, fore:6.2 }, LEG = { s:0.55, hx:1.35, hy:-0.6, thigh:2.7, shin:2.35, foot:1.2 };
+  const JAW = { hinge:[0, -0.42, 0.55], k:0.72 };
   // horn roots and directions in head space (origin at the back of the skull, +z toward the snout)
   const HORNS = [
     { n:'hornA', p:[0.5, 0.78, 0.35], d:[0.28, 0.42, -1] },
@@ -35,7 +35,7 @@ const RIG8 = (() => {
   function spine(s, pose){ if (!pose.rest) return spineAt(s, pose); const p = spineAt(s, Object.assign({}, pose, { und:0 }));
     const x = s > 0.58 ? Math.sin((s - 0.58) / 0.42 * Math.PI * 1.4 + 0.4) * 1.3 * Math.min(1, (s - 0.58) * 5) : 0; return [p[0] - x, p[1], p[2]]; }
   // body proportions per bone: wider and deeper through the chest for the heavy variants, the head on its own
-  const chestW = (s, B) => 1 + (B.chest - 1) * Math.max(0, 1 - Math.abs(s - 0.42) / 0.26);
+  const chestW = (s, B) => (1 + (B.chest - 1) * Math.max(0, 1 - Math.abs(s - 0.42) / 0.26)) * (1 + ((B.girth || 1) - 1) * Math.min(1, s / 0.15));
   function solve(pose, B){
     B = B || REST_B; pose.tailK = B.tailK;
     const F = new Array(NB), S = new Array(NB), L = new Array(NB).fill(0);

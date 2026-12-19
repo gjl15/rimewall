@@ -54,10 +54,10 @@ PROF = np.array([
     [-1.2, 1.68, 1.58, 1.66, 0.05],
     [-2.2, 1.52, 1.45, 1.42, 0.05],
     [-3.6, 1.22, 1.18, 1.12, 0.04],
-    [-5.4, 0.94, 0.92, 0.86, 0.0],
-    [-7.4, 0.68, 0.66, 0.62, 0.0],
-    [-9.4, 0.46, 0.45, 0.42, 0.0],
-    [-11.2, 0.28, 0.27, 0.25, 0.0],
+    [-5.4, 1.0, 0.98, 0.9, 0.0],
+    [-7.4, 0.76, 0.74, 0.68, 0.0],
+    [-9.4, 0.53, 0.52, 0.48, 0.0],
+    [-11.2, 0.32, 0.31, 0.28, 0.0],
     [-12.5, 0.1, 0.1, 0.09, 0.0],
 ], np.float64)
 
@@ -109,20 +109,44 @@ YM = lambda z: -0.42 + 0.22 * (z - 13.8) / 3.6   # the mouth line, from the hing
 Z_HINGE = 13.8
 
 
+# the head, as profiles: z, top of the skull, half-width at the mouth line (the jaw: depth below the line, half-width)
+HEAD = np.array([[12.3, 0.7, 0.66], [12.9, 0.9, 0.80], [13.5, 1.02, 0.90], [14.0, 1.05, 0.92], [14.6, 0.92, 0.80], [15.2, 0.68, 0.68], [15.8, 0.5, 0.6],
+                 [16.4, 0.36, 0.5], [17.0, 0.22, 0.38], [17.35, 0.08, 0.24], [17.55, -0.08, 0.1]])
+JAWP = np.array([[13.5, 0.62, 0.86], [13.9, 0.56, 0.84], [14.5, 0.44, 0.72], [15.5, 0.33, 0.55], [16.5, 0.24, 0.4], [17.1, 0.14, 0.22], [17.35, 0.06, 0.08]])
+EYE = (0.5, 0.33, 15.5)
+
+
+def head_sweep(P, jaw=False):
+    z = P[..., 2]; T = JAWP if jaw else HEAD
+    hgt = np.interp(z, T[:, 0], T[:, 1]).astype(np.float32); a = np.interp(z, T[:, 0], T[:, 2]).astype(np.float32)
+    ym = YM(z)
+    if jaw:
+        hgt = hgt + 0.0; y = (ym - 0.02 - P[..., 1]) / np.maximum(hgt, 1e-3)
+    else:
+        y = (P[..., 1] - ym) / np.maximum(hgt - ym, 1e-3)
+    y = np.maximum(y, 0)
+    x = np.abs(P[..., 0]) / np.maximum(a, 1e-3); pw = 2.6
+    q = (x ** pw + y ** pw) ** (1 / pw)
+    d = (q - 1) * np.minimum(a, np.maximum(hgt - (0 if jaw else ym), 0.1)) * 0.8
+    under = (-y if not jaw else -y)
+    return np.maximum(d, np.maximum(T[0, 0] - z, z - T[-1, 0]))
+
+
 def body_sdf(h):
     G = Grid([-7.7, -7.6, -13.4], [7.7, 3.9, 18.1], h)
     G.add(sweep, [-2.2, -3.2, -12.6], [2.2, 2.0, 14.4], 0)
     L, R = OUT['L'], OUT['R']
     # --- head: skull, snout, cheekbones, brow, nasal ridge ---
-    G.add(lambda p: ell(p, [0, 0.22, 13.9], [1.02, 0.92, 1.1]), [-1.2, -0.8, 12.7], [1.2, 1.2, 15.1], 0.4)
-    G.add(lambda p: tcap(p, [0, YM(14.4) + 0.05, 14.4], [0, YM(17.25) + 0.02, 17.25], 0.74, 0.3, sq=(1.12, 0.95)), [-1, -0.9, 13.8], [1, 0.9, 17.8], 0.3)
+    G.add(lambda p: head_sweep(p), [-1.1, -0.7, 12.9], [1.1, 1.1, 17.7], 0.3)
+    G.add(lambda p: ell(p, [0, 0.45, 13.75], [0.72, 0.55, 0.75]), [-1, -0.2, 12.9], [1, 1.1, 14.6], 0.3)   # cranium
     for sd in (-1, 1):
-        G.add(lambda p, sd=sd: ell(p, [sd * 0.6, -0.2, 14.3], [0.42, 0.5, 0.95]), [-1.2, -0.8, 13.2], [1.2, 0.4, 15.4], 0.25)   # jowl
-        G.add(lambda p, sd=sd: tcap(p, [sd * 0.78, -0.02, 15.25], [sd * 0.86, -0.08, 13.7], 0.13, 0.2), [-1.2, -0.4, 13.4], [1.2, 0.3, 15.5], 0.18)   # cheekbone
-        G.add(lambda p, sd=sd: ell(p, [sd * 0.5, 0.64, 15.05], [0.26, 0.17, 0.78], rotm([1, 0, 0], -0.2) @ rotm([0, 1, 0], sd * 0.18)), [-1, 0.3, 14.1], [1, 1.0, 16], 0.14)   # brow ridge
+        G.add(lambda p, sd=sd: ell(p, [sd * 0.55, -0.05, 14.05], [0.32, 0.4, 0.7]), [-1.2, -0.6, 13.2], [1.2, 0.5, 15.0], 0.25)   # jowl
+        G.add(lambda p, sd=sd: tcap(p, [sd * 0.6, 0.02, 15.6], [sd * 0.93, -0.06, 13.8], 0.06, 0.15), [-1.3, -0.4, 13.4], [1.3, 0.4, 15.9], 0.1)   # cheek ridge
+        G.add(lambda p, sd=sd: tcap(p, [sd * 0.3, 0.34, 16.6], [sd * 0.48, 0.55, 15.55], 0.04, 0.1), [-1, 0, 15.2], [1, 1.0, 16.9], 0.12)   # brow ridge, running down the snout
+        G.add(lambda p, sd=sd: tcap(p, [sd * 0.48, 0.55, 15.55], [sd * 0.5, 0.8, 14.0], 0.1, 0.13), [-1, 0.2, 13.6], [1, 1.2, 15.9], 0.12)   # over the eye, back to the horn
     G.add(lambda p: tcap(p, [0, 0.36, 15.4], [0, 0.22, 17.15], 0.12, 0.08), [-0.3, 0, 15], [0.3, 0.6, 17.4], 0.2)   # nasal ridge
     for sd in (-1, 1):
-        G.add(lambda p, sd=sd: ell(p, [sd * 0.2, 0.2, 17.0], [0.14, 0.11, 0.24]), [-0.5, 0, 16.6], [0.5, 0.4, 17.4], 0.08)   # nostril rim
+        G.add(lambda p, sd=sd: ell(p, [sd * 0.17, 0.12, 17.15], [0.1, 0.08, 0.2], rotm([0, 1, 0], sd * 0.3)), [-0.5, -0.2, 16.7], [0.5, 0.4, 17.5], 0.06)   # nostril rim
     # --- neck and throat ---
     G.add(lambda p: tcap(p, [0, -0.35, 12.2], [0, -0.75, 7.0], 0.45, 0.7), [-1.3, -1.8, 6.5], [1.3, 0.2, 12.8], 0.5)   # throat
     for sd in (-1, 1):
@@ -140,7 +164,7 @@ def body_sdf(h):
     # --- haunches and legs ---
     for sd, S in ((-1, L), (1, R)):
         H, K, A, T = (np.array(S[k]) for k in ('hip', 'knee', 'ankle', 'toe'))
-        G.add(lambda p, H=H, sd=sd: ell(p, H + np.array([sd * 0.2, 0.1, -0.15]), [1.05, 1.45, 1.6]), H - 2, H + 2, 0.45)   # haunch
+        G.add(lambda p, H=H, sd=sd: ell(p, H + np.array([sd * 0.05, 0.15, -0.15]), [0.88, 1.45, 1.6]), H - 2, H + 2, 0.45)   # haunch
         G.add(lambda p, H=H, K=K: tcap(p, H + np.array([0, -0.2, 0]), K, 1.15, 0.55, sq=(0.8, 1.0), up=(0, 0, 1)), np.minimum(H, K) - 1.3, np.maximum(H, K) + 1.3, 0.35)   # thigh
         G.add(lambda p, K=K: ell(p, K, [0.45, 0.45, 0.5]), K - 0.7, K + 0.7, 0.18)   # knee
         G.add(lambda p, K=K, A=A: tcap(p, K, A, 0.44, 0.25, sq=(0.85, 1.0), up=(1, 0, 0)), np.minimum(K, A) - 0.7, np.maximum(K, A) + 0.7, 0.2)   # shin
@@ -153,18 +177,19 @@ def body_sdf(h):
     G.add(lambda p: ell(p, [0, 0, -12.95], [0.42, 0.09, 0.62]), [-0.6, -0.3, -13.4], [0.6, 0.3, -12.3], 0.1)
     # --- carve: eye sockets, nostrils, the mouth ---
     for sd in (-1, 1):
-        G.add(lambda p, sd=sd: ell(p, [sd * 0.66, 0.4, 15.42], [0.2, 0.2, 0.3]), [-1, 0, 15], [1, 0.8, 15.9], 0.07, op='sub')
-        G.add(lambda p, sd=sd: ell(p, [sd * 0.23, 0.24, 17.18], [0.06, 0.05, 0.12]), [-0.5, 0, 16.9], [0.5, 0.5, 17.5], 0.04, op='sub')
+        G.add(lambda p, sd=sd: ell(p, [sd * (EYE[0] + 0.05), EYE[1], EYE[2]], [0.16, 0.14, 0.24]), [-1, 0, 15], [1, 0.8, 16], 0.06, op='sub')
+        G.add(lambda p, sd=sd: ell(p, [sd * 0.21, 0.15, 17.24], [0.035, 0.03, 0.1], rotm([0, 1, 0], sd * 0.45)), [-0.6, -0.1, 16.8], [0.6, 0.4, 17.5], 0.03, op='sub')
+    G.add(lambda p: ell(p, [0, 0.72, 15.4], [0.2, 0.14, 0.7]), [-0.4, 0.3, 14.6], [0.4, 1.0, 16.2], 0.1, op='sub')   # the furrow between the brows
     G.add(lambda p: np.maximum(p[..., 1] - YM(p[..., 2]), Z_HINGE - 0.1 - p[..., 2]), [-1.3, -1.3, 13.4], [1.3, 0.1, 18], 0.035, op='sub')
     return G
 
 
 def jaw_sdf(h):
-    G = Grid([-1.15, -1.2, 13.1], [1.15, 0.1, 17.7], h)
-    G.add(lambda p: tcap(p, [0, YM(13.75) - 0.02, 13.75], [0, YM(17.1) - 0.02, 17.1], 0.7, 0.27, sq=(1.08, 0.62)), [-1.1, -1.2, 13.1], [1.1, 0, 17.6], 0)
-    G.add(lambda p: ell(p, [0, -0.72, 15.3], [0.2, 0.16, 1.4]), [-0.5, -1.1, 13.9], [0.5, -0.4, 17.3], 0.2)   # chin keel
+    G = Grid([-1.15, -1.3, 13.1], [1.15, 0.1, 17.7], h)
+    G.add(lambda p: head_sweep(p, jaw=True), [-1.1, -1.3, 13.1], [1.1, 0.1, 17.6], 0)
+    G.add(lambda p: ell(p, [0, YM(16.9) - 0.16, 16.85], [0.2, 0.1, 0.35]), [-0.5, -0.9, 16.2], [0.5, 0, 17.4], 0.15)   # chin
     for sd in (-1, 1):
-        G.add(lambda p, sd=sd: ell(p, [sd * 0.62, -0.62, 13.95], [0.26, 0.32, 0.6]), [-1.1, -1, 13.2], [1.1, 0, 14.7], 0.2)   # hinge
+        G.add(lambda p, sd=sd: ell(p, [sd * 0.72, -0.72, 14.0], [0.2, 0.28, 0.55]), [-1.1, -1.2, 13.2], [1.1, 0, 14.8], 0.18)   # jaw muscle
     G.add(lambda p: p[..., 1] - (YM(p[..., 2]) - 0.02), [-1.2, -1.3, 13], [1.2, 0.2, 18], 0.03, op='inter')
     return G
 
@@ -497,16 +522,16 @@ def wing_bones(side):
     wd = (Wr - E) / np.linalg.norm(Wr - E)
     # forearm with a swelling of muscle below the elbow, the wrist knuckle
     pts = [E + (Wr - E) * u for u in np.linspace(0, 1, 14)]
-    rad = [0.34 + 0.1 * math.sin(math.pi * min(1, u * 2.2)) - 0.1 * u for u in np.linspace(0, 1, 14)]
+    rad = [0.4 + 0.12 * math.sin(math.pi * min(1, u * 2.2)) - 0.12 * u for u in np.linspace(0, 1, 14)]
     V, F = tube_e(pts, rad, 14, aspect=(1.0, 0.82))
     B, W = chain_weights(V, [S0, E, Wr, Wr + wd], [b0, b0 + 1, b0 + 2])
     parts.append(Part(V, F, MAT['skin'], B, W, 'fore' + side))
-    V, F = sphere(Wr, (0.36, 0.3, 0.36), 8, 14); B, W = rigid(len(V), b0 + 2); parts.append(Part(V, F, MAT['skin'], B, W, 'wrist' + side))
+    V, F = sphere(Wr, (0.42, 0.34, 0.42), 8, 14); B, W = rigid(len(V), b0 + 2); parts.append(Part(V, F, MAT['skin'], B, W, 'wrist' + side))
     for f in range(4):
         d = np.array([sd * math.cos(RIG['BETAS'][f]), 0, -math.sin(RIG['BETAS'][f])]); L = RIG['FLEN'][f]
         us = np.linspace(0, 1, 26); pts = [Wr + d * L * u for u in us]
         PH = RIG['PH']
-        rad = [(0.24 - 0.17 * u) * (1 + 0.18 * sum(math.exp(-((u - j) / 0.035) ** 2) for j in PH[1:3])) for u in us]
+        rad = [(0.3 - 0.23 * u ** 0.8) * (1 + 0.2 * sum(math.exp(-((u - j) / 0.035) ** 2) for j in PH[1:3])) for u in us]
         V, F = tube_e(pts, rad, 9, aspect=(1.0, 0.8))
         jts = [Wr + d * L * u for u in PH]
         B, W = chain_weights(V, jts, [b0 + 3 + f * 3 + j for j in range(3)])
@@ -521,7 +546,7 @@ def toes(side):
     S = OUT[side]; b0 = RIG['SIDE0'] + (0 if side == 'L' else RIG['PER']); sd = -1 if side == 'L' else 1
     A, T = np.array(S['ankle']), np.array(S['toe']); fd = (T - A) / np.linalg.norm(T - A)
     parts = []
-    for k, (ang, L) in enumerate([(-0.42, 1.05), (0.0, 1.25), (0.42, 1.05)]):
+    for k, (ang, L) in enumerate([(-0.42, 0.8), (0.0, 0.95), (0.42, 0.8)]):
         d = fd + np.array([math.sin(ang) * sd * 0 + math.sin(ang), 0, 0.55]); d /= np.linalg.norm(d)
         root = T + np.array([math.sin(ang) * 0.22, 0, 0])
         pts = curve(root, d, L, [0, 0, 0.1], 8); V, F = tube_e(pts, np.linspace(0.16, 0.1, 8), 9, cap=False)
@@ -579,13 +604,13 @@ crest_y = None
 def teeth(lip):
     parts = []
     for side in (-1, 1):
-        for k, z in enumerate(np.linspace(14.15, 17.0, 9)):
-            x = lip(z) - 0.1; y = YM(z) + 0.02; L = 0.2 + 0.14 * math.exp(-((z - 16.55) / 0.35) ** 2)
+        for k, z in enumerate(np.linspace(14.3, 17.0, 8)):
+            x = lip(z) - 0.1; y = YM(z) + 0.02; L = (0.16 + 0.2 * math.exp(-((z - 16.6) / 0.3) ** 2)) * (0.8 + 0.4 * ((k * 7 + (side > 0) * 3) % 5) / 4)
             pts = curve([side * x, y + 0.08, z], [side * 0.1, -1, 0.15], L + 0.08, [0, 0, -0.06], 4)
             V, F = tube_e(pts, np.linspace(0.07, 0.008, 4), 6); B, W = rigid(len(V), 0); parts.append(Part(V, F, MAT['tooth'], B, W))
-            if k < 8:
-                z2 = z + 0.16; x2 = lip(z2) - 0.16
-                pts = curve([side * x2, YM(z2) - 0.1, z2], [side * 0.05, 1, 0.1], L + 0.02, [0, 0, -0.05], 4)
+            if 0 < k < 7:
+                z2 = z + 0.17; x2 = lip(z2) - 0.17
+                pts = curve([side * x2, YM(z2) - 0.1, z2], [side * 0.05, 1, 0.1], L * 0.8, [0, 0, -0.05], 4)
                 V, F = tube_e(pts, np.linspace(0.06, 0.008, 4), 6); B, W = rigid(len(V), 1); parts.append(Part(V, F, MAT['tooth'], B, W))
     return parts
 
@@ -593,7 +618,7 @@ def teeth(lip):
 def eyes():
     parts = []
     for sd in (-1, 1):
-        V, F = sphere([sd * 0.62, 0.4, 15.42], (0.17, 0.16, 0.24), 8, 12); B, W = rigid(len(V), 0); parts.append(Part(V, F, MAT['eye'], B, W))
+        V, F = sphere([sd * EYE[0], EYE[1], EYE[2]], (0.12, 0.11, 0.18), 10, 14); B, W = rigid(len(V), 0); parts.append(Part(V, F, MAT['eye'], B, W))
     return parts
 
 
@@ -645,7 +670,7 @@ def attributes(p):
     zone = np.clip(0.5 - 0.5 * N[:, 1] / 0.75, 0, 1) ** 1.2
     zone = np.where(trunk, zone, np.minimum(zone, 0.6))
     zone = np.where(z > 13.9, np.minimum(zone, 0.7), zone)   # the head has no belly plates
-    fine = np.interp(z, [-12.5, -6, -2.5, 3, 6, 9, 12.6, 13.5], [0.85, 0.55, 0.15, 0.0, 0.2, 0.5, 0.85, 1.0])
+    fine = np.interp(z, [-12.5, -6, -2.5, 3, 6, 9, 12.4, 13.6], [0.85, 0.55, 0.15, 0.0, 0.25, 0.6, 0.8, 0.55])
     fine = np.where(trunk, fine, 0.85)
     fine = np.maximum(fine, 0.5 * zone * (1 - zone) * 2)   # the flanks run finer than the back
     p.zone, p.fine = zone, fine
