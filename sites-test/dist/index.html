@@ -1790,6 +1790,80 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
   body.playing.arena.mode-roster.mobile-panel-roster .send-dock-tabs { display:none; }
 }
 
+/* Leave room for the two fractional income readings beside the wave timer. */
+@media(min-width:901px) and (max-width:1540px) {
+  body.playing.mode-roster:not(.arena) .hud-wave-label,
+  body.playing.mode-roster:not(.arena) .hud-next-label,
+  body.playing.mode-roster:not(.arena) .hud-rule { display:none; }
+  body.playing.mode-roster:not(.arena) .hud .resources { gap:7px; }
+  body.playing.mode-roster:not(.arena) .hud .match-state { flex-shrink:0; }
+}
+@media(min-width:901px) and (max-width:1320px) {
+  body.playing.mode-roster:not(.arena) .hud .resource b { display:none; }
+}
+/* Missions share one modal across setup, the lobby, battle and the recap. */
+.setup-bar:not(:has(#mode-select option[value="roster"]:checked)) .mission-link { display:none; }
+.mission-link, .roster-panel .mission-link { display:flex; justify-content:space-between; align-items:center; gap:9px; min-height:38px; padding:7px 12px; color:#ffe096; font:700 .875rem/1.25 system-ui,sans-serif; background:#19263d; border:1px solid #536281; border-radius:8px; }
+.mission-link:hover, .mission-link:focus-visible { border-color:#ffd86b; }
+.mission-link b, .mission-link small { color:#c6d7ed; font-size:.8125rem; font-weight:500; }
+.roster-panel .mission-link { flex-shrink:0; min-height:38px; padding:5px 9px; }
+.roster-head:has(.mission-link) { flex-wrap:wrap; }
+.roster-head:has(.mission-link) small { flex:1; }
+.lb-card .mission-link, .summary-card .mission-link { width:100%; margin-top:10px; }
+.summary-card:has(.mission-link) { max-height:92dvh; overflow:auto; }
+#mission-dialog { max-height:calc(100dvh - 10px); color-scheme:dark; color:#edf4ff; width:min(36rem,calc(100vw - 18px)); max-width:none; margin:auto; padding:0; border:1px solid #47618d; background:#0e182b; border-radius:16px; box-shadow:0 22px 80px #000b; }
+#mission-dialog::backdrop { background:#040a16bc; }
+#mission-form { display:flex; flex-direction:column; max-height:90dvh; margin:0; }
+#mission-form header,#mission-form footer { display:flex; align-items:center; gap:8px; padding:14px 16px; background:#14223a; }
+#mission-form header { justify-content:space-between; border-bottom:1px solid #2a4264; }
+#mission-form h2 { margin:3px 0 0; font-size:1.22rem; line-height:1.2; }
+#mission-context { font:600 .8rem/1.3 'DM Mono',monospace; color:#ffd887; }
+#mission-scroll { padding:0 16px; overflow:auto; overscroll-behavior:contain; }
+#mission-scroll p { margin:12px 0; font-size:.875rem; line-height:1.45; color:#c6d7ef; }
+#mission-scroll #mission-note { font-size:.8rem; color:#aebfdb; }
+#mission-list { margin:0; padding:0; list-style:none; }
+#mission-dialog:not(.editing) .mission-edit-only { display:none; }
+#mission-form button, #mission-form select, #mission-form input { min-width:0; min-height:42px; background:#152641; border:1px solid #3a5273; border-radius:8px; color:#eaf3ff; font:600 .875rem system-ui,sans-serif; padding:6px 9px; }
+#mission-form button:hover:not(:disabled) { border-color:#85d7ff; }
+#mission-form :focus-visible { outline:2px solid #8dd7ff; outline-offset:1px; }
+#mission-form input, #mission-form select { font-size:1rem; width:100%; }
+#mission-form input { appearance:textfield; font-variant-numeric:tabular-nums; }
+#mission-form input::-webkit-inner-spin-button { appearance:none; }
+#mission-form select { appearance:none; padding-right:24px; background: #152641 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%23adc7ec' fill='none' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 8px center; }
+#mission-form .mission-remove,#mission-form #mission-close { width:38px; padding:0; font-size:1.3rem; background:transparent; }
+#mission-form .mission-remove { border-color:transparent; color:#d6b6c1; }
+#mission-form #mission-save { margin-left:auto; color:#0c1c34; background:#9adfff; border-color:#b4e7ff; font-weight:750; }
+#mission-form footer { border-top:1px solid #2a4264; }
+.mission-edit, .mission-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) 4.2rem 38px; align-items:center; gap:6px; }
+.mission-edit { padding:5px 0; }
+.mission-columns { color:#b6cff0; font-size:.8125rem; letter-spacing:.04em; }
+.mission-goal { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid #2a4061; font-size:.94rem; }
+.mission-wave { display:grid; place-items:center; min-width:44px; font-size:.77rem; color:#9ccffe; }
+.mission-wave b { font:700 1.1rem 'DM Mono',monospace; }
+.mission-copy { flex:1; min-width:0; }
+.mission-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; margin:4px 0; color:#bdd0ec; font-size:.81rem; font-variant-numeric:tabular-nums; }
+.mission-meter { height:4px; background:#263955; border-radius:4px; overflow:hidden; }
+.mission-meter i { display:block; height:100%; background:#78cfff; }
+.mission-goal.earned .mission-meta, .mission-goal.earned .mission-wave { color:#8de7b6; }
+.mission-goal.earned .mission-meter i { background:#8de7b6; }
+.mission-goal.missed .mission-meta, .mission-goal.missed .mission-wave { color:#ffa7ab; }
+.mission-goal.missed .mission-meter i { background:#dc8a98; }
+@media(max-width:510px) {
+  #mission-form header,#mission-form footer { padding:10px; gap:5px; }
+  #mission-scroll { padding:0 10px; }
+  #mission-form footer button { padding:5px 6px; font-size:.8125rem; }
+  .mission-edit,.mission-columns { grid-template-columns:minmax(0,1fr) 4rem 38px; }
+  .mission-edit { border-top:1px solid #2d4261; padding:8px 0; }
+  .mission-edit > select { grid-column:1; grid-row:1; }
+  .mission-target { grid-column:1/-1; grid-row:2; }
+  .mission-columns span:first-child::after { content:" and target"; }
+  .mission-columns span:nth-child(2) { display:none; }
+}
+@media(max-height:480px) {
+  #mission-form header,#mission-form footer { padding-block:6px; }
+  #mission-form { max-height:calc(100dvh - 16px); }
+}
+
 .build-choice { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; min-height:44px; }
 .tower-row.build-choice, .rl-card.build-choice { flex-direction:row; align-items:center; justify-content:flex-start; gap:8px; text-align:left; }
 .build-choice[aria-pressed="true"] { background:#172b42; border-color:#8adcff; box-shadow:inset 0 0 0 1px #8adcff; }
@@ -1844,6 +1918,25 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
         <div class="ci-head"><div id="ci-emblem"></div><div><h2 id="ci-title"></h2><span id="ci-cost" class="ci-cost"></span></div><button id="ci-close" type="button" class="ci-close" aria-label="Close tower stats" autofocus>×</button></div>
         <div id="ci-body"></div>
       </dialog>
+      <dialog id="mission-dialog" aria-labelledby="mission-title">
+        <form id="mission-form">
+          <header>
+            <div><span id="mission-context"></span><h2 id="mission-title">Roster Wars missions</h2></div>
+            <button id="mission-close" type="button" aria-label="Close missions" autofocus>×</button>
+          </header>
+          <div id="mission-scroll">
+            <p>Complete each goal by the time your side clears its wave. Gold and lumber reserves are checked at that moment, after the clear bonus.</p>
+            <div class="mission-columns mission-edit-only" aria-hidden="true"><span>Mission</span><span>Target</span><span>Wave</span></div>
+            <ol id="mission-list"></ol>
+            <p id="mission-note"></p>
+          </div>
+          <footer class="mission-edit-only">
+            <button type="button" id="mission-add">+ Add goal</button>
+            <button type="button" id="mission-reset">Defaults</button>
+            <button type="submit" id="mission-save">Save missions</button>
+          </footer>
+        </form>
+      </dialog>
       <section id="race-screen" class="screen race-screen">
         <div class="brand-row">
           <div class="brand-lockup">
@@ -1851,7 +1944,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">SANDSTORM 65</div>
+          <div class="version-pill">MISSIONS 66</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -1861,6 +1954,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <span class="race-card-caret">▾</span>
           </button>
           <div class="selection-actions"><label class="lives-pick" for="mode-select">MODE <select id="mode-select"><option value="skirmish" selected>Waves vs rival</option><option value="survival">Survival • creeps only, no rival</option><option value="roster">Roster Wars</option><option value="classic">Classic Wars • sends only</option></select></label><label class="lives-pick" for="team-select">TEAM <select id="team-select"><option value="1" selected>1v1 • one batch</option><option value="2">2v2 • two batches</option><option value="3">3v3 • three batches</option></select></label><label class="lives-pick" for="ai-select">RIVAL <select id="ai-select"><option value="relaxed">Relaxed • learning the ropes</option><option value="normal">Standard • a poor rival</option><option value="hard">Hard • funded</option><option value="brutal" selected>Brutal • it out-earns you, recommended</option></select></label><label class="lives-pick" for="lives-select">LIFEFORCE <select id="lives-select"><option value="25">25 • classic</option><option value="50">50 • veteran</option><option value="100" selected>100 • easy</option></select></label></div>
+          <button type="button" data-missions="setup" class="mission-link" aria-haspopup="dialog"><span>★ Missions</span><small>Set targets and waves</small></button>
           <div class="setup-actions-row">
             <button id="start-button" class="primary-button">Enter the battlefield <span>→</span></button>
             <button id="settings-open" class="gear-button" title="Settings" aria-label="Settings">⚙</button>
@@ -5061,6 +5155,256 @@ let rosterNextLane = 'west';
 let rosterSelectedSlot = 0;
 let rosterRecruitId = '';
 
+/* Roster Wars missions. The host shares the plan before Ready. Each human's
+   purse carries only final readings (null = open) in normal arena snapshots.
+   No mission pays out resources or changes combat. */
+const Missions = (() => {
+  const kinds = {
+    tower:      {label:'Build tower',   target:2,     wave:2,  max:Math.max(...playableRaces.map(r=>TOWERS[r.id].length))},
+    income:     {label:'Gold / 10s',    target:75,    wave:3,  read:p=>goldIncomePerCycle(p.income)},
+    woodIncome: {label:'Lumber / 10s',  target:.125,  wave:4,  read:p=>p.woodIncome || 0},
+    gold:       {label:'Hold gold',     target:500,   wave:5,  read:p=>p.gold, reserve:true},
+    shrine:     {label:'Shrine level',  target:3,     wave:7,  read:p=>p.shrine, max:SHRINE_MAX},
+    lumber:     {label:'Hold lumber',   target:5,     wave:10, read:p=>p.lumber, reserve:true}
+  };
+  const LIMIT = 24, LAST_WAVE = 999;
+  const defaults = () => Object.entries(kinds).map(([kind,{target,wave}])=>({kind,target,wave}));
+  const maxFor = kind => kinds[kind].max || 1e9;
+  const stepFor = kind => kind === 'woodIncome' || kind === 'income' ? .001 : 1;
+  function normalize(rows) {
+    if (!Array.isArray(rows) || !rows.length || rows.length > LIMIT) return defaults();
+    const plan = [];
+    for (const row of rows) {
+      const {kind,target,wave} = row || {};
+      if (typeof kind !== 'string' || !Object.hasOwn(kinds,kind) ||
+          !Number.isInteger(wave) || wave < 1 || wave > LAST_WAVE ||
+          !Number.isFinite(target) || target < (kind==='tower'?0:stepFor(kind)) || target > maxFor(kind) ||
+          (stepFor(kind) === 1 ? !Number.isInteger(target) : +target.toFixed(3) !== target)) return defaults();
+      plan.push({kind,target,wave});
+    }
+    return plan.sort((a,b)=>a.wave-b.wave);
+  }
+  function plan() {
+    return normalize(mp.active && mp.role==='guest' ? mp.missionPlan : profile.missionPlan);
+  }
+  function wire() { return mpModeNow()==='roster' ? plan() : undefined; }
+  // The same build-list position maps to an attainable, named tower on each
+  // starting builder. A shorter list ends at its last native tower, before Bulwark.
+  // Zero selects the separate Bulwark Stake, which every builder can place.
+  function tierFor(goal,race) {
+    const n=TOWERS[race].length;
+    return goal.target===0 ? n : Math.min(goal.target,n)-1;
+  }
+  const needed = goal => goal.kind === 'tower' ? 1 : goal.target;
+  const meets = (goal,v) => v != null && v + 1e-9 >= needed(goal);
+  let active = [], seen = [], dialogKey = '';
+  function reset() {
+    close();
+    active = matchMode==='roster' ? plan() : [];
+    seen = active.map(()=>null);
+    if (!active.length) return;
+    const humans = arenaActive() ? Object.values(mp.arenaPlayers) : [player];
+    for (const p of humans) {
+      p.missionMarks = active.map(()=>null);
+      income(p);
+    }
+  }
+  function authoritative(p) {
+    return !!p?.missionMarks && active.length>0 && !matchOver && !(arenaActive() && mp.role==='guest');
+  }
+  function income(p) {
+    if (!authoritative(p)) return;
+    active.forEach((goal,i)=>{
+      const rule = kinds[goal.kind];
+      if (p.missionMarks[i] != null || rule.reserve || !rule.read) return;
+      const v = rule.read(p);
+      if (meets(goal,v)) p.missionMarks[i] = v;
+    });
+  }
+  function built(t) {
+    if (!active.length || underConstruction(t)) return;
+    const p = arenaActive() ? arenaTowerPurse(t) : isMine(t) ? player : null;
+    if (!authoritative(p) || p.races[0] !== t.raceId) return;
+    active.forEach((goal,i)=>{
+      if (goal.kind==='tower' && p.missionMarks[i]==null && t.tier===tierFor(goal,t.raceId)) p.missionMarks[i]=1;
+    });
+  }
+  function clear(p,number) {
+    if (!authoritative(p)) return;
+    // A creep can retire on the exact simulation step construction finishes,
+    // before updateTower runs. Check that boundary only on a due tower wave.
+    if (active.some((g,i)=>g.wave===number && g.kind==='tower' && p.missionMarks[i]==null)) {
+      for (const t of towers.values()) built(t);
+    }
+    active.forEach((goal,i)=>{
+      if (goal.wave !== number || p.missionMarks[i] != null) return;
+      p.missionMarks[i] = kinds[goal.kind].read?.(p) ?? 0;
+    });
+  }
+
+  const format = v => Number(v.toFixed(3)).toLocaleString('en-US',{maximumFractionDigits:3});
+  function label(g,race) {
+    switch (g.kind) {
+      case 'tower': return 'Build ' + (g.target===0 ? BULWARK_TOWER.name : race ? TOWERS[race][tierFor(g,race)].name : 'tower #'+g.target+' for your builder');
+      case 'income': return 'Earn '+format(g.target)+' gold / 10s';
+      case 'woodIncome': return 'Earn '+format(g.target)+' lumber / 10s';
+      case 'shrine': return 'Reach Shrine level '+g.target;
+      case 'gold': case 'lumber': return 'Hold '+format(g.target)+' '+g.kind;
+    }
+  }
+  function tally() { return active.filter((g,i)=>meets(g,player.missionMarks?.[i])).length; }
+  function button() {
+    if (!active.length) return '';
+    return `<button type="button" data-missions="live" class="mission-link" aria-haspopup="dialog"><span>★ Missions</span><b data-mission-count>${tally()}/${active.length}</b></button>`;
+  }
+  function overview(list,live) {
+    const race = live ? player.races[0] : randomRace ? null : selectedRace.id;
+    return list.map((g,i)=>{
+      const fixed = live ? player.missionMarks?.[i] : null;
+      const done = meets(g,fixed), missed = fixed!=null && !done;
+      const value = fixed ?? (live ? kinds[g.kind].read?.(player) ?? 0 : 0);
+      const status = done ? 'Complete' : missed ? 'Missed' : !live ? '' : matchOver ? 'Unfinished'
+        : kinds[g.kind].reserve && meets(g,value) ? 'Hold until clear' : 'In progress';
+      const icon = g.kind==='tower' && race ? buildTowerEmblem(towerDef(race,tierFor(g,race))) : '';
+      const ratio = Math.min(100,100*value/needed(g));
+      const reading = g.kind==='tower' ? value+'/1' : format(value)+' / '+format(g.target);
+      return `<li class="mission-goal ${done?'earned':missed?'missed':''}">
+        <span class="mission-wave">Wave <b>${g.wave}</b></span>
+        <div class="mission-copy"><strong>${escapeHTML(label(g,race))}</strong>
+          ${live ? `<div class="mission-meta"><span>${done?'★ ':''}${status}</span><span>${reading}</span></div>
+          <div class="mission-meter"><i style="width:${ratio}%"></i></div>` : ''}</div>${icon}</li>`;
+    }).join('');
+  }
+  function renderProgress() {
+    const key = [wave,matchOver,player.gold,player.lumber,player.shrine,player.income,player.woodIncome,...player.missionMarks].join('|');
+    if (key===dialogKey) return;
+    dialogKey=key;
+    $('mission-context').textContent = (matchOver?'Match over':wave?'Wave '+wave:'Opening')+'  ·  '+tally()+' of '+active.length+' complete';
+    $('mission-list').innerHTML = overview(active,true);
+  }
+  function hud() {
+    if (!active.length || !player.missionMarks || arenaRemoteAction()) return;
+    const updates = [];
+    active.forEach((g,i)=>{
+      const value = player.missionMarks[i];
+      if (value==null || seen[i]!=null) return;
+      seen[i]=value;
+      updates.push((meets(g,value)?'★ Complete':'Missed')+' · '+label(g,player.races[0]));
+    });
+    if (updates.length) {
+      const count = tally()+'/'+active.length;
+      document.querySelectorAll('[data-mission-count]').forEach(el=>{el.textContent=count;});
+      if (battleRunning && !matchOver) showToast(`<b>Missions · ${count}</b><span>${updates.map(escapeHTML).join('<br>')}</span>`);
+    }
+    const dialog = $('mission-dialog');
+    if (dialog.open && dialog.dataset.view==='live') renderProgress();
+  }
+
+  function targetField(g) {
+    if (g.kind==='tower') {
+      const line = randomRace ? [] : TOWERS[selectedRace.id];
+      const options = Array.from({length:Math.max(line.length || kinds.tower.max,g.target)},(_,i)=>{
+        const name = line.length ? escapeHTML(line[Math.min(i,line.length-1)].name) : 'Builder tower';
+        return `<option value="${i+1}" ${g.target===i+1?'selected':''}>${i+1} · ${name}</option>`;
+      }).join('');
+      return `<select data-target aria-label="Tower to complete">${options}<option value="0" ${g.target===0?'selected':''}>${BULWARK_TOWER.name}</option></select>`;
+    }
+    return `<input data-target aria-label="${kinds[g.kind].label} target" type="number" inputmode="${stepFor(g.kind)===1?'numeric':'decimal'}" required
+      min="${stepFor(g.kind)}" max="${maxFor(g.kind)}" step="${stepFor(g.kind)}" value="${g.target}">`;
+  }
+  function editRow(g) {
+    return `<li class="mission-edit">
+      <select data-kind aria-label="Mission type">${Object.entries(kinds).map(([key,k])=>
+        `<option value="${key}" ${g.kind===key?'selected':''}>${k.label}</option>`).join('')}</select>
+      <span class="mission-target">${targetField(g)}</span>
+      <input data-wave aria-label="Deadline wave" type="number" inputmode="numeric" required min="1" max="${LAST_WAVE}" step="1" value="${g.wave}">
+      <button type="button" class="mission-remove" aria-label="Remove mission">×</button></li>`;
+  }
+  function syncEditor() {
+    const list = $('mission-list');
+    $('mission-add').disabled=list.children.length>=LIMIT;
+    list.querySelectorAll('.mission-remove').forEach(b=>{b.disabled=list.children.length<=1;});
+  }
+  function close() {
+    const d=$('mission-dialog');
+    if (d?.open) d.close();
+  }
+  function open(view) {
+    const dialog=$('mission-dialog'), live=view==='live';
+    const editable=!live && !(mp.active && mp.role==='guest');
+    if ((live && !active.length) || (!live && selectedMatchMode()!=='roster')) return;
+    dialog.dataset.view=view;
+    dialog.classList.toggle('editing',editable);
+    const list=$('mission-list');
+    dialogKey='';
+    if (live) renderProgress();
+    else {
+      $('mission-context').textContent=(editable?'Set targets':'Host’s targets')+'  ·  '+(randomRace?'Random builder':selectedRace.name);
+      list.innerHTML=editable ? plan().map(editRow).join('') : overview(plan(),false);
+      if (editable) syncEditor();
+    }
+    $('mission-note').textContent=live
+      ? 'Each completed mission earns one star for this match.'
+      : 'Tower numbers follow your starting builder. A shorter list uses its last tower. '+
+        (editable ? 'Saved goals apply to your matches and rooms you host.' : 'The host sets the goals for this room.');
+    if (!dialog.open) dialog.showModal();
+    $('mission-scroll').scrollTop=0;
+  }
+  function accept(rows) {
+    const next=normalize(rows);
+    const changed=JSON.stringify(next)!==JSON.stringify(mp.missionPlan);
+    mp.missionPlan=next;
+    if (changed && $('mission-dialog').open && $('mission-dialog').dataset.view==='lobby') open('lobby');
+  }
+  function setup() {
+    const dialog=$('mission-dialog'),list=$('mission-list');
+    document.addEventListener('click',event=>{
+      const button=event.target.closest?.('[data-missions]');
+      if (button) open(button.dataset.missions);
+    });
+    dialog.addEventListener('keydown',event=>event.stopPropagation());
+    $('mission-close').addEventListener('click',close);
+    list.addEventListener('click',event=>{
+      if (!event.target.closest('.mission-remove') || list.children.length<=1) return;
+      event.target.closest('li').remove();
+      syncEditor();
+    });
+    list.addEventListener('change',event=>{
+      if (!event.target.matches('[data-kind]')) return;
+      const kind=event.target.value;
+      event.target.closest('li').querySelector('.mission-target').innerHTML=targetField({kind,target:kinds[kind].target});
+    });
+    $('mission-add').addEventListener('click',()=>{
+      if (list.children.length>=LIMIT) return;
+      const last=Math.max(0,...Array.from(list.querySelectorAll('[data-wave]'),e=>Number(e.value)));
+      list.insertAdjacentHTML('beforeend',editRow({kind:'income',target:250,wave:Math.min(LAST_WAVE,last+1)}));
+      syncEditor();
+      list.lastElementChild.querySelector('[data-kind]').focus();
+      list.lastElementChild.scrollIntoView({block:'nearest'});
+    });
+    $('mission-reset').addEventListener('click',()=>{
+      list.innerHTML=defaults().map(editRow).join('');
+      syncEditor();
+      $('mission-scroll').scrollTop=0;
+    });
+    $('mission-form').addEventListener('submit',event=>{
+      event.preventDefault();
+      if (dialog.dataset.view==='live' || (mp.active && (mp.role==='guest' || mp.started))) return;
+      const rows=Array.from(list.children,row=>({
+        kind:row.querySelector('[data-kind]').value,
+        target:Number(row.querySelector('[data-target]').value),
+        wave:Number(row.querySelector('[data-wave]').value)
+      }));
+      profile.missionPlan=normalize(rows);
+      saveProfile();
+      close();
+      if (mp.active && mp.role==='host') mpBroadcastRoster();
+      showToast(`<b>Roster Wars missions saved</b><span>${rows.length} goal${rows.length===1?'':'s'} for your next match.</span>`);
+    });
+  }
+  return {setup,wire,accept,reset,built,income,clear,hud,button,close};
+})();
+
 function renderRosterPanel(root) {
   const key = rosterPanelKey();
   if (root.dataset.rosterKey !== key || !root.querySelector('.roster-panel')) {
@@ -5109,6 +5453,7 @@ function rosterSyncIncome(purse) {
   purse.income = Math.round(((purse.classicSendGoldEco || 0) + (purse.rosterWaveIncome || 0)
     + units.reduce((sum,unit)=>sum + rosterBaseIncome(unit),0)) * 1e6) / 1e6;
   purse.woodIncome = (purse.classicSendWoodEco || 0) + units.reduce((sum,unit)=>sum + rosterUnitWoodIncome(unit,purse.shrine),0);
+  Missions.income(purse);
 }
 function creditClassicSendIncome(purse, send, quantity = 1) {
   const gold = (send.income || 0) * quantity, wood = (send.woodIncome || 0) * quantity;
@@ -5375,7 +5720,7 @@ function rosterPanelMarkup() {
   const occupied = slots.filter(Boolean);
   const gold = occupied.reduce((sum,mob)=>sum+rosterBaseIncome(mob),0);
   const wood = occupied.reduce((sum,mob)=>sum+rosterUnitWoodIncome(mob,player.shrine),0);
-  return `<div class="roster-panel"><div class="roster-head"><strong>Roster sends</strong><small>${slots.length}/${ROSTER_MAX_SLOTS} slots unlocked · Deploys every ${ROSTER_PERIOD}s</small></div>
+  return `<div class="roster-panel"><div class="roster-head"><strong>Roster sends</strong><small>${slots.length}/${ROSTER_MAX_SLOTS} slots unlocked · Deploys every ${ROSTER_PERIOD}s</small>${Missions.button()}</div>
     <p class="roster-hint">Roster +${gold}g and +${wood} lumber / 10s · Waves +${player.rosterWaveIncome || 0}g / 10s</p>
     <div class="roster-slots">${buttons}</div>${body}${unlock}</div>`;
 }
@@ -5758,6 +6103,7 @@ function resetMatchState() {
   mp.fxOut = []; mp.fxSeatOut = {}; mp.seatFx = {}; mirrorFx = []; mpEffectSeat=null; mp.towerSig = '';
   spawnAllies();
   arenaInit();
+  Missions.reset();
   if (isRosterWars()) {
     for (const purse of [player,enemy,...allies,...Object.values(mp.arenaPlayers || {})]) rosterSlotsFor(purse);
   }
@@ -8097,6 +8443,10 @@ function updateTornado(tower,stats,dt) {
 }
 function updateTower(tower, dt) {
   if (underConstruction(tower)) return;   // still building — inert but blocks the maze
+  if (matchMode==='roster' && tower._missionTier!==tower.tier) {
+    tower._missionTier=tower.tier;
+    Missions.built(tower);
+  }
   /* A STAKE NEVER SHOOTS. Its inclusive core upgrades and one exclusive aura
      are handled here, then it returns before the firing code below. */
   if (towerDef(tower.raceId, tower.tier).special === 'bulwark') {
@@ -9118,6 +9468,7 @@ function awardRosterWave(half, waveNumber, leaked) {
     purse.gold += bonus;
     purse.rosterWaveResult = {serial:(purse.rosterWaveResult?.serial || 0)+1,wave:waveNumber,leaked,bonus};
     rosterSyncIncome(purse);
+    Missions.clear(purse,waveNumber);
     if (purse === player) showWaveGrade(waveNumber,leaked,bonus);
   }
 }
@@ -9217,6 +9568,7 @@ function payIncome() {
 function endMatch(result, broadcast = true) {
   if (matchOver) return;
   matchOver = true; battleRunning = false;
+  Missions.close();
   const banner = $('wave-banner');
   SFX.play(result === 'victory' ? 'victory' : 'defeat');
   if (result === 'victory') { banner.textContent = '★ VICTORY — THE ENEMY SHIP HAS FALLEN'; log('Victory! The rival force is out of lifeforce. Restart to run it back.'); }
@@ -9287,6 +9639,7 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
     ${(profile.streak > 1 || profile.bestStreak > 1) ? `<p class="summary-streak">🔥 streak ${profile.streak} · best ${profile.bestStreak} · ${profile.wins} wins</p>` : ''}
     ${newBadges.length ? `<div class="summary-badges">${newBadges.map((a) => `<span>${a.icon} ${a.name}</span>`).join('')}</div>` : ''}
     ${matchGrades.length ? `<div class="summary-grades">${matchGrades.map((g) => `<span class="grade-${g}">${g}</span>`).join('')}</div>` : ''}
+    ${Missions.button()}
     <button id="summary-again" class="action-button summary-rematch">↻ Rematch</button>
     <div class="summary-actions"><button id="summary-copy" class="ghost-button">🔗 Copy result</button><button id="summary-share" class="ghost-button">📸 Share</button><button id="summary-back" class="ghost-button">Change element</button></div>
   </div>`;
@@ -12770,8 +13123,10 @@ function hudContractReport() {
   return bad;
 }
 function renderHud() {
+  Missions.hud();
   $('gold-label').textContent = hudNum(player.gold);
-  $('income-label').textContent = hudSigned(goldIncomePerCycle(player.income));   // what you are actually paid, after diminishing returns
+  const payout = goldIncomePerCycle(player.income);
+  $('income-label').textContent = matchMode==='roster' && payout<10000 ? '+'+Number(payout.toFixed(3)) : hudSigned(payout);
   /* The countdown to the next payout. Only Classic ever showed it (it borrows
      #timer-label, which Skirmish needs for the wave clock), so in Skirmish gold
      simply jumped by an unexplained amount every 25 seconds and read as laggy.
@@ -12790,7 +13145,12 @@ function renderHud() {
   const lumberLabel = $('lumber-label');
   if (lumberLabel) lumberLabel.textContent = String(player.lumber);
   const woodIncomeLabel = $('wood-income-label');
-  if (woodIncomeLabel) woodIncomeLabel.textContent = `+${(player.woodIncome || 0).toFixed(2)}`;
+  if (woodIncomeLabel) {
+    const wood = player.woodIncome || 0;
+    // A single roster recruit earns 0.125. Showing 0.13 implies a higher mission might be met.
+    const digits = matchMode==='roster' && Math.abs(wood-Number(wood.toFixed(2)))>1e-9 ? 3 : 2;
+    woodIncomeLabel.textContent = '+'+wood.toFixed(digits);
+  }
   const playerCountLabel = $('player-count-label');
   if (playerCountLabel) playerCountLabel.textContent = `${seatsOn(PLAYER_HALF)}/${seatsOn(PLAYER_HALF) + seatsOn(ENEMY_HALF)}`;
   // keep economy buttons in step with live gold/lumber
@@ -13077,7 +13437,9 @@ function towerAction(kind) {
       const cost = weaponCost(t, tier);
       if (player.gold < cost) break;
       player.gold -= cost; spent += cost; t.invested = (t.invested || 0) + cost;
-      t.tier = tier; t.cooldown = 0; t.paintedId = null; if (towerDef(t.raceId,tier).special === 'targetpainter') { t.priority = 'first'; t.priorityLocked = false; } done += 1;
+      t.tier = tier; t.cooldown = 0;
+      Missions.built(t);
+      t.paintedId = null; if (towerDef(t.raceId,tier).special === 'targetpainter') { t.priority = 'first'; t.priorityLocked = false; } done += 1;
     }
     if (!done) { log(`Not enough gold — fitting the ${towerDef(fits[0].raceId, tier).name} costs ${weaponCost(fits[0], tier)}g.`); return; }
     towersVersion += 1;
@@ -13159,6 +13521,7 @@ function towerAction(kind) {
       }
       player.gold -= up.cost; t.invested = up.cost;   // old investment forfeit — the space premium
       t.tier += 1; t.tierAt = simTime;
+      Missions.built(t);
       { const was = t.blockMaxHp || 1, next = towerMaxHp(towerDef(t.raceId, t.tier), t.tier, t.level || 0);
         t.blockHp = Math.round((t.blockHp / was) * next); t.blockMaxHp = next; }
       done += 1; logUpgrade(t.tier);
@@ -15102,6 +15465,7 @@ function renderLobby(force) {
           <span>${r.symbol}</span><small>${r.name}</small></button>`).join('')}
         <button class="lb-race ${randomRace ? 'on' : ''}" data-lb-race="random" style="--race:#b9c4e4" title="Random element — decided when the match starts">
           <span>🎲</span><small>Random</small></button></div>
+      ${lobbyPhase && matchMode==='roster' ? `<button type="button" class="mission-link" data-missions="lobby" aria-haspopup="dialog"><span>★ Missions</span><small>${mp.active && mp.role==='guest'?'View host goals':'Set targets and waves'}</small></button>` : ''}
       ${mp.active ? `<p class="lb-room">Room <b>${escapeHTML(mp.code || '')}</b> · ${1 + Object.keys(mp.peers).length} connected${mp.role === 'host' ? ' · you are the host' : ' · the host starts the match'}</p>` : ''}
       ${mp.active && lobbyPhase ? `<button id="lb-consent" class="lb-ready" aria-pressed="${lobbyLocalReady()}">${lobbyReadyButtonText()}</button>`:''}
       <button id="lb-ready" class="lb-ready" ${mp.active && lobbyPhase && (mp.role!=='host' || !lobbyAllReady())?'disabled':''}>${!lobbyPhase?'Back to the board':mp.active?(mp.role==='host'?(lobbyAllReady()?'Start match':'Waiting for everyone to ready'):'Waiting for the host'):'Start match'}</button>
@@ -16019,7 +16383,7 @@ function mpReleaseSeat(sid) {
 function mpBroadcastRoster() {
   if (mp.role !== 'host') return;
   lobbyResetIfChanged();
-  const payload = { t:'roster', host:mp.sid, readyRevision:mp.lobbyRevision||0, readyPlayers:{...mp.lobbyReadyPlayers}, stateSeq:mp.lobbyStateSeq||0, readyAcks:{...mp.lobbyReadyAcks}, roster:mpRosterWire(), mode:mpModeNow(), lives:startingLives(), ts:Date.now() };
+  const payload = { t:'roster', host:mp.sid, readyRevision:mp.lobbyRevision||0, readyPlayers:{...mp.lobbyReadyPlayers}, stateSeq:mp.lobbyStateSeq||0, readyAcks:{...mp.lobbyReadyAcks}, roster:mpRosterWire(), mode:mpModeNow(), missions:Missions.wire(), lives:startingLives(), ts:Date.now() };
   mpSend(payload);
   mpPresence('host', payload);
   if (lobbyOpen()) renderLobby();
@@ -16154,7 +16518,7 @@ async function mpOpenRoom(join) {
   if (join && code.length < 3) return mpStatus('Enter the 4-character room code.');
   if (!code || code.length < 3) return mpStatus('Enter the room code your opponent shared.');
   if (mp.transport) mpLeave();
-  mp.sharedRequested=true;mp.sharedArena=false;
+  mp.sharedRequested=true;mp.sharedArena=false;mp.missionPlan=null;
   mp.code = code; mp.role = join ? 'guest' : 'host'; mp.ready = false; mp.oppReady = false; mp.started = false; mp.oppName = ''; mp.oppLives = null; mp.config = null; mp.lobbyReadyPlayers={}; mp.lobbySeen={}; mp.lobbyRevision=0; mp.lobbyFingerprint=''; mp.hostSid=null;mp.lobbyStateSeq=0;mp.lobbyReadyAcks={};mp.readyRequestSerial=0;mp.pendingReady=null;mp.startPacket=null;mp.startAcks={};mp.matchRoster=null;mp.matchId=null;
   // A new room starts from the selected format, never a previous match's roster.
   mp.active=false;mp.team=PLAYER_HALF;mp.seat=0;mp.peers={};
@@ -16225,7 +16589,7 @@ function mpOnMessage(msg) {
   mp.lastRecv = performance.now(); if (mp.dropped) { mp.dropped = false; showToast('<b>🔌 Opponent reconnected</b>'); }
   if (msg.ts && Date.now() - msg.ts > 90000) return;   // ignore a stale RETAINED beacon left on the broker by an old room
   if (msg.t === 'hello' && mp.role === 'host') {
-    if(mp.sharedRequested&&(msg.arena!==ARENA_PROTOCOL||msg.build!==RELEASE_TAG))return mpStatus('Both players must refresh to ROSTER WARS: CLASSIC SENDS before joining.');
+    if(mp.sharedRequested&&(msg.arena!==ARENA_PROTOCOL||msg.build!==RELEASE_TAG))return mpStatus('Both players must refresh to ROSTER WARS · MISSIONS 66 before joining.');
     if (mp.started) return;   // repeated knocks are fine; answer again until the match starts
     mp.oppName = cleanName(msg.name); mp.oppRace = msg.race;
     /* Seat the new arrival. Default is the host's OWN side if it has room —
@@ -16255,7 +16619,7 @@ function mpOnMessage(msg) {
     if (!mp.helloTimer || true) mpStartHelloLoop();   // keep re-offering config+ready until both start
     mpMaybeStart();
   } else if (msg.t === 'config' && mp.role === 'guest') {
-    if(mp.sharedRequested&&(msg.arena!==ARENA_PROTOCOL||msg.build!==RELEASE_TAG))return mpStatus('The host needs to refresh to ROSTER WARS: CLASSIC SENDS and create a new room.');
+    if(mp.sharedRequested&&(msg.arena!==ARENA_PROTOCOL||msg.build!==RELEASE_TAG))return mpStatus('The host needs to refresh to ROSTER WARS · MISSIONS 66 and create a new room.');
     mp.hostSid = msg.__from || msg.sid;
     window.clearInterval(mp.helloTimer);
     mp.oppName = cleanName(msg.name); mp.oppRace = msg.race; mp.config = { mode:msg.mode, lives:clampLives(msg.lives) };
@@ -16287,6 +16651,7 @@ function mpOnMessage(msg) {
       if (r && r.id !== selectedRace.id) { commitRace(r, true); if (randomRace) log(`🎲 Random element: <b>${r.name}</b>.`); } }
     if (msg.seed != null) pendingSeed = msg.seed >>> 0;
     if (msg.mode) { const s = document.getElementById('mode-select'); if (s) s.value = msg.mode; }
+    if (msg.mode==='roster') Missions.accept(msg.missions);
     if (msg.lives) { const s = document.getElementById('lives-select'); if (s && [...s.options].some((o) => o.value === String(msg.lives))) s.value = String(msg.lives); }
     if(!mpLockMatchRoster(msg.seed))return;
     mp.sharedArena=msg.arena===ARENA_PROTOCOL;
@@ -16396,7 +16761,7 @@ function lobbyHumans() {
   return [...ensureRoster().south,...roster.north].filter(s=>s.kind==='human' && s.sid).map(s=>s.sid);
 }
 function lobbyFingerprint() {
-  return JSON.stringify([mpRosterWire(),mpModeNow(),startingLives(),soloRules]);
+  return JSON.stringify([mpRosterWire(),mpModeNow(),startingLives(),soloRules,Missions.wire()]);
 }
 function lobbyAllReady() {
   const humans=lobbyHumans();
@@ -16429,7 +16794,7 @@ function lobbyPatchReady() {
 function lobbyReadyState() {
   return {t:'lobby-state',revision:mp.lobbyRevision||0,stateSeq:mp.lobbyStateSeq||0,
     players:{...mp.lobbyReadyPlayers},readyAcks:{...mp.lobbyReadyAcks},host:mp.sid,
-    roster:mpRosterWire(),mode:mpModeNow(),lives:startingLives()};
+    roster:mpRosterWire(),mode:mpModeNow(),missions:Missions.wire(),lives:startingLives()};
 }
 function lobbyAcceptState(msg) {
   const revision=msg.revision||0,seq=msg.stateSeq||0;
@@ -16440,6 +16805,7 @@ function lobbyAcceptState(msg) {
   mp.lobbyReadyAcks={...msg.readyAcks};
   if(mp.pendingReady && (mp.lobbyReadyAcks[mp.sid]||0)>=mp.pendingReady.seq) mp.pendingReady=null;
   if(msg.mode) {const s=$('mode-select');if(s)s.value=msg.mode;}
+  if (msg.mode==='roster') Missions.accept(msg.missions);
   if(msg.lives) {const s=$('lives-select');if(s&&[...s.options].some(o=>o.value===String(msg.lives)))s.value=String(msg.lives);}
   mp.lobbySeen=mp.lobbySeen||{};lobbyHumans().forEach(id=>mp.lobbySeen[id]=Date.now());
   renderLobby();lobbyPatchReady();
@@ -16524,7 +16890,7 @@ function mpHostStart() {
     if (mp.peers[seat.sid]) mp.peers[seat.sid].raceId = r.id;
     if (seat.sid === mp.sid) { commitRace(r); log(`🎲 Random element: <b>${r.name}</b>.`); }
   }
-  mp.startPacket={t:'go',seed,readyRevision:mp.lobbyRevision,readyPlayers:{...mp.lobbyReadyPlayers},readyAcks:{...mp.lobbyReadyAcks},roster:mpRosterWire(),mode:mpModeNow(),lives:startingLives(),ts:Date.now()};
+  mp.startPacket={t:'go',seed,readyRevision:mp.lobbyRevision,readyPlayers:{...mp.lobbyReadyPlayers},readyAcks:{...mp.lobbyReadyAcks},roster:mpRosterWire(),mode:mpModeNow(),missions:Missions.wire(),lives:startingLives(),ts:Date.now()};
   if(mp.sharedRequested){mp.startPacket.arena=ARENA_PROTOCOL;mp.sharedArena=true;}
   if(!mpLockMatchRoster(seed))return;
   mp.startAcks={};mp.startSentAt=Date.now();mpSend(mp.startPacket);
@@ -17336,8 +17702,12 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-18-sandstorm-dust';
+const RELEASE_TAG = '2026-12-18-roster-missions';
 const RELEASE_NOTES = [
+  { date:'2026-12-18', title:'Roster Wars missions', items:[
+    'Choose Missions before starting to set tower, income, reserve and Shrine goals. In multiplayer the host sets the targets.',
+    'Open Roster during a match to track your stars. Hold reserves through the wave clear. Income and completed towers count immediately.'
+  ]},
   { date:'2026-12-18', title:'Sandstorm dust', items:['Sandstorm keeps the floating grains and light dust haze inside its radius. The curved wind lines are gone.']},
   { date:'2026-12-18', title:'Quake ripples', items:['Cross Quake waves to amplify damage. Head-on arcs break and stun nearby mobs. Bring three or four waves together for Seismic Convergence. Waves still stop at the river.']},
   { date:'2026-12-18', title:'Quake at the river', items:['Quake waves stop at the near riverbank and keep spreading over land. Mobs in the river are safe from Quake.']},
@@ -18432,6 +18802,7 @@ window.addEventListener('beforeunload', () => { if (mp.transport) mpSend({ t:'by
 setupMapZoom();
 setupRivalStrip();
 setupBoltPreview(); setupRackDelegate(); setupBuildChoices();
+Missions.setup();
 setupPanicReset();
 document.getElementById('team-select')?.addEventListener('change', renderTeamRoster);
 renderRaceCards();

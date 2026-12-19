@@ -1,3 +1,9 @@
+## 2026-12-18 — Roster Wars missions 66
+
+- Choose Missions before starting to edit the six opening goals, add more, or change a deadline. In multiplayer the host sets the goals. Changing them resets Ready.
+- Check Roster → Missions for your own progress and the post-match summary for results. A finished tower or income milestone counts immediately. Reserve goals check your balance when your side clears the named wave, after its payout.
+- Each completed mission earns one star on the match recap. The normal wave rewards and economy are unchanged.
+
 ## 2026-12-18 — Sandstorm dust 65
 
 - Sandstorm keeps the floating grains and light dust haze inside its radius. The curved wind lines are gone.
