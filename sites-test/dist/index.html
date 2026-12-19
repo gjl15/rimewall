@@ -1851,7 +1851,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">QUAKE RIVER 63</div>
+          <div class="version-pill">QUAKE RIPPLES 64</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2184,7 +2184,7 @@ const trio = (() => {
       ['Quicksand',65,27,2,6,'Slow and trap ground mobs. Delays takeoff. Quakes liquefy these pools.'],
       ['Sandstorm',125,6,.3,9,'Erodes air and ground. 15 hits ground a flier for 3 path cells.'],
       ['Seismic Eruption',275,270,3,6,'Launches mobs, opens vents along fissures and sends two delayed shocks.'],
-      ['Quake',500,350,5,50,'Waves spread over land and stop at the river. Collisions launch, stun or knock down.']
+      ['Quake',500,350,5,50,'Waves stop at the river. Crossings amplify damage. Head-on arcs cancel and stun. Converge 3 or 4 waves for a larger burst.']
     ],
     wood:[
       ['Thorn Tree',5,10,.95,3,'Thorns burst within 3 cells, then pierce 2 more. Strongest near the tree.'],
@@ -2382,8 +2382,47 @@ const trio = (() => {
       ctx.stroke();
     }
   }
+  function drawQuake(ctx,e,k){
+    ctx.translate(e.x*CELL,e.y*CELL);
+    ctx.scale(1,quakeBankTop(e.y)===NORTH_TOP?-1:1);
+    ctx.lineCap='round';
+    const still=rmReduced(),fade=1-k*k;
+    if(e.shape==='quakeImpact'){
+      const u=still?1:Math.min(1,k*3),r=e.radius*CELL*u;
+      ctx.strokeStyle='#ffdc9b';ctx.lineWidth=1.4;
+      ctx.globalAlpha=.65*fade;ctx.beginPath();
+      for(let i=0;i<5+e.bend;i++){
+        const a=i*2*Math.PI/(5+e.bend),dx=r*Math.cos(a),dy=r*Math.sin(a),s=i%2?1:-1;
+        ctx.moveTo(0,0);ctx.lineTo(dx*.33-dy*.14*s,dy*.33+dx*.14*s);
+        ctx.lineTo(dx*.55+dy*.07*s,dy*.55-dx*.07*s);
+        ctx.lineTo(dx,dy);
+      }
+      ctx.stroke();ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);
+      ctx.globalAlpha=.42*fade;ctx.strokeStyle='#fff3cc';ctx.stroke();
+      return;
+    }
+    const r=e.radius*k*CELL,bands=e.bands||[0,360,1];
+    function ring(radius,alpha,width){
+      if(radius<=0)return;
+      ctx.strokeStyle=e.color;ctx.lineWidth=width;
+      for(let i=0;i<bands.length;i+=3){
+        ctx.beginPath();ctx.globalAlpha=alpha*bands[i+2]*fade;
+        ctx.arc(0,0,radius,(bands[i]-.5)*degree,(bands[i+1]-.5)*degree);ctx.stroke();
+      }
+    }
+    if(!still)ring(r-CELL*.48,.21,1);
+    ring(r,.74,1.7);
+    if(!still&&e.peaks?.length&&r>0){
+      const span=Math.min(.25,.33*CELL/r);
+      ctx.strokeStyle='#fff4d0';ctx.globalAlpha=.9*fade;ctx.lineWidth=2.6;
+      for(const angle of e.peaks){
+        ctx.beginPath();ctx.arc(0,0,r,angle*degree-span,angle*degree+span);ctx.stroke();
+      }
+    }
+  }
   function draw(ctx,e,remain,painted){
     const k=1-Math.min(1,remain/e.life),x=e.x*CELL,y=e.y*CELL;
+    if(e.shape==='front'||e.shape==='quakeImpact')return drawQuake(ctx,e,k);
     if(e.shape==='seismic')return drawSeismic(ctx,e,k,painted);
     if(e.shape==='sandstorm')return drawSandstorms(ctx,[e]);
     if(e.shape?.startsWith('wood'))return drawWood(ctx,e,k);
@@ -2394,13 +2433,13 @@ const trio = (() => {
       ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();
       ctx.beginPath();ctx.ellipse(x+k*dx,y+k*dy,4,2,Math.atan2(dy,dx),0,Math.PI*2);ctx.fill();
     }else{
-      const r=e.radius*CELL*(e.shape==='pool'?1:e.shape==='front'?k:.15+.85*k);
+      const r=e.radius*CELL*(e.shape==='pool'?1:.15+.85*k);
       ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.globalAlpha*=.14;
       if(e.shape==='pool'){ctx.globalAlpha*=3;for(let i=1;i<4;i++){ctx.beginPath();ctx.ellipse(x,y,r*i/4,r*i/5,k+i,0,Math.PI*2);ctx.stroke()}}
     }
   }
-  let groups,cracks,pools,waves,jobs,locks,armed;
-  function reset(){groups=new Map();cracks=[];pools=[];waves=[];jobs=[];locks=new Map();armed=new Map()}
+  let groups,cracks,pools,waves,contacts,jobs,locks,armed;
+  function reset(){groups=new Map();cracks=[];pools=[];waves=[];contacts=[];jobs=[];locks=new Map();armed=new Map()}
   reset();
   function group(t){
     const key=seat(t);
@@ -2521,8 +2560,7 @@ const trio = (() => {
       }
       erupt(false);later(t,1,()=>erupt(true));later(t,2,()=>erupt(true));
     }else{
-      const radius=Math.hypot(COLS,ROWS/2);
-      waves.push({t,a,d,r:0,seen:new Set(),radius});fx(t,a,radius,'#ffc675',radius/5,null,'front');
+      launchQuake(t,a,d);
     }
     if(!c.air&&c.hp>0&&t.tier!==1&&t.tier!==5)resolveElementHit(c,t,s,{tremor:t.tier===0});
   }
@@ -2555,27 +2593,209 @@ const trio = (() => {
       if(!j.lines.every(l=>cracks.includes(l)))armed.delete(k);
       else if(j.at<=simTime)quakeEvent(j);
     }
-    waves=waves.filter(w=>active(w.t)&&w.r<w.radius);
+    advanceQuakes(dt);
+  }
+  // Store directions relative to the bank. The arena mirrors Y for a north
+  // guest, so an angle measured toward home has the same meaning on both clients.
+  const quakeSpeed=5, quakeWindow=.16, degree=Math.PI/180;
+  const direction=(w,p)=>Math.atan2((p.y-w.a.y)*w.sign,p.x-w.a.x)/degree;
+  const heading=(w,p)=>(Math.round(direction(w,p))+360)%360;
+  const powerAt=(w,r)=>w.d*(r>=10?.5:r>=5?.75:1);
+  function launchQuake(t,a,d){
+    const radius=Math.hypot(COLS,ROWS/2),life=radius/quakeSpeed,bank=quakeBankTop(a.y);
+    const art={kind:'trio',shape:'front',x:a.x,y:a.y,radius,life,until:simTime+life,
+      color:'#ffc675',mapSeatKey:mpTowerSeatKey(t),peaks:[]};
+    const w={t,a,d,r:0,bank,sign:bank===NORTH_TOP?-1:1,radius,art,seen:new Set(),paid:new Set()};
+    for(const b of waves){
+      if(b.t===t||b.bank!==bank)continue;
+      const span=dist(a,b.a);
+      // Equal speeds: a ring born inside an older ring cannot catch it.
+      if(span<=b.r+1e-7)continue;
+      const dx=b.a.x-a.x,dy=b.a.y-a.y,base=span*span-b.r*b.r;
+      contacts.push({w,b,span,delta:b.r,ux:dx/span,uy:dy/span,next:0,
+        fromW:{dx,dy,delta:b.r,base},fromB:{dx:-dx,dy:-dy,delta:-b.r,base}});
+    }
+    waves.push(w);pushFx(art);
+  }
+  function transmission(w,p,r){
+    if(!w.cuts||!r)return 1;
+    const obstacle=w.loss[heading(w,p)];
+    if(!obstacle)return 1;
+    // The visible gap is sampled in degrees. For damage, solve the exact
+    // intersection distance on this ray, preserving full power at contact.
+    const {dx,dy,delta,base}=obstacle;
+    const twice=2*((p.x-w.a.x)*dx+(p.y-w.a.y)*dy+r*delta);
+    if(twice<=base+1e-7)return 1;
+    const at=r*base/twice,cosine=1-base/(2*at*(at+delta));
+    if(cosine<=-Math.sqrt(3)/2+1e-8)return 0;
+    return cosine<=-Math.SQRT1_2+1e-8 ? .5 : 1;
+  }
+  function cutArc(w,p,obstacle,partial){
+    const i=heading(w,p);
+    if(!w.cuts){w.cuts=new Int8Array(360);w.loss=[]}
+    if(w.cuts[i]>0||partial&&w.cuts[i])return;
+    w.cuts[i]=partial?-1:1;
+    w.loss[i]=obstacle;w.dirty=true;
+  }
+  function syncArcs(w){
+    if(!w.dirty)return;
+    // Only visible runs go on the wire. No per-ray geometry in snapshots.
+    const bands=[];
+    for(let i=0;i<360;){
+      const state=w.cuts[i],start=i++;
+      while(i<360&&w.cuts[i]===state)i++;
+      if(state<=0)bands.push(start,i,state===0?1:.5);
+    }
+    w.art.bands=bands;w.dirty=false;
+  }
+  function onLand(w,p){
+    return p.x>=0&&p.x<COLS&&p.y>=w.bank&&p.y<w.bank+HALF_ROWS;
+  }
+  // At an intersection of two expanding circles, the difference of their
+  // radii is fixed. Sweep the first 45 degrees away from head-on in 1-degree
+  // steps so even a short-lived collision is detected between simulation ticks.
+  function meet(q,bursts){
+    const {w,b,span,delta,ux,uy}=q;
+    if(w.spent||b.spent)return false;
+    const sum=w.r+b.r;
+    if(sum+1e-7<span)return true;
+    const base=q.fromW.base;
+    const point=(s,side)=>{
+      const along=(span*span-s*delta)/(2*span);
+      const h=side*Math.sqrt(Math.max(0,(s*s-span*span)*base))/(2*span);
+      return {x:w.a.x+ux*along-uy*h,y:w.a.y+uy*along+ux*h};
+    };
+    while(q.next<=45){
+      const angle=q.next,cs=Math.cos(angle*degree/2);
+      const s=Math.sqrt(delta*delta+base/(cs*cs));
+      if(s>sum+1e-7)break;
+      const ra=(s-delta)/2,rb=(s+delta)/2;
+      for(const side of angle===0?[0]:[-1,1]){
+        const p=point(s,side);
+        if(!onLand(w,p)||!transmission(w,p,ra)||!transmission(b,p,rb))continue;
+        if(!angle)bursts.push({p,w,b,lag:w.r-ra});
+        cutArc(w,p,q.fromW,angle>30);cutArc(b,p,q.fromB,angle>30);
+      }
+      q.next++;
+    }
+    // The two bright intersections travel away from the initial impact.
+    if(q.next>30&&w.art.peaks.length<24){
+      let visible=false;
+      for(const side of [-1,1]){
+        const p=point(sum,side);
+        if(!onLand(w,p))continue;
+        visible=true;
+        if(transmission(w,p,w.r)&&transmission(b,p,b.r))w.art.peaks.push(heading(w,p));
+      }
+      if(!visible&&q.next>45&&delta===0)return false;
+    }
+    return true;
+  }
+  function quakeStun(c,seconds){
+    if(c.boss||c.air||c.hp<=0||c._quakeImmune>simTime)return;
+    control(c,seconds,'stun');
+    c._quakeImmune=c.stunUntil+2;
+  }
+  function quakeNumber(c,damage,tint,tower){
+    // Sum the actual post-armor hits once, without rounding the components.
+    let label=c._quakeNumber;
+    if(!label||simTime-label._start>quakeWindow+1e-7){
+      label=c._quakeNumber={kind:'num',serif:true,x:c.x,y:c.y-.74,color:'#ffdc99',...tint,
+        _start:simTime,_total:0,mapSeatKey:mpTowerSeatKey(tower)};
+      pushFx(label);
+    }
+    label._total+=damage;label.text=String(Math.round(label._total));label.until=simTime+.6;
+  }
+  function quakeBonus(c,source,amount,stun){
+    // Bonus damage does not grant a second rank hit or roll another Mist crit.
+    applyDamage(c,amount,source,false,{waterCritHandled:true,quakeNumber});
+    if(stun)quakeStun(c,stun);
+  }
+  function burstGroup(event){
+    const {p,w,b,lag}=event;
+    const members=[],sources=new Set();
+    let damage=0;
+    function include(u){
+      if(sources.has(u.t)||u.bank!==w.bank)return;
+      const r=dist(u.a,p);
+      if(Math.abs(u.r-lag-r)>quakeWindow*quakeSpeed+1e-7)return;
+      const strength=transmission(u,p,r);
+      if(!strength)return;
+      sources.add(u.t);members.push(u);damage+=strength*powerAt(u,r);
+    }
+    include(w);include(b);
+    for(const u of waves)if(u!==w&&u!==b)include(u);
+    return {p,w,members,damage};
+  }
+  function detonate({p,w,members,damage}){
+    const n=Math.min(4,members.length);
+    if(n<2)return;
+    const radius=n-1,stun=n===4?2:n===3?1.75:1.25;
+    fx(w.t,p,radius,'#ffda88',.52,null,'quakeImpact',n);
+    if(n>=3)elementFx('SEISMIC CONVERGENCE',{x:p.x,y:p.y-1.1},w.t);
+    for(const c of mobs(w.t,p,radius)){
+      if(!onLand(w,c)||members.some(u=>u.paid.has(c.id)))continue;
+      for(const u of members)u.paid.add(c.id);
+      quakeBonus(c,w.t,damage*(n-1)*.25,stun);
+    }
+  }
+  function crossingBonus(c,hits){
+    const live=hits.filter(h=>!h.paid.has(c.id)&&simTime-h.at<=quakeWindow+1e-7);
+    if(live.length<2)return;
+    // Resolve the widest pair first, independent of tower insertion order.
+    let angle=-1,a,b;
+    for(let i=0;i<live.length;i++)for(let j=0;j<i;j++){
+      const x=live[i],y=live[j];
+      if(x.t===y.t)continue;
+      const diff=Math.abs(x.dir-y.dir);
+      const spread=Math.min(diff,360-diff)+1e-8;
+      if(spread>angle){angle=spread;a=x;b=y}
+    }
+    if(!a)return;
+    a.paid.add(c.id);b.paid.add(c.id);
+    const scale=angle<45 ? .15 : angle<90 ? .2 : .25;
+    const stun=angle<90 ? 0 : angle<135 ? .75 : angle<150 ? 1 : 1.25;
+    quakeBonus(c,a.t,(a.d+b.d)*scale,stun);
+    if(angle>=45&&angle<90)elementSlow(c,30,1.5);
+  }
+  function advanceQuakes(dt){
+    if(!waves.length)return;
     for(const w of waves){
-      w.r+=5*dt;
-      const bank=quakeBankTop(w.a.y);
-      for(const j of armed.values())if(quakeBankTop(j.p.y)===bank&&seat(w.t)===seat(j.t)&&Math.abs(dist(w.a,j.p)-w.r)<.5)quakeEvent(j);
-      for(const c of mobs(w.t,w.a,w.r+.35)){
-        if(quakeBankTop(c.y)!==bank)continue;
-        const r=dist(c,w.a);if(r<w.r-5*dt-.45||w.seen.has(c.id))continue;
-        w.seen.add(c.id);resolveElementHit(c,w.t,towerLiveStats(w.t),{tremor:true});withHitCredit(w.t,new Set(),()=>hit(w.t,c,w.d*(r>=10?.5:r>=5?.75:1)));
-        const prev=c._front;
-        if(prev&&prev.t!==w.t&&simTime-prev.at<=.16&&!(c._collision>simTime)){
-          const cosine=((c.x-w.a.x)*(c.x-prev.a.x)+(c.y-w.a.y)*(c.y-prev.a.y))/Math.max(.001,r*dist(prev.a,c));
-          if(cosine<.96){
-            c._collision=simTime+2;
-            control(c,cosine<-.92?1.25:Math.abs(cosine)<.2?1.5:1,cosine<-.92?'up':Math.abs(cosine)<.2?'stun':'down');
-            elementFx('INTERFERENCE',c,w.t,1.2);
-          }
-        }
-        c._front={t:w.t,a:w.a,at:simTime};
+      w.spent=!active(w.t)||w.t.tier!==5||w.r>=w.radius;
+      if(w.spent){w.art.until=simTime;continue}
+      w.art.peaks.length=0;w.prev=w.r;w.r+=quakeSpeed*dt;
+    }
+    waves=waves.filter(w=>!w.spent);
+    const bursts=[],struck=new Set();
+    contacts=contacts.filter(q=>meet(q,bursts));
+    for(const w of waves){
+      syncArcs(w);
+      for(const j of armed.values()){
+        const r=dist(w.a,j.p);
+        if(onLand(w,j.p)&&seat(w.t)===seat(j.t)&&r<=w.r+1e-7&&r>=w.prev-.45&&transmission(w,j.p,r))quakeEvent(j);
+      }
+      for(const c of creeps){
+        if(c.hp<=0||c.air||c.half!==halfOfRow(w.t.r)||!onLand(w,c)||w.seen.has(c.id))continue;
+        const r=dist(c,w.a);
+        if(r>w.r+1e-7||r<w.prev-.45)continue;
+        w.seen.add(c.id);
+        const d=powerAt(w,r)*transmission(w,c,r);
+        if(!d)continue;
+        resolveElementHit(c,w.t,towerLiveStats(w.t),{tremor:true});
+        withHitCredit(w.t,new Set(),()=>applyDamage(c,d,w.t,false,{quakeNumber}));
+        if(c.hp<=0)continue;
+        const hits=c._quakeHits=(c._quakeHits||[]).filter(h=>simTime-h.at<=quakeWindow+1e-7);
+        hits.push({t:w.t,paid:w.paid,at:simTime,d,dir:direction(w,c)});
+        struck.add(c);
       }
     }
+    // A four-way impact can contain two opposite pairs. Pay and paint it once.
+    const emitted=[];
+    for(const event of bursts.map(burstGroup).sort((a,b)=>b.members.length-a.members.length)){
+      if(emitted.some(e=>dist(e.p,event.p)<.5&&e.members.includes(event.w)))continue;
+      detonate(event);emitted.push(event);
+    }
+    for(const c of struck)if(c.hp>0)crossingBonus(c,c._quakeHits);
   }
   function sand(c,dt){
     if(c.air)return;
@@ -6337,7 +6557,8 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     const floor = Math.max(6, creep.maxHp * .004);
     // a resisted hit reads slate and wears a shield; an ordinary one is unchanged
     const tint = resisted ? { color:'#8fa0bd', resist:true } : {};
-    if (dmg >= floor) pushFx({ kind:'num', x:creep.x, y:creep.y - .4, text:String(Math.round(dmg)), until:simTime + .5, serif:true, ...tint });
+    if (opts?.quakeNumber) opts.quakeNumber(creep,dmg,tint,tower);
+    else if (dmg >= floor) pushFx({ kind:'num', x:creep.x, y:creep.y - .4, text:String(Math.round(dmg)), until:simTime + .5, serif:true, ...tint });
     else {
       creep.dmgShown = (creep.dmgShown || 0) + dmg;
       if (creep.dmgShown >= floor) {
@@ -6719,8 +6940,7 @@ function elementFx(name, creep, tower, radius = 0) {
   const color = races[race]?.color || '#fff';
   const mapSeatKey = mp.active ? mpTowerSeatKey(tower) : null;
   pushFx({kind:'num',x:creep.x,y:creep.y-.7,text:name,color,until:simTime+.7,mapSeatKey});
-  if (radius) pushFx({kind:'pulse',x:creep.x,y:creep.y,radius,color,until:simTime+.4,mapSeatKey,
-    ...(name==='INTERFERENCE'?{shape:'quakeImpact'}:{})});
+  if (radius) pushFx({kind:'pulse',x:creep.x,y:creep.y,radius,color,until:simTime+.4,mapSeatKey});
   mpEmit([FX_SYNERGY,r2(creep.x),r2(creep.y),race,name,radius],mapSeatKey);
 }
 function elementTickFx(name,creep,tower) {
@@ -9568,8 +9788,7 @@ function simulate(dt) {
     if(!mpWithEffectSeat(mp.active?mpTowerSeatKey(projectile.tower):null,()=>updateProjectile(projectile,dt)))projectiles.splice(i,1);
   }
   if (projectiles.length > 360) projectiles.splice(0, projectiles.length - 360);   // endless perf cap
-  for (let i = effects.length - 1; i >= 0; i -= 1) if (effects[i].until <= simTime) effects.splice(i, 1);
-  if (effects.length > 140) effects.splice(0, effects.length - 140);
+  trimCombatEffects();
   // survival: nobody on the north half. In a room the north half is only real
   // on the host, and only when the other side is computers.
   if (matchMode !== 'survival' && (!mp.active || mpHostRunsBots()) && (!arenaActive() || rosterSeats(ENEMY_HALF)[0]?.kind==='ai')) updateEnemyAI(dt);
@@ -10637,6 +10856,20 @@ function pushFx(effect) {
   if (effect && particlesOff() && !FX_ALWAYS.has(effect.kind)) return;
   if(mp.active && effect && !effect.mapSeatKey)effect.mapSeatKey=mpEffectSeat || mpMySeatKey();
   effects.push(effect);
+}
+function trimCombatEffects(){
+  // Arena snapshots keep the last 100 effects. Put long-lived Quake fronts
+  // after transient sparks so the guest sees the same missing arcs as the host.
+  const fronts=[];
+  let count=0;
+  for(const e of effects){
+    if(e.until<=simTime)continue;
+    if(e.shape==='front')fronts.push(e);
+    else effects[count++]=e;
+  }
+  effects.length=count;
+  for(const e of fronts)effects.push(e);
+  if(effects.length>140)effects.splice(0,effects.length-140);
 }
 function rmReduced() {
   return (typeof profile !== 'undefined' && profile && profile.reduceMotion)
@@ -11983,7 +12216,7 @@ function drawCombatArt(ctx,seatKey){
     if((seatKey&&e.mapSeatKey&&e.mapSeatKey!==seatKey)||e.startAt>simTime||e.until<=simTime)continue;
     if(e.kind==='num'){labels.push(e);continue}
     if(e.kind==='trio'||e.kind==='pulse'||e.kind==='watermist'){
-      const key=[e.kind,e.shape,e.x,e.y,e.x2,e.y2,e.radius,e.color,e.bend].join('/');
+      const key=[e.kind,e.shape,e.x,e.y,e.x2,e.y2,e.radius,e.color,e.bend,e.shape==='front'?e.until:''].join('/');
       if(seen.has(key))continue;
       seen.add(key);
     }
@@ -17109,8 +17342,9 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-18-quake-river';
+const RELEASE_TAG = '2026-12-18-quake-ripples';
 const RELEASE_NOTES = [
+  { date:'2026-12-18', title:'Quake ripples', items:['Cross Quake waves to amplify damage. Head-on arcs break and stun nearby mobs. Bring three or four waves together for Seismic Convergence. Waves still stop at the river.']},
   { date:'2026-12-18', title:'Quake at the river', items:['Quake waves stop at the near riverbank and keep spreading over land. Mobs in the river are safe from Quake.']},
   { date:'2026-12-18', title:'Sandstorm', items:['Sandstorms share one field of windblown sand. Combat effects are more translucent, overlapping Seismic Waves share cells and damage numbers stay clear.']},
   { date:'2026-12-18', title:'Seismic Wave', items:['Seismic Wave traces 13 cells outward with translucent outlines. Overlapping pulses at the same center share one animation. Combat timing is unchanged.']},

@@ -232,3 +232,112 @@ test('Quake ring and interference pulse use the correct shoreline on opposing cl
     }return rows})()`),[['front',0,true],['front',0,true],['quakeImpact',0,true]]);
  }
 });
+
+test('Quake bands use the true angle, including both sides of every threshold',()=>{
+ const result=play(`
+   const rows=[];
+   for(const angle of [44.99,45,89.99,90,134.99,135,149.99,150,180]){
+     simTime=0;trio.reset();creeps.length=effects.length=0;towers.clear();
+     const offset=4/Math.tan(angle*Math.PI/360),d=Math.hypot(4,offset);
+     const c=testCreep(x,y+offset);
+     fire(put('earth',5,-4));fire(put('earth',5,4));
+     while(simTime+1e-7<d/5)tick(.01);
+     const slow=c.windSlows?.[0];
+     rows.push([Math.round((1e6-c.hp)/(700*(d>=10?.5:d>=5?.75:1))*100),
+       Math.max(0,Math.round((c.stunUntil-simTime)*100)),slow?.pct||0,slow?Math.round((slow.until-simTime)*100):0]);
+   }return rows`);
+ assert.deepEqual(result,[[115,0,0,0],[120,0,30,150],[120,0,30,150],[125,75,0,0],
+   [125,75,0,0],[125,100,0,0],[125,100,0,0],[125,125,0,0],[125,125,0,0]]);
+});
+
+test('Empty collision removes the inward arcs, weakens the shoulders and leaves the outer ring intact',()=>{
+ for(const dt of [.01,.05,.1])assert.deepEqual(play(`
+   const outer=testCreep(x-9,y);
+   fire(put('earth',5,-4));fire(put('earth',5,4));
+   for(let i=0;i<Math.round(.9/${dt});i++)tick(${dt});
+   const burst=effects.find(e=>e.shape==='quakeImpact');
+   const [gap,shoulder,clear]=[0,19,27].map(deg=>testCreep(x-4+7*Math.cos(deg*Math.PI/180),y+7*Math.sin(deg*Math.PI/180)));
+   for(let i=0;i<Math.round(.7/${dt});i++)tick(${dt});
+   return [burst.x-x,burst.y-y,burst.radius,...[outer,gap,shoulder,clear].map(c=>1e6-c.hp),
+     effects.some(e=>e.shape==='front'&&e.peaks?.length>0)]`),[0,0,1,262.5,0,131.25,262.5,true]);
+});
+
+test('Two to four Quakes cause one midpoint burst, with post-falloff damage and no boss stun',()=>{
+ for(const [n,damage,duration] of [[2,875,1.25],[3,1575,1.75],[4,2450,2]]){
+  for(const reverse of [true,false]){
+   assert.deepEqual(play(`
+     const c=testCreep(x,y),boss=testCreep(x,y,{boss:true}),air=testCreep(x,y,{air:true});
+     const points=[[-4,0],[4,0],[0,4],[0,-4]].slice(0,${n});
+     for(const [a,b] of ${reverse}?points.reverse():points)fire(put('earth',5,a,b));
+     for(let i=0;i<16;i++)tick();
+     const bursts=effects.filter(e=>e.shape==='quakeImpact'&&e.x===x&&e.y===y);
+     return [1e6-c.hp,1e6-boss.hp,1e6-air.hp,boss.stunUntil,Math.round(100*(c.stunUntil-simTime)),bursts.map(e=>e.radius)]
+   `),[damage,damage,0,0,duration*100,[n-1]]);
+  }
+ }
+ assert.equal(play(`
+   const m=testCreep(x,y);
+   fire(put('earth',5,-6));fire(put('earth',5,6));for(let n=0;n<24;n++)tick();
+   return 1e6-m.hp`),656.25);
+});
+
+test('A delayed launch shifts the collision by half the head start and disabling particles preserves damage',()=>{
+ for(const off of [false,true])assert.deepEqual(play(`
+   profile.noParticles=${off};
+   const m=testCreep(x+1,y);
+   fire(put('earth',5,-4));for(let i=0;i<8;i++)tick();
+   fire(put('earth',5,4));for(let i=0;i<12;i++)tick();
+   const burst=effects.find(e=>e.shape==='quakeImpact');
+   return [1e6-m.hp,burst?burst.x-x:null,Math.round(100*(m.stunUntil-simTime))]`),[765.625,off?null:1,125]);
+});
+
+test('Two seconds of immunity after a Quake stun block repeat control, not damage',()=>{
+ assert.deepEqual(play(`
+   const start=simTime,m=testCreep(x,y),a=put('earth',5,-2),b=put('earth',5,2);
+   function volley(){
+     fire(a);fire(b);for(let i=0;i<8;i++)tick();
+     return [Math.round((m.stunUntil-start)*100),1e6-m.hp];
+   }
+   const first=volley();for(let i=0;i<48;i++)tick();
+   const second=volley();for(let i=0;i<3;i++)tick();
+   return [first,second,volley()]`),[[165,875],[165,1750],[500,2625]]);
+});
+
+test('A busy shared arena preserves missing arcs, moving peaks and the home direction on the opponent screen',async()=>{
+ const {host,guest,flush}=await fundedArena('south',true);
+ host.run(`
+   effects.length=0;creeps.length=0;
+   testCreep(7.5,SOUTH_TOP+8.5);
+   for(const row of [SOUTH_TOP+4,SOUTH_TOP+12]){
+     const t=makeTower(row,7,'earth',5,'player');
+     t.mapSeatKey='south:0';t.buildUntil=0;t.cooldown=0;towers.set(t.key,t);updateTower(t,.01);
+   }
+   for(let i=0;i<24;i++){simTime+=.05;trio.tick(.05)}
+   for(let i=0;i<200;i++)pushFx({kind:'impact',x:7,y:SOUTH_TOP+5,until:simTime+.2});
+   trimCombatEffects();arenaBroadcast(true)`);
+ flush();
+ const trace=`(()=>{
+   const fronts=effects.filter(e=>e.shape==='front');
+   const flips=[];
+   for(const e of fronts){
+     const ctx=new Proxy({scale(x,y){flips.push(y)}},{get:(o,k)=>o[k]??(()=>{})});
+     drawEffect(ctx,e);
+   }
+   return [fronts.map(e=>[e.bands,e.peaks]),flips]
+ })()`;
+ const [local,localFlips]=host.value(trace),[remote,remoteFlips]=guest.value(trace);
+ assert.equal(local.length,2);
+ assert.deepEqual(remote,local);
+ assert.ok(local.every(([bands])=>bands.includes(.5)));
+ assert.ok(local.some(([,peaks])=>peaks.length===2));
+ assert.deepEqual(localFlips,[1,1]);assert.deepEqual(remoteFlips,[-1,-1]);
+});
+
+test('One Quake readout includes both actual hits and bonus without granting bonus rank credit',()=>{
+ for(const armor of [0,10])assert.deepEqual(play(`
+   const m=testCreep(x,y,{armor:${armor}}),a=put('earth',5,-4),b=put('earth',5,4);
+   fire(a);fire(b);for(let i=0;i<16;i++)tick();
+   const nums=effects.filter(e=>e.kind==='num'&&e.serif);
+   return [nums.length,Number(nums[0].text)===Math.round(1e6-m.hp),a.landedHits,b.landedHits]
+ `),[1,true,1,1]);
+});

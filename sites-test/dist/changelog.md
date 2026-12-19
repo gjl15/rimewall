@@ -1,3 +1,7 @@
+## 2026-12-18 — Quake ripples 64
+
+- Cross Quake waves to amplify damage. Head-on arcs break and stun nearby mobs. Bring three or four waves together for Seismic Convergence. Waves still stop at the river.
+
 ## 2026-12-18 — Quake at the river 63
 
 - Quake waves stop at the near riverbank and keep spreading over land. Mobs in the river are safe from Quake.
