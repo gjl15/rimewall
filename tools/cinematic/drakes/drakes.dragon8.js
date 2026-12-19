@@ -34,8 +34,8 @@ const CFG8 = {
     dorsal:[0.07,0.19,0.15], flank:[0.16,0.40,0.30], belly:[0.78,0.70,0.48], mem:[0.24,0.17,0.07], mem2:[0.08,0.12,0.07], bone:[0.90,0.84,0.68], eye:[1.0,0.72,0.22] },
   mother:{ chest:1.12, girth:1.05, head:0.94, legs:0.95, tailK:0.988, wing:1.05, hang:0.08, horns:[0.85, 0.45, 0], spike:0.85, scale:1.0,
     dorsal:[0.06,0.24,0.13], flank:[0.15,0.46,0.24], belly:[0.80,0.66,0.34], mem:[0.30,0.22,0.08], mem2:[0.09,0.13,0.06], bone:[0.95,0.90,0.74], eye:[1.0,0.86,0.36] },
-  siege:{ chest:1.3, girth:1.26, head:1.16, legs:1.15, tailK:0.858, wing:1.12, hang:0.15, horns:[1.35, 1.1, 1.0], spike:1.45, scale:1.15,
-    dorsal:[0.036,0.032,0.034], flank:[0.072,0.061,0.057], belly:[0.34,0.23,0.15], mem:[0.24,0.045,0.025], mem2:[0.07,0.025,0.022], bone:[0.86,0.78,0.62], eye:[1.0,0.46,0.08] },
+  siege:{ chest:1.15, girth:1.45, head:1.38, legs:1.32, tailK:0.858, wing:1.2, hang:0.15, horns:[1.75, 1.45, 1.35], spike:1.95, scale:1.15,
+    dorsal:[0.036,0.032,0.034], flank:[0.072,0.061,0.057], belly:[0.15,0.10,0.07], mem:[0.24,0.045,0.025], mem2:[0.07,0.025,0.022], bone:[0.86,0.78,0.62], eye:[1.0,0.46,0.08] },
   whelp:{ chest:1.05, girth:1.1, head:1.38, legs:0.9, tailK:0.65, wing:1.0, hang:0.05, horns:[0.6, 0, 0], spike:0.6, scale:0.8,
     dorsal:[0.06,0.28,0.32], flank:[0.13,0.56,0.56], belly:[0.88,0.78,0.52], mem:[0.10,0.34,0.33], mem2:[0.04,0.18,0.21], bone:[0.96,0.92,0.80], eye:[1.0,0.85,0.35] },
 };
@@ -62,11 +62,12 @@ PROG_D.drg8 = program(`in vec3 aP; in vec3 aN; in vec3 aR; in vec2 aUV; in vec4 
         // skin: back, flank and belly tones, mottled; two sizes of scale; belly plates
         vec3 col=zone<0.5 ? mix(uDorsal,uFlank,smoothstep(0.1,0.5,zone)) : mix(uFlank,uBelly,smoothstep(0.62,0.86,zone));
         float mot=n3(vR*0.42)*0.6+n3(vR*1.3+7.)*0.4; col*=0.72+0.56*mot;
-        float kL=0.34*uScaleK, kS=0.55*uScaleK, h=0.5, alb=1., gap=0.; const float NSTR=1.0;
+        float kL=0.34*uScaleK, kS=0.55*uScaleK, h=0.5, alb=1., gap=0.; float lit=max(dot(normalize(vN),uSun),0.), NSTR=mix(1.,0.6,lit);
+        vec3 vR0=vR; vec3 vR=vR0+(vec3(n3(vR0*0.55),n3(vR0*0.55+11.),n3(vR0*0.55+23.))-0.5)*0.45;   // a warped lattice: no fishnet rows
         if(uTexOn>0.5){
           float fa=1.-smoothstep(0.2,0.5,px*kS*8.), fb=1.-smoothstep(0.2,0.5,px*kL*8.);   // fade a pattern finer than a few pixels
           float hL=mix(0.55,tri(uScH,vR,w,kL).r,fb), hS=mix(0.55,tri(uScH,vR,w,kS).r,fa);
-          float fm=smoothstep(0.2,0.8,fine+0.25*(n3(vR*0.9)-0.5));
+          float fm=smoothstep(0.2,0.8,fine+0.55*(n3(vR*0.7)-0.5));
           h=mix(hL,hS,fm);
           vec3 aL=lin3(texture(uScA,vec2(vR.y,-vR.z)*kL).rgb)*w.x+lin3(texture(uScA,vec2(vR.x,-vR.z)*kL).rgb)*w.y+lin3(texture(uScA,vec2(vR.x,-vR.y)*kL).rgb)*w.z;
           float l=dot(aL,vec3(.3,.59,.11)); alb=mix(1.,0.6+6.0*l,fb*(1.-fm*0.7));
@@ -74,24 +75,29 @@ PROG_D.drg8 = program(`in vec3 aP; in vec3 aN; in vec3 aR; in vec2 aUV; in vec4 
           gap=1.-smoothstep(0.08,0.3,h);
           // the scales' own normals, in the bind pose, carried to the world by the skinned frame
           vec3 nr=normalize(mix(triNrm(vR,rn,w,kL)*vec3(1.),triNrm(vR,rn,w,kS),fm)*vec3(1.)+rn*0.0);
-          vec3 dn=mix(rn,nr,mix(fb,fa,fm)*NSTR)-rn;
+          vec3 dn=(mix(rn,nr,mix(fb,fa,fm)*NSTR)-rn)*(1.-0.85*smoothstep(0.66,0.76,zone));   // the plates carry their own relief, not scales
           vec3 qx=normalize(vQX), qz=normalize(vQZ - qx*dot(vQZ,qx)), qy=cross(qz,qx);
           n=normalize(n+qx*dn.x+qy*dn.y+qz*dn.z);
-          // molten seams only where the scales part, in a few runs down the flank and chest, never the whole hide
-          float crack=smoothstep(0.52-0.1*clamp(uMolten-0.5,0.,1.),0.64,n3(vR*0.45))*smoothstep(0.25,0.45,zone)*(1.-smoothstep(0.72,0.8,zone))*(1.-smoothstep(9.,13.,vR.z))*(1.-smoothstep(-4.,-8.,vR.z));
-          emi+=max(uMolten,uIsObs*0.45)*max(hot,gap)*crack*2.4;
+          // the Siege Drake's fire shows through his hide in a deliberate pattern: the throat, rib lines down the chest and flank,
+          // the wing's joints. Only in the seams up close; at a distance, where the seams are under a pixel, their average glow.
+          if(uIsObs>0.5){ float far=smoothstep(0.012,0.05,px*kL), g=mix(max(gap,hot*0.6),0.04,far), mk=max(uMolten,0.4);
+            float throatM=smoothstep(0.68,0.8,zone)*smoothstep(5.,6.8,vR0.z)*(1.-smoothstep(12.8,13.8,vR0.z)), mid=1.-smoothstep(0.05,0.05+fwidth(vR0.x)*1.5,abs(vR0.x));
+            float rib=1.-smoothstep(0.05,0.14,abs(fract(vR0.z*0.38+0.22*vR0.y+0.1*sin(vR0.y*2.))-0.5));
+            float flankM=smoothstep(0.28,0.42,zone)*(1.-smoothstep(0.66,0.76,zone))*smoothstep(-4.5,-2.,vR0.z)*(1.-smoothstep(6.5,8.5,vR0.z));
+            vec3 ax=abs(vR0); float jm=exp(-dot(ax-vec3(7.05,1.5,4.34),ax-vec3(7.05,1.5,4.34))/0.35)+exp(-dot(ax-vec3(13.02,1.5,6.01),ax-vec3(13.02,1.5,6.01))/0.25)+exp(-dot(ax-vec3(1.6,1.5,4.9),ax-vec3(1.6,1.5,4.9))/0.35);
+            emi+=mk*(throatM*(mid*0.9+g*1.2)+rib*flankM*(0.32+g*1.4)+min(jm,1.)*(0.06+g*1.0)); }
         } else {
           h=0.5+0.5*sin(vR.z*6.)*sin(vR.y*6.+vR.x*6.);
         }
         // belly plates: overlapping bands, the rear edge proud, the seam between them dark (molten on the siege drake)
-        float plate=smoothstep(0.76,0.84,zone);
+        float plate=smoothstep(0.66,0.76,zone);   // wide transverse plates right across the underside
         if(plate>0.){ float pc=vUV.x*16.; float f=fract(pc); float hp=0.25+0.75*pow(f,0.6)*(1.-smoothstep(0.92,1.,f));
           h=mix(h,hp,plate); col=mix(col,uBelly*(0.86+0.24*hash(vec2(floor(pc),3.)))*(0.9+0.2*mot),plate);
-          float seam=1.-smoothstep(0.,0.06,f); emi+=uMolten*seam*plate*0.9*smoothstep(0.25,0.55,n3(vR*0.8+3.)); }
+          float fwp=fwidth(pc), seam=(1.-smoothstep(0.,0.06+fwp*1.5,f))/(1.+fwp*6.); emi+=uMolten*plate*seam*1.5*smoothstep(0.45,0.62,n3(vR0*vec3(1.4,1.4,0.35))+0.15); }
         // the plates are broad enough for a bump from screen derivatives
         if(plate>0.){ float hp=h*plate; vec3 dpx=dFdx(vWP), dpy=dFdy(vWP); float hx=dFdx(hp), hy=dFdy(hp); vec3 r1=cross(dpy,n), r2=cross(n,dpx); float det=dot(dpx,r1);
           vec3 g=sign(det)*(hx*r1+hy*r2); n=normalize(abs(det)*n-g*0.1); }
-        base=col*alb*(0.5+0.7*h)*(1.-0.45*gap);
+        base=col*alb*(0.5+0.7*h)*(1.-0.42*gap*(1.-0.65*lit));
         spec=mix(0.06,0.5,h)*(uIsObs>0.5?1.15:1.); gloss=mix(24.,90.,h); env=mix(0.06,0.22,h)*(uIsObs>0.5?0.55:1.)*(1.-plate*0.5);
       } else if(m<1.5){
         // the eye: a hot iris, darker at the rim, and a slit pupil
@@ -116,8 +122,12 @@ PROG_D.drg8 = program(`in vec3 aP; in vec3 aN; in vec3 aR; in vec2 aUV; in vec4 
           n=normalize(abs(det)*n-sign(det)*(hx*r1+hy*r2)*0.02); }
         trans=(1.-0.8*vein)*(1.-0.6*edge)*(0.35+0.9*thin); spec=0.22; gloss=26.;
       } else if(m<3.5){
-        float deep=smoothstep(16.8,14.0,vR.z), throat=smoothstep(15.0,13.9,vR.z), mid=1.-smoothstep(0.05,0.3,abs(vR.x)); base=vec3(0.2,0.045,0.045)*(1.-0.8*deep)*(1.-0.35*mid*(1.-deep)); spec=0.7; gloss=40.; env=0.15;
-        base*=0.85+0.3*vnoise(vR.xz*vec2(14.,6.)); emi=uMolten*0.9*throat*throat*smoothstep(0.,0.4,uJaw);
+        float deep=smoothstep(16.8,14.0,vR.z), throat=smoothstep(15.3,13.9,vR.z); base=vec3(0.12,0.03,0.03)*(1.-0.85*deep); spec=0.7; gloss=40.; env=0.1;
+        base*=0.85+0.3*vnoise(vR.xz*vec2(14.,6.)); emi=max(uMolten,uIsObs*0.6)*1.6*pow(throat,1.5)*smoothstep(0.,0.3,uJaw);
+      } else if(m>5.5){
+        float throat=smoothstep(15.6,14.1,vR.z), groove=1.-smoothstep(0.,0.03,abs(vR.x));
+        base=vec3(0.26,0.07,0.08)*(1.-0.6*throat)*(1.-0.3*groove)*(0.85+0.3*vnoise(vR.xz*vec2(20.,9.))); spec=0.9; gloss=50.; env=0.12;
+        emi=max(uMolten,uIsObs*0.6)*0.9*throat*throat*smoothstep(0.,0.3,uJaw);
       } else {
         // horn, claw, spine, tooth: dark at the root, pale toward the tip, with growth rings
         float u=vUV.x; float ring=0.88+0.12*sin(u*70.+vnoise(vR.xy*9.)*3.);
@@ -135,7 +145,7 @@ PROG_D.drg8 = program(`in vec3 aP; in vec3 aN; in vec3 aR; in vec2 aUV; in vec4 
       c+=SUNC*pow(max(dot(n,hv),0.),gloss)*spec*sh*(0.6+fr*2.);
       c+=skyCol(reflect(-v,n))*min(fr,0.6)*env*mix(0.45,1.,sh);   // the sky in the scales: what gives a black hide its form
       { vec3 pl=pointL(vWP,n); c+=base*pl/(1.+0.45*max(pl.r,max(pl.g,pl.b))); }
-      float rim=pow(1.-max(dot(n,v),0.),3.); c+=vec3(1.0,0.84,0.66)*rim*(uIsObs>0.5?0.6*(1.-0.75*dif):0.3*(0.35+dif))*(m>1.5&&m<2.5?0.4:1.);
+      float rim=pow(1.-max(dot(n,v),0.),3.), back=0.12+0.88*pow(max(dot(-v,uSun),0.),1.5); c+=vec3(1.0,0.84,0.66)*rim*back*(uIsObs>0.5?0.75:0.35)*mix(0.4,1.,sh)*(m>1.5&&m<2.5?0.4:1.);
       float fz=smoothstep(0.35,0.65,vnoise(vWP.xz*1.7+vWP.y*1.3));
       c=mix(c,vec3(0.78,0.9,1.0)*(amb*1.5+SUNC*dif)+vec3(0.6,0.85,1.)*pow(max(dot(n,hv),0.),90.)*sh*1.5,clamp(uFrost*(0.55+0.45*fz),0.,1.));
       c=mix(c,c*0.15,uBurn*0.85); emi+=uBurn*smoothstep(.72,.86,vnoise(vWP.xz*2.5+vWP.y*2.+uTime*.6))*.36;

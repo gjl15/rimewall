@@ -35,7 +35,7 @@ const RIG8 = (() => {
   function spine(s, pose){ if (!pose.rest) return spineAt(s, pose); const p = spineAt(s, Object.assign({}, pose, { und:0 }));
     const x = s > 0.58 ? Math.sin((s - 0.58) / 0.42 * Math.PI * 1.4 + 0.4) * 1.3 * Math.min(1, (s - 0.58) * 5) : 0; return [p[0] - x, p[1], p[2]]; }
   // body proportions per bone: wider and deeper through the chest for the heavy variants, the head on its own
-  const chestW = (s, B) => (1 + (B.chest - 1) * Math.max(0, 1 - Math.abs(s - 0.42) / 0.26)) * (1 + ((B.girth || 1) - 1) * Math.min(1, s / 0.15));
+  const chestW = (s, B) => (1 + (B.chest - 1) * Math.max(0, 1 - Math.abs(s - 0.42) / 0.26)) * (1 + ((B.girth || 1) - 1) * Math.min(1, s / 0.15) * (1 - 0.55 * clamp((s - 0.62) / 0.38, 0, 1)));   // girth eases off toward the tail tip
   function solve(pose, B){
     B = B || REST_B; pose.tailK = B.tailK;
     const F = new Array(NB), S = new Array(NB), L = new Array(NB).fill(0);

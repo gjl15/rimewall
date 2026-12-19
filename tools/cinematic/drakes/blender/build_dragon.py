@@ -31,7 +31,7 @@ def s_of(z):
 
 
 OUT = RIG['out']
-MAT = dict(skin=0, eye=1, mem=2, mouth=3, horn=4, tooth=5)
+MAT = dict(skin=0, eye=1, mem=2, mouth=3, horn=4, tooth=5, tongue=6)
 
 
 # ------------------------------------------------------------------------------------------------
@@ -507,7 +507,10 @@ def membranes(side):
             P.append(arm * (1 - v) + edge * v); Wd.append(mix(lw(t * lcum[2]), {b0: 1 - t, b0 + 2: t}, v)); uv.append([t, 4 + v]); bw.append(0)
     emit(P, Wd, uv, bw, Kp, Jp)
     V = np.concatenate(VV); F = np.concatenate(FF)
-    # winding: membrane normals point to the wing's top
+    uvm = np.concatenate(UV); pv = uvm[:, 1] % 1.0; pan = np.floor(uvm[:, 1]); tt = uvm[:, 0]
+    near = np.exp(-(pv / 0.16) ** 2) + np.exp(-((1 - pv) / 0.16) ** 2) * np.where(pan == 3, 1.8, 1.0)
+    wr = np.sin(2 * math.pi * (pv * 9 + 0.6 * tt + 0.37 * pan)) * 0.6 + np.sin(2 * math.pi * (pv * 17 + 1.3 * tt)) * 0.4
+    V = V + np.array([0, 1.0, 0]) * (0.075 * near * wr * np.minimum(1, tt * 6) * (pan < 4))[:, None]
     n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
     F[n[:, 1] < 0] = F[n[:, 1] < 0][:, ::-1]
     pt = Part(V, F, MAT['mem'], np.concatenate(BB), np.concatenate(WW), 'mem' + side)
@@ -605,13 +608,15 @@ def teeth(lip):
     parts = []
     for side in (-1, 1):
         for k, z in enumerate(np.linspace(14.3, 17.0, 8)):
-            x = lip(z) - 0.1; y = YM(z) + 0.02; L = (0.16 + 0.2 * math.exp(-((z - 16.6) / 0.3) ** 2)) * (0.8 + 0.4 * ((k * 7 + (side > 0) * 3) % 5) / 4)
-            pts = curve([side * x, y + 0.08, z], [side * 0.1, -1, 0.15], L + 0.08, [0, 0, -0.06], 4)
-            V, F = tube_e(pts, np.linspace(0.07, 0.008, 4), 6); B, W = rigid(len(V), 0); parts.append(Part(V, F, MAT['tooth'], B, W))
+            x = lip(z) - 0.1; y = YM(z) + 0.02; can = math.exp(-((z - 16.6) / 0.22) ** 2)
+            L = (0.24 + 0.42 * can) * (0.8 + 0.4 * ((k * 7 + (side > 0) * 3) % 5) / 4)
+            pts = curve([side * x, y + 0.08, z], [side * 0.1, -1, 0.15], L + 0.08, [0, 0, -0.08 - 0.1 * can], 5)
+            V, F = tube_e(pts, np.linspace(0.085 + 0.05 * can, 0.008, 5), 7); B, W = rigid(len(V), 0); parts.append(Part(V, F, MAT['tooth'], B, W))
             if 0 < k < 7:
                 z2 = z + 0.17; x2 = lip(z2) - 0.17
-                pts = curve([side * x2, YM(z2) - 0.1, z2], [side * 0.05, 1, 0.1], L * 0.8, [0, 0, -0.05], 4)
-                V, F = tube_e(pts, np.linspace(0.06, 0.008, 4), 6); B, W = rigid(len(V), 1); parts.append(Part(V, F, MAT['tooth'], B, W))
+                can2 = math.exp(-((z2 - 16.25) / 0.2) ** 2)
+                pts = curve([side * x2, YM(z2) - 0.1, z2], [side * 0.05, 1, 0.1], L * 0.85 + 0.25 * can2, [0, 0, -0.05], 5)
+                V, F = tube_e(pts, np.linspace(0.075 + 0.04 * can2, 0.008, 5), 7); B, W = rigid(len(V), 1); parts.append(Part(V, F, MAT['tooth'], B, W))
     return parts
 
 
@@ -643,6 +648,14 @@ def frills():
         n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); F[(n[:, 0] * sd) < 0] = F[(n[:, 0] * sd) < 0][:, ::-1]
         B, W = rigid(len(V), 0); pt = Part(V, F, MAT['mem'], B, W, 'frill'); pt.uv = np.array(UV); pt.bw = np.array(BW, float); parts.append(pt)
     return parts
+
+
+def tongue():
+    zs = np.linspace(13.95, 16.7, 14)
+    pts = [[0, YM(z) - 0.07 + 0.03 * math.sin(math.pi * (z - 13.95) / 2.75), z] for z in zs]
+    rad = [0.24 * (1 - 0.6 * ((z - 13.95) / 2.75) ** 1.4) for z in zs]
+    V, F = tube_e(pts, rad, 12, aspect=(1.0, 0.3)); B, W = rigid(len(V), 1)
+    return [Part(V, F, MAT['tongue'], B, W, 'tongue')]
 
 
 def eyes():
@@ -773,7 +786,7 @@ def main():
     Wb /= np.maximum(Wb.sum(1, keepdims=True), 1e-9)
     pb = Part(Vb, Fb, MAT['skin'], Bb, Wb, 'body')
     Vj2, Fj2 = mesh_arrays(jaw); Bj, Wj = rigid(len(Vj2), 1); pj = Part(Vj2, Fj2, MAT['skin'], Bj, Wj, 'jaw')
-    parts = [pb, pj] + eyes() + teeth(lip) + horns() + spines(top) + frills()
+    parts = [pb, pj] + eyes() + tongue() + teeth(lip) + horns() + spines(top) + frills()
     for s in 'LR':
         parts += wing_bones(s) + toes(s) + [membranes(s)]
     for p in parts:
