@@ -1851,7 +1851,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">FISSURE AIM 60</div>
+          <div class="version-pill">SEISMIC WAVE 61</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2179,7 +2179,7 @@ const playableRaces=races.filter(r=>r.id!=='crystal');
 const trio = (() => {
   const lines = {
     earth:[
-      ['Seismic Wave',10,10,1.15,7,'Ground pulse • 30% slow, radial shove and wall stun. Landed fliers take triple damage.'],
+      ['Seismic Wave',10,10,1.15,7,'13-cell ground pulse • 30% slow, radial shove and wall stun. Landed fliers take triple damage.'],
       ['Fissure',35,32,1.8,7,'Aim directly at a ground mob. Cross cracks from 3 towers in one cell for an earthquake or 4 for a major quake. Each pair must be at least 45° from parallel.'],
       ['Quicksand',65,27,2,6,'Slow and trap ground mobs. Delays takeoff. Quakes liquefy these pools.'],
       ['Sandstorm',125,6,.3,9,'Erodes air and ground. 15 hits ground a flier for 3 path cells.'],
@@ -2347,8 +2347,39 @@ const trio = (() => {
       leaf(0,0,side*(.45+u*3.2),1.22,'#83f043','#efffc7');
     }
   }
+  // Same floor-based distance as the damage check. One cue per active epicenter.
+  function seismicPulse(t,p){
+    if(particlesOff())return;
+    const x=Math.floor(p.x)+.5,y=Math.floor(p.y)+.5,key=mpTowerSeatKey(t);
+    if(effects.some(e=>e.shape==='seismic'&&e.x===x&&e.y===y&&e.mapSeatKey===key&&e.until>simTime))return;
+    fx(t,{x,y},2,'#ffca81',.48,null,'seismic');
+  }
+  const seismicBands=[[],[],[]];
+  for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)
+    seismicBands[grid({x,y},{x:0,y:0})]?.push([x,y]);
+  function drawSeismic(ctx,e,k){
+    const still=rmReduced(),h=.42*CELL,b=.24*CELL;
+    ctx.lineWidth=Math.max(1,CELL*.06);
+    ctx.strokeStyle=e.color;
+    for(let band=0;band<3;band++){
+      const age=still?k:(k-.21*band)/.58;
+      if(age<0||age>=1)continue;
+      ctx.globalAlpha=(still?.27:.4)*(1-age*age);
+      ctx.beginPath();
+      for(const [dx,dy] of seismicBands[band]){
+        const col=Math.floor(e.x)+dx,row=Math.floor(e.y)+dy;
+        if(!inBounds(row,col)||halfOfRow(row)!==halfOfRow(Math.floor(e.y)))continue;
+        const x=(col+.5)*CELL,y=(row+.5)*CELL;
+        ctx.moveTo(x-b,y-h);ctx.lineTo(x+b,y-h);ctx.lineTo(x+h,y-b);
+        ctx.lineTo(x+h,y+b);ctx.lineTo(x+b,y+h);ctx.lineTo(x-b,y+h);
+        ctx.lineTo(x-h,y+b);ctx.lineTo(x-h,y-b);ctx.closePath();
+      }
+      ctx.stroke();
+    }
+  }
   function draw(ctx,e,remain){
     const k=1-Math.min(1,remain/e.life),x=e.x*CELL,y=e.y*CELL;
+    if(e.shape==='seismic')return drawSeismic(ctx,e,k);
     if(e.shape?.startsWith('wood'))return drawWood(ctx,e,k);
     ctx.strokeStyle=ctx.fillStyle=e.color;ctx.lineWidth=1.7;ctx.globalAlpha=.9*(1-k*k);
     ctx.beginPath();
@@ -2436,7 +2467,7 @@ const trio = (() => {
   function earth(t,s,c){
     const p={x:c.x,y:c.y},a=center(t),d=s.dmg;
     if(t.tier===0){
-      fx(t,p,2.3,'#ffbb65');
+      seismicPulse(t,p);
       for(const j of armed.values())if(seat(j.t)===seat(t)&&grid(p,j.p)<=2)quakeEvent(j,true);
       for(const m of mobs(t,p,3.3)){
         const n=grid(p,m);if(n>2)continue;
@@ -16985,8 +17016,9 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-18-fissure-aim';
+const RELEASE_TAG = '2026-12-18-seismic-wave';
 const RELEASE_NOTES = [
+  { date:'2026-12-18', title:'Seismic Wave', items:['Seismic Wave traces 13 cells outward with translucent outlines. Overlapping pulses at the same center share one animation. Combat timing is unchanged.']},
   { date:'2026-12-18', title:'Fissure aim', items:['Fissures aim at the mob’s position when fired. Cross cracks from three towers in one cell for an earthquake or four for a major quake. Each pair must cross at least 45° from parallel.']},
   { date:'2026-12-18', title:'Distinct Wood attacks', items:[
     'Watch for copper thorns, curling roots, amber seeds, twisting vines, pink blossoms, spinning Canopy leaves and gold Worldtree shots with teal trails. Combat stats are unchanged.'

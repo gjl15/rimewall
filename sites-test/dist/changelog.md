@@ -1,3 +1,7 @@
+## 2026-12-18 — Seismic Wave 61
+
+- Seismic Wave traces 13 cells outward with translucent outlines. Overlapping pulses at the same center share one animation. Combat timing is unchanged.
+
 ## 2026-12-18 — Fissure aim 60
 
 - Fissures aim at the mob’s position when fired. Cross cracks from three towers in one cell for an earthquake or four for a major quake. Each pair must cross at least 45° from parallel.

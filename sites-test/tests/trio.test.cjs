@@ -141,3 +141,27 @@ test('A shot traveling away from the intersection cannot complete a quake',()=>{
    for(let k=0;k<20;k++)tick();
    return effects.filter(e=>e.text?.includes('QUAKE')).map(e=>e.text)`),[]);
 });
+
+test('Seismic Wave outlines the exact 1, 4, 8 cells with no fill, including on guests',()=>{
+ assert.deepEqual(play(`
+   const t=put('earth',0);testCreep(x+2.3,y-.2);fire(t);
+   const shot=effects.find(e=>e.shape==='seismic');
+   const e=arenaEntity(arenaUnpack(JSON.parse(JSON.stringify(arenaPack([arenaEntity(shot,true)]))),100)[0],false);
+   function trace(k,still=false){
+     profile.reduceMotion=still;
+     const cells=new Set(),ctx={save(){},restore(){},beginPath(){},closePath(){},lineTo(){},
+       moveTo(a,b){cells.add((Math.floor(a/CELL)-14)+','+(Math.floor(b/CELL)-r))},
+       stroke(){if(!(this.globalAlpha>0&&this.globalAlpha<=.4))throw Error('Opacity') }};
+     drawEffect(ctx,{...e,until:simTime+e.life*(1-k)});
+     return [...cells].sort();
+   }
+   return [trace(.05).length,trace(.3).length,trace(.5),trace(.05,true).length,trace(.9).length]`),
+   [1,5,['0,0','-1,0','1,0','0,-1','0,1','-2,0','2,0','0,-2','0,2','1,1','1,-1','-1,1','-1,-1'].sort(),13,8]);
+});
+test('Stacked seismic pulses share one cue while every hit still counts',()=>{
+ assert.deepEqual(play(`
+   const t=put('earth',0),u=put('earth',0,0,1),m=testCreep(x+2,y,{boss:true});
+   fire(t);fire(u);const n=()=>effects.filter(e=>e.shape==='seismic').length;
+   const initial=n();tick(.6);fire(t);profile.noParticles=true;tick(.6);fire(u);
+   return [initial,n(),1e6-m.hp]`),[1,2,60]);
+});
