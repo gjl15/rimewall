@@ -9,6 +9,13 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 19, 2026 — Stone balance pass (Claude)
+
+- Stone measured 15th of 20 elements on a small budget and 16th on a large one (same Survival maze, every element buying its whole line, towers split over both lanes). It hit fine up close; it lost on reach, a slow cheap start and a weak 350g Petrifier.
+- Every Stone tower reaches farther: Pebble 5.1, Boulder Maw 5.3, Monolith 5.4, Runestone Seer 5.3, Titan Maul and Petrifier 5.6.
+- Pebble 18 damage every 0.95s (was 14 / 1.07s). Boulder Maw 70 every 0.95s (was 52 / 1.1s). Monolith 210 (was 170). Runestone Seer 380 (was 350). Titan Maul 440 (was 420). Petrifier 520 every 1.9s (was 450 / 3s).
+- Same test after: mid-table at both budgets, next to Fire, Sports, Water and Wind. Crush, compression and crits are unchanged.
+
 ## December 19, 2026 — Shoved creeps no longer cross cliffs (Claude)
 
 - Gene saw creeps get over the cliffs and attack towers inside his maze. Every shove that sends a creep back or forward (Gravity, warp bolts, synergy towers such as Buzzer, reactions that push) slid it in a straight line toward a checkpoint flag, straight over cliffs and through towers. A creep sealed inside a maze has no route out, so it was hard-blocked and broke towers.
