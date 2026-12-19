@@ -12,7 +12,7 @@ const examples={electric:{marks:{electricity:12}},wet:{marks:{water:12}},burn:{m
 Object.assign(examples,{marked:{},wetFrozen:{marks:{water:12},frozenUntil:12},wetWind:{marks:{water:12,wind:12}},wetAir:{marks:{water:12},air:true},poisoned:{venom:10,venomUntil:12},wetPoison:{marks:{water:12,poison:12}},earth:{marks:{earth:12}},armoredWet:{marks:{water:12},armor:5},electricAir:{marks:{electricity:12},air:true},shielded:{shield:10},electricArmor:{marks:{electricity:12},armor:5},earthArmor:{marks:{earth:12},armor:5},ninjaWounded:{marks:{ninja:12},hp:40},exposed:{exposedUntil:12},gemShield:{marks:{gem:12},shield:10}});
 Object.assign(examples,{gravityControlled:{marks:{gravity:12},controlled:true},gravityAir:{marks:{gravity:12},air:true},burnFrozen:{marks:{fire:12},frozenUntil:12},electricFrozen:{marks:{electricity:12},frozenUntil:12},stoneArmor:{marks:{stone:12},armor:5},poisonFrozen:{marks:{poison:12},frozenUntil:12},electricShield:{marks:{electricity:12},shield:10},burnArmor:{marks:{fire:12},armor:5},burnWounded:{marks:{fire:12},hp:40},ninjaAir:{marks:{ninja:12},air:true},poisonAir:{marks:{poison:12},air:true},lightHealthy:{marks:{light:12}},electricHealthy:{marks:{electricity:12}},darkWounded:{marks:{dark:12},hp:40},poisonWounded:{marks:{poison:12},hp:40},sportWet:{marks:{sports:12,water:12}}});
 const qualifiers={armored:{armor:5},air:{air:true},shielded:{shield:10},wounded:{hp:40},exposed:{exposedUntil:12},frozen:{frozenUntil:12},wet:{misted:true},controlled:{controlled:true},healthy:{hp:75},shredded:{bulwarkArmorShredUntil:12,bulwarkArmorShredPct:.15}};
-assert.equal(Object.keys(rules).length,320);
+assert.equal(Object.keys(rules).length,308);   // 320 until Dark retired into Twilight (2026-12-19): its 12 went with it
 for(const [key,r] of Object.entries(rules)){
   setTime(10); waterTrail.clear(); const c={...base,...examples[r.when]},t={r:3,c:0}; if(r.when==='marked') c.marks={[r.mark]:12}; if(r.when==='pairMarked'){Object.assign(c,qualifiers[r.qualifier]);c.marks={[r.mark]:12};assert.equal(cond({...base,...(r.qualifier==='healthy'?{hp:40}:{}),marks:{[r.mark]:12}},t,r),.5,key+' half bonus');assert.equal(cond({...c,marks:{[r.mark]:9}},t,r),0,key+' expired mark');}
   assert.equal(cond(c,t,r),1,key);
@@ -101,4 +101,4 @@ assert(control(origin,{r:4,c:0},{action:'faultLine',pct:45,duration:2,reach:3,ma
 assert.equal(neighbors.filter(c=>c.slowPct===45).length,3);
 for(let i=4;i<neighbors.length;i++)assert.equal(neighbors[i].slowPct,undefined);
 assert.equal(cond({...base,marks:{stone:12},bulwarkArmorShredPct:.2,bulwarkArmorShredUntil:9},{},{when:'pairMarked',mark:'stone',qualifier:'shredded'}),.5);
-console.log('PASS: 320 signatures; bounded effects, directional fault lines, fracture, stagger fallback and immunity (mocked engine); Water Polo wiring.');
+console.log('PASS: 308 signatures; bounded effects, directional fault lines, fracture, stagger fallback and immunity (mocked engine); Water Polo wiring.');

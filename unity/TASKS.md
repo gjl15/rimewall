@@ -18,7 +18,7 @@ Tasks marked *(Claude)* are the orchestrator's: usually a new golden file or spe
   - `SpecPaths.Root`, which finds `unity/spec` by walking up from the test assembly.
 - **Accept:**
   - CI `unity-port` workflow runs `dotnet test unity/Core.Tests` and it passes.
-  - A smoke test loads `unity/spec/manifest.json` and asserts `synergy == 760`, `sends == 46`, `waves == 25`, `reactions == 190`. (46 since the Siege Drake, `45e3df1`; it was 45 when U0.1 was written.)
+  - A smoke test loads `unity/spec/manifest.json` and asserts `synergy == 684`, `sends == 46`, `waves == 25`, `reactions == 171`. (46 since the Siege Drake, `45e3df1`; it was 45 when U0.1 was written. 684 and 171 since Light and Dark became Twilight on 2026-12-19; they were 760 and 190.)
 
 ### U0.2 Unity project skeleton
 - **Depends:** U0.1
@@ -163,12 +163,12 @@ Claude adds `spec/golden/sim-*.json`: fixed seed, fixed build script, fixed send
 ---
 
 ## U4: Content breadth *(refined after Gate A)*
-- U4.1 All 20 elements' tower lines and specials (`TOWERS`, `towerLiveStats`, per-element traits in `TRAIT`; Earth, Wood and Metal in the `trio` module)
+- U4.1 All 19 elements' tower lines (Dark is retired into Twilight: it keeps its index, nothing else) and specials (`TOWERS`, `towerLiveStats`, per-element traits in `TRAIT`; Earth, Wood and Metal in the `trio` module)
 - U4.2 Levels, upgrades, attunement and the Bulwark
 - U4.3 All 46 sends, shrines, lumber, attackers
 - U4.4 Creep roles: air, runner, regen, shield, warden, swarm, juggernaut, deathheal, boss
-- U4.5 All 190 reactions, data-driven where the JS is
-- U4.6 Synergy: all 760 towers from `synergy.json` (kits, partner touches, pair signatures, rally, setup, follow-through)
+- U4.5 All 171 reactions, data-driven where the JS is
+- U4.6 Synergy: all 684 towers from `synergy.json` (kits, partner touches, pair signatures, rally, setup, follow-through)
 - U4.7 Full rival AI (difficulties)
 
 ## U5: Game shell *(refined after Gate A)*

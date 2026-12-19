@@ -7,12 +7,12 @@ Every number the port needs, as the game holds it at load time.
 
 | File | Contents |
 |---|---|
-| `races.json` | The 20 elements: id, name, symbol, colour |
+| `races.json` | 20 entries in wire order (a race's index is in multiplayer rows and synergy tier codes): 19 elements in play, and Dark, `retired:true` with `mergedInto:'light'` and a `tierMap` for its old rungs, since Light and Dark became Twilight (2026-12-19). A port shows and builds only the unretired ones |
 | `towers.json` | Every element's tower line (`byElement`), the Bulwark Stake, Water Polo, Water's constants. Earth (6), Wood (7) and Metal (7) towers carry `fieldSkill:true` and `special:'<element>Skill<slot>'`: their behaviour is code, the `trio` module (Abdy's Bulwark 65) |
-| `synergy.json` | All 760 synergy towers (`towers[].key` is `lead\|tier`: 100+ primary, 200+ specialist), `kits`, `pairRules` (320 signatures), constants |
+| `synergy.json` | All 684 synergy towers (four for each of the 171 pairs) (`towers[].key` is `lead\|tier`: 100+ primary, 200+ specialist), `kits`, `pairRules` (308 signatures), constants |
 | `sends.json` | 45 sends, shrine and lumber constants |
 | `waves.json` | 25 base waves, period, loop and late-growth constants |
-| `reactions.json` | 190 reactions: primer, trigger, description. Behaviour is code: see `runReaction` |
+| `reactions.json` | 171 reactions, one for every pair of the 19 elements in play: primer, trigger, description. Behaviour is code: see `runReaction` |
 | `armor.json` | Armour classes, the element-vs-class matrix, the reduction formula |
 | `economy.json` | `TRAIT` and the income constants |
 | `board.json` | The default board: dimensions, terrain rows (codes in `terrainCodes`), buildable masks per half, spawns, routes |

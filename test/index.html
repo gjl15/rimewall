@@ -2497,8 +2497,15 @@ const races = [
      react with other elements yet. Abdy's branch retires Crystal in favour of Chaos; here both stay. */
   { id:'chaos', name:'Chaos', title:'Fractured Spire', builder:'Chaos Weaver', symbol:'✧', color:'#b98cff', desc:'Armor-piercing shards, channels and pulses.', trait:'Chaos damage' },
   { id:'gem', name:'Gem', title:'Facet Workshop', builder:'Gemcutter', symbol:'◆', color:'#62dbb5', desc:'Touch different gems edge to edge to combine their attacks.', trait:'Gem combinations' },
-  { id:'dark', name:'Dark', title:'Dusk Keep', builder:'Reaper', symbol:'☾', color:'#af8be5', desc:'Deals 40% more damage to mobs below half health.', trait:'Finishers' },
-  { id:'light', name:'Light', title:'Dawn Keep', builder:'Beacon Keeper', symbol:'☀', color:'#ffe99f', desc:'Deals 40% more damage to mobs above half health.', trait:'Opening volleys' },
+  /* TWILIGHT (Gene, 2026-12-19: merge Light and Dark into one element). They were the two weakest lines
+     in the game with two towers each. The merged element keeps Light's id, so its index, its 18 reactions
+     and its synergy tier codes stay where they were. Dark keeps its place in this array, because a race's
+     index is on the wire and inside every synergy tier code, but it is RETIRED: elementInPlay() says no,
+     so no picker, chart, guide, reaction, synergy tower, rival or daily pick ever shows it, and anything
+     that still names it (an old lobby message, a snapshot row, a match log) reads as Twilight.
+     tierMap sends Dark's old rungs to the same tower in the merged line: Dusk Thorn 0 -> 1, Grave Bell 1 -> 3. */
+  { id:'dark', name:'Dark', title:'Dusk Keep', builder:'Reaper', symbol:'☾', color:'#af8be5', desc:'Retired: merged into Twilight.', trait:'Retired', retired:true, mergedInto:'light', tierMap:[1, 3] },
+  { id:'light', name:'Twilight', title:'Gloaming Keep', builder:'Lamplighter', symbol:'◐', color:'#ffb56f', desc:'Dawn towers hit healthy creeps 40% harder and Dusk towers hit wounded ones 40% harder. Equinox does both, and its Gloam makes the whole line hit harder.', trait:'Dawn and dusk' },
   /* SPORTS (Gene, 2026-12-09: "a sports race that has basketballs ... shooting meteors baseballs throwing
      bullets bowling balls rolling down the lanes tennis rackets hitting splash"). Original players only: no
      real athlete's name or likeness, this is a commercial game. Appended last so MP race indexes hold. */
@@ -3777,13 +3784,19 @@ const TOWERS = {
     {name:'Sapphire',cost:20,dmg:10,cd:1,range:5,special:'gemsapphire',desc:'Slows targets by 20% for 1s. Shares with adjacent gems.'},
     {name:'Topaz',cost:30,dmg:16,cd:1,range:5,special:'gemtopaz',desc:'25% chance to double the primary hit. Shares with adjacent gems.'}
   ],
-  dark:[
-    {name:'Dusk Thorn',cost:10,dmg:9,cd:.9,range:5,special:'basic',desc:'Picks off wounded mobs.'},
-    {name:'Grave Bell',cost:100,dmg:58,cd:1.25,range:4,special:'splash',desc:'Splashes weakened packs.'}
-  ],
+  /* TWILIGHT: Light and Dark as one line (2026-12-19). Every rung is a DAWN tower (gold shots, x1.4 on a
+     creep above half health) or a DUSK tower (violet shots, x1.4 on a creep at or below half), and the
+     Equinox is both: each shot takes whichever half its mark is in, and leaves Gloam (+20% from every
+     Twilight tower for 4s). Light and Dark measured bottom of the table at both budgets (139 and 143
+     lives lost by wave 20 at 1,500g against a middle of about 63), on 10 dps and 46 dps rungs; these are
+     priced against Fire and Stone. tint is the shot colour, so a player can see which half is firing. */
   light:[
-    {name:'Dawn Spark',cost:10,dmg:9,cd:.9,range:5,special:'basic',desc:'Opening shots hit healthy enemies harder.'},
-    {name:'Sun Lance',cost:100,dmg:58,cd:1.25,range:5,special:'spearthrow',desc:'Pierces a column of fresh arrivals.'}
+    {name:'Dawn Spark',phase:'dawn',tint:'#ffe08a',cost:10,dmg:10,cd:.8,range:5.5,special:'basic',desc:'A cheap dawn shot that hits a healthy creep 40% harder. Lay a few where creeps come in.'},
+    {name:'Dusk Thorn',phase:'dusk',tint:'#b79bff',cost:40,dmg:44,cd:.9,range:5.5,special:'basic',desc:'A dusk thorn that hits a wounded creep 40% harder. Build it after your Dawn towers.'},
+    {name:'Sun Lance',phase:'dawn',tint:'#ffe08a',cost:100,dmg:140,cd:1.15,range:6,special:'spearthrow',desc:'A spear of dawn light through its mark and everything lined up behind it, 40% harder on the healthy ones.'},
+    {name:'Grave Bell',phase:'dusk',tint:'#b79bff',cost:200,dmg:380,cd:1.2,range:5,special:'splash',desc:'Tolls dusk over a whole pack; every wounded creep it reaches takes 40% more.'},
+    {name:'Daystar Lantern',phase:'dawn',tint:'#ffe08a',cost:285,dmg:680,cd:1.6,range:6.5,special:'meteor',desc:'Calls a column of morning light down on the lane; every healthy creep under it takes 40% more.'},
+    {name:'Equinox',phase:'both',cost:350,dmg:480,cd:1.05,range:6.8,special:'equinox',desc:'Dawn or dusk, whichever its mark needs: every shot gets the 40%. Each hit leaves Gloam, and every Twilight tower hits a gloamed creep 20% harder.'}
   ],
   /* SPORTS: one ball per rung, each borrowing a mechanic the game already trusts. Tennis splashes,
      the fastball is a machine gun, the kick knocks back, the bowling ball is a thrown spear along the
@@ -4019,7 +4032,7 @@ const ARMOR_RULES = {
 const ARMOR_STRONG = 1.5, ARMOR_WEAK = .6;
 const ARMOR_COLORS = { unarmored:'#ffb15c', light:'#7fe08a', medium:'#6ea8ff', heavy:'#ff6b6b', fortified:'#b98cff', siege:'#ffd84a' };
 const ATTACK_LABELS = { ice:'Frost', fire:'Blast', earth:'Siege', wind:'Gust', tech:'Pierce', crystal:'Chaos', poison:'Venom',
-  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water', chaos:'Chaos', gem:'Facet', dark:'Dusk', light:'Dawn', sports:'Sport', metal:'Alloy', wood:'Growth' };   // Water, Metal and Wood: full damage to every class
+  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water', chaos:'Chaos', gem:'Facet', light:'Twilight', sports:'Sport', metal:'Alloy', wood:'Growth' };   // Water, Metal and Wood: full damage to every class
 const ATTACK_PROFILE = (() => {
   const out = {};
   Object.keys(ATTACK_LABELS).forEach((id) => { out[id] = { label:ATTACK_LABELS[id], vs:{} }; });
@@ -4251,6 +4264,7 @@ function specialBlurb(sp) {
     golfcrit:`A long drive: 25% of hits are a hole-in-one for 2.5× damage. Crits print in gold.`,
     waterpolo:`A COMBO tower: buildable only while you hold Sports and Water. The ball hits its mark, then passes to up to 3 more creeps within 2.5 cells, each for 75% of the last. Every creep it touches is slowed 25% for 1.5s and marked with Water as well as Sports, and a creep in a puddle takes +50%.`,
     macepulse:`A radial pulse rather than a target strike: 55% damage beside the tower, rising to 120% at the outer edge, and every hit reduces armor by 3 for 4 seconds.`,
+    equinox:`TWILIGHT'S CAPSTONE: each shot is a Dawn shot at a creep above half health and a Dusk shot at one at or below it, so it always deals ×${TWILIGHT.bonus}. Every hit leaves Gloam for ${TWILIGHT.gloamDur}s: every Twilight tower deals +${Math.round(TWILIGHT.gloam * 100)}% to that creep.`,
     spearthrow:`A thrown spear: full damage to its mark, and ${pct(TRAIT.beamLineMult)} to anything it runs through — including the ${TRAIT.beamLineBehind} cells BEHIND the target.`,
     shadowcross:`An orthogonal pulse only — no diagonals and no single-target shot. Its damage pool is distributed across every creep caught in the cross.`,
     shurikenbounce:`Hits ground and air. Only an air-first hit chains once to another flier for 70%; ground hits never chain.`,
@@ -4279,7 +4293,7 @@ function towerDef(raceId, tier) {
   if (!race) { race = races.find((item) => item.id === raceId) || races[0]; RACE_BY_ID.set(raceId, race); }
   const isWall = def === BULWARK_TOWER;
   return { ...def, raceId:race.id, tier,
-    color:isWall ? '#9aa7bd' : race.color,
+    color:isWall ? '#9aa7bd' : def.tint || race.color,   // Twilight: gold Dawn shots, violet Dusk shots
     symbol:isWall ? '⬛' : race.id === 'water' ? (['↗','◎','≋','∿','↑','➤','🌊','⋮'][tier] || race.symbol) : race.symbol };
 }
 /* Hits earn every rank from placement. Resources only finish a rank sooner:
@@ -5540,8 +5554,17 @@ if (!SITE_DEV_BUILD) for (let i = races.length - 1; i >= 0; i -= 1) if (!STORE_E
 /* Systems a first-time player does not need are held back in the store build until three wins:
    auto-send, rushing waves (wagers), attunement, send upgrades and tower wards. Build, maze,
    send, shrine and the second element are always there. */
-function elementInPlay(id) { return races.some((r) => r.id === id); }   // false only for an element the store build leaves out
+function elementInPlay(id) { return races.some((r) => r.id === id && !r.retired); }   // false for an element the store build leaves out, and for a retired one (Dark)
 function reactionInPlay(rx) { return [rx.trigger, ...rx.primer].every(elementInPlay); }
+/* RETIRED ELEMENTS. PLAY_RACES is every element a player, an ally or the rival can hold; `races` stays the
+   wire order. liveRaceId / liveTowerAt turn a retired element (and its rungs) into the one it merged into. */
+const PLAY_RACES = races.filter((r) => !r.retired);
+function liveRaceId(id) { const r = races.find((x) => x.id === id); return r && r.retired ? r.mergedInto : id; }
+function liveTowerAt(raceIdx, tier) {
+  const r = races[raceIdx] || races[0];
+  if (!r.retired) return { raceId:r.id, tier:tier || 0 };
+  return { raceId:r.mergedInto, tier:tier >= 100 ? 0 : ((r.tierMap || [])[tier || 0] ?? 0) };   // its synergy towers are gone: the base rung
+}
 const STORE_ADVANCED_AFTER_WINS = 3;
 function advancedSystemsOpen() { return SITE_DEV_BUILD || ((typeof profile !== 'undefined' && profile && profile.wins) || 0) >= STORE_ADVANCED_AFTER_WINS; }
 function applyStoreScopeClasses() { try { document.body.classList.toggle('basic', !advancedSystemsOpen()); } catch (e) {} }
@@ -5558,7 +5581,7 @@ function applyStoreScopeClasses() { try { document.body.classList.toggle('basic'
   } catch (error) { /* storage blocked: nothing to carry */ }
 })();
 const PROFILE_KEY = 'rimewall-profile-v1';
-const DEFAULT_RACES = SITE_DEV_BUILD ? ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'dark', 'light', 'sports', 'metal', 'wood'] : STORE_START;
+const DEFAULT_RACES = SITE_DEV_BUILD ? ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'light', 'sports', 'metal', 'wood'] : STORE_START;
 const ACHIEVEMENTS = [
   { id:'first_win', icon:'🏆', name:'First Blood', desc:'Win a match', unlocks:'earth' },
   { id:'wave_15', icon:'🌊', name:'Storm Chaser', desc:'Reach wave 15', unlocks:'electricity' },
@@ -5638,7 +5661,7 @@ const SFX = (() => {
     water:() => { noise(0.09, 0.045, 1100); tone(540, 0.06, 'sine', 0.04, 260); },
     chaos:() => { tone(300, 0.09, 'square', 0.03, 600); tone(317, 0.09, 'square', 0.025, 190); },
     gem:() => { tone(2200, 0.09, 'triangle', 0.045); tone(3300, 0.06, 'sine', 0.02); },
-    dark:() => { tone(120, 0.16, 'sawtooth', 0.04, 70); },
+    dusk:() => { tone(120, 0.16, 'sawtooth', 0.04, 70); },   // Twilight's Dusk towers (Dark's old voice)
     light:() => { const t = ctx.currentTime; [880, 1108, 1320].forEach((f, i) => tone(f, 0.12, 'triangle', 0.022, null, t + i * 0.015)); },
     metal:() => { const t = ctx.currentTime; tone(1480, 0.09, 'triangle', 0.04, 1180, t); tone(2230, 0.07, 'sine', 0.02, null, t + 0.012); noise(0.03, 0.022, 3800); },
     wood:() => { tone(240, 0.07, 'triangle', 0.07, 170); noise(0.05, 0.03, 650); }
@@ -5656,7 +5679,7 @@ const SFX = (() => {
   function shot(tower, continuous) {
     if (!on() || profile.towerSfxOff || !tower) return;
     const race = tower.raceId, name = race === 'sports' ? towerDefRaw('sports', tower.tier).name : null;
-    const fn = (name && sportVoices[name]) || voices[race] || sportVoices.Striker;
+    const fn = (name && sportVoices[name]) || (race === 'light' && tower.tier < 100 && towerDefRaw('light', tower.tier).phase === 'dusk' && voices.dusk) || voices[race] || sportVoices.Striker;
     if (!fn) return;
     const now = performance.now(), key = (name || race) + (continuous ? ':ray' : '');
     if (now - (lastVoice[key] || 0) < (continuous ? 480 : 90)) return;
@@ -5688,6 +5711,7 @@ function loadProfile() {
 }
 function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (error) { /* per-browser only */ } }
 function raceUnlocked(raceId) {
+  if (!elementInPlay(raceId)) return false;   // retired (Dark), or left out of the store build
   if (profile.devUnlockAll || DEFAULT_RACES.includes(raceId)) return true;
   return ACHIEVEMENTS.some((a) => a.unlocks === raceId && profile.achievements[a.id]);
 }
@@ -6504,7 +6528,7 @@ var randomRace, randomPair;
    element exactly as it does for Random, and this phone adds the second at the start, so the
    multiplayer protocol does not change. */
 const RANDOM_PAIR_POOL = ['fire', 'ice', 'wind', 'poison', 'gravity', 'electricity', 'earth', 'stone'];
-function randomPairPool() { return RANDOM_PAIR_POOL.filter((id) => races.some((r) => r.id === id) && raceUnlocked(id)); }
+function randomPairPool() { return RANDOM_PAIR_POOL.filter((id) => elementInPlay(id) && raceUnlocked(id)); }
 function pairPartnerFor(firstId) {
   const pool = randomPairPool().filter((id) => id !== firstId);
   return pool[Math.floor(Math.random() * pool.length)] || null;
@@ -6543,7 +6567,7 @@ const QUEST_POOL = [
 ];
 function todayKey() { return new Date().toISOString().slice(0, 10); }
 function daySeed() { return Number(todayKey().replace(/-/g, '')); }
-function raceOfDay() { return races[daySeed() % races.length]; }
+function raceOfDay() { return PLAY_RACES[daySeed() % PLAY_RACES.length]; }
 // Daily Gauntlet: everyone plays the SAME element + the SAME seed today, one scored attempt.
 let pendingDaily = false, matchIsDaily = false;
 function dailyDoneToday() { return profile.dailyDone === todayKey(); }
@@ -6713,7 +6737,7 @@ function resetMatchState() {
   if (questGold) { player.gold += questGold; log(`🗒 Daily quest reward: +${questGold}g starting gold.`); }
   buildRaceIdx = 0;
   const opening = AI_OPENINGS[Math.floor(rng() * AI_OPENINGS.length)];
-  const rivalRace = races[Math.floor(rng() * races.length)].id;
+  const rivalRace = PLAY_RACES[Math.floor(rng() * PLAY_RACES.length)].id;
   /* Which plan the rival runs this match is decided by its own record with this
      element, not by whether a playbook happens to exist. */
   const plan = pickRivalPlan(rivalRace);
@@ -7493,6 +7517,26 @@ function flagReached(half, side, flagIndex) {
   flagFlashes.set(`${half}-${side}-${flagIndex}`, simTime + 1.4);
 }
 
+/* TWILIGHT (2026-12-19). A Dawn tower deals x1.4 to a creep above half health, a Dusk tower x1.4 to one at
+   or below half; an Equinox ('both') is whichever its mark is, so it always gets the bonus. Gloam, left by
+   an Equinox hit, adds +20% from every Twilight tower for 4s. The phase is read from the rung, so a
+   synergy tower Twilight leads fires as Dawn, as Light-led ones always did. Splash, spears and chains ask
+   of each creep they reach, so a Dusk splash hits the wounded half of a pack harder. */
+const TWILIGHT = { bonus:1.4, gloam:.2, gloamDur:4, dawn:'#ffe08a', dusk:'#b79bff' };
+function twilightPhase(tower, creep) {
+  const ph = (tower.tier < 100 && towerDefRaw('light', tower.tier).phase) || 'dawn';
+  return ph === 'both' ? (creep.hp > creep.maxHp * .5 ? 'dawn' : 'dusk') : ph;
+}
+function twilightMult(creep, tower) {
+  const healthy = creep.hp > creep.maxHp * .5;
+  let m = (twilightPhase(tower, creep) === 'dawn') === healthy ? TWILIGHT.bonus : 1;
+  if ((creep.gloamUntil || 0) > simTime) m *= 1 + TWILIGHT.gloam;
+  return m;
+}
+function twilightGloam(creep) {
+  if (!((creep.gloamUntil || 0) > simTime)) pushFx({ kind:'num', x:creep.x, y:creep.y - .75, text:'GLOAM', until:simTime + .7, color:'#ffc98a' });
+  creep.gloamUntil = simTime + TWILIGHT.gloamDur;
+}
 /* ---------------- Damage & effects (classic armor formula + source-map specials) ---------------- */
 function applyDamage(creep, amount, tower, isDot = false, opts) {
   if (creep.hp <= 0 || !Number.isFinite(amount)) return;
@@ -7502,7 +7546,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     if (tower?.raceId === 'wood' && creep.pollinated > simTime) raw *= 1.1;
     if (tower?.raceId === 'metal') { raw *= 1 + (creep.fatigue || 0) * .03; if (creep.silverUntil > simTime && rng() < .2) raw *= 2; }
   }
-  if ((tower?.raceId === 'dark' && creep.hp < creep.maxHp * .5) || (tower?.raceId === 'light' && creep.hp > creep.maxHp * .5)) raw *= 1.4;
+  if (tower?.raceId === 'light') raw *= twilightMult(creep, tower);   // TWILIGHT: dawn, dusk and Gloam
   if(tower && tower.raceId!=='water' && !isDot && !opts?.waterCritHandled && raw>0 && waterMistActive(creep,tower) && rng()<WATER.otherCrit){
     raw*=2;
     if(raw>=6)pushFx({kind:'num',x:creep.x,y:creep.y-.65,text:'CRIT',color:'#ffd86b',until:simTime+.55});
@@ -7715,6 +7759,8 @@ function applyFrost(creep, tower, stats, extraStack) {
    All 66 pairs of the twelve elements react. The fourteen hand-built ones keep their own code in
    runReaction; the other 52 are made from shared parts in `fx` (runReactionParts), so they stay
    consistent and can be tuned from this table. primer/trigger are kept only as the pair's two ends. */
+/* Dark's 19 reactions were retired with it on 2026-12-19 (Light and Dark became Twilight, which keeps
+   Light's 18). With 19 elements in play that is 171 reactions, one for every pair. */
 const ELEMENT_MARK_DUR = 3, REACTION_CD = 1;
 const REACTIONS = [
   { id:'shatter', name:'SHATTER', primer:['ice'], trigger:'fire', color:'#bff4ff', desc:'2.5× the hit as bonus damage, and a scalding steam cloud slows up to 5 creeps nearby 35% for 2 s. Spends the frost.' },
@@ -7831,21 +7877,6 @@ const REACTIONS = [
   { id:'brilliance', name:'BRILLIANCE', primer:['crystal'], trigger:'gem', color:'#f0d8ff', vis:'tshards', fx:{ chain:{ m:1, r:3, n:4 }, expose:{ pct:.15, dur:3 } }, desc:'Every facet lights up: 4 creeps within 3 tiles take the full hit, and it takes 15% more damage for 3 s.' },
   { id:'pearl', name:'PEARL', primer:['water'], trigger:'gem', color:'#f0f8ff', vis:'tring', fx:{ burst:1, slow:{ pct:35, dur:2, r:1.5, n:4 } }, desc:'The water wraps it in nacre: the full hit as bonus damage, and up to 4 creeps nearby are slowed 35%.' },
   { id:'flawedfacet', name:'FLAWED FACET', primer:['chaos'], trigger:'gem', color:'#c8a8f0', vis:'tshards', fx:{ splash:{ m:.8, r:1.5, n:5, true:true } }, desc:'A gem with a rift inside bursts: up to 4 creeps within 1.5 tiles take 80% of the hit through armour.' },
-  { id:'deathchill', name:'DEATH CHILL', primer:['ice'], trigger:'dark', color:'#b0b8f0', vis:'tshards', fx:{ freeze:.5, expose:{ pct:.25, dur:3 } }, desc:'The cold of the grave: frozen 0.5 s, and it takes 25% more damage for 3 s.' },
-  { id:'soulfire', name:'SOULFIRE', primer:['fire'], trigger:'dark', color:'#c080ff', vis:'tburst', fx:{ burn:{ m:.6, dur:3 } }, desc:'Black flame that burns the soul: 60% of the hit a second for 3 s, through armour.' },
-  { id:'howlingdark', name:'HOWLING DARK', primer:['wind'], trigger:'dark', color:'#a090d0', vis:'tcloud', fx:{ slow:{ pct:40, dur:2, r:2, n:6 } }, desc:'A wind full of voices: up to 6 creeps within 2 tiles are frightened, slowed 40% for 2 s.' },
-  { id:'plague', name:'PLAGUE', primer:['poison'], trigger:'dark', color:'#90b070', vis:'tcloud', fx:{ venom:{ m:.6, r:2, n:6 }, mark:{ el:'poison', r:2, n:6 } }, desc:'The sickness spreads: up to 6 creeps within 2 tiles take 60% of the hit as venom and carry the Poison mark.' },
-  { id:'blackbolt', name:'BLACK BOLT', primer:['electricity'], trigger:'dark', color:'#c0a0ff', vis:'tarcs', fx:{ chain:{ m:1.1, r:3, n:3 }, expose:{ pct:.1, dur:3 } }, desc:'Lightning from a dead sky: 3 creeps within 3 tiles take 1.1× the hit, and it takes 10% more damage for 3 s.' },
-  { id:'gravepull', name:'GRAVE PULL', primer:['gravity'], trigger:'dark', color:'#9070d0', vis:'tring', fx:{ stun:{ dur:.6, r:1.5, n:5 }, expose:{ pct:.15, dur:3 } }, desc:'The grave pulls them down: up to 5 ground creeps within 1.5 tiles are held 0.6 s, and it takes 15% more damage.' },
-  { id:'burial', name:'BURIAL', primer:['earth'], trigger:'dark', color:'#a08870', vis:'tring', fx:{ stun:{ dur:.5 }, splash:{ m:.7, r:1.5, n:5 } }, desc:'The earth closes over it: held 0.5 s, and up to 4 creeps nearby take 70% of the hit.' },
-  { id:'tombstone', name:'TOMBSTONE', primer:['stone'], trigger:'dark', color:'#b8b8c8', vis:'tburst', fx:{ burst:1.6, stun:{ dur:.5 } }, desc:'A headstone falls: 1.6× the hit as bonus damage, and it is stunned 0.5 s.' },
-  { id:'blackout', name:'BLACKOUT', primer:['tech'], trigger:'dark', color:'#8890c0', vis:'tarcs', fx:{ stun:{ dur:.7, r:1.5, n:4 } }, desc:'Every light goes out: up to 4 ground creeps within 1.5 tiles are stunned 0.7 s.' },
-  { id:'shadowcast', name:'SHADOWCAST', primer:['beam'], trigger:'dark', color:'#a0c0d0', vis:'tarcs', fx:{ chain:{ m:1, r:3, n:3 }, slow:{ pct:25, dur:2 } }, desc:'The beam throws long shadows: 3 creeps within 3 tiles take the full hit, and it is slowed 25% for 2 s.' },
-  { id:'assassinate', name:'ASSASSINATE', primer:['ninja'], trigger:'dark', color:'#d0c0ff', vis:'tslash', fx:{ burst:2.5 }, desc:'Out of the dark, at the weak point: 2.5× the hit as bonus damage.' },
-  { id:'obsidian', name:'OBSIDIAN', primer:['crystal'], trigger:'dark', color:'#9080c0', vis:'tshards', fx:{ burst:1.5, chain:{ m:.6, r:2, n:2 } }, desc:'Black glass shatters: 1.5× the hit as bonus damage, and 2 creeps within 2 tiles take 60%.' },
-  { id:'blacktide', name:'BLACK TIDE', primer:['water'], trigger:'dark', color:'#6070b0', vis:'tcloud', fx:{ slow:{ pct:35, dur:2, r:2, n:5 }, venom:{ m:.3 } }, desc:'A dark tide drags at them: up to 5 creeps within 2 tiles are slowed 35%, and it takes 30% of the hit as venom.' },
-  { id:'void', name:'VOID', primer:['chaos'], trigger:'dark', color:'#7050c0', vis:'tring', fx:{ burst:1.6, true:true, expose:{ pct:.2, dur:3 } }, desc:'Nothing where it stood: 1.6× the hit through armour, and it takes 20% more damage for 3 s.' },
-  { id:'bloodstone', name:'BLOODSTONE', primer:['gem'], trigger:'dark', color:'#d06080', vis:'tshards', fx:{ burst:1.5, burn:{ m:.3, dur:3 } }, desc:'The gem draws blood: 1.5× the hit as bonus damage, and it bleeds for 30% of the hit a second for 3 s.' },
   { id:'snowblind', name:'SNOWBLIND', primer:['ice'], trigger:'light', color:'#f0fcff', vis:'tburst', fx:{ stun:{ dur:.6, r:1.5, n:4 } }, desc:'Light off fresh snow: up to 4 ground creeps within 1.5 tiles are blinded, stunned 0.6 s.' },
   { id:'sunfire', name:'SUNFIRE', primer:['fire'], trigger:'light', color:'#ffd070', vis:'tburst', fx:{ burn:{ m:.5, dur:3, r:1.5, n:4 } }, desc:'Fire as bright as the sun: up to 4 creeps within 1.5 tiles burn for 50% of the hit a second.' },
   { id:'solarwind', name:'SOLAR WIND', primer:['wind'], trigger:'light', color:'#fff0c0', vis:'tring', fx:{ push:1, splash:{ m:.7, r:1.5, n:4 } }, desc:'Light with weight behind it: thrown 1 tile back, and up to 3 creeps nearby take 70% of the hit.' },
@@ -7861,7 +7892,6 @@ const REACTIONS = [
   { id:'sunshower', name:'SUNSHOWER', primer:['water'], trigger:'light', color:'#e0f8ff', vis:'tcloud', fx:{ burst:1, slow:{ pct:25, dur:2, r:2, n:5 } }, desc:'Rain through sunlight: the full hit as bonus damage, and up to 5 creeps within 2 tiles are slowed 25%.' },
   { id:'eclipse', name:'ECLIPSE', primer:['chaos'], trigger:'light', color:'#ffd8a0', vis:'tring', fx:{ burst:1.2, true:true, stun:{ dur:.5, r:1.5, n:4 } }, desc:'The light goes wrong: 1.2× the hit through armour, and up to 4 ground creeps nearby are stunned 0.5 s.' },
   { id:'prismatic', name:'PRISMATIC', primer:['gem'], trigger:'light', color:'#f8f0ff', vis:'tshards', fx:{ chain:{ m:1, r:3, n:3 }, stun:{ dur:.3 } }, desc:'Light through a cut gem: 3 rays hit creeps within 3 tiles for the full hit, and it is dazzled 0.3 s.' },
-  { id:'twilight', name:'TWILIGHT', primer:['dark'], trigger:'light', color:'#d8b8ff', vis:'tring', fx:{ burst:2, true:true, expose:{ pct:.2, dur:3 } }, desc:'Dusk and dawn at once: 2× the hit through armour, and it takes 20% more damage for 3 s.' },
   /* SPORTS (2026-12-09): one reaction with every element, 17 of them, 153 in all. */
   { id:'slapshot', name:'SLAPSHOT', primer:['ice'], trigger:'sports', color:'#d8f4ff', vis:'tarcs', fx:{ chain:{ m:.8, r:3, n:3 }, slow:{ pct:25, dur:2, r:3, n:4 } }, desc:'The ball skids across the ice: it slides into 3 creeps within 3 tiles for 80% of the hit, and up to 4 are slowed 25%.' },
   { id:'heater', name:'HEATER', primer:['fire'], trigger:'sports', color:'#ffb070', vis:'tburst', fx:{ burst:.8, burn:{ m:.5, dur:3, r:1.5, n:3 } }, desc:'A fastball on fire: 0.8× the hit as bonus damage, and it and 2 creeps beside it burn for 50% of the hit a second.' },
@@ -7878,7 +7908,6 @@ const REACTIONS = [
   { id:'splashzone', name:'SPLASH ZONE', primer:['water'], trigger:'sports', color:'#a0e0ff', vis:'tcloud', fx:{ splash:{ m:.5, r:2, n:6 }, slow:{ pct:30, dur:2, r:2, n:6 } }, desc:'The front rows get soaked: up to 5 creeps within 2 tiles take 50% of the hit, and all of them are slowed 30%.' },
   { id:'wildpitch', name:'WILD PITCH', primer:['chaos'], trigger:'sports', color:'#d0a8ff', vis:'tburst', fx:{ splash:{ m:.7, r:3, n:5, true:true } }, desc:'Nobody knows where it went: up to 4 creeps within 3 tiles take 70% of the hit, through armour.' },
   { id:'goldmedal', name:'GOLD MEDAL', primer:['gem'], trigger:'sports', color:'#ffe080', vis:'tshards', fx:{ burst:2, expose:{ pct:.2, dur:3 } }, desc:'First place: 2× the hit as bonus damage, and it takes 20% more damage for 3 s.' },
-  { id:'redcard', name:'RED CARD', primer:['dark'], trigger:'sports', color:'#ff6070', vis:'tslash', fx:{ stun:{ dur:.8 }, shred:{ pct:.2, dur:3 } }, desc:'Sent off: it is stunned 0.8 s and 20% of its armour cracks for 3 s.' },
   { id:'spotlight', name:'SPOTLIGHT', primer:['light'], trigger:'sports', color:'#fff6c0', vis:'tring', fx:{ burst:1, expose:{ pct:.3, dur:3 } }, desc:'All eyes on it: the full hit as bonus damage, and it takes 30% more damage for 3 s.' },
   { id:'sunder', name:'SUNDER', primer:['beam'], trigger:'ninja', color:'#d8fff4', vis:'tslash', fx:{ burst:2, true:true }, desc:'A cut along the light: 2× the hit as bonus damage.' },
   /* METAL (2026-12-18): with every element, Metal is the one that lands */
@@ -7897,7 +7926,6 @@ const REACTIONS = [
   { id:'oxidation', name:'OXIDATION', primer:['water'], trigger:'metal', color:'#e0a070', vis:'tcloud', fx:{ shred:{ pct:.35, dur:4 }, slow:{ pct:20, dur:2 } }, desc:'Rust sets in: 35% of its armour corrodes for 4 s, and it is slowed 20% for 2 s.' },
   { id:'warpedmetal', name:'WARPED METAL', primer:['chaos'], trigger:'metal', color:'#e0b0ff', vis:'tburst', fx:{ splash:{ m:.6, r:2.5, n:4, true:true } }, desc:'The metal twists into something else: up to 3 creeps within 2.5 tiles take 60% of the hit, through armour.' },
   { id:'compositeshot', name:'COMPOSITE SHOT', primer:['gem'], trigger:'metal', color:'#b0f0d8', vis:'tshards', fx:{ burst:1.5, chain:{ m:.5, r:2, n:2 } }, desc:'A gem set in steel: 1.5× the hit as bonus damage, and 2 creeps within 2 tiles take 50%.' },
-  { id:'entropy', name:'ENTROPY', primer:['dark'], trigger:'metal', color:'#c8a8f0', vis:'tcloud', fx:{ expose:{ pct:.25, dur:4 }, shred:{ pct:.15, dur:4 } }, desc:'Metal decays in the dark: it takes 25% more damage, and 15% of its armour rots away, for 4 s.' },
   { id:'reflection', name:'REFLECTION', primer:['light'], trigger:'metal', color:'#fff4c8', vis:'tring', fx:{ burst:1, splash:{ m:.4, r:2, n:4 } }, desc:'Polished metal flashes the light back: the full hit as bonus damage, and up to 3 creeps within 2 tiles take 40%.' },
   { id:'kinetictransfer', name:'KINETIC TRANSFER', primer:['sports'], trigger:'metal', color:'#ffa0b0', vis:'tburst', fx:{ burst:1.4, stun:{ dur:.4 } }, desc:'The ball hands its momentum to the metal: 1.4× the hit as bonus damage, and it is stunned 0.4 s.' },
   { id:'ironwood', name:'IRONWOOD', primer:['wood'], trigger:'metal', color:'#d8c0a0', vis:'tshards', fx:{ burst:1.2, stun:{ dur:.5 }, shred:{ pct:.2, dur:3 } }, desc:'Wood as hard as iron: 1.2× the hit as bonus damage, it is stunned 0.5 s, and 20% of its armour cracks for 3 s.' },
@@ -7917,7 +7945,6 @@ const REACTIONS = [
   { id:'irrigation', name:'IRRIGATION', primer:['water'], trigger:'wood', color:'#a8e8f0', vis:'tcloud', fx:{ burst:1.2, slow:{ pct:30, dur:2 } }, desc:'The roots drink deep: 1.2× the hit as bonus damage, and it is slowed 30% for 2 s.' },
   { id:'overgrowth', name:'OVERGROWTH', primer:['chaos'], trigger:'wood', color:'#c8b0f0', vis:'tburst', fx:{ splash:{ m:.5, r:2, n:5, true:true }, slow:{ pct:25, dur:2 } }, desc:'Something grows wrong: up to 4 creeps within 2 tiles take 50% of the hit through armour, and it is slowed 25% for 2 s.' },
   { id:'jaderoot', name:'JADE ROOT', primer:['gem'], trigger:'wood', color:'#a0f0c0', vis:'tshards', fx:{ burst:1.4, expose:{ pct:.15, dur:3 } }, desc:'Jade grows into the wood: 1.4× the hit as bonus damage, and it takes 15% more damage for 3 s.' },
-  { id:'decomposition', name:'DECOMPOSITION', primer:['dark'], trigger:'wood', color:'#b0a090', vis:'tcloud', fx:{ venom:{ m:.5 }, shred:{ pct:.25, dur:4 } }, desc:'Rot sets in: 50% of the hit as stacking venom, and 25% of its armour decays for 4 s.' },
   { id:'photosynthesis', name:'PHOTOSYNTHESIS', primer:['light'], trigger:'wood', color:'#f0ffb0', vis:'tring', fx:{ burst:1.3, expose:{ pct:.2, dur:3 } }, desc:'Sunlit leaves surge: 1.3× the hit as bonus damage, and it takes 20% more damage for 3 s.' },
   { id:'battingpractice', name:'BATTING PRACTICE', primer:['sports'], trigger:'wood', color:'#ffc8a0', vis:'tburst', fx:{ burst:1.5, push:1 }, desc:'A wooden bat connects: 1.5× the hit as bonus damage, and the mark is knocked 1 tile back.' },
 ];
@@ -7951,7 +7978,7 @@ const SYN_BASE = 100;
 const SYN_SPECIALIST_BASE = 200; // alternate role; stable primary IDs remain 100+
 const SYN = { selfRxCd:2.5, selfRxPower:.5, setupPct:.15, setupDur:2.5, follow:.35, rally:.10, rallyR:2.2, costControl:300, costDamage:340, dpsControl:200, dpsDamage:290 };   // dpsDamage 330 -> 290 (2026-12-14): a 340g damage synergy tower dealt 1.4x Fire's best tower
 const SYN_CONTROL_SCORE = { gravity:.95, ice:.9, water:.85, wind:.75, earth:.65, gem:.55, sports:.5, poison:.45, electricity:.38,
-  crystal:.32, tech:.27, light:.22, beam:.18, stone:.15, dark:.12, chaos:.1, fire:.08, ninja:.05, wood:.6, metal:.2 };
+  crystal:.32, tech:.27, light:.22, beam:.18, stone:.15, chaos:.1, fire:.08, ninja:.05, wood:.6, metal:.2 };
 const SYN_SHAPE_MULT = { single:1, splash:.78, chain:.78, pierce:.82, bounce:.8, pulse:.72 };
 /* Each element as a LEAD: how it delivers (shape), the art it stands on (rep: [control, damage] rung),
    what it controls with, what it kills with. As a PARTNER it lends `minor`. */
@@ -8016,10 +8043,6 @@ const SYN_KIT = {
     control:{ slow:[25, 1.5], stun:[.3, .25] }, damage:{ double:.3 }, minor:{ bounty:2 },
     ctext:'sapphire-cut: slows 25%, with a 25% chance to stun 0.3s', cshort:'slows · 25% stun',
     dtext:'a 30% chance to strike twice', dshort:'30% double', mtext:'kills pay 2 extra gold' },
-  dark:{ shape:{ kind:'single' }, cd:1, range:5.5, rep:[0, 1], look:{ shot:'wisp', trail:'ghost', hit:'implode' },
-    control:{ slow:[15, 1.5], slowUnder:[40, 2], pushUnder:[1, .25] }, damage:{ underHalf:.6, execute:.1 }, minor:{ underHalf:.25 },
-    ctext:'dread: slows 15%, and a creep under half health is slowed 40% with a 25% chance to flee a cell back', cshort:'dread slows wounded',
-    dtext:'+60% against a creep under half health, and finishes one under 10% outright (not bosses)', dshort:'+60% wounded · executes', mtext:'+25% against the wounded' },
   light:{ shape:{ kind:'pierce', behind:2, m:.5 }, cd:1, range:6, rep:[0, 1], look:{ shot:'comet', trail:'glint', hit:'star' },
     control:{ slow:[15, 1.5], stunOver:[.35, .5] }, damage:{ overHalf:.6 }, minor:{ overHalf:.25 },
     ctext:'dazzles: everything it passes is slowed 15%, and a creep over half health has a 50% chance to be stunned 0.35s', cshort:'dazzles fresh creeps',
@@ -8038,7 +8061,7 @@ const SYN_KIT = {
     dtext:'plants a seed in everything it hits that deals 30% of the hit a second for 4s', dshort:'seeds 30%/s', mtext:'a seed worth 10% of the hit a second for 4s' },
 };
 const SYN_SHAPE_TEXT = { single:'one target', splash:'bursts on its mark', chain:'arcs between creeps', pierce:'runs through a line', bounce:'bounces between creeps', pulse:'pulses around itself' };
-const SYN_NAMES = {"ice>fire": "Steam Vent", "fire>ice": "Frostfire Brazier", "ice>earth": "Permafrost Spire", "earth>ice": "Glacier Ram", "ice>tech": "Cryo Turret", "tech>ice": "Icebreaker Rail", "ice>crystal": "Rime Prism", "crystal>ice": "Frost Geode", "ice>poison": "Cold Venom Well", "poison>ice": "Frostbite Spitter", "ice>stone": "Hailstone Keep", "stone>ice": "Avalanche Maul", "ice>electricity": "Freezing Coil", "electricity>ice": "Hailstorm Conductor", "ice>gravity": "Black Ice Lance", "gravity>ice": "Glacial Well", "ice>beam": "Frostlight Pylon", "beam>ice": "Cryo Laser", "ice>ninja": "Snowblind Dojo", "ninja>ice": "Icicle Blade", "ice>wind": "Blizzard Spire", "wind>ice": "Sleet Razor", "ice>water": "Ice Floe", "water>ice": "Hail Torrent", "ice>chaos": "Fractured Frost", "chaos>ice": "Rime Rift", "ice>gem": "Frozen Sapphire", "gem>ice": "Diamond Dust", "ice>dark": "Winter Night", "dark>ice": "Frost Reaper", "ice>light": "Snowglare Beacon", "light>ice": "Parhelion Lance", "ice>sports": "Hockey Rink", "sports>ice": "Slapshot Cannon", "fire>earth": "Volcano", "earth>fire": "Magma Bog", "fire>tech": "Flamethrower Rig", "tech>fire": "Thermite Snare", "fire>crystal": "Molten Glass Kiln", "crystal>fire": "Heat Mirage Prism", "fire>poison": "Toxic Inferno", "poison>fire": "Choking Smoke", "fire>stone": "Magma Hammer", "stone>fire": "Lava Crust", "fire>electricity": "Plasma Torch", "electricity>fire": "Plasma Net", "fire>gravity": "Meteor Forge", "gravity>fire": "Star Core", "fire>beam": "Solar Burner", "beam>fire": "Heat Haze Lens", "fire>ninja": "Smoke Bomb Den", "ninja>fire": "Flame Katana", "fire>wind": "Fire Tornado", "wind>fire": "Wildfire Gust", "fire>water": "Boiling Kettle", "water>fire": "Steam Geyser", "fire>chaos": "Chaos Pyre", "chaos>fire": "Warpflame Snare", "fire>gem": "Ruby Furnace", "gem>fire": "Smoldering Facet", "fire>dark": "Hellfire Brand", "dark>fire": "Ashen Dread", "fire>light": "Sunfire Crown", "light>fire": "Blinding Flare", "fire>sports": "Fireball Pitcher", "sports>fire": "Fire Drill", "earth>tech": "Tremor Mine", "tech>earth": "Drill Rig", "earth>crystal": "Geode Trap", "crystal>earth": "Quartz Quake", "earth>poison": "Tar Pit", "poison>earth": "Rot Garden", "earth>stone": "Landslide", "stone>earth": "Bedrock Crusher", "earth>electricity": "Grounding Rod", "electricity>earth": "Seismic Coil", "earth>gravity": "Tectonic Fist", "gravity>earth": "Sinkhole", "earth>beam": "Root Lantern", "beam>earth": "Core Drill Laser", "earth>ninja": "Bamboo Snare", "ninja>earth": "Stonefist Monk", "earth>wind": "Sandblaster", "wind>earth": "Dust Devil", "earth>water": "Riverbed Ram", "water>earth": "Mudslide", "earth>chaos": "Fault Line", "chaos>earth": "Rift Quake", "earth>gem": "Crystal Cavern", "gem>earth": "Gemstone Avalanche", "earth>dark": "Grasping Grave", "dark>earth": "Barrow Reaper", "earth>light": "Sunbaked Clay", "light>earth": "Dawnbreaker Hammer", "earth>sports": "Sand Trap", "sports>earth": "Rock Bowler", "tech>crystal": "Prism Rail", "crystal>tech": "Refractor Grid", "tech>poison": "Venom Dart Launcher", "poison>tech": "Gas Canister", "tech>stone": "Pneumatic Clamp", "stone>tech": "Wrecking Ball", "tech>electricity": "Railgun", "electricity>tech": "Taser Grid", "tech>gravity": "Mass Driver", "gravity>tech": "Tractor Beam", "tech>beam": "Laser Fence", "beam>tech": "Orbital Laser", "tech>ninja": "Grapple Launcher", "ninja>tech": "Cyber Ronin", "tech>wind": "Jet Cannon", "wind>tech": "Turbine Fan", "tech>water": "Torpedo Bay", "water>tech": "Water Cannon", "tech>chaos": "Glitch Trap", "chaos>tech": "Antimatter Gun", "tech>gem": "Diamond Drill", "gem>tech": "Stasis Sapphire", "tech>dark": "Blackout Jammer", "dark>tech": "Night Sniper", "tech>light": "Flashbang Mortar", "light>tech": "Solar Cannon", "tech>sports": "Pitching Cannon", "sports>tech": "Tennis Ball Machine", "crystal>poison": "Venom Prism", "poison>crystal": "Toxic Geode", "crystal>stone": "Petrified Lattice", "stone>crystal": "Diamond Hammer", "crystal>electricity": "Lightning Prism", "electricity>crystal": "Quartz Oscillator", "crystal>gravity": "Neutron Shard", "gravity>crystal": "Crystal Singularity", "crystal>beam": "Refraction Web", "beam>crystal": "Prism Laser", "crystal>ninja": "Mirror Dojo", "ninja>crystal": "Glass Blade", "crystal>wind": "Shard Storm", "wind>crystal": "Chime Spire", "crystal>water": "Hydro Prism", "water>crystal": "Crystal Spring", "crystal>chaos": "Broken Mirror", "chaos>crystal": "Void Crystal", "crystal>gem": "Gem Lattice", "gem>crystal": "Faceted Snare", "crystal>dark": "Obsidian Mirror", "dark>crystal": "Shadow Shard", "crystal>light": "Kaleidoscope", "light>crystal": "Sunstone Prism", "crystal>sports": "Trophy Cannon", "sports>crystal": "Glass Court", "poison>stone": "Sulfur Pit", "stone>poison": "Acid Boulder", "poison>electricity": "Galvanic Sludge", "electricity>poison": "Toxic Coil", "poison>gravity": "Crushing Miasma", "gravity>poison": "Plague Vortex", "poison>beam": "Sickly Glow", "beam>poison": "Radiation Ray", "poison>ninja": "Blowgun Nest", "ninja>poison": "Venom Fang", "poison>wind": "Toxic Gust", "wind>poison": "Spore Cloud", "poison>water": "Acid Rain", "water>poison": "Swamp", "poison>chaos": "Mutagen Vat", "chaos>poison": "Entropy Spore", "poison>gem": "Poisoned Emerald", "gem>poison": "Jade Snare", "poison>dark": "Nightshade", "dark>poison": "Plague Reaper", "poison>light": "Fever Lamp", "light>poison": "Purifier", "poison>sports": "Spitball Pitcher", "sports>poison": "Dirty Tackle", "stone>electricity": "Thunderstone", "electricity>stone": "Lodestone Coil", "stone>gravity": "Asteroid Slinger", "gravity>stone": "Gravestone Anchor", "stone>beam": "Sunstone Crusher", "beam>stone": "Petrifying Gaze", "stone>ninja": "Stone Garden", "ninja>stone": "Rock Fist", "stone>wind": "Gravel Cyclone", "wind>stone": "Sandstorm", "stone>water": "Riverstone Sling", "water>stone": "Rapids", "stone>chaos": "Cursed Statue", "chaos>stone": "Shattered Rune", "stone>gem": "Gemstone Crusher", "gem>stone": "Amethyst Ward", "stone>dark": "Gargoyle", "dark>stone": "Tombstone", "stone>light": "Solar Monolith", "light>stone": "Sunlit Obelisk", "stone>sports": "Shot Put", "sports>stone": "Curling Sheet", "electricity>gravity": "Railstorm", "gravity>electricity": "Magnetar", "electricity>beam": "Tesla Lamp", "beam>electricity": "Arc Laser", "electricity>ninja": "Shock Dojo", "ninja>electricity": "Thunder Blade", "electricity>wind": "Storm Front", "wind>electricity": "Thunderhead", "electricity>water": "Electric Eel", "water>electricity": "Shock Tide", "electricity>chaos": "Overload Field", "chaos>electricity": "Chaos Lightning", "electricity>gem": "Topaz Tesla", "gem>electricity": "Piezo Crystal", "electricity>dark": "Blackout", "dark>electricity": "Black Lightning", "electricity>light": "Strobe", "light>electricity": "Sunbolt", "electricity>sports": "Power Serve", "sports>electricity": "Buzzer", "gravity>beam": "Event Lens", "beam>gravity": "Lensing Ray", "gravity>ninja": "Weighted Chains", "ninja>gravity": "Falling Star Kick", "gravity>wind": "Cyclone Core", "wind>gravity": "Pressure Front", "gravity>water": "Maelstrom", "water>gravity": "Tidal Force", "gravity>chaos": "Void Anchor", "chaos>gravity": "Singularity Shard", "gravity>gem": "Dense Diamond", "gem>gravity": "Neutron Gem", "gravity>dark": "Abyss", "dark>gravity": "Event Reaper", "gravity>light": "Lens of Dawn", "light>gravity": "Supernova", "gravity>sports": "Zero-G Court", "sports>gravity": "Moonshot", "beam>ninja": "Laser Tripwire", "ninja>beam": "Photon Blade", "beam>wind": "Sunwind Ray", "wind>beam": "Mirage Wind", "beam>water": "Refraction Jet", "water>beam": "Rainbow Mist", "beam>chaos": "Scrambler Ray", "chaos>beam": "Disintegrator", "beam>gem": "Gem Laser", "gem>beam": "Spotlight Sapphire", "beam>dark": "Shadow Lamp", "dark>beam": "Night Ray", "beam>light": "Sunbeam Lance", "light>beam": "Lighthouse", "beam>sports": "Laser Pitch", "sports>beam": "Laser Tag Arena", "ninja>wind": "Gale Blade", "wind>ninja": "Wind Walker Shrine", "ninja>water": "Rain Blade", "water>ninja": "Riptide Dojo", "ninja>chaos": "Chaos Blade", "chaos>ninja": "Shadow Clone Rift", "ninja>gem": "Diamond Edge", "gem>ninja": "Jade Dojo", "ninja>dark": "Assassin's Shade", "dark>ninja": "Night Terror", "ninja>light": "Dawn Blade", "light>ninja": "Dazzling Dojo", "ninja>sports": "Karate Kick", "sports>ninja": "Dodgeball Dojo", "wind>water": "Squall", "water>wind": "Monsoon", "wind>chaos": "Chaos Cyclone", "chaos>wind": "Warp Gust", "wind>gem": "Wind Chimes", "gem>wind": "Gem Sling", "wind>dark": "Howling Night", "dark>wind": "Banshee", "wind>light": "Solar Sail", "light>wind": "Dawn Gust", "wind>sports": "Kite Field", "sports>wind": "Curveball Ace", "water>chaos": "Whirlpool Rift", "chaos>water": "Black Tide", "water>gem": "Pearl Lagoon", "gem>water": "Aquamarine", "water>dark": "Drowned Depths", "dark>water": "Kraken", "water>light": "Rainbow Falls", "light>water": "Sunlit Wave", "water>sports": "Wave Pool", "sports>water": "Water Polo", "chaos>gem": "Shattered Opal", "gem>chaos": "Cursed Gem", "chaos>dark": "Void Reaper", "dark>chaos": "Nightmare", "chaos>light": "Corrupted Sun", "light>chaos": "Eclipse Lamp", "chaos>sports": "Knuckleball", "sports>chaos": "Wild Pitch Mound", "gem>dark": "Onyx Ward", "dark>gem": "Black Diamond", "gem>light": "Prism Crown", "light>gem": "Radiant Cut", "gem>sports": "Diamond Field", "sports>gem": "Championship Ring", "dark>light": "Eclipse Blade", "light>dark": "Twilight Lantern", "dark>sports": "Sudden Death", "sports>dark": "Night Game", "light>sports": "Golden Goal", "sports>light": "Floodlit Field"};
+const SYN_NAMES = {"ice>fire": "Steam Vent", "fire>ice": "Frostfire Brazier", "ice>earth": "Permafrost Spire", "earth>ice": "Glacier Ram", "ice>tech": "Cryo Turret", "tech>ice": "Icebreaker Rail", "ice>crystal": "Rime Prism", "crystal>ice": "Frost Geode", "ice>poison": "Cold Venom Well", "poison>ice": "Frostbite Spitter", "ice>stone": "Hailstone Keep", "stone>ice": "Avalanche Maul", "ice>electricity": "Freezing Coil", "electricity>ice": "Hailstorm Conductor", "ice>gravity": "Black Ice Lance", "gravity>ice": "Glacial Well", "ice>beam": "Frostlight Pylon", "beam>ice": "Cryo Laser", "ice>ninja": "Snowblind Dojo", "ninja>ice": "Icicle Blade", "ice>wind": "Blizzard Spire", "wind>ice": "Sleet Razor", "ice>water": "Ice Floe", "water>ice": "Hail Torrent", "ice>chaos": "Fractured Frost", "chaos>ice": "Rime Rift", "ice>gem": "Frozen Sapphire", "gem>ice": "Diamond Dust", "ice>light": "Snowglare Beacon", "light>ice": "Parhelion Lance", "ice>sports": "Hockey Rink", "sports>ice": "Slapshot Cannon", "fire>earth": "Volcano", "earth>fire": "Magma Bog", "fire>tech": "Flamethrower Rig", "tech>fire": "Thermite Snare", "fire>crystal": "Molten Glass Kiln", "crystal>fire": "Heat Mirage Prism", "fire>poison": "Toxic Inferno", "poison>fire": "Choking Smoke", "fire>stone": "Magma Hammer", "stone>fire": "Lava Crust", "fire>electricity": "Plasma Torch", "electricity>fire": "Plasma Net", "fire>gravity": "Meteor Forge", "gravity>fire": "Star Core", "fire>beam": "Solar Burner", "beam>fire": "Heat Haze Lens", "fire>ninja": "Smoke Bomb Den", "ninja>fire": "Flame Katana", "fire>wind": "Fire Tornado", "wind>fire": "Wildfire Gust", "fire>water": "Boiling Kettle", "water>fire": "Steam Geyser", "fire>chaos": "Chaos Pyre", "chaos>fire": "Warpflame Snare", "fire>gem": "Ruby Furnace", "gem>fire": "Smoldering Facet", "fire>light": "Sunfire Crown", "light>fire": "Blinding Flare", "fire>sports": "Fireball Pitcher", "sports>fire": "Fire Drill", "earth>tech": "Tremor Mine", "tech>earth": "Drill Rig", "earth>crystal": "Geode Trap", "crystal>earth": "Quartz Quake", "earth>poison": "Tar Pit", "poison>earth": "Rot Garden", "earth>stone": "Landslide", "stone>earth": "Bedrock Crusher", "earth>electricity": "Grounding Rod", "electricity>earth": "Seismic Coil", "earth>gravity": "Tectonic Fist", "gravity>earth": "Sinkhole", "earth>beam": "Root Lantern", "beam>earth": "Core Drill Laser", "earth>ninja": "Bamboo Snare", "ninja>earth": "Stonefist Monk", "earth>wind": "Sandblaster", "wind>earth": "Dust Devil", "earth>water": "Riverbed Ram", "water>earth": "Mudslide", "earth>chaos": "Fault Line", "chaos>earth": "Rift Quake", "earth>gem": "Crystal Cavern", "gem>earth": "Gemstone Avalanche", "earth>light": "Sunbaked Clay", "light>earth": "Dawnbreaker Hammer", "earth>sports": "Sand Trap", "sports>earth": "Rock Bowler", "tech>crystal": "Prism Rail", "crystal>tech": "Refractor Grid", "tech>poison": "Venom Dart Launcher", "poison>tech": "Gas Canister", "tech>stone": "Pneumatic Clamp", "stone>tech": "Wrecking Ball", "tech>electricity": "Railgun", "electricity>tech": "Taser Grid", "tech>gravity": "Mass Driver", "gravity>tech": "Tractor Beam", "tech>beam": "Laser Fence", "beam>tech": "Orbital Laser", "tech>ninja": "Grapple Launcher", "ninja>tech": "Cyber Ronin", "tech>wind": "Jet Cannon", "wind>tech": "Turbine Fan", "tech>water": "Torpedo Bay", "water>tech": "Water Cannon", "tech>chaos": "Glitch Trap", "chaos>tech": "Antimatter Gun", "tech>gem": "Diamond Drill", "gem>tech": "Stasis Sapphire", "tech>light": "Flashbang Mortar", "light>tech": "Solar Cannon", "tech>sports": "Pitching Cannon", "sports>tech": "Tennis Ball Machine", "crystal>poison": "Venom Prism", "poison>crystal": "Toxic Geode", "crystal>stone": "Petrified Lattice", "stone>crystal": "Diamond Hammer", "crystal>electricity": "Lightning Prism", "electricity>crystal": "Quartz Oscillator", "crystal>gravity": "Neutron Shard", "gravity>crystal": "Crystal Singularity", "crystal>beam": "Refraction Web", "beam>crystal": "Prism Laser", "crystal>ninja": "Mirror Dojo", "ninja>crystal": "Glass Blade", "crystal>wind": "Shard Storm", "wind>crystal": "Chime Spire", "crystal>water": "Hydro Prism", "water>crystal": "Crystal Spring", "crystal>chaos": "Broken Mirror", "chaos>crystal": "Void Crystal", "crystal>gem": "Gem Lattice", "gem>crystal": "Faceted Snare", "crystal>light": "Kaleidoscope", "light>crystal": "Sunstone Prism", "crystal>sports": "Trophy Cannon", "sports>crystal": "Glass Court", "poison>stone": "Sulfur Pit", "stone>poison": "Acid Boulder", "poison>electricity": "Galvanic Sludge", "electricity>poison": "Toxic Coil", "poison>gravity": "Crushing Miasma", "gravity>poison": "Plague Vortex", "poison>beam": "Sickly Glow", "beam>poison": "Radiation Ray", "poison>ninja": "Blowgun Nest", "ninja>poison": "Venom Fang", "poison>wind": "Toxic Gust", "wind>poison": "Spore Cloud", "poison>water": "Acid Rain", "water>poison": "Swamp", "poison>chaos": "Mutagen Vat", "chaos>poison": "Entropy Spore", "poison>gem": "Poisoned Emerald", "gem>poison": "Jade Snare", "poison>light": "Fever Lamp", "light>poison": "Purifier", "poison>sports": "Spitball Pitcher", "sports>poison": "Dirty Tackle", "stone>electricity": "Thunderstone", "electricity>stone": "Lodestone Coil", "stone>gravity": "Asteroid Slinger", "gravity>stone": "Gravestone Anchor", "stone>beam": "Sunstone Crusher", "beam>stone": "Petrifying Gaze", "stone>ninja": "Stone Garden", "ninja>stone": "Rock Fist", "stone>wind": "Gravel Cyclone", "wind>stone": "Sandstorm", "stone>water": "Riverstone Sling", "water>stone": "Rapids", "stone>chaos": "Cursed Statue", "chaos>stone": "Shattered Rune", "stone>gem": "Gemstone Crusher", "gem>stone": "Amethyst Ward", "stone>light": "Solar Monolith", "light>stone": "Sunlit Obelisk", "stone>sports": "Shot Put", "sports>stone": "Curling Sheet", "electricity>gravity": "Railstorm", "gravity>electricity": "Magnetar", "electricity>beam": "Tesla Lamp", "beam>electricity": "Arc Laser", "electricity>ninja": "Shock Dojo", "ninja>electricity": "Thunder Blade", "electricity>wind": "Storm Front", "wind>electricity": "Thunderhead", "electricity>water": "Electric Eel", "water>electricity": "Shock Tide", "electricity>chaos": "Overload Field", "chaos>electricity": "Chaos Lightning", "electricity>gem": "Topaz Tesla", "gem>electricity": "Piezo Crystal", "electricity>light": "Strobe", "light>electricity": "Sunbolt", "electricity>sports": "Power Serve", "sports>electricity": "Buzzer", "gravity>beam": "Event Lens", "beam>gravity": "Lensing Ray", "gravity>ninja": "Weighted Chains", "ninja>gravity": "Falling Star Kick", "gravity>wind": "Cyclone Core", "wind>gravity": "Pressure Front", "gravity>water": "Maelstrom", "water>gravity": "Tidal Force", "gravity>chaos": "Void Anchor", "chaos>gravity": "Singularity Shard", "gravity>gem": "Dense Diamond", "gem>gravity": "Neutron Gem", "gravity>light": "Lens of Dawn", "light>gravity": "Supernova", "gravity>sports": "Zero-G Court", "sports>gravity": "Moonshot", "beam>ninja": "Laser Tripwire", "ninja>beam": "Photon Blade", "beam>wind": "Sunwind Ray", "wind>beam": "Mirage Wind", "beam>water": "Refraction Jet", "water>beam": "Rainbow Mist", "beam>chaos": "Scrambler Ray", "chaos>beam": "Disintegrator", "beam>gem": "Gem Laser", "gem>beam": "Spotlight Sapphire", "beam>light": "Sunbeam Lance", "light>beam": "Lighthouse", "beam>sports": "Laser Pitch", "sports>beam": "Laser Tag Arena", "ninja>wind": "Gale Blade", "wind>ninja": "Wind Walker Shrine", "ninja>water": "Rain Blade", "water>ninja": "Riptide Dojo", "ninja>chaos": "Chaos Blade", "chaos>ninja": "Shadow Clone Rift", "ninja>gem": "Diamond Edge", "gem>ninja": "Jade Dojo", "ninja>light": "Dawn Blade", "light>ninja": "Dazzling Dojo", "ninja>sports": "Karate Kick", "sports>ninja": "Dodgeball Dojo", "wind>water": "Squall", "water>wind": "Monsoon", "wind>chaos": "Chaos Cyclone", "chaos>wind": "Warp Gust", "wind>gem": "Wind Chimes", "gem>wind": "Gem Sling", "wind>light": "Solar Sail", "light>wind": "Dawn Gust", "wind>sports": "Kite Field", "sports>wind": "Curveball Ace", "water>chaos": "Whirlpool Rift", "chaos>water": "Black Tide", "water>gem": "Pearl Lagoon", "gem>water": "Aquamarine", "water>light": "Rainbow Falls", "light>water": "Sunlit Wave", "water>sports": "Wave Pool", "sports>water": "Water Polo", "chaos>gem": "Shattered Opal", "gem>chaos": "Cursed Gem", "chaos>light": "Corrupted Sun", "light>chaos": "Eclipse Lamp", "chaos>sports": "Knuckleball", "sports>chaos": "Wild Pitch Mound", "gem>light": "Prism Crown", "light>gem": "Radiant Cut", "gem>sports": "Diamond Field", "sports>gem": "Championship Ring", "light>sports": "Golden Goal", "sports>light": "Floodlit Field"};
 // METAL and WOOD (2026-12-18): their pairs, both ways
 Object.assign(SYN_NAMES, {"metal>ice": "Quench Tank", "ice>metal": "Rimeplate Spire", "metal>fire": "Blast Furnace", "fire>metal": "Molten Pour", "metal>earth": "Ore Crusher", "earth>metal": "Iron Vein", "metal>tech": "Rivet Cannon", "tech>metal": "Smeltery Rig", "metal>crystal": "Alloy Prism", "crystal>metal": "Chrome Geode", "metal>poison": "Rust Needle", "poison>metal": "Acid Etcher", "metal>stone": "Anvil Mount", "stone>metal": "Ironbound Menhir", "metal>electricity": "Copper Coil", "electricity>metal": "Arc Welder", "metal>gravity": "Magnet Core", "gravity>metal": "Ferrous Well", "metal>beam": "Mirror Array", "beam>metal": "Cutting Laser", "metal>ninja": "Razor Wire", "ninja>metal": "Steel Kunai", "metal>wind": "Shrapnel Fan", "wind>metal": "Brass Gale", "metal>water": "Rust Tide", "water>metal": "Pressure Pipe", "metal>chaos": "Warped Alloy", "chaos>metal": "Rift Shrapnel", "metal>gem": "Jeweller's Lathe", "gem>metal": "Platinum Setting", "metal>dark": "Grave Iron", "dark>metal": "Black Iron Scythe", "metal>light": "Gilded Mirror", "light>metal": "Polished Halo", "metal>sports": "Iron Discus", "sports>metal": "Hammer Throw", "metal>wood": "Ironbark Lathe", "wood>metal": "Ironwood Grove", "wood>ice": "Frostwood Bower", "ice>wood": "Hoarfrost Pine", "wood>fire": "Ember Grove", "fire>wood": "Wildfire Torch", "wood>earth": "Deep Root", "earth>wood": "Loam Mound", "wood>tech": "Lumber Mill", "tech>wood": "Chainsaw Rig", "wood>crystal": "Amber Grove", "crystal>wood": "Petal Prism", "wood>poison": "Toxic Briar", "poison>wood": "Rotwood Bog", "wood>stone": "Mossy Cairn", "stone>wood": "Petrified Oak", "wood>electricity": "Lightning Oak", "electricity>wood": "Static Thicket", "wood>gravity": "Strangler Fig", "gravity>wood": "Heavy Bough", "wood>beam": "Sunshaft Grove", "beam>wood": "Leaf Lens", "wood>ninja": "Bamboo Grove", "ninja>wood": "Thorn Dart", "wood>wind": "Whistling Willow", "wind>wood": "Seed Gale", "wood>water": "Mangrove", "water>wood": "Irrigation Sluice", "wood>chaos": "Twisted Grove", "chaos>wood": "Wildgrowth Rift", "wood>gem": "Jade Orchard", "gem>wood": "Emerald Seedling", "wood>dark": "Hollow Elm", "dark>wood": "Withering Hex", "wood>light": "Sunlit Glade", "light>wood": "Dawn Canopy", "wood>sports": "Batting Cage", "sports>wood": "Fairway Grove"});
 const SYN_PAIR_RULES = {
@@ -8149,34 +8172,6 @@ const SYN_PAIR_RULES = {
     "when": "controlled",
     "bonus": 0.25,
     "desc": "+25% direct damage against controlled enemies."
-  },
-  "light>dark:control": {
-    "name": "Twilight Lantern",
-    "when": "healthy",
-    "action": "expose",
-    "pct": 0.12,
-    "duration": 2.5,
-    "desc": "Exposes healthy enemies (above 50% HP) to 12% additional damage for 2.5s; strongest exposure wins."
-  },
-  "light>dark:damage": {
-    "name": "Dawn of Eclipse",
-    "when": "darkHealthy",
-    "bonus": 0.25,
-    "desc": "+25% direct damage against Dark-marked enemies above 50% HP."
-  },
-  "dark>light:control": {
-    "name": "Dusk Veil",
-    "when": "wounded",
-    "action": "slow",
-    "pct": 45,
-    "duration": 2,
-    "desc": "Slows wounded targets (below 50% HP) by 45% for 2s."
-  },
-  "dark>light:damage": {
-    "name": "Eclipse Blade",
-    "when": "lightWounded",
-    "bonus": 0.25,
-    "desc": "+25% direct damage against Light-marked enemies below 50% HP."
   },
   "ice>water:control": {
     "when": "wet",
@@ -8959,34 +8954,6 @@ const SYN_PAIR_RULES = {
     "when": "electricHealthy",
     "bonus": 0.3,
     "desc": "+30% direct damage against electrically marked enemies above 50% health; +15% against other electrically marked enemies."
-  },
-  "poison>dark:control": {
-    "when": "darkWounded",
-    "action": "slow",
-    "pct": 50,
-    "duration": 2.5,
-    "desc": "Dark-marked targets below 50% HP receive a 50% slow for 2.5s."
-  },
-  "poison>dark:damage": {
-    "name": "Necrotic Fang",
-    "when": "darkWounded",
-    "bonus": 0.3,
-    "desc": "+30% direct damage against Dark-marked enemies below 50% health."
-  },
-  "dark>poison:control": {
-    "name": "Grave Miasma",
-    "when": "poisoned",
-    "action": "slowArea",
-    "pct": 35,
-    "duration": 2,
-    "radius": 1.4,
-    "max": 4,
-    "desc": "Poisoned ground targets release dread slowing the target and up to four nearby ground enemies by 35% for 2s."
-  },
-  "dark>poison:damage": {
-    "when": "poisonWounded",
-    "bonus": 0.3,
-    "desc": "+30% direct damage against poisoned targets below 50% health; +15% against healthier poisoned enemies."
   },
   "water>sports:control": {
     "when": "marked",
@@ -10010,40 +9977,6 @@ const SYN_PAIR_RULES = {
     "bonus": 0.28,
     "desc": "+28% direct damage against Earth-marked enemies with active armor reduction; +14% against other Earth-marked enemies."
   },
-  "earth>dark:control": {
-    "when": "marked",
-    "mark": "dark",
-    "action": "slowArea",
-    "pct": 45,
-    "duration": 2.5,
-    "radius": 1.5,
-    "max": 4,
-    "desc": "Dark-marked ground targets release a burst slowing the target and up to 4 nearby ground enemies by 45% for 2.5s."
-  },
-  "earth>dark:damage": {
-    "name": "Gravebreaker",
-    "when": "pairMarked",
-    "mark": "dark",
-    "qualifier": "wounded",
-    "bonus": 0.3,
-    "desc": "+30% direct damage against Dark-marked enemies below 50% HP; +15% against other Dark-marked enemies."
-  },
-  "dark>earth:control": {
-    "name": "Grave Fault",
-    "when": "earth",
-    "action": "fracture",
-    "pct": 0.16,
-    "slowPct": 35,
-    "duration": 2.5,
-    "desc": "Earth-marked ground targets lose 16% armor and are slowed 35% for 2.5s."
-  },
-  "dark>earth:damage": {
-    "when": "pairMarked",
-    "mark": "earth",
-    "qualifier": "wounded",
-    "bonus": 0.3,
-    "desc": "+30% direct damage against Earth-marked enemies below 50% HP; +15% against other Earth-marked enemies."
-  },
   "earth>light:control": {
     "when": "marked",
     "mark": "light",
@@ -10403,12 +10336,12 @@ const SYN_PAIR_RULES = {
   }
 };
 /* Hand names for specialists with no pair signature of their own (signatures carry their own names). */
-const SYN_SPECIALIST_NAMES = {"ice>earth":"Frostbreaker Ram","ice>beam":"Cryo Lance","ice>ninja":"Icicle Assassin","ice>gem":"Sapphire Shard Cannon","ice>dark":"Black Ice Reaper","ice>light":"Glint Spear","ice>sports":"Slapshot Blaster","fire>tech":"Smoke Screen Rig","fire>crystal":"Slag Glass Snare","fire>gravity":"Magma Pull Well","fire>beam":"Heat Mirage Lens","fire>chaos":"Bewildering Bonfire","fire>gem":"Garnet Glare","fire>dark":"Brimstone Fog","fire>light":"Dazzle Flare","fire>sports":"Hot Potato Toss","earth>ice":"Frozen Mudflat","tech>crystal":"Refraction Net","tech>poison":"Tranquilizer Turret","tech>stone":"Rivet Gun Battery","tech>gem":"Diamond Cutter Clamp","tech>dark":"Night-Vision Sniper","tech>light":"Arc Lamp Barrage","tech>sports":"Pitching Net","crystal>tech":"Laser Prism Array","crystal>poison":"Venom Glass Trap","crystal>gravity":"Dense Crystal Well","crystal>ninja":"Mirror Blade","crystal>wind":"Glitter Squall","crystal>chaos":"Shattered Glass Storm","crystal>dark":"Obsidian Spear","crystal>light":"Prism Flash","crystal>sports":"Trophy Shelf Snare","poison>tech":"Nerve Gas Cannon","poison>crystal":"Acid Geode","poison>electricity":"Battery Acid Spray","poison>beam":"Fallout Ray","poison>chaos":"Mutation Burst","poison>light":"Fever Glare","poison>sports":"Muddy Pitch","stone>ice":"Glacier Fault","stone>earth":"Quicksand Pit","stone>tech":"Hydraulic Press Trap","stone>poison":"Tar Pit","stone>electricity":"Lodestone Field","stone>beam":"Basalt Prism Wall","stone>wind":"Sandblast Barrier","stone>gem":"Geode Snare","stone>dark":"Gargoyle Talon","stone>light":"Sundial Lock","stone>sports":"Curling Stone Block","electricity>poison":"Galvanic Bog","electricity>beam":"Plasma Lamp","electricity>ninja":"Lightning Shuriken","electricity>dark":"Black Bolt","electricity>sports":"Electric Fence Serve","gravity>fire":"Falling Star","gravity>crystal":"Shard Collapse","gravity>ninja":"Gravity Kick","gravity>water":"Crushing Depths","gravity>dark":"Void Collapse","gravity>light":"Focused Sunfall","beam>ice":"Freeze Ray","beam>fire":"Scorch Lens","beam>poison":"Sickness Beam","beam>electricity":"Ion Tether","beam>ninja":"Laser Kunai","beam>wind":"Heat Shimmer Ray","beam>water":"Fog Lamp","beam>chaos":"Static Ray","beam>gem":"Facet Tractor","beam>dark":"Umbral Ray","beam>light":"Blinding Spotlight","beam>sports":"Laser Line Judge","ninja>ice":"Frost Caltrops","ninja>tech":"Taser Shuriken","ninja>crystal":"Glass Caltrops","ninja>electricity":"Shock Wire","ninja>gravity":"Weighted Bola","ninja>beam":"Tripwire Grid","ninja>water":"Undertow Net","ninja>chaos":"Smoke Bomb Rift","ninja>gem":"Jade Shackle","ninja>dark":"Shadow Bind","ninja>light":"Flash Powder","ninja>sports":"Leg Sweep","wind>crystal":"Shard Gale","wind>beam":"Sun Cyclone","wind>chaos":"Rift Tornado","wind>gem":"Gem Hailstorm","wind>dark":"Night Gale","wind>light":"Solar Gust","wind>sports":"Hurricane Kick","water>gravity":"Undertow Pull","water>beam":"Steam Lance","water>ninja":"Tsunami Strike","water>gem":"Pearl Cannon","water>dark":"Abyssal Jet","water>light":"Prism Geyser","chaos>fire":"Rift Blaze","chaos>tech":"Glitch Field","chaos>crystal":"Warped Prism","chaos>poison":"Rot Field","chaos>beam":"Scramble Field","chaos>ninja":"Phantom Strike","chaos>wind":"Dizzy Vortex","chaos>gem":"Hex Opal","chaos>dark":"Void Snare","chaos>light":"Corrupted Glare","chaos>sports":"Screwball Trap","gem>ice":"Diamond Frost Trap","gem>tech":"Sapphire Railgun","gem>stone":"Amethyst Hold","gem>beam":"Sapphire Lance","gem>ninja":"Jade Blade","gem>wind":"Crystal Sling Snare","gem>water":"Tide Pearl","gem>chaos":"Cursed Shard","gem>dark":"Onyx Edge","gem>light":"Crown Jewel Beam","gem>sports":"Ring Toss Cannon","dark>ice":"Frost Shroud","dark>fire":"Ember Wraith","dark>tech":"Signal Jammer","dark>crystal":"Shadow Lattice","dark>stone":"Grave Grip","dark>electricity":"Night Static","dark>gravity":"Horizon Hold","dark>beam":"Dimming Ray","dark>ninja":"Night Assassin","dark>wind":"Wailing Shroud","dark>water":"Drowning Grip","dark>chaos":"Nightmare Rift","dark>gem":"Black Diamond Hold","dark>sports":"Overtime Lock","light>ice":"Sundog Snare","light>fire":"Solar Flare","light>tech":"Blinding Floodlight","light>crystal":"Halo Prism","light>poison":"Cleansing Lamp","light>stone":"Sun Obelisk Strike","light>gravity":"Dawn Anchor","light>beam":"Searchlight Lance","light>ninja":"Radiant Blade","light>wind":"Aurora Veil","light>water":"Glare Pool","light>chaos":"Eclipse Strike","light>gem":"Radiant Snare","light>sports":"Spotlight Freeze","sports>ice":"Penalty Box","sports>fire":"Flaming Fastball","sports>tech":"Serve Machine Barrage","sports>crystal":"Glass Court Smash","sports>poison":"Dirty Slide Tackle","sports>stone":"Shot Put Slam","sports>electricity":"Buzzer Beater","sports>beam":"Laser Tag Blast","sports>ninja":"Dodgeball Barrage","sports>wind":"Windup Pitch","sports>chaos":"Wild Pitch Smash","sports>gem":"Championship Hold","sports>dark":"Night Game Slam","sports>light":"Floodlit Smash"};
+const SYN_SPECIALIST_NAMES = {"ice>earth":"Frostbreaker Ram","ice>beam":"Cryo Lance","ice>ninja":"Icicle Assassin","ice>gem":"Sapphire Shard Cannon","ice>light":"Glint Spear","ice>sports":"Slapshot Blaster","fire>tech":"Smoke Screen Rig","fire>crystal":"Slag Glass Snare","fire>gravity":"Magma Pull Well","fire>beam":"Heat Mirage Lens","fire>chaos":"Bewildering Bonfire","fire>gem":"Garnet Glare","fire>light":"Dazzle Flare","fire>sports":"Hot Potato Toss","earth>ice":"Frozen Mudflat","tech>crystal":"Refraction Net","tech>poison":"Tranquilizer Turret","tech>stone":"Rivet Gun Battery","tech>gem":"Diamond Cutter Clamp","tech>light":"Arc Lamp Barrage","tech>sports":"Pitching Net","crystal>tech":"Laser Prism Array","crystal>poison":"Venom Glass Trap","crystal>gravity":"Dense Crystal Well","crystal>ninja":"Mirror Blade","crystal>wind":"Glitter Squall","crystal>chaos":"Shattered Glass Storm","crystal>light":"Prism Flash","crystal>sports":"Trophy Shelf Snare","poison>tech":"Nerve Gas Cannon","poison>crystal":"Acid Geode","poison>electricity":"Battery Acid Spray","poison>beam":"Fallout Ray","poison>chaos":"Mutation Burst","poison>light":"Fever Glare","poison>sports":"Muddy Pitch","stone>ice":"Glacier Fault","stone>earth":"Quicksand Pit","stone>tech":"Hydraulic Press Trap","stone>poison":"Tar Pit","stone>electricity":"Lodestone Field","stone>beam":"Basalt Prism Wall","stone>wind":"Sandblast Barrier","stone>gem":"Geode Snare","stone>light":"Sundial Lock","stone>sports":"Curling Stone Block","electricity>poison":"Galvanic Bog","electricity>beam":"Plasma Lamp","electricity>ninja":"Lightning Shuriken","electricity>sports":"Electric Fence Serve","gravity>fire":"Falling Star","gravity>crystal":"Shard Collapse","gravity>ninja":"Gravity Kick","gravity>water":"Crushing Depths","gravity>light":"Focused Sunfall","beam>ice":"Freeze Ray","beam>fire":"Scorch Lens","beam>poison":"Sickness Beam","beam>electricity":"Ion Tether","beam>ninja":"Laser Kunai","beam>wind":"Heat Shimmer Ray","beam>water":"Fog Lamp","beam>chaos":"Static Ray","beam>gem":"Facet Tractor","beam>light":"Blinding Spotlight","beam>sports":"Laser Line Judge","ninja>ice":"Frost Caltrops","ninja>tech":"Taser Shuriken","ninja>crystal":"Glass Caltrops","ninja>electricity":"Shock Wire","ninja>gravity":"Weighted Bola","ninja>beam":"Tripwire Grid","ninja>water":"Undertow Net","ninja>chaos":"Smoke Bomb Rift","ninja>gem":"Jade Shackle","ninja>light":"Flash Powder","ninja>sports":"Leg Sweep","wind>crystal":"Shard Gale","wind>beam":"Sun Cyclone","wind>chaos":"Rift Tornado","wind>gem":"Gem Hailstorm","wind>light":"Solar Gust","wind>sports":"Hurricane Kick","water>gravity":"Undertow Pull","water>beam":"Steam Lance","water>ninja":"Tsunami Strike","water>gem":"Pearl Cannon","water>light":"Prism Geyser","chaos>fire":"Rift Blaze","chaos>tech":"Glitch Field","chaos>crystal":"Warped Prism","chaos>poison":"Rot Field","chaos>beam":"Scramble Field","chaos>ninja":"Phantom Strike","chaos>wind":"Dizzy Vortex","chaos>gem":"Hex Opal","chaos>light":"Corrupted Glare","chaos>sports":"Screwball Trap","gem>ice":"Diamond Frost Trap","gem>tech":"Sapphire Railgun","gem>stone":"Amethyst Hold","gem>beam":"Sapphire Lance","gem>ninja":"Jade Blade","gem>wind":"Crystal Sling Snare","gem>water":"Tide Pearl","gem>chaos":"Cursed Shard","gem>light":"Crown Jewel Beam","gem>sports":"Ring Toss Cannon","light>ice":"Sundog Snare","light>fire":"Solar Flare","light>tech":"Blinding Floodlight","light>crystal":"Halo Prism","light>poison":"Cleansing Lamp","light>stone":"Sun Obelisk Strike","light>gravity":"Dawn Anchor","light>beam":"Searchlight Lance","light>ninja":"Radiant Blade","light>wind":"Aurora Veil","light>water":"Glare Pool","light>chaos":"Eclipse Strike","light>gem":"Radiant Snare","light>sports":"Spotlight Freeze","sports>ice":"Penalty Box","sports>fire":"Flaming Fastball","sports>tech":"Serve Machine Barrage","sports>crystal":"Glass Court Smash","sports>poison":"Dirty Slide Tackle","sports>stone":"Shot Put Slam","sports>electricity":"Buzzer Beater","sports>beam":"Laser Tag Blast","sports>ninja":"Dodgeball Barrage","sports>wind":"Windup Pitch","sports>chaos":"Wild Pitch Smash","sports>gem":"Championship Hold","sports>light":"Floodlit Smash"};
 const SYNERGY = new Map();     // `${lead}|${tier}` -> def
 (function buildSynergy() {
   const raceName = (id) => (races.find((r) => r.id === id) || { name:id }).name;
   for (const L of Object.keys(SYN_KIT)) for (const P of Object.keys(SYN_KIT)) for (const specialist of [false, true]) {
-    if (L === P || !TOWERS[L] || !TOWERS[P] || !races.some((r) => r.id === L)) continue;   // a lead the store build leaves out
+    if (L === P || !TOWERS[L] || !TOWERS[P] || !elementInPlay(L) || !elementInPlay(P)) continue;   // a lead the store build leaves out, or a retired one
     const partnerIndex = races.findIndex((r) => r.id === P);
     if (partnerIndex < 0) continue;
     const tier = (specialist ? SYN_SPECIALIST_BASE : SYN_BASE) + partnerIndex;
@@ -10547,7 +10480,6 @@ function synPairCondition(c, tower, rule) {
     case 'poisonAir': return poisoned ? (c.air ? 1 : .5) : 0;
     case 'lightHealthy': return mark('light') && c.hp>c.maxHp*.5 ? 1 : 0;
     case 'electricHealthy': return mark('electricity') ? (c.hp>c.maxHp*.5 ? 1 : .5) : 0;
-    case 'darkWounded': return mark('dark') && c.hp<c.maxHp*.5 ? 1 : 0;
     case 'poisonWounded': return poisoned ? (c.hp<c.maxHp*.5 ? 1 : .5) : 0;
     case 'sportWet': return mark('sports') ? (wet() ? 1 : .5) : 0;
     case 'wetFrozen': return wet() ? (frozen ? 1 : chilled ? .5 : 0) : 0;
@@ -10574,7 +10506,6 @@ function synPairCondition(c, tower, rule) {
     case 'controlled': return synControlled(c) ? 1 : 0;
     case 'healthy': return c.hp > c.maxHp * .5 ? 1 : 0;
     case 'wounded': return c.hp < c.maxHp * .5 ? 1 : 0;
-    case 'darkHealthy': return mark('dark') && c.hp > c.maxHp * .5 ? 1 : 0;
     case 'lightWounded': return mark('light') && c.hp < c.maxHp * .5 ? 1 : 0;
     default: return 0;
   }
@@ -11629,7 +11560,7 @@ function resolveProjectileHit(projectile) {
   const impactX = target && target.hp > 0 ? target.x : projectile.tx;
   const impactY = target && target.hp > 0 ? target.y : projectile.ty;
   const splash = splashSpec(stats.special);
-  pushFx({ kind:'impact', x:impactX, y:impactY, color:stats.color, big:Boolean(splash && splash.radius > 1.5), until:simTime + .35, look:stats.name });
+  pushFx({ kind:'impact', x:impactX, y:impactY, color:projectile.tint || stats.color, big:Boolean(splash && splash.radius > 1.5), until:simTime + .35, look:stats.name });
   if (projectile.half === PLAYER_HALF && tower) {
     mpEmit([FX_HIT, r2(impactX), r2(impactY), races.findIndex((x) => x.id === tower.raceId), splash && splash.radius > 1.5 ? 1 : 0]);
   }
@@ -11789,6 +11720,8 @@ function resolveProjectileHit(projectile) {
           x:impactX, y:impactY, sx:impactX, sy:impactY, tx:near.x, ty:near.y, t:0, dur:.2 });
       }
     }
+    // TWILIGHT: an Equinox hit leaves Gloam on its mark
+    if (stats.special === 'equinox' && target.hp > 0) twilightGloam(target);
     // THE KICK: a chance to clear a ground creep back down the lane (Water's push, and its 3 s cooldown)
     if (stats.special === 'sportskick' && target.hp > 0 && !target.air) {
       const x0 = target.x, y0 = target.y;
@@ -12462,7 +12395,8 @@ function updateTower(tower, dt) {
   projectiles.push({
     tower, stats, target, half:halfOfRow(tower.r), style:stats.special || 'bolt',
     x:tower.c + .5, y:tower.r + .5, sx:tower.c + .5, sy:tower.r + .5,
-    tx:target.x, ty:target.y, t:0, dur:projectileFlightTime(stats.special, stats)
+    tx:target.x, ty:target.y, t:0, dur:projectileFlightTime(stats.special, stats),
+    ...(stats.special === 'equinox' ? { tint:twilightPhase(tower, target) === 'dawn' ? TWILIGHT.dawn : TWILIGHT.dusk } : {})
   });
   if (halfOfRow(tower.r) === PLAYER_HALF) mpEmitShot(tower, stats, target);   // let the room see it fire
   if (stats.special === 'chain') { pushFx({ kind:'bolt', x1:tower.c + .5, y1:tower.r + .5, x2:target.x, y2:target.y, until:simTime + .28 }); SFX.play('zap'); }
@@ -12776,7 +12710,7 @@ function spawnAllies() {
     seats.forEach((s, i) => {
       if (i === rivalSeat || i === mySeat) return;
       if (s.kind !== 'ai') return;                            // 'open' seats simply do not play
-      allies.push(makeAlly(half, i, s.raceId || races[Math.floor(rng() * races.length)].id, seats.length));
+      allies.push(makeAlly(half, i, (s.raceId && liveRaceId(s.raceId)) || PLAY_RACES[Math.floor(rng() * PLAY_RACES.length)].id, seats.length));
     });
   });
 }
@@ -13055,7 +12989,7 @@ function aiVisibleDefenders(half) {
     mpSeatsInPlay(team).forEach((seat,i)=>{
       if(seat.kind!=='human' || mpSeatKey(team,seat.index)===mpMySeatKey())return;
       for(const row of mp.seatSnaps?.[mpSeatKey(team,seat.index)]?.towers || []){
-        const raceId=(races[row[2]] || races[0]).id,def=towerDef(raceId,row[3] || 0),level=Math.min(3,row[5] || 0);
+        const live=liveTowerAt(row[2],row[3]),raceId=live.raceId,def=towerDef(raceId,live.tier),level=Math.min(3,row[5] || 0);
         visible.push({raceId,stats:{...def,dmg:def.dmg*(1+.1*level),cd:1/(1/def.cd+.1*level)}});
       }
     });
@@ -13690,12 +13624,22 @@ function bracketLabel(key) {
 function matchKey(m) { return `${m.at}|${m.race}|${m.wave}|${m.kills}`; }
 /* Everything the rival is allowed to learn from. Deduped, because the same
    export pasted twice must not count a game twice and skew the weighting. */
+/* Light and Dark became Twilight on 2026-12-19. A Dark game is a Twilight game with Dark's rungs moved to
+   theirs in the merged line; a Light game from before then had Sun Lance at rung 1, which is now rung 2. */
+const TWILIGHT_AT = Date.UTC(2026, 11, 19, 8);
+function liveMatch(m) {
+  const dark = m.race === 'dark', oldLight = m.race === 'light' && (m.at || 0) < TWILIGHT_AT;
+  if (!dark && !oldLight) return m;
+  const map = dark ? (races.find((r) => r.id === 'dark').tierMap || []) : [0, 2];
+  return { ...m, race:'light', build:Array.isArray(m.build) ? m.build.map((b) => Array.isArray(b) && b[2] < 100 ? [b[0], b[1], map[b[2]] ?? 0, ...b.slice(3)] : b) : m.build };
+}
 function loadMatchLog() {
   const seen = new Set();
   const out = [];
   for (const src of [loadOwnLog(), loadSharedLog(), COMMUNAL_SEED]) {
-    for (const m of src) {
-      if (!m || !m.race) continue;
+    for (const m0 of src) {
+      if (!m0 || !m0.race) continue;
+      const m = liveMatch(m0);
       const k = matchKey(m);
       if (seen.has(k)) continue;
       seen.add(k); out.push(m);
@@ -14691,7 +14635,7 @@ function redrawBoard() { boardRedraws += 1; boardCtx.clearRect(0, 0, BOARD_W, BO
    no element is louder than another by accident. */
 const RW_ELEMENT = {
   ice:'#8adcff', fire:'#ff9068', earth:'#d9b070', tech:'#98acff', crystal:'#cf9dff', poison:'#b4e870',
-  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed', chaos:'#b98cff', gem:'#62dbb5', dark:'#af8be5', light:'#ffe99f', sports:'#ff6470', metal:'#f39cc8', wood:'#62c96e' };
+  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed', chaos:'#b98cff', gem:'#62dbb5', light:'#ffb56f', sports:'#ff6470', metal:'#f39cc8', wood:'#62c96e' };
 /* Plinth slabs per tier: [width, height] in cell units (cell = 20u), bottom first. */
 const RW_SLABS = [[], [[10, 2]], [[13, 2.4]], [[14, 2], [10, 2]], [[16, 2.2], [12, 2.2]], [[18, 2], [14, 2], [10, 2]]];
 const RW_SLAB_COL = ['#9aa7c2', '#b6c1d6', '#c9d3e6'];   // bottom -> top; light hits the top step
@@ -15198,6 +15142,15 @@ const BUILDER_ICON_ART = {
   'Sun Lance':{color:'#fff0a1',paths:[
     [['M',3,21],['L',15,9]],[['M',12,9],['L',21,2],['L',17,13],['L',12,9]],
     [['M',5,14],['L',10,19]],[['M',3,7],['L',7,8]],[['M',12,2],['L',12,5]]]},
+  // a hanging lantern pouring light straight down
+  'Daystar Lantern':{color:'#ffd778',paths:[
+    [['M',10,3],['Q',12,1,14,3]],[['M',8,6],['L',16,6],['L',17,13],['L',7,13],['L',8,6]],
+    [['M',12,8],['L',12,11]],[['M',12,16],['L',12,22]],[['M',8,16],['L',5,21]],[['M',16,16],['L',19,21]]]},
+  // a disc split down the middle: rays on the dawn side, a crescent on the dusk side
+  'Equinox':{color:'#ffb56f',paths:[
+    [['M',12,3],['Q',21,3,21,12],['Q',21,21,12,21],['Q',3,21,3,12],['Q',3,3,12,3]],
+    [['M',12,3],['L',12,21]],[['M',9,7],['Q',5,12,9,17]],
+    [['M',15,9],['L',17,9]],[['M',15,12],['L',18,12]],[['M',15,15],['L',17,15]]]},
   'Ruby':{color:'#ff778c',paths:[
     [['M',2,9],['L',7,4],['L',17,4],['L',22,9],['L',12,21],['L',2,9],['L',22,9]],
     [['M',8,9],['L',12,20],['L',16,9]]]},
@@ -15687,7 +15640,7 @@ function rmReduced() {
 }
 function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 // map a tower/impact tint back to its element so effects can be flavored by color
-const ELEMENT_BY_COLOR = { '#8adcff':'ice', '#ff9068':'fire', '#d9b070':'earth', '#98acff':'tech', '#cf9dff':'crystal', '#b4e870':'poison', '#bcc6da':'stone', '#ffd65e':'electricity', '#dc94e4':'gravity', '#7ff0cf':'beam', '#eef1f8':'ninja', '#45b9ed':'water', '#ff6470':'sports', '#f39cc8':'metal', '#62c96e':'wood' };
+const ELEMENT_BY_COLOR = { '#8adcff':'ice', '#ff9068':'fire', '#d9b070':'earth', '#98acff':'tech', '#cf9dff':'crystal', '#b4e870':'poison', '#bcc6da':'stone', '#ffd65e':'electricity', '#dc94e4':'gravity', '#7ff0cf':'beam', '#eef1f8':'ninja', '#45b9ed':'water', '#ffb56f':'light', '#ff6470':'sports', '#f39cc8':'metal', '#62c96e':'wood' };
 /* THE WAVE HAS TO SURVIVE ITS OWN LIGHT SHOW.
    Creeps are painted first, then projectiles, then effects — so a dense volley
    buries the thing you are trying to read. Gene, on Electricity: "I love the
@@ -16145,6 +16098,13 @@ const TOWER_LOOK = {
   'Golf Pro':{ hit:'star', z:1 },
   'Slam Dunker':{ hit:'slam', z:1.5 },
   'Water Polo':{ hit:'splat', z:1 },
+  // TWILIGHT: Dawn rungs fire gold light, Dusk rungs violet shade; the Equinox's lens takes the colour of its mark
+  'Dawn Spark':{ shot:'comet', trail:'glint', hit:'star', z:.8 },
+  'Dusk Thorn':{ shot:'needle', trail:'ghost', hit:'implode', z:.9 },
+  'Sun Lance':{ hit:'star', z:1.1 },
+  'Grave Bell':{ shot:'wisp', trail:'ghost', hit:'nova', z:1.15 },
+  'Daystar Lantern':{ hit:'pillar', z:1.3 },
+  'Equinox':{ shot:'lens', trail:'rings', hit:'bloom', z:1.4 },
 };
 /* SYNERGY looks: the lead element's shot and trail, the partner's impact, the partner's colour as the accent. */
 for (const def of SYNERGY.values()) {
@@ -16153,7 +16113,7 @@ for (const def of SYNERGY.values()) {
   TOWER_LOOK[def.name] = { ...lk, hit:pl.hit || lk.hit || 'splat', acc:RW_ELEMENT[def.partner], z:1.15 };
 }
 function towerLook(stats) { return stats && TOWER_LOOK[stats.name]; }
-const LOOK_ACCENT = { ice:'#eafcff', fire:'#ffe7a0', earth:'#f0dcae', tech:'#edf8ff', crystal:'#f6e8ff', poison:'#e9ffc8', stone:'#f2f4f8', electricity:'#fffbe0', gravity:'#f3d9ff', beam:'#effffa', ninja:'#ffffff', wind:'#f0fff8', water:'#e0f8ff', sports:'#fff1e0', metal:'#fff3e2', wood:'#e6ffd8' };
+const LOOK_ACCENT = { ice:'#eafcff', fire:'#ffe7a0', earth:'#f0dcae', tech:'#edf8ff', crystal:'#f6e8ff', poison:'#e9ffc8', stone:'#f2f4f8', electricity:'#fffbe0', gravity:'#f3d9ff', beam:'#effffa', ninja:'#ffffff', wind:'#f0fff8', water:'#e0f8ff', sports:'#fff1e0', metal:'#fff3e2', wood:'#e6ffd8', light:'#fff4dc' };
 function lookPoly(ctx, pts, fill, stroke, lw) { ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) i ? ctx.lineTo(pts[i], pts[i + 1]) : ctx.moveTo(pts[i], pts[i + 1]); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } }
 function lookDisc(ctx, x, y, r, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); ctx.fill(); }
 function lookStar(ctx, n, r1, r2, fill) { const pts = []; for (let i = 0; i < n * 2; i += 1) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? r2 : r1; pts.push(Math.cos(a) * r, Math.sin(a) * r); } lookPoly(ctx, pts, fill); }
@@ -16794,7 +16754,7 @@ function fxGlow(ctx, x, y, r, color, alpha) {
 function drawProjectile(ctx, p) {
   const x = p.x * CELL, y = p.y * CELL;
   ctx.save();
-  const color = p.stats.color;
+  const color = p.tint || p.stats.color;   // an Equinox shot is gold at a healthy mark, violet at a wounded one
   const k = Math.min(1, p.t / p.dur);
   const race = p.tower ? p.tower.raceId : null;
   const reduced = rmReduced();
@@ -18277,7 +18237,8 @@ function buildCardAbility(def, raceId) {
   if (def.syn) return (def.specialist ? 'Specialist · ' : '') + (def.role === 'control' ? '◆ control · ' : '★ damage · ') + def.syn.short;
   if (def.strike) return 'rolls a line · STRIKE';
   if (def.special === 'slow') return raceId === 'crystal' ? 'chills · splashes' : 'frost slow → freeze';
-  if (def.special === 'basic') return raceId === 'dark' ? '+40% under ½ health' : raceId === 'light' ? '+40% over ½ health' : 'single shot';
+  if (raceId === 'light' && def.phase) return def.phase === 'both' ? 'dawn or dusk · Gloam' : `${def.phase === 'dawn' ? 'Dawn · +40% over' : 'Dusk · +40% under'} ½ health${def.special === 'basic' ? '' : ' · ' + (BUILD_ABILITY[def.special] || towerSpecialLabel(def))}`;
+  if (def.special === 'basic') return 'single shot';
   return BUILD_ABILITY[def.special] || towerSpecialLabel(def);
 }
 let towerInfoSuppressClick = false;
@@ -18437,7 +18398,7 @@ function applyBuildersRuleAtStart() {
   buildRaceIdx = 0; selectedTowerTier = 0;
   if (!mp.active || mp.role === 'host') {
     // computers too; the simulation's own rng, so a solo match stays reproducible from its seed
-    [enemy, ...allies].filter(Boolean).forEach((ai) => { ai.raceId = races[Math.floor(rng() * races.length)].id; });
+    [enemy, ...allies].filter(Boolean).forEach((ai) => { ai.raceId = PLAY_RACES[Math.floor(rng() * PLAY_RACES.length)].id; });
   }
   log(`🎲 Random builders: you start with ${builderNames(player.races)}. A new builder every 3 income cycles.`);
 }
@@ -18453,7 +18414,7 @@ function builderRotationTick() {
   player.races = old.length > 1 ? [a, randomBuilderId([...old, a])] : [a];
   buildRaceIdx = 0; selectedTowerTier = 0;
   if (!mp.active || mp.role === 'host') [enemy, ...allies].filter(Boolean).forEach((ai) => {
-    const pool = races.filter((r) => r.id !== ai.raceId);
+    const pool = PLAY_RACES.filter((r) => r.id !== ai.raceId);
     ai.raceId = pool[Math.floor(rng() * pool.length)].id;
   });
   showToast(`<b>🎲 New builder</b><span>${builderNames(player.races).replace(/<[^>]+>/g, '')}</span>`);
@@ -20497,7 +20458,7 @@ function renderLobby(force) {
         <span><b>Solo rules</b> — sends only, no neutral waves, and a brutal rival that builds the whole far side rather than a corner of it. One player, one very hard opponent.</span></label>` : ''}
       ${mp.active ? '' : lobbySettingsHTML()}
       <div class="lb-elem-head"><span class="lb-map-label">YOUR ELEMENT</span><small>${randomPair ? 'Random pair' : randomRace ? 'Random' : selectedRace.name}</small></div>
-      <div class="lb-races">${races.filter((r) => raceUnlocked(r.id)).map((r) => `
+      <div class="lb-races">${PLAY_RACES.filter((r) => raceUnlocked(r.id)).map((r) => `
         <button class="lb-race ${!randomRace && r.id === selectedRace.id ? 'on' : ''}" data-lb-race="${r.id}" style="--race:${r.color}" aria-label="${r.name}" aria-pressed="${!randomRace && r.id === selectedRace.id}" title="${r.name} — ${r.trait}">
           <span>${r.symbol}</span><small>${r.name}</small></button>`).join('')}
         <button class="lb-race ${randomRace && !randomPair ? 'on' : ''}" data-lb-race="random" style="--race:#b9c4e4" aria-label="Random element" aria-pressed="${!!randomRace && !randomPair}" title="Random element — decided when the match starts">
@@ -20845,7 +20806,7 @@ function commitRace(race, force = false) {
 }
 function renderRaceCards() {
   if (!raceUnlocked(selectedRace.id)) selectedRace = races.find((race) => raceUnlocked(race.id)) || races[0];
-  $('race-grid').innerHTML = races.map((race) => {
+  $('race-grid').innerHTML = PLAY_RACES.map((race) => {
     const locked = !raceUnlocked(race.id);
     return `
     <button class="race-card ${race.id === selectedRace.id ? 'selected' : ''} ${race.id === previewRaceId ? 'previewed' : ''} ${locked ? 'locked' : ''}" style="--race:${race.color}" data-race="${race.id}">
@@ -20873,7 +20834,7 @@ function renderRaceCards() {
   focusCard?.scrollIntoView({ inline:'center', block:'nearest', behavior:'smooth' });
   const count = $('race-count');
   // was hard-coded "9 ELEMENTS" and went stale the moment Beam landed
-  if (count) count.textContent = `${races.filter((race) => raceUnlocked(race.id)).length} OF ${races.length} UNLOCKED`;
+  if (count) count.textContent = `${PLAY_RACES.filter((race) => raceUnlocked(race.id)).length} OF ${PLAY_RACES.length} UNLOCKED`;
   renderSetupSummary();
   renderProfileStrip();
   renderTeamRoster();
@@ -21577,8 +21538,14 @@ function mpStamp(msg) {
 }
 function mpSend(msg) { if (mp.transport) mp.transport.send(mpStamp(msg)); }
 function mpPresence(kind, msg) { mp.transport?.presence?.(kind, msg ? mpStamp(msg) : msg); }
+/* A message from an older build can still name Dark (a lobby pick, a roster seat): read it as Twilight. */
+function mpLiveRaces(msg) {
+  if (typeof msg.race === 'string') msg.race = liveRaceId(msg.race);
+  for (const side of ['south', 'north']) for (const seat of (msg.roster && msg.roster[side]) || []) if (seat && typeof seat.raceId === 'string') seat.raceId = liveRaceId(seat.raceId);
+}
 function mpOnMessage(msg) {
   if (!msg || !msg.t) return;
+  mpLiveRaces(msg);
   if(msg.t.startsWith('lobby-')) { lobbyProtocol(msg); return; }
   mp.lastRecv = performance.now(); if (mp.dropped) { mp.dropped = false; showToast('<b>🔌 Opponent reconnected</b>'); }
   if (msg.ts && Date.now() - msg.ts > 90000) return;   // ignore a stale RETAINED beacon left on the broker by an old room
@@ -21848,7 +21815,7 @@ function lobbyProtocol(msg) {
   if(msg.t==='lobby-state' && mp.role==='guest' && sid===mp.hostSid) {
     lobbyAcceptState(msg);return;
   }
-  if(msg.t==='lobby-race' && mp.role==='host' && (msg.race==='random' || races.some(r=>r.id===msg.race))) {
+  if(msg.t==='lobby-race' && mp.role==='host' && (msg.race==='random' || elementInPlay(msg.race))) {
     const seat=[...roster.south,...roster.north].find(s=>s.sid===sid);
     if(seat) {seat.raceId=msg.race;if(mp.peers[sid])mp.peers[sid].raceId=msg.race;mpBroadcastRoster();}
   }
@@ -22006,9 +21973,10 @@ function rebuildMirrorEntities() {
   const at = (secs) => (secs > 0 ? simTime + secs : 0);
   (mp.snap.towers || []).forEach((e, i) => {
     if (!Array.isArray(e)) return;
-    const [r, c, raceIdx, tier, srcKey, level, boltN, buildLeft, buildTime, atkLeft,
+    const [r, c, raceIdx, rawTier, srcKey, level, boltN, buildLeft, buildTime, atkLeft,
       blockDmg, blockLeft, beamX, beamY, laneMark] = e;
-    const race = races[raceIdx] || races[0];
+    const { raceId:liveId, tier } = liveTowerAt(raceIdx, rawTier);   // a Dark row from an older build is a Twilight tower
+    const race = races.find((x) => x.id === liveId) || races[0];
     const blockMax = 4 + (tier || 0);   // exactly how makeTower sets it, so it need not travel
     mirrorTowers.push({
       key:srcKey != null ? srcKey : (-1000 - i),
@@ -22072,7 +22040,7 @@ function mpSyncTeammateTowers(key, rows) {
     if (own != null ? own !== 1 : (seats > 1 && laneMark !== lane.color)) return;
     stat.theirs++;
     if (!inBounds(r, c) || !isPlayerBuildRow(r)) { stat.badRow++; return; }
-    want.set(idx(r, c), { r, c, raceId:(races[raceIdx] || races[0]).id, tier:tier || 0, level:level || 0,
+    want.set(idx(r, c), { r, c, ...liveTowerAt(raceIdx, tier), level:level || 0,
       bolt:boltN ? (BOLT_MODS[boltN - 1] || {}).id || null : null, buildLeft:buildLeft || 0, buildTime:buildTime || 1, recipe:alloy ? alloy - 1 : -1 });
   });
   let changed = false;
@@ -22406,7 +22374,7 @@ function showCardInfo(def, raceId, cardEl) {
 }
 /* The internal ids are one squashed word; readers get spaces. */
 const SPECIAL_NAME = { smallsplash:'small splash', frostnova:'frost nova', machinegun:'machine gun', armorshred:'armour shred',
-  warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', sportskick:'kick', golfcrit:'long drive', waterpolo:'water polo' };
+  warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', sportskick:'kick', golfcrit:'long drive', waterpolo:'water polo', equinox:'equinox' };
 for (const d of Object.values(trio.defs).flat()) SPECIAL_NAME[d.special] = d.name.toLowerCase();   // Earth, Wood, Metal: the tower is the skill
 function specialName(id) { return SPECIAL_NAME[id] || id || 'basic'; }
 function hideCardInfo() { $('card-info')?.classList.add('hidden'); }
@@ -22989,7 +22957,7 @@ function recordsContent() {
       return `<div class="learn-row"><span style="color:${race?.color || '#fff'}">${race?.symbol || ''} ${race?.name || r.race}</span><small>${r.matches} played · ${r.winPct}% won · avg wave ${r.avgWave} (best ${r.bestWave}) · first leak w${r.firstLeak ?? '—'} · ${r.avgLeaks} lives/match · spent ${r.spendPct}% of ${fmt(r.avgSpend / (r.spendPct / 100 || 1))} earned</small></div>`;
     }).join('')}</div>
     <p class="sheet-heading">RIVAL PLAYBOOK — what it has learned from you</p>
-    <div class="learn-list">${races.map((race) => {
+    <div class="learn-list">${PLAY_RACES.map((race) => {
       const pb = playbookFor(race.id);
       const pool = log.filter((m) => m.race === race.id && m.build && m.build.length >= 12).length;
       const rec = rivalPlanRecord(race.id, log);
@@ -23048,7 +23016,7 @@ function learnContent() {
   };
   const roles = Object.keys(LEARN_ROLES).filter((k) => WAVES.some((w) => (w.role || 'standard') === k) || SENDS.some((s) => (s.role || 'standard') === k));
   return [
-    learnSec('guides', 'ELEMENT GUIDES — how each element works, every tower, its reactions', `<div class="eg-learn">${races.map((race) => `<button type="button" class="el-pick" data-el-guide="${race.id}"><span style="color:${race.color}">${race.symbol}</span><small>${race.name}</small></button>`).join('')}</div>`, true),
+    learnSec('guides', 'ELEMENT GUIDES — how each element works, every tower, its reactions', `<div class="eg-learn">${PLAY_RACES.map((race) => `<button type="button" class="el-pick" data-el-guide="${race.id}"><span style="color:${race.color}">${race.symbol}</span><small>${race.name}</small></button>`).join('')}</div>`, true),
     learnSec('basics', 'BASICS — how a match works', `<div class="learn-list">
       ${row('Maze', 'Build towers on your half to lengthen the creeps\' path. You can never seal the lane completely, or build a tower that would wall in a creep already walking it.')}
       ${row('Waves', 'In modes with waves, creeps walk your maze each wave, and every one that gets through costs a life. Sends from the rival walk it too.')}
@@ -23061,12 +23029,12 @@ function learnContent() {
       ${row('Reactions', 'Hit a creep with one element and then another within 3 seconds and the two react. Every pair of elements has its own reaction.')}
       ${row('Synergy', 'Hold two elements and each of their build lines gains a synergy tower built from both.')}
     </div>`, true),
-    learnSec('elements', 'ELEMENTS — trait · strong and weak against', `<div class="learn-list">${races.map((race) => row(`${race.symbol} ${race.name}`, `<b>${race.trait}</b>: ${race.desc} · ${attackProfileText(race.id)}`, race.color)).join('')}</div>`),
+    learnSec('elements', 'ELEMENTS — trait · strong and weak against', `<div class="learn-list">${PLAY_RACES.map((race) => row(`${race.symbol} ${race.name}`, `<b>${race.trait}</b>: ${race.desc} · ${attackProfileText(race.id)}`, race.color)).join('')}</div>`),
     learnSec('towers', 'EVERY TOWER — cost · dmg · dps · range · what it does',
-      races.map((race) => `<details class="learn-sub"><summary>${head(race)}<i>${(TOWERS[race.id] || []).length} towers</i></summary>${(TOWERS[race.id] || []).map((t) => towerRow(t, race.id)).join('')}</details>`).join('')
+      PLAY_RACES.map((race) => `<details class="learn-sub"><summary>${head(race)}<i>${(TOWERS[race.id] || []).length} towers</i></summary>${(TOWERS[race.id] || []).map((t) => towerRow(t, race.id)).join('')}</details>`).join('')
       + `<div class="learn-list">${row('Bulwark Stake', `Every element can build one. It never attacks: ${BULWARK_TOWER.hpMult}× the hit points of a tower, to soak attackers. Upgrade it with lumber.`)}</div>`),
     learnSec('reactions', `REACTIONS — ${REACTIONS.filter(reactionInPlay).length}, one for every pair`, `<div class="learn-list">${row('How', 'A hit marks the creep with its element for 3 seconds. A hit from a different element then sets off their reaction (each one at most once a second per creep) and spends the mark.')}</div>`
-      + races.map((race) => {
+      + PLAY_RACES.map((race) => {
         const list = REACTIONS.filter((rx) => (rx.trigger === race.id || rx.primer.includes(race.id)) && reactionInPlay(rx))
           .map((rx) => { const other = rx.trigger === race.id ? rx.primer[0] : rx.trigger; return { rx, other }; })
           .sort((a, b) => rName(a.other).localeCompare(rName(b.other)));
@@ -23094,7 +23062,7 @@ function learnContent() {
       ${row('Fitting', 'One bolt per tower, 40% of the tower\'s cost (at least 10g). It carries through upgrades; swapping pays again.')}</div>`),
     learnSec('rules', 'RULES OF THUMB', `<div class="learn-list">
       ${!(elementInPlay('crystal') || elementInPlay('chaos')) ? '' : row('Crystal & Chaos', 'Full damage against every armour colour. Crystal ignores armour value and does +100% to shields; Crystal formations add damage, attack speed or range.')}
-      ${!(elementInPlay('dark') || elementInPlay('light')) ? '' : row('Dark & Light', 'Dark hits creeps under half health 40% harder; Light hits creeps over half health 40% harder. Build both and they cover a creep\'s whole life.')}
+      ${!elementInPlay('light') ? '' : row('Twilight', `Dawn towers hit creeps over half health ×${TWILIGHT.bonus}; Dusk towers hit creeps at or under half health ×${TWILIGHT.bonus}. Equinox does whichever fits, and its Gloam makes every Twilight tower hit that creep ${Math.round(TWILIGHT.gloam * 100)}% harder for ${TWILIGHT.gloamDur}s.`)}
       ${row('Shields', `Soak raw damage (armour ignored) and refill after ${TRAIT.shieldRegenDelay}s untouched; Thunderspike strips them.`)}
       ${row('Regen', 'Frost slows and stuns freeze hp regeneration.')}
       ${row('Air', 'Flies over the maze. Keep some towers that can hit air on every lane.')}
@@ -23784,7 +23752,7 @@ function elementsChartHTML() {
   const armors = Object.keys(ARMOR_RULES);
   const short = { unarmored:'Unarm', light:'Light', medium:'Med', heavy:'Heavy', fortified:'Fort' };
   const race = (id) => races.find((r) => r.id === id) || { id, name:id, symbol:'·', color:'#ccd' };
-  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal', 'water', 'chaos', 'gem', 'dark', 'light', 'sports', 'metal', 'wood'].filter((id) => races.some((r) => r.id === id));
+  const order = ['fire', 'ice', 'wind', 'poison', 'electricity', 'gravity', 'earth', 'stone', 'tech', 'beam', 'ninja', 'crystal', 'water', 'chaos', 'gem', 'light', 'sports', 'metal', 'wood'].filter(elementInPlay);
   const rows = order.map((id) => {
     const r = race(id);
     const cells = armors.map((a) => {
@@ -23796,7 +23764,7 @@ function elementsChartHTML() {
   }).join('');
   const picker = order.map((id) => { const r = race(id); return `<button type="button" class="el-pick" data-el-guide="${id}" title="${r.name} guide"><span style="color:${r.color}">${r.symbol}</span><small>${r.name}</small></button>`; }).join('');
   return `<p class="el-intro">Every element hits one armour hard and glances off another; a creep's colour is its armour. Hit a creep with one element, then another within ${ELEMENT_MARK_DUR} seconds, and the two react. <b>Tap any element for its full guide.</b></p>
-    <div class="el-rule"><span><b style="color:#5fe0a0">×${ARMOR_STRONG}</b> strong</span><span><b>×1</b> otherwise</span><span><b style="color:#ff7a7a">×${ARMOR_WEAK}</b> weak</span>${elementInPlay('crystal') || elementInPlay('chaos') ? '<span><b style="color:#cf9dff">Crystal</b> &amp; <b style="color:#b98cff">Chaos</b> full damage to all</span>' : ''}${(() => { const flat = ['water', 'gem', 'dark', 'light', 'metal', 'wood'].filter(elementInPlay).map((id) => race(id).name); return flat.length ? `<span><b>${flat.join(', ')}</b> ×1 to all</span>` : ''; })()}</div>
+    <div class="el-rule"><span><b style="color:#5fe0a0">×${ARMOR_STRONG}</b> strong</span><span><b>×1</b> otherwise</span><span><b style="color:#ff7a7a">×${ARMOR_WEAK}</b> weak</span>${elementInPlay('crystal') || elementInPlay('chaos') ? '<span><b style="color:#cf9dff">Crystal</b> &amp; <b style="color:#b98cff">Chaos</b> full damage to all</span>' : ''}${(() => { const flat = ['water', 'gem', 'light', 'metal', 'wood'].filter(elementInPlay).map((id) => race(id).name); return flat.length ? `<span><b>${flat.join(', ')}</b> ×1 to all</span>` : ''; })()}</div>
     <div class="el-scroll"><table class="el-table"><thead><tr><th scope="col" style="text-align:left;padding-left:8px">Element</th>${armors.map((a) => `<th scope="col"><i style="background:${ARMOR_COLORS[a]}"></i>${short[a]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
     <div class="el-h">Element guides · how each one works, every tower, its reactions</div>
     <div class="el-picker" role="group" aria-label="Open the guide for">${picker}</div>
@@ -24043,18 +24011,27 @@ const ELEMENT_GUIDE = {
     tips:[`Start with ${guideA(guideTower('gem', 0))} and ${guideA(guideTower('gem', 1))} side by side: both then splash and slow.`, 'Build gems in plus or T shapes so each touches one of each other kind.', 'Gems deal full damage to every armour class.'],
     cross:[],
   }),
-  dark:() => ({
-    about:'Dark finishes. Dark towers deal 40% more damage to creeps below half health.',
-    how:[['Finishers', 'Every Dark hit on a creep under half health deals ×1.4.']],
-    tips:['Put Dark at the end of your maze, after the rest of your wall has done its work.', elementInPlay('light') ? 'Light is its mirror: Light at the start, Dark at the end.' : '', 'Dark deals full damage to every armour class.'].filter(Boolean),
-    cross:[['light', 'Light hits harder above half health, Dark below it: together they cover a creep\'s whole life.']],
-  }),
-  light:() => ({
-    about:'Light opens. Light towers deal 40% more damage to creeps above half health.',
-    how:[['Opening volleys', `Every Light hit on a creep over half health deals ×1.4. ${guideTower('light', 1)} pierces a column of creeps.`]],
-    tips:['Put Light at the start of your maze, where creeps arrive at full health.', `${guideTower('light', 1)} pierces a column: aim it down a straight where creeps arrive in a line.`, 'Light deals full damage to every armour class.'],
-    cross:[['dark', 'Dark hits harder below half health: build it after your Light.']],
-  }),
+  light:() => {
+    const T = (i) => guideTower('light', i), L = TOWERS.light || [];
+    const half = (ph) => L.map((d, i) => d.phase === ph ? T(i) : null).filter(Boolean).join(', ');
+    return {
+      about:`Twilight hits every creep twice in its life. Dawn towers open on creeps that arrive healthy and Dusk towers finish the ones your wall has worn down, each ${guidePct(TWILIGHT.bonus - 1)} harder on its own half of a creep's health. ${T(5)}, the top tower, fires whichever half its mark needs and leaves Gloam, which makes the whole line hit harder.`,
+      how:[
+        ['Dawn and Dusk', `Every Twilight tower is a Dawn tower or a Dusk tower, and its shots show which: gold for Dawn, violet for Dusk. A Dawn hit on a creep above half health deals ×${TWILIGHT.bonus}. A Dusk hit on a creep at or below half health deals ×${TWILIGHT.bonus}. On the other half they hit for their listed damage. Dawn: ${half('dawn')}. Dusk: ${half('dusk')}.`],
+        [T(5), `Each shot looks at its mark first: a gold Dawn shot at a healthy creep, a violet Dusk shot at a wounded one. So ${T(5)} gets the ×${TWILIGHT.bonus} on every hit.`],
+        ['Gloam', `Every ${T(5)} hit leaves Gloam on its mark for ${TWILIGHT.gloamDur}s (GLOAM shows over the creep). Every Twilight tower, Dawn or Dusk, deals +${guidePct(TWILIGHT.gloam)} to a gloamed creep, on top of its own ×${TWILIGHT.bonus}.`],
+        ['Crowds', `${T(2)} throws a spear of light through its mark and ${guidePct(TRAIT.beamLineMult)} through everything lined up behind it. ${T(3)} tolls over every creep within 1.8 cells for 50%. ${T(4)} drops light on everything within 2.5 cells for 60%. Each creep a spear or a splash reaches is checked on its own, so a Dusk splash hits the wounded creeps in a pack harder and leaves the fresh ones at the listed damage.`],
+      ],
+      tips:[
+        'Put Dawn towers where creeps come in at full health, and Dusk towers near the end of your maze, after the rest of your wall has worn them down.',
+        `Buy ${guideA(T(1))} early: a few ${T(0)}s at the start and one ${T(1)} behind them cover a creep's whole life.`,
+        `Put ${T(5)} in the middle of the maze, where creeps cross from healthy to wounded: its Gloam lifts every Dusk tower after it.`,
+        'Twilight deals full damage to every armour class, so it is never the wrong element for a wave.',
+      ],
+      cross:[],
+      tower:(def, i) => def.phase === 'both' ? `${def.desc} ${specialBlurb('equinox')}` : `${def.phase === 'dawn' ? 'DAWN' : 'DUSK'} tower. ${def.desc}${def.special !== 'basic' && specialBlurb(def.special) ? ' ' + specialBlurb(def.special) : ''}`,
+    };
+  },
   sports:() => ({
     about:'Sports keeps the pressure on. Every Sports tower builds a hot streak as it keeps hitting, and its line has kicks, strikes and long drives.',
     how:[

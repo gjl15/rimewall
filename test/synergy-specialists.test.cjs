@@ -14,21 +14,26 @@ const catalog = section('const SYN_BASE =', '/* RALLY, cached');
 const gate = section('function comboLocked(def, who)', '/* The weapons a placed tower');
 const polo = section('const WATER_POLO =', 'function buildableListFor');
 const context = new Function(raceCode + '\n' + polo + '\n' +
-  'const TOWERS = Object.fromEntries(races.map(r => [r.id, []]));' +
+  'const TOWERS = Object.fromEntries(races.filter(r => !r.retired).map(r => [r.id, []]));' +
+  'const elementInPlay = (id) => races.some((r) => r.id === id && !r.retired);' +
   'const REACTION_BY_PAIR = new Map(); const reactionPairKey = (a,b) => [a,b].sort().join("|");' +
   catalog + gate + '\nreturn { races, SYNERGY, synergyListFor, comboLocked };')();
 const { races, SYNERGY, synergyListFor, comboLocked } = context;
+// races keeps 20 entries (it is the wire order); Dark is retired into Twilight (2026-12-19), so 19 play
 assert.equal(races.length, 20);
-assert.equal(SYNERGY.size, 760);
-assert.equal(new Set([...SYNERGY.values()].map(d => d.name)).size, 760);
-for (let i = 0; i < races.length; i++) {
-  const a = races[i].id;
+const live = races.map((r, i) => ({ id:r.id, i, retired:!!r.retired })).filter(r => !r.retired);
+assert.equal(live.length, 19);
+assert.deepEqual(races.filter(r => r.retired).map(r => r.id), ['dark']);
+assert.equal(synergyListFor('dark').length, 0);
+assert.equal(SYNERGY.size, 684);
+assert.equal(new Set([...SYNERGY.values()].map(d => d.name)).size, 684);
+for (const { id:a, i } of live) {
   const available = synergyListFor(a);
-  assert.equal(available.length, 38);
+  assert.equal(available.length, 36);
   assert.equal(available.filter(({def}) => !comboLocked(def, {races:[a]})).length, 0);
-  for (let j = 0; j < races.length; j++) {
+  for (const { id:b, i:j } of races.map((r, j) => ({ id:r.id, i:j, retired:r.retired }))) {
     if (i === j) continue;
-    const b = races[j].id;
+    if (races[j].retired) { assert.equal(SYNERGY.get(a + '|' + (100+j)), undefined); assert.equal(SYNERGY.get(a + '|' + (200+j)), undefined); continue; }
     const primary = SYNERGY.get(a + '|' + (100+j));
     const alt = SYNERGY.get(a + '|' + (200+j));
     assert(primary && alt);
@@ -53,4 +58,4 @@ assert.equal(SYNERGY.get('sports|'+(100+water)).name,'Water Polo');
 assert.equal(SYNERGY.get('sports|'+(100+water)).special,'waterpolo');
 assert.equal(SYNERGY.get('water|'+(100+sports)).name,'Wave Pool');
 assert.equal(SYNERGY.get('sports|'+(200+water)).special,'synergy');
-console.log('PASS: 760 unique towers; 190 pairs; opposite roles, partner gating, stable IDs, Water Polo preserved.');
+console.log('PASS: 684 unique towers; 171 pairs; Dark retired; opposite roles, partner gating, stable IDs, Water Polo preserved.');
