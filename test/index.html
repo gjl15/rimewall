@@ -2101,6 +2101,71 @@ body.playing.arena.mobile-panel-build .tower-row.build-choice { min-height:46px;
 #wave-banner small, #arena-log { font-size:11px !important; }
 body.playing.arena #hud-menu-button, body.playing.arena #pause-button, body.playing.arena #undo-slot,
 body.playing #hud-menu-button, body.playing #pause-button { min-width:44px !important; min-height:44px !important; }
+.mission-link { display:flex; justify-content:space-between; align-items:center; gap:9px; min-height:38px; padding:7px 12px; color:#ffe096; font:700 .875rem/1.25 system-ui,sans-serif; background:#19263d; border:1px solid #536281; border-radius:8px; }
+.mission-link:hover, .mission-link:focus-visible { border-color:#ffd86b; }
+.mission-link b, .mission-link small { color:#c6d7ed; font-size:.8125rem; font-weight:500; }
+.lb-card .mission-link, .summary-card .mission-link { width:100%; margin-top:10px; }
+.summary-card:has(.mission-link) { max-height:92dvh; overflow:auto; }
+#mission-dialog { max-height:calc(100dvh - 10px); color-scheme:dark; color:#edf4ff; width:min(36rem,calc(100vw - 18px)); max-width:none; margin:auto; padding:0; border:1px solid #47618d; background:#0e182b; border-radius:16px; box-shadow:0 22px 80px #000b; }
+#mission-dialog::backdrop { background:#040a16bc; }
+#mission-form { display:flex; flex-direction:column; max-height:90dvh; margin:0; }
+#mission-form header,#mission-form footer { display:flex; align-items:center; gap:8px; padding:14px 16px; background:#14223a; }
+#mission-form header { justify-content:space-between; border-bottom:1px solid #2a4264; }
+#mission-form h2 { margin:3px 0 0; font-size:1.22rem; line-height:1.2; }
+#mission-context { font:600 .8rem/1.3 'DM Mono',monospace; color:#ffd887; }
+#mission-scroll { padding:0 16px; overflow:auto; overscroll-behavior:contain; }
+#mission-scroll p { margin:12px 0; font-size:.875rem; line-height:1.45; color:#c6d7ef; }
+#mission-scroll #mission-note { font-size:.8rem; color:#aebfdb; }
+#mission-list { margin:0; padding:0; list-style:none; }
+#mission-dialog:not(.editing) .mission-edit-only { display:none; }
+#mission-form button, #mission-form select, #mission-form input { min-width:0; min-height:42px; background:#152641; border:1px solid #3a5273; border-radius:8px; color:#eaf3ff; font:600 .875rem system-ui,sans-serif; padding:6px 9px; }
+#mission-form button:hover:not(:disabled) { border-color:#85d7ff; }
+#mission-form :focus-visible { outline:2px solid #8dd7ff; outline-offset:1px; }
+#mission-form input, #mission-form select { font-size:1rem; width:100%; }
+#mission-form input { appearance:textfield; font-variant-numeric:tabular-nums; }
+#mission-form input::-webkit-inner-spin-button { appearance:none; }
+#mission-form select { appearance:none; padding-right:24px; background: #152641 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%23adc7ec' fill='none' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 8px center; }
+#mission-form .mission-remove,#mission-form #mission-close { width:38px; padding:0; font-size:1.3rem; background:transparent; }
+#mission-form .mission-remove { border-color:transparent; color:#d6b6c1; }
+#mission-form #mission-save { margin-left:auto; color:#0c1c34; background:#9adfff; border-color:#b4e7ff; font-weight:750; }
+#mission-form footer { border-top:1px solid #2a4264; }
+.mission-edit, .mission-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) 4.2rem 38px; align-items:center; gap:6px; }
+.mission-edit { padding:5px 0; }
+.mission-columns { color:#b6cff0; font-size:.8125rem; letter-spacing:.04em; }
+.mission-goal { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid #2a4061; font-size:.94rem; }
+.mission-wave { display:grid; place-items:center; min-width:44px; font-size:.77rem; color:#9ccffe; }
+.mission-wave b { font:700 1.1rem 'DM Mono',monospace; }
+.mission-copy { flex:1; min-width:0; }
+.mission-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; margin:4px 0; color:#bdd0ec; font-size:.81rem; font-variant-numeric:tabular-nums; }
+.mission-meter { height:4px; background:#263955; border-radius:4px; overflow:hidden; }
+.mission-meter i { display:block; height:100%; background:#78cfff; }
+.mission-goal.earned .mission-meta, .mission-goal.earned .mission-wave { color:#8de7b6; }
+.mission-goal.earned .mission-meter i { background:#8de7b6; }
+.mission-goal.missed .mission-meta, .mission-goal.missed .mission-wave { color:#ffa7ab; }
+.mission-goal.missed .mission-meter i { background:#dc8a98; }
+@media(max-width:510px) {
+  #mission-form header,#mission-form footer { padding:10px; gap:5px; }
+  #mission-scroll { padding:0 10px; }
+  #mission-form footer button { padding:5px 6px; font-size:.8125rem; }
+  .mission-edit,.mission-columns { grid-template-columns:minmax(0,1fr) 4rem 38px; }
+  .mission-edit { border-top:1px solid #2d4261; padding:8px 0; }
+  .mission-edit > select { grid-column:1; grid-row:1; }
+  .mission-target { grid-column:1/-1; grid-row:2; }
+  .mission-columns span:first-child::after { content:" and target"; }
+  .mission-columns span:nth-child(2) { display:none; }
+}
+@media(max-height:480px) {
+  #mission-form header,#mission-form footer { padding-block:6px; }
+  #mission-form { max-height:calc(100dvh - 16px); }
+}
+
+#mission-dialog { touch-action:auto; }
+#mission-scroll { touch-action:pan-y; }
+#mission-form header,#mission-form footer { position:static; flex:none; }
+#mission-form .mission-target { min-width:0; }
+#mission-form .mission-goal img { width:36px; }
+#game-menu #gm-missions { color:#ffd887; }
+body:not(.mode-survival) #gm-missions { display:none !important; }
 </style>
 </head>
 <body>
@@ -2118,6 +2183,7 @@ body.playing #hud-menu-button, body.playing #pause-button { min-width:44px !impo
       <div class="settings-card game-menu-card">
         <div class="settings-head"><h3>Game menu</h3><button id="gm-close" class="gm-x" aria-label="Close menu">✕</button></div>
         <p id="gm-status" class="set-hint"></p>
+        <button id="gm-missions" data-missions="live" class="gm-btn" aria-haspopup="dialog">★ Missions <b data-mission-count></b></button>
         <button id="gm-resume" class="gm-btn gm-primary">▶ Resume</button>
         <button id="gm-learn" class="gm-btn">🎓 How to play</button>
         <button id="gm-elements" class="gm-btn">◈ Elements chart</button>
@@ -2215,7 +2281,7 @@ body.playing #hud-menu-button, body.playing #pause-button { min-width:44px !impo
           <p id="mp-status" class="mp-status" aria-live="polite"></p>
         </div>
 
-        <div class="home-foot"><div class="version-pill">TEST BUILD · WATER REWORK 2026-12-04</div></div>
+        <div class="home-foot"><div class="version-pill">TEST BUILD · SURVIVAL MISSIONS 2026-12-19</div></div>
 
 
       </section>
@@ -2462,6 +2528,25 @@ body.playing #hud-menu-button, body.playing #pause-button { min-width:44px !impo
       </section>
     </main>
   
+      <dialog id="mission-dialog" aria-labelledby="mission-title">
+        <form id="mission-form">
+          <header>
+            <div><span id="mission-context"></span><h2 id="mission-title">Survival missions</h2></div>
+            <button id="mission-close" type="button" aria-label="Close missions" autofocus>×</button>
+          </header>
+          <div id="mission-scroll">
+            <p>Complete each goal by the time you clear that wave. Gold and lumber reserves are checked at that moment, after the clear bonus.</p>
+            <div class="mission-columns mission-edit-only" aria-hidden="true"><span>Mission</span><span>Target</span><span>Wave</span></div>
+            <ol id="mission-list"></ol>
+            <p id="mission-note"></p>
+          </div>
+          <footer class="mission-edit-only">
+            <button type="button" id="mission-add">+ Add goal</button>
+            <button type="button" id="mission-reset">Defaults</button>
+            <button type="submit" id="mission-save">Save missions</button>
+          </footer>
+        </form>
+      </dialog>
 <script>
 /* Rimewall — authoritative board model + fixed-step simulation.
    One source of truth: MAP terrain cells + ROUTES checkpoints drive rendering,
@@ -5413,7 +5498,7 @@ const SHRINE_MAX = 5, LUMBER_PRICE = 500;
 const LUMBER_PAYOUTS = 2;
 function lumberPrice(purse = player) {
   if (!purse) return LUMBER_PRICE;
-  const raw = goldIncomePerCycle(purse.income || 0) * LUMBER_PAYOUTS;
+  const raw = (purse===player && matchMode==='survival' ? playerTickGold() : goldIncomePerCycle(purse.income || 0)) * LUMBER_PAYOUTS;
   if (raw <= LUMBER_PRICE) return LUMBER_PRICE;
   const mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(raw)) - 1));
   return Math.ceil(raw / mag) * mag;   // two significant figures, so the number reads cleanly
@@ -5901,7 +5986,7 @@ const sendPace = { north:{ left:0, max:0 }, south:{ left:0, max:0 } };
    pacing did nothing. The buy functions name the purse (sendBuyer) for the spawn they trigger. */
 let sendBuyer = null;
 function attackingIncomeFor(targetHalf) {
-  if (matchMode === 'survival') return goldIncomePerCycle(player.income || 0);
+  if (matchMode === 'survival') return playerTickGold();
   if (mp.active && targetHalf === PLAYER_HALF && Number.isFinite(mp.oppIncome)) return goldIncomePerCycle(mp.oppIncome);
   const fromHalf = targetHalf === PLAYER_HALF ? ENEMY_HALF : PLAYER_HALF;
   const purses = [fromHalf === PLAYER_HALF ? player : enemy, ...allies.filter((a) => a.half === fromHalf)].filter(Boolean);
@@ -6055,7 +6140,7 @@ let rosterRecruitId = '';
    the waves should be harder ... income via tower upgrades or just no income at all"). Abdy gave Survival a
    roster on 2026-12-08; sending at your own half for income made a solo run an income race against nobody. */
 function isRosterWars() { return matchMode === 'roster'; }
-/* SURVIVAL ECONOMY: no passive income. Gold comes from kills and from WAVE PAY: when a wave starts, the
+/* SURVIVAL ECONOMY: no starting income. Clears add 10 gold per tick. Gold comes from kills and from WAVE PAY: when a wave starts, the
    one before it pays 80g + 10g a wave, +25% if none of it leaked. It is paid on the wave clock rather
    than on a clean clear because paying only for clears snowballed: a run that held got rich (wave 42) and
    one that slipped starved (Ice died at wave 7 on Hard with 61 untouched towers). Survival also starts
@@ -6607,17 +6692,271 @@ function questEvent(id, amount = 1, absolute = false) {
   saveProfile();
   if (typeof renderDailyQuests === 'function') renderDailyQuests();
 }
+const Missions = (() => {
+  const kinds = {
+    tower:      {label:'Build tower',   target:2,     wave:2,  max:Math.max(...PLAY_RACES.map(r=>TOWERS[r.id].length))},
+    income:     {label:'Gold / 10s',    target:30,    wave:3,  read:p=>p.income},
+    woodIncome: {label:'Lumber / 10s',  target:.125,  wave:4,  max:.5,  read:p=>p.woodIncome || 0},
+    gold:       {label:'Hold gold',     target:500,   wave:5,  read:p=>p.gold, reserve:true},
+    shrine:     {label:'Shrine level',  target:3,     wave:7,  read:p=>p.shrine, max:SHRINE_MAX},
+    lumber:     {label:'Hold lumber',   target:5,     wave:10, read:p=>p.lumber, reserve:true}
+  };
+  const LIMIT = 24, LAST_WAVE = 999;
+  const defaults = () => Object.entries(kinds).map(([kind,{target,wave}])=>({kind,target,wave}));
+  const maxFor = kind => kinds[kind].max || 1e9;
+  const stepFor = kind => kind === 'woodIncome' || kind === 'income' ? .001 : 1;
+  function normalize(rows) {
+    if (!Array.isArray(rows) || !rows.length || rows.length > LIMIT) return defaults();
+    const plan = [];
+    for (const row of rows) {
+      const {kind,target,wave} = row || {};
+      if (typeof kind !== 'string' || !Object.hasOwn(kinds,kind) ||
+          !Number.isInteger(wave) || wave < 1 || wave > LAST_WAVE ||
+          !Number.isFinite(target) || target < (kind==='tower'?0:stepFor(kind)) || target > maxFor(kind) ||
+          (stepFor(kind) === 1 ? !Number.isInteger(target) : +target.toFixed(3) !== target)) return defaults();
+      plan.push({kind,target,wave});
+    }
+    return plan.sort((a,b)=>a.wave-b.wave);
+  }
+  const plan = () => normalize(profile.survivalMissions);
+  // The same build-list position maps to an attainable, named tower on each
+  // starting builder. A shorter list ends at its last native tower, before Bulwark.
+  // Zero selects the separate Bulwark Stake, which every builder can place.
+  function tierFor(goal,race) {
+    const n=TOWERS[race].length;
+    return goal.target===0 ? n : Math.min(goal.target,n)-1;
+  }
+  const needed = goal => goal.kind === 'tower' ? 1 : goal.target;
+  const meets = (goal,v) => v != null && v + 1e-9 >= needed(goal);
+  let active = [], seen = [], dialogKey = '';
+  let opening, pendingTowers = false;
+  function reset() {
+    close();
+    active = matchMode==='survival' ? plan() : [];
+    seen = active.map(()=>null);
+    opening = player.races[0];
+    pendingTowers = active.some(g=>g.kind==='tower');
+    player.missionMarks = active.map(()=>null);
+    if (active.length) income(player);
+  }
+  function authoritative(p) {
+    return active.length && p===player && !matchOver;
+  }
+  function income(p) {
+    if (!authoritative(p)) return;
+    active.forEach((goal,i)=>{
+      const rule = kinds[goal.kind];
+      if (p.missionMarks[i] != null || rule.reserve || !rule.read) return;
+      const v = rule.read(p);
+      if (meets(goal,v)) p.missionMarks[i] = v;
+    });
+  }
+  function built(t) {
+    if (!pendingTowers || !isMine(t) || underConstruction(t) || t.raceId!==opening || matchOver) return;
+    const p=player;
+    active.forEach((goal,i)=>{
+      if (goal.kind==='tower' && p.missionMarks[i]==null && t.tier===tierFor(goal,t.raceId)) p.missionMarks[i]=1;
+    });
+    pendingTowers=active.some((g,i)=>g.kind==="tower" && p.missionMarks[i]==null);
+  }
+  function clear(p,number) {
+    income(p);
+    if (!authoritative(p)) return;
+    // A creep can retire on the exact simulation step construction finishes,
+    // before updateTower runs. Check that boundary only on a due tower wave.
+    if (active.some((g,i)=>g.wave===number && g.kind==='tower' && p.missionMarks[i]==null)) {
+      for (const t of towers.values()) built(t);
+    }
+    active.forEach((goal,i)=>{
+      if (goal.wave !== number || p.missionMarks[i] != null) return;
+      p.missionMarks[i] = kinds[goal.kind].read?.(p) ?? 0;
+    });
+  }
+
+  const format = v => Number(v.toFixed(3)).toLocaleString('en-US',{maximumFractionDigits:3});
+  function label(g,race) {
+    switch (g.kind) {
+      case 'tower': return 'Build ' + (g.target===0 ? BULWARK_TOWER.name : race ? TOWERS[race][tierFor(g,race)].name : 'tower #'+g.target+' for your builder');
+      case 'income': return 'Earn '+format(g.target)+' gold / 10s';
+      case 'woodIncome': return 'Earn '+format(g.target)+' lumber / 10s';
+      case 'shrine': return 'Reach Shrine level '+g.target;
+      case 'gold': case 'lumber': return 'Hold '+format(g.target)+' '+g.kind;
+    }
+  }
+  function tally() { return active.filter((g,i)=>meets(g,player.missionMarks?.[i])).length; }
+  function button() {
+    if (!active.length) return '';
+    return `<button type="button" data-missions="live" class="mission-link" aria-haspopup="dialog"><span>★ Missions</span><b data-mission-count>${tally()}/${active.length}</b></button>`;
+  }
+  function overview(list,live) {
+    const race = live ? opening : (randomRace || buildersRule()==="rotate") ? null : selectedRace.id;
+    return list.map((g,i)=>{
+      const fixed = live ? player.missionMarks?.[i] : null;
+      const done = meets(g,fixed), missed = fixed!=null && !done;
+      const value = fixed ?? (live ? kinds[g.kind].read?.(player) ?? 0 : 0);
+      const status = done ? 'Complete' : missed ? 'Missed' : !live ? '' : matchOver ? 'Unfinished'
+        : kinds[g.kind].reserve && meets(g,value) ? 'Hold until clear' : 'In progress';
+      const icon = g.kind==='tower' && race ? buildEmblemHtml(towerDef(race,tierFor(g,race))) : '';
+      const ratio = Math.min(100,100*value/needed(g));
+      const reading = g.kind==='tower' ? value+'/1' : format(value)+' / '+format(g.target);
+      return `<li class="mission-goal ${done?'earned':missed?'missed':''}">
+        <span class="mission-wave">Wave <b>${g.wave}</b></span>
+        <div class="mission-copy"><strong>${escapeHTML(label(g,race))}</strong>
+          ${live ? `<div class="mission-meta"><span>${done?'★ ':''}${status}</span><span>${reading}</span></div>
+          <div class="mission-meter"><i style="width:${ratio}%"></i></div>` : ''}</div>${icon}</li>`;
+    }).join('');
+  }
+  function renderProgress() {
+    const key = [wave,matchOver,player.gold,player.lumber,player.shrine,player.income,player.woodIncome,...player.missionMarks].join('|');
+    if (key===dialogKey) return;
+    dialogKey=key;
+    $('mission-context').textContent = (matchOver?'Match over':wave?'Wave '+wave:'Opening')+'  ·  '+tally()+' of '+active.length+' complete';
+    $('mission-list').innerHTML = overview(active,true);
+  }
+  function hud() {
+    if (!active.length || !player.missionMarks) return;
+    const counter=$('gm-missions')?.querySelector('[data-mission-count]');
+    const score=tally()+'/'+active.length;
+    if (counter && counter.textContent!==score) counter.textContent=score;
+    const updates = [];
+    active.forEach((g,i)=>{
+      const value = player.missionMarks[i];
+      if (value==null || seen[i]!=null) return;
+      seen[i]=value;
+      updates.push((meets(g,value)?'★ Complete':'Missed')+' · '+label(g,opening));
+    });
+    if (updates.length) {
+      const count = tally()+'/'+active.length;
+      document.querySelectorAll('[data-mission-count]').forEach(el=>{el.textContent=count;});
+      if (battleRunning && !matchOver) showToast(`<b>Missions · ${count}</b><span>${updates.map(escapeHTML).join('<br>')}</span>`);
+    }
+    const dialog = $('mission-dialog');
+    if (dialog.open && dialog.dataset.view==='live') renderProgress();
+  }
+
+  function targetField(g) {
+    if (g.kind==='tower') {
+      const line = (randomRace || buildersRule()==="rotate") ? [] : TOWERS[selectedRace.id];
+      const options = Array.from({length:Math.max(line.length || kinds.tower.max,g.target)},(_,i)=>{
+        const name = line.length ? escapeHTML(line[Math.min(i,line.length-1)].name) : 'Builder tower';
+        return `<option value="${i+1}" ${g.target===i+1?'selected':''}>${i+1} · ${name}</option>`;
+      }).join('');
+      return `<select data-target aria-label="Tower to complete">${options}<option value="0" ${g.target===0?'selected':''}>${BULWARK_TOWER.name}</option></select>`;
+    }
+    return `<input data-target aria-label="${kinds[g.kind].label} target" type="number" inputmode="${stepFor(g.kind)===1?'numeric':'decimal'}" required
+      min="${stepFor(g.kind)}" max="${maxFor(g.kind)}" step="${stepFor(g.kind)}" value="${g.target}">`;
+  }
+  function editRow(g) {
+    return `<li class="mission-edit">
+      <select data-kind aria-label="Mission type">${Object.entries(kinds).map(([key,k])=>
+        `<option value="${key}" ${g.kind===key?'selected':''}>${k.label}</option>`).join('')}</select>
+      <span class="mission-target">${targetField(g)}</span>
+      <input data-wave aria-label="Deadline wave" type="number" inputmode="numeric" required min="1" max="${LAST_WAVE}" step="1" value="${g.wave}">
+      <button type="button" class="mission-remove" aria-label="Remove mission">×</button></li>`;
+  }
+  function syncEditor() {
+    const list = $('mission-list');
+    $('mission-add').disabled=list.children.length>=LIMIT;
+    list.querySelectorAll('.mission-remove').forEach(b=>{b.disabled=list.children.length<=1;});
+  }
+  function close() {
+    const d=$('mission-dialog');
+    if (d?.open) d.close();
+  }
+  function open(view) {
+    const dialog=$('mission-dialog'), live=view==='live';
+    const editable=!live;
+    if ((live && !active.length) || (!live && selectedMatchMode()!=='survival')) return;
+    dialog.dataset.view=view;
+    dialog.classList.toggle('editing',editable);
+    const list=$('mission-list');
+    dialogKey='';
+    if (live) renderProgress();
+    else {
+      $('mission-context').textContent='Set targets · '+(randomRace || buildersRule()==='rotate'?'Random builder':selectedRace.name);
+      list.innerHTML=plan().map(editRow).join('');
+      syncEditor();
+    }
+    $('mission-note').textContent='Each clear adds 10 gold per 10s. Each Shrine upgrade adds 0.125 lumber per 10s. Towers follow your starting builder. Each completed goal earns one star.';
+    if (!dialog.open) dialog.showModal();
+    $('mission-scroll').scrollTop=0;
+  }
+  function setup() {
+    const dialog=$('mission-dialog'),list=$('mission-list');
+    document.addEventListener('click',event=>{
+      const button=event.target.closest?.('[data-missions]');
+      if (button) open(button.dataset.missions);
+    });
+    dialog.addEventListener('keydown',event=>event.stopPropagation());
+    $('mission-close').addEventListener('click',close);
+    list.addEventListener('click',event=>{
+      if (!event.target.closest('.mission-remove') || list.children.length<=1) return;
+      event.target.closest('li').remove();
+      syncEditor();
+    });
+    list.addEventListener('change',event=>{
+      if (!event.target.matches('[data-kind]')) return;
+      const kind=event.target.value;
+      event.target.closest('li').querySelector('.mission-target').innerHTML=targetField({kind,target:kinds[kind].target});
+    });
+    $('mission-add').addEventListener('click',()=>{
+      if (list.children.length>=LIMIT) return;
+      const last=Math.max(0,...Array.from(list.querySelectorAll('[data-wave]'),e=>Number(e.value)));
+      list.insertAdjacentHTML('beforeend',editRow({kind:'income',target:50,wave:Math.min(LAST_WAVE,last+1)}));
+      syncEditor();
+      list.lastElementChild.querySelector('[data-kind]').focus();
+      list.lastElementChild.scrollIntoView({block:'nearest'});
+    });
+    $('mission-reset').addEventListener('click',()=>{
+      list.innerHTML=defaults().map(editRow).join('');
+      syncEditor();
+      $('mission-scroll').scrollTop=0;
+    });
+    $('mission-form').addEventListener('submit',event=>{
+      event.preventDefault();
+      if (dialog.dataset.view==='live' || selectedMatchMode()!=='survival') return;
+      const rows=Array.from(list.children,row=>({
+        kind:row.querySelector('[data-kind]').value,
+        target:Number(row.querySelector('[data-target]').value),
+        wave:Number(row.querySelector('[data-wave]').value)
+      }));
+      profile.survivalMissions=normalize(rows);
+      saveProfile();
+      close();
+      showToast(`<b>Survival missions saved</b><span>${rows.length} goal${rows.length===1?'':'s'} for your next match.</span>`);
+    });
+  }
+  return {setup,reset,built,income,clear,hud,button,close};
+})();
+
+
+// The separate wave stipend is on the wave clock. The clear bonus is paid
+// once, when the last queued or living neutral on this wave has retired.
+function survivalClear(n, grade, leaked) {
+  if (matchMode!=='survival' || matchOver) return '';
+  if (n===wave) player.lastClear={n,leaked};
+  const gold=Math.floor((10+2*n)*({S:1,A:.75,B:.5,C:.25})[grade]);
+  player.gold+=gold;
+  player.income+=10;
+  Missions.clear(player,n);
+  hudTick('gold-label');
+  hudTick('income-label');
+  log(`Wave ${n} · ${grade} · +${gold}g · +10 income (now ${player.income}g / 10s).`);
+  renderHud();
+  return `<br>+${gold}g · +10g / 10s`;
+}
 function showWaveGrade(waveIdx, leaked) {
   Coach.notify('waveClear');
   track('wave_cleared', { wave: waveIdx, leaked });
   const grade = leaked === 0 ? 'S' : leaked <= 2 ? 'A' : leaked <= 5 ? 'B' : 'C';
+  const bonus=survivalClear(waveIdx,grade,leaked);
   matchGrades.push(grade); if (matchGrades.length > 40) matchGrades.shift(); SFX.play('grade');
   if (grade === 'S') questEvent('s_hunter');
   const colors = { S:'#ffd86b', A:'#8fe6b8', B:'#77d6ff', C:'#ff9faf' };
   const el = document.createElement('div');
   el.className = 'wave-grade';
   el.style.color = colors[grade];
-  el.innerHTML = `<b>${grade}</b><span>WAVE ${waveIdx} CLEAR${leaked ? ` • ${leaked} leaked` : ' • FLAWLESS'}</span>`;
+  el.innerHTML = `<b>${grade}</b><span>WAVE ${waveIdx} CLEAR${leaked ? ` • ${leaked} leaked` : ' • FLAWLESS'}${bonus}</span>`;
   $('map-viewport')?.appendChild(el);
   window.setTimeout(() => el.remove(), 1700);
 }
@@ -6751,6 +7090,8 @@ function resetMatchState() {
     if (pb) log(`The rival has studied ${pb.games} of your ${races.find((r) => r.id === rivalRace)?.name || rivalRace} games and is trying your maze against you.`);
   }
   wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false; clockAnnounced = 0; applyMatchLength(); sendQueueToastAt = incomingToastAt = -1e9;
+  waveBoards = {}; matchGrades = [];
+  Missions.reset();
   // a new match starts every side's pool full again
   mp.incomeSent=-999;mp.seatIncome={};
   mp.myLeaks = 0; mp.leaksSent = -1; mp.seatLeaks = {}; mp.seatLives = {}; mp.botLivesSent = {}; mp.seatSnaps = {}; mp.viewSeat = null;
@@ -12238,6 +12579,7 @@ function updateTornado(tower,stats,dt) {
 
 function updateTower(tower, dt) {
   if (underConstruction(tower)) return;   // still building — inert but blocks the maze
+  if (matchMode==='survival' && tower.missionTier!==tower.tier) { Missions.built(tower); tower.missionTier=tower.tier; }
   /* A STAKE NEVER SHOOTS. Its inclusive core upgrades and one exclusive aura
      are handled here, then it returns before the firing code below. */
   if (towerDefRaw(tower.raceId, tower.tier).special === 'bulwark') {
@@ -13261,7 +13603,7 @@ function waveDefFor(waveNumber) {
 function launchNextWave() {
   if (!hasNeutralWaves()) return;
   if (matchMode === 'survival' && wave >= 1 && !matchOver) {   // Survival's income: the wave just past pays as the next starts
-    const leaked = (waveBoards[wave] || {}).leaked || 0, pay = survivalWavePay(wave, leaked);
+    const leaked = waveBoards[wave]?.leaked ?? (player.lastClear?.n===wave ? player.lastClear.leaked : 0), pay = survivalWavePay(wave, leaked);
     player.gold += pay; hudTick('gold-label');
     pushFx({ kind:'num', x:DOOR_C + .5, y:S_GATE_R - 1.5, text:`+${pay}`, until:simTime + 1.6, color:'#f5d36d', big:true });
     log(`Wave ${wave} pays +${pay}g${leaked === 0 ? ' (+25%, nothing leaked)' : ''}.`);
@@ -13307,9 +13649,12 @@ function payWoodIncome(purse) {
   const whole=Math.floor(purse.woodBank+1e-9);
   if(whole>0){purse.lumber+=whole;purse.woodBank=Math.max(0,purse.woodBank-whole);}
 }
+function playerTickGold() {
+  return matchMode==='survival' ? player.income : goldIncomePerCycle(player.income);
+}
 function payIncome() {
   const due = levelPayDue; levelPayDue = 0;   // wave pay rides this tick
-  const paid = (matchMode === 'survival' ? 0 : goldIncomePerCycle(player.income)) + due;   // Survival: no passive income
+  const paid = playerTickGold() + due;
   player.gold += paid;
   hudTick('gold-label');
   /* LUMBER PAYS ITSELF BACK, SLOWLY. Lumber had exactly one faucet — 500 gold —
@@ -13446,6 +13791,7 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
     ${(profile.streak > 1 || profile.bestStreak > 1) ? `<p class="summary-streak">🔥 streak ${profile.streak} · best ${profile.bestStreak} · ${profile.wins} wins</p>` : ''}
     ${newBadges.length ? `<div class="summary-badges">${newBadges.map((a) => `<span>${a.icon} ${a.name}</span>`).join('')}</div>` : ''}
     ${matchGrades.length ? `<div class="summary-grades">${matchGrades.map((g) => `<span class="grade-${g}">${g}</span>`).join('')}</div>` : ''}
+    ${matchMode==='survival' ? Missions.button() : ''}
     <button id="summary-again" class="action-button summary-rematch">↻ Rematch</button>
     <div class="summary-actions"><button id="summary-copy" class="ghost-button">🔗 Copy result</button><button id="summary-share" class="ghost-button">📸 Share</button><button id="summary-back" class="ghost-button">⌂ Home</button></div>
   </div>`;
@@ -17865,7 +18211,7 @@ function railBody(tab) {
         ? card('data-rail-tool="license"', '#c9b6ff', '⚗ 2nd element', licenseCost() ? `${player.lumber}/${licenseCost()} lumber — adds a second tower line` : 'free this match — adds a second tower line', licenseCost() ? licenseCost() + LUMBER_ICON : 'FREE', false, player.lumber < licenseCost())
         : player.races.length < 2 ? ''
         : card('data-rail-tool="swaprace"', '#c9b6ff', `⚗ ${races.find((r) => r.id === currentBuildRaceId())?.name || ''}`, `tap to switch build line (${player.races.length} licensed)`, '', false, false))
-    + (player.shrine < SHRINE_MAX ? card('data-rail-tool="shrine"', '#d9b8ff', `⛩ Shrine L${player.shrine}`, 'unlocks bigger sends', '1' + LUMBER_ICON + '', false, player.lumber < 1) : '')
+    + (player.shrine < SHRINE_MAX ? card('data-rail-tool="shrine"', '#d9b8ff', `⛩ Shrine L${player.shrine}`, matchMode==='survival' ? '+0.125 lumber / 10s' : 'unlocks bigger sends', '1' + LUMBER_ICON + '', false, player.lumber < 1) : '')
     + card('data-rail-tool="pause"', '#a5afd0', battlePaused ? '▶ Resume' : '⏸ Pause', '', '', battlePaused, false)
     + card('data-rail-tool="learn"', '#9fb0d2', `${icon('book')} Learn`, 'towers, waves, sends', '', false, false)
     + card('data-rail-tool="records"', '#9fb0d2', '📈 Records', 'race audit & playbook', '', false, false);
@@ -17999,8 +18345,9 @@ function hudContractReport() {
   return bad;
 }
 function renderHud() {
+  if (matchMode==='survival') Missions.hud();
   $('gold-label').textContent = hudNum(player.gold);
-  $('income-label').textContent = hudSigned(goldIncomePerCycle(player.income));   // what you are actually paid, after diminishing returns
+  $('income-label').textContent = hudSigned(playerTickGold());   // what you are actually paid, after diminishing returns
   /* The countdown to the next payout. Only Classic ever showed it (it borrows
      #timer-label, which Skirmish needs for the wave clock), so in Skirmish gold
      simply jumped by an unexplained amount every 25 seconds and read as laggy.
@@ -18019,7 +18366,10 @@ function renderHud() {
   const lumberLabel = $('lumber-label');
   if (lumberLabel) lumberLabel.textContent = String(player.lumber);
   const woodIncomeLabel = $('wood-income-label');
-  if (woodIncomeLabel) woodIncomeLabel.textContent = `+${(player.woodIncome || 0).toFixed(1)}`;
+  if (woodIncomeLabel) {
+    woodIncomeLabel.textContent = '+'+(matchMode==='survival' ? player.woodIncome : (player.woodIncome || 0).toFixed(1));
+    if (woodIncomeLabel.parentElement) woodIncomeLabel.parentElement.title = matchMode==='survival' ? 'Each Shrine upgrade earns 0.125 lumber per 10 seconds' : 'Lumber earned over time by attacker sends';
+  }
   const playerCountLabel = $('player-count-label');
   if (playerCountLabel) playerCountLabel.textContent = `${seatsOn(PLAYER_HALF)}/${seatsOn(PLAYER_HALF) + seatsOn(ENEMY_HALF)}`;
   // keep economy buttons in step with live gold/lumber
@@ -18315,7 +18665,11 @@ function upgradeShrine() {
   if (!player || player.shrine >= SHRINE_MAX) return false;
   if (player.lumber < 1) { log('A shrine upgrade costs 1 lumber — buy lumber first.'); return false; }
   player.lumber -= 1; player.shrine += 1; player.lumberSpent += 1; if (player.lumberSpent >= 3) award('lumberjack');
-  log(`Shrine upgraded to level ${player.shrine}! Stronger attackers are now for sale.`);
+  if (matchMode==='survival') {
+    player.woodIncome=(player.shrine-1)*.125;
+    Missions.income(player);
+    log(`Shrine L${player.shrine} · +${player.woodIncome} lumber / 10s.`);
+  } else log(`Shrine upgraded to level ${player.shrine}! Stronger attackers are now for sale.`);
   renderHud(); renderSendPanel(); renderTowerList();
   return true;
 }
@@ -18341,7 +18695,9 @@ function renderBuildExtras() {
      shrine level — was split across two tabs and you could not see both halves
      at once. It sits under the lumber button now, on the same column, and says
      what the next level actually buys rather than only its number. */
-  if (player.shrine >= SHRINE_MAX) {
+  if (matchMode==='survival') {
+    html += `<div class="shrine-row"><span>⛩ Shrine L${player.shrine} · +${player.woodIncome} lumber / 10s</span>${player.shrine<SHRINE_MAX ? `<button id="shrine-upgrade-build" class="ghost-button" ${player.lumber<1?'disabled':''}>+0.125 / 10s · 1${LUMBER_ICON}</button>` : 'MAX'}</div>`;
+  } else if (player.shrine >= SHRINE_MAX) {
     html += `<div class="shrine-row maxed"><span>⛩ Shrine <b>L${SHRINE_MAX}</b> — every send unlocked</span></div>`;
   } else {
     const next = player.shrine + 1;
@@ -18467,7 +18823,7 @@ function towerAction(kind) {
       const cost = weaponCost(t, tier);
       if (player.gold < cost) break;
       player.gold -= cost; spent += cost; t.invested = (t.invested || 0) + cost;
-      t.tier = tier; t.cooldown = 0; t.paintedId = null; if (towerDef(t.raceId,tier).special === 'targetpainter') { t.priority = 'first'; t.priorityLocked = false; } done += 1;
+      t.tier = tier; if (matchMode==='survival') Missions.built(t); t.cooldown = 0; t.paintedId = null; if (towerDef(t.raceId,tier).special === 'targetpainter') { t.priority = 'first'; t.priorityLocked = false; } done += 1;
     }
     if (!done) { log(`Not enough gold — fitting the ${towerDef(fits[0].raceId, tier).name} costs ${weaponCost(fits[0], tier)}g.`); return; }
     towersVersion += 1;
@@ -18549,7 +18905,7 @@ function towerAction(kind) {
         player.lumber -= upLumber; player.lumberSpent += upLumber; if (player.lumberSpent >= 3) award('lumberjack');
       }
       player.gold -= up.cost; t.invested = (t.invested || 0) + up.cost;   // pays the difference; what it cost carries over
-      t.tier += 1; t.tierAt = simTime;
+      t.tier += 1; if (matchMode==='survival') Missions.built(t); t.tierAt = simTime;
       { const was = t.blockMaxHp || 1, next = towerMaxHp(towerDef(t.raceId, t.tier), t.tier, t.level || 0);
         t.blockHp = Math.round((t.blockHp / was) * next); t.blockMaxHp = next; }
       done += 1; logUpgrade(t.tier);
@@ -20114,6 +20470,7 @@ function startBattle() {
     }
   }
   applyBuildersRuleAtStart();
+  if (buildersRule()==='rotate') Missions.reset();
   battleRunning = true;
   $('race-screen').classList.add('hidden');
   $('collab-screen').classList.add('hidden');
@@ -20123,7 +20480,6 @@ function startBattle() {
   buildOverlay(); setupCanvasesOnce(); redrawBoard();
   ghost = null; ghostChips = []; flingV = null; bannerShownWave = -1;
   wager = { tokens:3, cooldownUntil:0, pending:null };
-  waveBoards = {}; matchGrades = [];
   document.getElementById('wager-prompt')?.remove();
   /* Frame twice: once now, and once after the browser has actually laid the
      arena out. frameHomeGround derives its zoom from the frame's measured size,
@@ -20457,6 +20813,7 @@ function renderLobby(force) {
       ${solo ? `<label class="lb-solo"><input type="checkbox" id="lb-solo" ${soloRules ? 'checked' : ''}>
         <span><b>Solo rules</b> — sends only, no neutral waves, and a brutal rival that builds the whole far side rather than a corner of it. One player, one very hard opponent.</span></label>` : ''}
       ${mp.active ? '' : lobbySettingsHTML()}
+      ${!mp.active && selectedMatchMode()==='survival' ? '<button class="mission-link" data-missions="setup" aria-haspopup="dialog">★ Missions <small>Set targets and waves</small></button>' : ''}
       <div class="lb-elem-head"><span class="lb-map-label">YOUR ELEMENT</span><small>${randomPair ? 'Random pair' : randomRace ? 'Random' : selectedRace.name}</small></div>
       <div class="lb-races">${PLAY_RACES.filter((r) => raceUnlocked(r.id)).map((r) => `
         <button class="lb-race ${!randomRace && r.id === selectedRace.id ? 'on' : ''}" data-lb-race="${r.id}" style="--race:${r.color}" aria-label="${r.name}" aria-pressed="${!randomRace && r.id === selectedRace.id}" title="${r.name} — ${r.trait}">
@@ -22493,8 +22850,12 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-19-twilight';
+const RELEASE_TAG = '2026-12-19-survival-missions';
 const RELEASE_NOTES = [
+  { date:'2026-12-19', title:'Survival · Wave rewards and missions', items:[
+    'Each clear adds 10 gold every 10 seconds for the rest of the run. You also get 10 gold plus twice the wave number immediately, scaled by grade. Regular wave pay stays.',
+    'Set your goals in Lobby → Missions. Check Game menu → Missions during play. Earn one star per goal. Shrine upgrades now earn 0.125 lumber every 10 seconds each.'
+  ]},
   { date:'2026-12-19', title:'Light and Dark are now Twilight', items:[
     'Light and Dark had two towers each and were the weakest elements in the game. They are now one element, Twilight ◐, with six towers: Dawn Spark, Dusk Thorn, Sun Lance, Grave Bell, Daystar Lantern and Equinox.',
     'Dawn towers fire gold and hit a creep above half health 40% harder. Dusk towers fire violet and hit a creep at or below half health 40% harder. Put Dawn where creeps come in and Dusk near the end.',
@@ -23027,7 +23388,7 @@ function learnContent() {
       ${row('Maze', 'Build towers on your half to lengthen the creeps\' path. You can never seal the lane completely, or build a tower that would wall in a creep already walking it.')}
       ${row('Waves', 'In modes with waves, creeps walk your maze each wave, and every one that gets through costs a life. Sends from the rival walk it too.')}
       ${MATCH_CLOCK.end <= 0 ? row('Clock', 'No time limit: the match runs until a side is out of lives. Set a length in the lobby\'s Match settings.') : row('Clock', `Against a rival a match lasts at most ${MATCH_CLOCK.end / 60} minutes (set in the lobby). Overtime starts at ${MATCH_CLOCK.overtime / 60}:00: new creeps gain +${Math.round(MATCH_CLOCK.hpPerMin * 100)}% HP a minute and every leak costs double. At ${MATCH_CLOCK.end / 60}:00 the side with more lives wins.`)}
-      ${row('Survival', 'No rival, no sends and no roster: just waves. Gold comes from kills and from wave pay: as each wave starts, the one before pays 80g + 10g a wave, +25% if none of it leaked. You start with 150g. WAVES difficulty in the lobby sets how strong the creeps are; LIVES sets how many you have.')}
+      ${row('Survival', 'No sends or rival. Wave pay arrives when the next wave starts. Each clear adds 10 gold per 10s and pays (10 + twice the wave) rounded down after grading. S / A / B / C pay 100 / 75 / 50 / 25% for 0 / 1–2 / 3–5 / 6+ leaks. Upgrade your Shrine for 0.125 lumber per 10s per upgrade. Set Missions in the lobby and check them in the game menu.')}
       ${row('Pacing', `Sends march at up to ${SEND_PACE_TICKS} income ticks\' worth of your income each tick (at least ${SEND_PACE_MIN}g). Buy more and the rest queue, then march in order and start paying their income as they go — so a banked fortune arrives as a stream, not all at once.`)}
       ${row('Sends', 'Spend gold to send creeps down the rival\'s lanes. Every send raises your income for the rest of the match.')}
       ${row('Lumber', `Buy it with gold (${hudNum(lumberPrice())}g right now; the price rises with your income). It levels your shrine for bigger sends, buys a second element, fits tower wards, or pays for attackers that break the rival's towers.`)}
@@ -23544,6 +23905,7 @@ $('drawpad-battle-button')?.addEventListener('click', () => openDrawpad('battle-
 $('drawpad-back-button').addEventListener('click', closeDrawpad);
 $('back-button').addEventListener('click', leaveMatch);
 $('push-wave-button').addEventListener('click', pushWaveForTesting);
+Missions.setup();
 $('pause-button').addEventListener('click', toggleBattlePause);
 /* THE APP GOES TO THE BACKGROUND. iOS suspends a backgrounded app's web view outright, so a solo match pauses
    itself rather than coming back to a board that has jumped or leaked, and the clock is re-based on return
