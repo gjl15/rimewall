@@ -274,7 +274,7 @@ async function main() {
       const f=put('metal',5),fe=put('metal',0,-1),ag=put('metal',1,1),au=put('metal',2,0,1);tick();
       const opts=f.alloys.slice();selectedGroupKeys=[f.key];batchAction([f],'alloy:3');const picked=f.recipe;batchAction([f],'alloy:2');
       const html=batchPanelHtml([f]);const row=mpSnapOf(t=>t===f,false).towers[0];
-      return [opts,picked,f.recipe,html.includes('data-batch="alloy:3"'),html.includes('Needs adjacent Fe + Pt'),row[16]]`), [[0, 1, 3], 3, 3, true, true, 4]);
+      return [opts,picked,f.recipe,html.includes('data-batch="alloy:3"'),html.includes('Catalytic Extraction (Iron + Platinum): needs a Platinum Crucible touching this Forge'),row[16]]`), [[0, 1, 3], 3, 3, true, true, 4]);
   });
   await test('Gilding (5 stacks) pays its capped +15% bounty once, through the death path', async () => {
     assert.deepEqual(await play(`
