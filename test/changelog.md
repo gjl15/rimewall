@@ -9,6 +9,25 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 19, 2026 — Element guide (Claude)
+
+- Gene tried Metal and "had no idea what was going on". Every element now has a guide, opened by tapping its row or its button in the Elements chart. It shows in the same window, with a Back button to the chart.
+- Each guide has five parts. **Overview**: what the element is for, its real armour multipliers and which towers can't hit fliers. **How it works**: the element's rules step by step, with numbers. **Getting started**: three or four tips. **Towers**: every tower in the line, plus the Bulwark Stake, with cost, the cost of upgrading into it, damage, attack interval, damage per second, range, targets and what its special does. **Reactions and synergy**: all of its reactions, the four synergy towers each pair unlocks, and rules that involve other elements, such as Rainfall and Sandstorm grounding fliers.
+- Metal, Wood, Earth and Stone are covered in depth:
+  - **Metal**: fragments, Lodestone pulls, bleed per cell walked (and why roots and stuns stop it), the shared store, the six Forge alloys and which two towers unlock each, platinum echoes, gilding and fatigue.
+  - **Wood**: grove links, nutrient sources, the 50 × r × (r + 1) rank thresholds and Flourish.
+  - **Earth**: Seismic Wave bands, the 45° Fissure rule for quakes and major quakes, Quicksand stages, Sandstorm grounding, vents and Quake fronts.
+  - **Stone**: compression, Structural Collapse and the Monolith pincer.
+- Numbers come from the live tables, so the guides follow balance changes. Earth, Wood and Metal keep their tuning inside Abdy's module, so the guide repeats those numbers in one table (`GUIDE_TRIO`), which needs updating when that module changes.
+- In a match: "How <Element> works" is in the tower inspector, on the build menu's hold card and at the top of Learn. A solo match pauses while the guide is open and resumes when it closes.
+- Inspecting a Metal, Wood or Earth tower now says what its numbers mean:
+  - Metal shows the shared metal store by name.
+  - The Forge shows which alloy it is firing, whether it has the metal for it, every unlocked alloy with the stock of each ingredient, and, for each locked alloy, which tower it still needs touching the Forge.
+  - Wood shows whether the tower is connected to the grove, its growth rank and the nutrients needed for the next rank.
+  - Earth Fissures count your cracks and Fissures against the three needed for a quake.
+- Elements the store build leaves out stay hidden: guides, reactions and tips only name elements in play.
+- Checked at 390×844: no text under 11px, every button at least 44px tall, and no sideways scrolling. Every element's guide lists every tower in its line, and the HUD contract stays clean.
+
 ## December 19, 2026 — Stone balance pass (Claude)
 
 - Stone measured 15th of 20 elements on a small budget and 16th on a large one (same Survival maze, every element buying its whole line, towers split over both lanes). It hit fine up close; it lost on reach, a slow cheap start and a weak 350g Petrifier.

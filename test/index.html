@@ -1998,7 +1998,7 @@ body.mode-survival [data-mobile-panel="sends"], body.mode-survival [data-dock-ta
 .eg-back-end { width:100%; margin-top:16px; }
 .eg-back:focus-visible, .eg-nav button:focus-visible, .eg-how:focus-visible { outline:2px solid #9fe8ff; outline-offset:2px; }
 .eg-hero { display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; background:linear-gradient(135deg, color-mix(in srgb, var(--el) 22%, #0d1424), #111a30); border:1px solid color-mix(in srgb, var(--el) 45%, #233150); }
-.eg-sym { display:grid; place-items:center; width:48px; height:48px; flex:none; border-radius:12px; background:#0b1120; color:var(--el); font-size:26px; }
+.eg-sym { display:grid; place-items:center; width:48px; height:48px; flex:none; border-radius:12px; background:#0b1120; color:var(--el); font-size:32px; line-height:1; }
 .eg-hero h4 { margin:0; font-size:20px; color:#fff; }
 .eg-hero span { font-size:12px; color:#c7d3ee; }
 .eg-nav { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; margin:10px 0 4px; }
@@ -2044,6 +2044,9 @@ body.mode-survival [data-mobile-panel="sends"], body.mode-survival [data-dock-ta
 .eg-how span { color:var(--el, #9fe8ff); font-size:16px; }
 .eg-how i { margin-left:auto; font-style:normal; color:#bcd2ff; }
 .trio-locked { color:#8f9fc0 !important; font-size:12px !important; }
+.eg-alloys { margin:8px 0; padding:0; list-style:none; display:grid; gap:6px; }
+.eg-alloys li { padding:8px 10px; border-radius:8px; background:#0b1120; font-size:13px; border-left-width:2px; }
+.eg-alloys li span { color:#ffd45c; }
 .eg-learn { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; padding:6px 0; }
 /* BUILD MENU: art, name, price; two to a row on a phone (Abdy's sites-test 0fbda53) */
 .tower-row.build-choice { display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto auto auto auto; align-items:center; column-gap:8px; row-gap:0; text-align:left;
@@ -3482,7 +3485,7 @@ const trio = (() => {
     if(t.raceId==='wood'){
       const n=t.growth||0;
       if(!t.linked)return '<p><b>Grove: not connected.</b> This tower gets no growth. '+(g.trees.length?'Join it by an edge or a corner to any Wood tower already connected to your '+name(6)+'.':'Build a '+name(6)+', then join Wood towers to it by an edge or a corner.')+'</p>';
-      return '<p><b>Grove: connected.</b> Growth rank '+n+': every connected Wood tower deals +'+5*n+'% damage.<br>Nutrients: '+t.nutrients+' of '+50*(n+1)*(n+2)+' for rank '+(n+1)+'. They come from your '+name(6)+', roots, seeds, vines and kills near a connected '+name(1)+'.<br>'+(t.flourish?'<b>Flourishing now.</b> ':'')+'The grove Flourishes every 20s for 5s.</p>';
+      return '<p><b>Grove: connected.</b> Growth rank '+n+(n?': every connected Wood tower deals +'+5*n+'% damage.':', no bonus yet. Each rank adds +5% damage to every connected Wood tower.')+'<br>Nutrients: '+t.nutrients+' of '+50*(n+1)*(n+2)+' for rank '+(n+1)+'. They come from your '+name(6)+', roots, seeds, vines and kills near a connected '+name(1)+'.<br>'+(t.flourish?'<b>Flourishing now.</b> ':'')+'The grove Flourishes every 20s for 5s.</p>';
     }
     if(t.raceId==='earth'){
       const mine=x=>seat(x.t)===seat(t);
@@ -22522,8 +22525,13 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-19-earth-wood-metal';
+const RELEASE_TAG = '2026-12-19-element-guide';
 const RELEASE_NOTES = [
+  { date:'2026-12-19', title:'A guide for every element', items:[
+    'Tap any element in the Elements chart for its guide: what it is for, how it works step by step, how to start, every tower with its numbers, and its reactions and synergy towers.',
+    'In a match, "How <element> works" is in the tower inspector, on the build menu\'s hold card and at the top of Learn. A solo match pauses while the guide is open.',
+    'Metal, Wood and Earth say what their numbers mean when you inspect them. The Forge shows which alloys are unlocked, and which tower each locked one still needs.',
+  ] },
   { date:'2026-12-19', title:'Earth, Wood and Metal, as Abdy built them', items:[
     'Earth: cross Fissures from three towers in one cell for an earthquake, four for a major one. Sandstorm lands fliers, Quicksand holds them, Seismic Wave hits them three times as hard. Quake fronts stop at the river.',
     'Wood: join Wood towers by edge or corner to a Worldtree and the whole grove grows stronger together. Inspect a Wood tower to see its growth.',
@@ -23825,11 +23833,11 @@ const GUIDE_TRIO = {
    0 Iron Needle (Fe), 1 Silver Mirror (Ag), 2 Gold Gilder (Au), 4 Platinum Crucible (Pt). */
 const GUIDE_ALLOYS = [
   { a:0, b:1, name:'Barbed Ricochet', does:'bounces between creeps off your towers; everything it touches bleeds (2 stacks) and takes iron, so it builds fatigue' },
-  { a:0, b:2, name:'Gilded Shrapnel', does:'a heavy shot (140%) that bursts over everything within 2 cells for 60%, gilding all of them' },
-  { a:0, b:4, name:'Catalytic Extraction', does:'a heavy shot (140%) that opens a deep bleed (3 stacks) and makes the creep catalytic for 5s, so Lodestone pulls deal 1.5×' },
+  { a:0, b:2, name:'Gilded Shrapnel', does:'fires a heavy shot (140%) that bursts over everything within 2 cells for 60%, gilding all of them' },
+  { a:0, b:4, name:'Catalytic Extraction', does:'fires a heavy shot (140%) that opens a deep bleed (3 stacks) and makes the creep catalytic for 5s, so Lodestone pulls deal 1.5×' },
   { a:1, b:2, name:'Electrum', does:'bounces between creeps; every creep it touches is exposed to crits (silver) and gilded' },
   { a:1, b:4, name:'Catalytic Reflection', does:'bounces between creeps, and once a second a bounce echoes for an extra 60%' },
-  { a:2, b:4, name:'Noble Catalyst', does:'a heavy shot (140%) that gilds its target fully at once (+15%) and makes it catalytic for 6s' },
+  { a:2, b:4, name:'Noble Catalyst', does:'fires a heavy shot (140%) that gilds its target fully at once (+15%) and makes it catalytic for 6s' },
 ];
 const GUIDE_METALS = [['Fe', 'Iron'], ['Ag', 'Silver'], ['Au', 'Gold'], null, ['Pt', 'Platinum']];
 function guideNum(v) { return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : (Math.round(v * 100) / 100).toString(); }
@@ -24025,14 +24033,14 @@ const ELEMENT_GUIDE = {
     about:'Chaos fires armour-piercing chaos damage: full damage against every armour class, and armour cannot reduce it. Three towers: a splashing shard, a sustained ray and a pulse.',
     how:[['Chaos damage', 'Chaos ignores the armour chart (×1 against every colour) and the creep\'s armour value.'],
       ['The line', `${guideTower('chaos', 0)} splashes, ${guideTower('chaos', 1)} channels a ray into one creep, and ${guideTower('chaos', 2)} pulses through every creep within 3 cells.`]],
-    tips:['Chaos is never weak to anything: a safe pick for mixed waves.', `${guideTower('chaos', 2)} has short reach; put it where the path doubles back.`],
+    tips:['Chaos is never weak to anything: a safe pick for mixed waves.', `${guideTower('chaos', 1)} holds its ray on one creep: good against a single tough runner.`, `${guideTower('chaos', 2)} has short reach; put it where the path doubles back.`],
     cross:[],
   }),
   gem:() => ({
     about:'Gems share. Each gem has one effect, and gems that touch edge to edge pass their effects to each other, so a cluster of different gems hits with all of them.',
     how:[['Sharing', 'A gem attacks with its own effect plus the effect of every different gem touching it by an edge (not a corner).'],
       ['The three gems', `${guideTower('gem', 0)}: splash, 50% to creeps within 1.25 cells. ${guideTower('gem', 1)}: slows 20% for 1s. ${guideTower('gem', 2)}: 25% chance to double the hit.`]],
-    tips:['Build gems in plus or T shapes so each touches one of each other kind.', 'Gems deal full damage to every armour class.'],
+    tips:[`Start with ${guideA(guideTower('gem', 0))} and ${guideA(guideTower('gem', 1))} side by side: both then splash and slow.`, 'Build gems in plus or T shapes so each touches one of each other kind.', 'Gems deal full damage to every armour class.'],
     cross:[],
   }),
   dark:() => ({
@@ -24044,7 +24052,7 @@ const ELEMENT_GUIDE = {
   light:() => ({
     about:'Light opens. Light towers deal 40% more damage to creeps above half health.',
     how:[['Opening volleys', `Every Light hit on a creep over half health deals ×1.4. ${guideTower('light', 1)} pierces a column of creeps.`]],
-    tips:['Put Light at the start of your maze, where creeps arrive at full health.', 'Light deals full damage to every armour class.'],
+    tips:['Put Light at the start of your maze, where creeps arrive at full health.', `${guideTower('light', 1)} pierces a column: aim it down a straight where creeps arrive in a line.`, 'Light deals full damage to every armour class.'],
     cross:[['dark', 'Dark hits harder below half health: build it after your Light.']],
   }),
   sports:() => ({
@@ -24066,10 +24074,9 @@ const ELEMENT_GUIDE = {
         <br><b>Platinum · catalytic.</b> For ${M.catalystFor}s, a Metal hit echoes for an extra ${guidePct(M.echo)} (once every ${M.echoCd}s per creep), and Lodestone pulls on it deal 1.5×.`],
       [`2 · ${T(3)} extraction`, `A ${T(3)} alternates two attacks. <b>Pull:</b> it rips up to ${M.pullN} of your fragments out of every creep in range, dealing ${guidePct(M.pullHit)} of its damage per fragment, and its target takes ${guidePct(M.pullBase)} as well. <b>Push:</b> if you have stored metal, it fires one fragment back at its target for ${guidePct(M.fireBack)} and lodges that metal again (a fragment can be recycled ${M.recycles} times before it is used up).`],
       ['3 · Bleed', `Each fragment pulled out opens a bleed stack (up to ${M.bleedMax} on one creep). A bleeding creep loses ${guidePct(M.bleed)} of the ${T(3)}'s damage per stack for <b>every cell it walks</b>: with ${guideNum(L[3].dmg)} damage that is ${guideNum(L[3].dmg * M.bleed)} HP per stack per cell, so 6 stacks over 12 cells is ${guideNum(L[3].dmg * M.bleed * 6 * 12)} HP. The bleed lasts ${M.bleedFor}s from the latest pull.<br><b>Why roots and stuns stop it:</b> the bleed is paid per cell walked, not per second. A creep that is rooted, stunned, frozen or trapped is not walking, so it does not bleed while it stands still, and a slowed creep walks fewer cells before the bleed runs out. Long mazes make Metal stronger.`],
-      ['4 · Stored metal', `Pulled fragments go into your store, which all your Metal towers share. It holds ${M.store} pieces per ${T(3)} you own, at most ${M.storeMax}. Sell your last ${T(3)} and the store empties. Inspect any ${T(3)}, ${T(4)}, ${T(5)} or ${T(6)} to see it.`],
+      ['4 · Stored metal', `Pulled fragments go into your store, which all your Metal towers share. It holds ${M.store} pieces per ${T(3)} you own, at most ${M.storeMax}. Sell your last ${T(3)} and the store empties. Inspect any ${T(3)}, ${T(5)} or ${T(6)} to see it.`],
       [`5 · The ${T(5)} and its alloys`, `A ${T(5)} turns two metals into an alloy. Each alloy unlocks when the ${T(5)} touches (by an edge or a corner) one tower of each of its two metals, built by you. Pick one unlocked alloy in Inspect; it is free to pick and to change. Each alloy shot spends one stored piece of each of its two metals. With either one missing it fires a weak shot (${guidePct(M.weak)}) and waits.
-        <br>${GUIDE_ALLOYS.map((a) => `<b>${a.name}</b> (${GUIDE_METALS[a.a][1]} + ${GUIDE_METALS[a.b][1]}: touch a ${T(a.a)} and a ${T(a.b)}): ${a.does}.`).join('<br>')}
-        <br>Bouncing shots use the Silver Mirror's ricochet: they reflect off tower faces up to ${M.bounces} times, touch up to ${M.bounceTargets} creeps, and lose ${guidePct(1 - M.falloff)} per bounce and per creep.`],
+<ul class="eg-alloys">${GUIDE_ALLOYS.map((a) => `<li><b>${a.name}</b>${GUIDE_METALS[a.a][1]} + ${GUIDE_METALS[a.b][1]}<br><span>Touch ${guideA(T(a.a))} and ${guideA(T(a.b))}.</span> It ${a.does}.</li>`).join('')}</ul>Bouncing shots use the Silver Mirror's ricochet: they reflect off tower faces up to ${M.bounces} times, touch up to ${M.bounceTargets} creeps, and lose ${guidePct(1 - M.falloff)} per bounce and per creep.`],
       [`6 · ${T(1)} ricochets`, `Silver shots reflect off the faces of towers (yours or anyone's) up to ${M.bounces} times and hit up to ${M.bounceTargets} different creeps, ${guidePct(1 - M.falloff)} weaker after each. In an open lane a shot still hits its first target. Build silver where the path runs between towers.`],
       [`7 · ${T(4)} and ${T(6)}`, `${T(4)} lodges platinum, making its target catalytic (see above). ${T(6)} hits every creep in range, air and ground, and each one that it can arm from your store takes a stored fragment, re-lodging that metal, for ${M.stormMult}× damage.`],
     ],
@@ -24105,7 +24112,9 @@ const ELEMENT_GUIDE = {
       ['3 · Growth ranks', `Rank r needs ${W.rankBase} × r × (r + 1) nutrients in total: ${[1, 2, 3, 4, 5].map((r) => `rank ${r} at ${W.rankBase * r * (r + 1)}`).join(', ')}. Every connected Wood tower deals +${guidePct(W.rankStep)} damage per rank.`],
       ['4 · Flourish', `Every ${W.flourishEvery}s the grove Flourishes for ${W.flourishFor}s: ${T(0)} bursts twice, ${T(1)} roots hit 1.5×, ${T(3)} ties 6 creeps instead of ${W.vineN}, ${T(4)} reaches 2 cells farther and its pollen ${W.pollenRich} cells instead of ${W.pollenR}, ${T(5)} throws 36 leaves instead of ${W.leaves[1]}, the ${T(6)}'s root pulse fires twice, and every seed jumps 2s closer to sprouting.`],
       ['5 · Roots', `${T(1)} roots a ground creep for up to ${W.rootFor}s, damaging it as it holds, then the root ruptures for ${guidePct(W.rupture)} more. Outside damage of ${guidePct(W.rootBreak)} of the creep's health breaks it early. A creep just freed cannot be rooted again for ${W.rootImmune}s, and bosses are never rooted. The ${T(6)} pulses through every connected ${T(1)}: creeps within ${W.pulseR} cells of one take ${guidePct(W.pulse)} (${guidePct(W.pulseRooted)} if rooted).`],
-      ['6 · Seeds, vines and pollen', `${T(2)} plants seeds (up to ${W.seedCap} per creep) that drain it, faster as they grow; at ${W.seedLife}s, or when the creep dies, a seed spreads to ${W.spread} creeps within ${W.spreadR} cells at half strength, and a fully grown seed keeps sprouting where it fell for 8s. ${T(3)} ties up to ${W.vineN} creeps within ${W.vineR} cells for ${W.vineFor}s: they share ${guidePct(W.vineShare)} of every direct hit, and rooting one stuns them all briefly. ${T(4)} pollinates creeps in range for ${W.pollenFor}s (+${guidePct(W.pollenWood)} damage from Wood) and speeds up your towers within ${W.pollenR} cells: 5% for other towers, 15% for ${T(0)} and ${T(5)}.`],
+      [`6 · ${T(2)} seeds`, `Plants seeds in creeps, air or ground (up to ${W.seedCap} per creep), that drain them faster as they grow. At ${W.seedLife}s, or when the creep dies, a seed spreads to ${W.spread} creeps within ${W.spreadR} cells at half strength, and a fully grown seed keeps sprouting where it fell for 8s.`],
+      [`7 · ${T(3)} vines`, `Ties up to ${W.vineN} creeps within ${W.vineR} cells together for ${W.vineFor}s. They share ${guidePct(W.vineShare)} of every direct hit any of them takes, and rooting one stuns them all briefly.`],
+      [`8 · ${T(4)} pollen`, `Pollinates creeps in range for ${W.pollenFor}s: they take +${guidePct(W.pollenWood)} damage from Wood. It also speeds up your towers within ${W.pollenR} cells: 5% faster for other elements, 15% for ${T(0)} and ${T(5)}, and seeds, roots and vines nearby work harder.`],
     ],
     tips:[
       `Plan the grove around where your ${T(6)} will go: build cheap ${T(0)}s and ${T(1)}s touching each other in a chain from that spot.`,
