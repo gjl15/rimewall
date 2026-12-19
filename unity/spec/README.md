@@ -8,7 +8,7 @@ Every number the port needs, as the game holds it at load time.
 | File | Contents |
 |---|---|
 | `races.json` | The 20 elements: id, name, symbol, colour |
-| `towers.json` | Every element's tower line (`byElement`), the Bulwark Stake, Water Polo, Water's constants |
+| `towers.json` | Every element's tower line (`byElement`), the Bulwark Stake, Water Polo, Water's constants. Earth (6), Wood (7) and Metal (7) towers carry `fieldSkill:true` and `special:'<element>Skill<slot>'`: their behaviour is code, the `trio` module (Abdy's Bulwark 65) |
 | `synergy.json` | All 760 synergy towers (`towers[].key` is `lead\|tier`: 100+ primary, 200+ specialist), `kits`, `pairRules` (320 signatures), constants |
 | `sends.json` | 45 sends, shrine and lumber constants |
 | `waves.json` | 25 base waves, period, loop and late-growth constants |

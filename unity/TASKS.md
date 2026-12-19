@@ -163,7 +163,7 @@ Claude adds `spec/golden/sim-*.json`: fixed seed, fixed build script, fixed send
 ---
 
 ## U4: Content breadth *(refined after Gate A)*
-- U4.1 All 20 elements' tower lines and specials (`TOWERS`, `towerLiveStats`, per-element traits in `TRAIT`)
+- U4.1 All 20 elements' tower lines and specials (`TOWERS`, `towerLiveStats`, per-element traits in `TRAIT`; Earth, Wood and Metal in the `trio` module)
 - U4.2 Levels, upgrades, attunement and the Bulwark
 - U4.3 All 46 sends, shrines, lumber, attackers
 - U4.4 Creep roles: air, runner, regen, shield, warden, swarm, juggernaut, deathheal, boss

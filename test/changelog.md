@@ -9,6 +9,46 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 19, 2026 — Earth, Wood and Metal from Abdy's Bulwark 65 (Claude)
+
+Earth, Wood and Metal now play as Abdy designed and built them in his own fork ("Bulwark 65", branch
+`test/sites-shared-arena-20`, Bulwark 58–65), ported from his code rather than re-derived. This **replaces
+the earlier PDF-based version** of December 18 (below): its fragments, wounds, growth ranks, cracks,
+sand and Sandstorm grounding are gone, so nothing fires twice. Stone is unchanged. Credit for the design,
+the numbers and the art is Abdy's; the port fits his `trio` module to this engine.
+
+- **Lineups, in his slot order** (slot i is tier i, so every tower is buildable from the menu and tiering
+  up walks his order for the price difference):
+  - Earth 6: Seismic Wave, Fissure, Quicksand, Sandstorm, Seismic Eruption, Quake.
+  - Wood 7: Thorn Tree, Rootbinder, Seedspitter, Vineweaver, Blossom, Canopy, Worldtree.
+  - Metal 7: Iron Needle, Silver Mirror, Gold Gilder, Lodestone, Platinum Crucible, Forge, Metalstorm.
+- **Earth.** Seismic Wave hits a 13-cell diamond at 150/100/50%, shoves and stuns at walls, and deals 3× to
+  a landed flier. Fissures crack along the shot; three separate axes crossing in one cell (each pair at
+  least 45° apart) make an EARTHQUAKE, four a MAJOR QUAKE, with aftershocks along the cracks. Quicksand
+  slows 15/30/50%, traps at 3s, liquefies in a quake and holds landed fliers down. Sandstorm erodes air and
+  ground in 9 cells and lands a flier on its 15th hit for 3 path cells. Seismic Eruption vents along
+  cracks and echoes twice. Quake sends fronts to the river: crossings add damage and control, and three or
+  four fronts meeting make a SEISMIC CONVERGENCE. The paid Fault Line / Tremor overlay is off for Earth.
+- **Wood.** Wood towers joined by an edge or a corner to a Worldtree share one growth rank (+5% damage a
+  rank; rank r starts at 50 × r × (r + 1) nutrients) from root territory kills, roots, seeds, vines and
+  Worldtree production. Rootbinder holds 3s and ruptures (or breaks on 10% outside damage), Seedspitter
+  seeds spread once, Vineweaver ties four mobs to the slowest pace and shares 10% of each direct hit,
+  Blossom pollinates, Canopy throws 24 leaves, and Flourish comes every 20s. Inspect shows the grove.
+- **Metal.** Hits lodge Fe, Ag, Au and Pt. A Lodestone pulls them out into a per-player store and leaves a
+  bleed paid per cell the mob actually walks (none while it stands still), then fires the metal back. A
+  Forge beside two material towers picks one of six alloys in Inspect (Barbed Ricochet, Gilded Shrapnel,
+  Catalytic Extraction, Electrum, Catalytic Reflection, Noble Catalyst) and spends one of each per shot.
+  Gilding adds up to +15% damage taken and +15% bounty, paid once.
+- **Water's Rainfall reaches 9 cells** (was 7), with Sandstorm. Its damage, stacks and grounding are unchanged.
+- Metal and Wood take full damage against every armour class for now (Abdy's testing setting).
+- Abdy's tower emblems, the seismic outlines, Quake fronts clipped at the bank, the shared Sandstorm dust
+  and the seven distinct Wood attacks are his art. Race colours and symbols are this build's.
+- Engine fit: seats are this build's per-player keys, randomness is the seeded match rng, an attack earns
+  one rank hit, the primary target of a Wood or Metal attack (and Earth's own hits) carries the element
+  mark so all 190 reactions still fire, and a Forge's chosen alloy travels to a teammate's copy.
+- Checks: `node test/trio.test.cjs` (Abdy's scenarios and his reference rules, run in the real page),
+  every reaction both ways, the two-phone team board, a 5-minute simulated stretch with all 20 towers.
+
 ## December 18, 2026 — Abdy's builder designs, part 3: Metal and Wood (Claude)
 
 Two new builders from Abdy's sheets, appended after Sports so no existing race, synergy or multiplayer code
