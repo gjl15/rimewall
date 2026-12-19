@@ -94,7 +94,7 @@ function renderSub(t, jit, weight, first){
   gl.bindVertexArray(TERR.vao); gl.drawElements(gl.TRIANGLES, TERR.count, gl.UNSIGNED_INT, 0);
   gl.bindVertexArray(STATIC.vao); gl.drawArrays(gl.TRIANGLES, 0, STATIC.count);
   gl.bindVertexArray(MARCH.vao); gl.drawArrays(gl.TRIANGLES, 0, MARCH.count());
-  for (const s of states) { gl.uniformMatrix4fv(PROG.depth.u.uM, false, modelOf(s)); gl.bindVertexArray(s.c.mesh.vao); gl.drawElements(gl.TRIANGLES, s.c.mesh.count, gl.UNSIGNED_SHORT, 0); }
+  for (const s of states) { gl.uniformMatrix4fv(PROG.depth.u.uM, false, modelOf(s)); gl.bindVertexArray(s.c.mesh.vao); gl.drawElements(gl.TRIANGLES, s.c.mesh.count, s.c.mesh.itype || gl.UNSIGNED_SHORT, 0); }
   gl.useProgram(PROG_P.dparts.p); gl.uniformMatrix4fv(PROG_P.dparts.u.uLVP, false, LVP);
   for (const q of ICE) { const pr = buildProg(q, t); if (pr <= 0) continue; gl.uniformMatrix4fv(PROG_P.dparts.u.uParts, false, partsFor(q, t)); gl.uniform1f(PROG_P.dparts.u.uProg, pr); gl.uniform1f(PROG_P.dparts.u.uBaseY, q.y);
     gl.bindVertexArray(q.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, q.mesh.count); }
@@ -118,14 +118,16 @@ function renderSub(t, jit, weight, first){
   gl.bindVertexArray(FLAGPOLE.vao); gl.drawArrays(gl.TRIANGLES, 0, FLAGPOLE.count);
   gl.useProgram(PROG_P.cloth.p); common(PROG_P.cloth.u); gl.uniform1f(PROG_P.cloth.u.uBurn, FLAG_BURN(t)); gl.uniform3f(PROG_P.cloth.u.uCol, 1.0, 0.78, 0.30);
   gl.bindVertexArray(BANNER.vao); gl.drawElements(gl.TRIANGLES, BANNER.count, gl.UNSIGNED_SHORT, 0);
-  gl.useProgram(PROG_D.drg.p); common(PROG_D.drg.u);
-  for (const s of states) { const c = s.c, cf = CFG[c.cfg], hg = fx.hitGlow.get(c) || 0;
+  let dp = null;
+  for (const s of states) { const c = s.c, cf = CFG[c.cfg], hg = fx.hitGlow.get(c) || 0, P = c.mesh.v8 ? PROG_D.drg8 : PROG_D.drg;
+    if (P !== dp) { dp = P; gl.useProgram(P.p); common(P.u); } const u = P.u;
     let molten = cf.molten; if (c === SIEGE) { molten = 0.3 + 0.35 * smooth(26.6, 30, t) + 0.55 * smooth(33, 34.6, t) + (breathAt(t) ? 0.3 : 0); }
-    gl.uniform1f(PROG_D.drg.u.uBrood,c.born===undefined ? 0 : 1-.65*smooth(27.7,30,t));
+    gl.uniform1f(u.uBrood,c.born===undefined ? 0 : 1-.65*smooth(27.7,30,t));
     const burn = s.dead ? smooth(c.death, c.death + 1.4, t) : 0;
-    gl.uniformMatrix4fv(PROG_D.drg.u.uM, false, modelOf(s)); gl.uniform1f(PROG_D.drg.u.uMolten, molten); gl.uniform1f(PROG_D.drg.u.uFrost, frostOf(c, t)); gl.uniform1f(PROG_D.drg.u.uBurn, burn);
-    gl.uniform1f(PROG_D.drg.u.uScaleK, cf.scaleK); gl.uniform1f(PROG_D.drg.u.uIsObs, c === SIEGE ? 1 : 0); gl.uniform1f(PROG_D.drg.u.uJaw, s.pose.jaw); { const hk = Math.min(hg, 1.2); gl.uniform3f(PROG_D.drg.u.uTint, hk * 0.9, hk * 0.35, hk * 0.08); }
-    gl.bindVertexArray(c.mesh.vao); gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_SHORT, 0); }
+    gl.uniformMatrix4fv(u.uM, false, modelOf(s)); gl.uniform1f(u.uMolten, molten); gl.uniform1f(u.uFrost, frostOf(c, t)); gl.uniform1f(u.uBurn, burn);
+    gl.uniform1f(u.uScaleK, c.mesh.v8 ? c.mesh.c8.scale : cf.scaleK); gl.uniform1f(u.uIsObs, c === SIEGE ? 1 : 0); gl.uniform1f(u.uJaw, s.pose.jaw); { const hk = Math.min(hg, 1.2); gl.uniform3f(u.uTint, hk * 0.9, hk * 0.35, hk * 0.08); }
+    if (c.mesh.v8) dragon8Uniforms(u, c.mesh.c8);
+    gl.bindVertexArray(c.mesh.vao); gl.drawElements(gl.TRIANGLES, c.mesh.count, c.mesh.itype || gl.UNSIGNED_SHORT, 0); }
   gl.useProgram(PROG.tree.p); common(PROG.tree.u); gl.bindVertexArray(TREES.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, TREES.count, TREES.inst);
   gl.useProgram(PROG.portal.p); common(PROG.portal.u); gl.uniform1f(PROG.portal.u.uOpen, portalOpen * 0.4); gl.bindVertexArray(PORTAL.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
   // particles, soft against the depth just drawn

@@ -43,7 +43,10 @@ mid = one(mid, "      c=mix(c,rock*(0.7+0.5*nz)*(0.85+0.3*vnoise(vec2(vWP.x+vWP.
 mid = one(mid, "      float sh=shadowAt(vWP,n);float dif=max(dot(n,uSun),0.)*sh;vec3 amb=mix(vec3(0.15,0.15,0.19),vec3(0.32,0.40,0.56),n.y*.5+.5);\n      vec3 col=c*(amb*0.9+SUNC*dif*1.02)+c*pointL(vWP,n);",
   "      float sh=shadowAt(vWP,n);float dif=max(dot(nn,uSun),0.)*sh;vec3 amb=mix(vec3(0.15,0.15,0.19),vec3(0.32,0.40,0.56),nn.y*.5+.5);\n      vec3 col=c*(amb*0.9+SUNC*dif*1.02)+c*pointL(vWP,nn);")
 head = read('drakes.head.html')
-body = ''.join(read(f) for f in ['drakes.body.js', 'drakes.dragon.js', 'drakes.cast.js', 'drakes.world.js', 'drakes.render.js', 'drakes.frame.js'])
+# The v8 dragon: the sculpted mesh from blender/build_dragon.py, base64 in the page (no fetch, still one file)
+import base64
+mesh8 = 'const DRG8_B64 = "' + base64.b64encode((HERE / 'blender' / 'dragon8.bin').read_bytes()).decode('ascii') + '";\n'
+body = ''.join(read(f) for f in ['drakes.body.js', 'drakes.dragon.js']) + read('drakes.rig8.js') + mesh8 + ''.join(read(f) for f in ['drakes.dragon8.js', 'drakes.cast.js', 'drakes.world.js', 'drakes.render.js', 'drakes.frame.js'])
 # Keep the recorded terrain and landmarks, without shipping the unrelated
 # recorded hits and paths. Extend the level floor behind the fixed flag so
 # the outer turn clears the south wall. Only the film uses this apron.

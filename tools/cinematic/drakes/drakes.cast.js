@@ -36,7 +36,7 @@ function wingbeatRaw(c, t, hover){
 // hovering blends in over time instead of switching: a switch jumped the wing phase and the body by metres in one frame
 function wingbeat(c, t, hover){ if (hover <= 0) return wingbeatRaw(c, t, false); if (hover >= 1) return wingbeatRaw(c, t, true);
   const a = wingbeatRaw(c, t, false), b = wingbeatRaw(c, t, true), o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * hover; return o; }
-CAST.forEach((c) => { c.mesh = makeDragon(CFG[c.cfg]); });
+CAST.forEach((c) => { c.mesh = MESH8 ? makeDragon8(CFG[c.cfg], c.cfg) : makeDragon(CFG[c.cfg]); });
 const BY = Object.fromEntries(CAST.map((c) => [c.id, c]));
 const MOTHER = BY.mother, SIEGE = BY.siege;
 // The river also runs beneath the door's x coordinate. Only fold on the way out.
