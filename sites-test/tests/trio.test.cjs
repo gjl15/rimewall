@@ -165,21 +165,36 @@ test('Stacked seismic pulses share one cue while every hit still counts',()=>{
    const initial=n();tick(.6);fire(t);profile.noParticles=true;tick(.6);fire(u);
    return [initial,n(),1e6-m.hp]`),[1,2,60]);
 });
-test('Overlapping Sandstorms paint one wind field and retain both hits across arena serialization',()=>{
+test('Sandstorms share floating dust without wind lines and retain both hits across arena serialization',()=>{
  assert.deepEqual(play(`
    const m=testCreep(x+1,y,{air:true});fire(put('earth',3));fire(put('earth',3,2));
    const shots=effects.filter(e=>e.shape==='sandstorm');
    const wire=arenaUnpack(JSON.parse(JSON.stringify(arenaPack(shots.map(e=>arenaEntity(e,true))))),100).map(e=>arenaEntity(e,false));
    const before=rngState;
    function trace(group){
-     let range=0,haze=0,curls=0;
-     const ctx=new Proxy({arc(){range++},fillRect(a,b,w){if(w===COLS)haze++},bezierCurveTo(){curls++}},{get:(o,k)=>o[k]??(()=>{})});
-     drawSandstorms(ctx,group);return [range,haze,curls];
+     let range=0,haze=0,clips=0;
+     const grains=[];
+     const ctx={
+       save(){},restore(){},scale(){},rect(){},beginPath(){},moveTo(){},clip(){clips++},
+       arc(){range++},
+       fillRect(a,b,w,h){
+         if(clips!==2)throw Error('Dust drawn outside the storm clip');
+         if(w===COLS)haze++;
+         else grains.push([a,b,w,h]);
+       }
+     };
+     drawSandstorms(ctx,group);
+     return {range,haze,grains:grains.length,first:grains[0]?.[0]};
    }
+   profile.reduceMotion=false;
    const one=trace(wire.slice(0,1)),both=trace(wire);
+   simTime+=.1;const moved=trace(wire).first!==both.first;
+   profile.reduceMotion=true;const still=trace(wire);simTime+=.1;
+   const steady=still.grains>0&&trace(wire).first===still.first;
    profile.noParticles=true;
-   return [shots.length,wire[0].radius,m.stormHits,1e6-m.hp,one[2]>0,both[0],both[1],one[2]===both[2],trace(wire)[2],before===rngState]`),
-   [2,9,2,12,true,2,1,true,0,true]);
+   return [shots.length,wire[0].radius,m.stormHits,1e6-m.hp,one.grains>0,both.range,both.haze,
+     one.grains===both.grains,moved,steady,trace(wire).grains,before===rngState]`),
+   [2,9,2,12,true,2,1,true,true,true,0,true]);
 });
 test('Combat layer caps opacity and deduplicates matching pulses while preserving labels',()=>{
  assert.deepEqual(play(`

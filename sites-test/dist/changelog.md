@@ -1,3 +1,7 @@
+## 2026-12-18 — Sandstorm dust 65
+
+- Sandstorm keeps the floating grains and light dust haze inside its radius. The curved wind lines are gone.
+
 ## 2026-12-18 — Quake ripples 64
 
 - Cross Quake waves to amplify damage. Head-on arcs break and stun nearby mobs. Bring three or four waves together for Seismic Convergence. Waves still stop at the river.
