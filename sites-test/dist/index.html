@@ -1851,7 +1851,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">SANDSTORM 62</div>
+          <div class="version-pill">QUAKE RIVER 63</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2184,7 +2184,7 @@ const trio = (() => {
       ['Quicksand',65,27,2,6,'Slow and trap ground mobs. Delays takeoff. Quakes liquefy these pools.'],
       ['Sandstorm',125,6,.3,9,'Erodes air and ground. 15 hits ground a flier for 3 path cells.'],
       ['Seismic Eruption',275,270,3,6,'Launches mobs, opens vents along fissures and sends two delayed shocks.'],
-      ['Quake',500,350,5,50,'Expanding fronts cross the board. Collisions launch, stun or knock down.']
+      ['Quake',500,350,5,50,'Waves spread over land and stop at the river. Collisions launch, stun or knock down.']
     ],
     wood:[
       ['Thorn Tree',5,10,.95,3,'Thorns burst within 3 cells, then pierce 2 more. Strongest near the tree.'],
@@ -2558,8 +2558,10 @@ const trio = (() => {
     waves=waves.filter(w=>active(w.t)&&w.r<w.radius);
     for(const w of waves){
       w.r+=5*dt;
-      for(const j of armed.values())if(seat(w.t)===seat(j.t)&&Math.abs(dist(w.a,j.p)-w.r)<.5)quakeEvent(j);
+      const bank=quakeBankTop(w.a.y);
+      for(const j of armed.values())if(quakeBankTop(j.p.y)===bank&&seat(w.t)===seat(j.t)&&Math.abs(dist(w.a,j.p)-w.r)<.5)quakeEvent(j);
       for(const c of mobs(w.t,w.a,w.r+.35)){
+        if(quakeBankTop(c.y)!==bank)continue;
         const r=dist(c,w.a);if(r<w.r-5*dt-.45||w.seen.has(c.id))continue;
         w.seen.add(c.id);resolveElementHit(c,w.t,towerLiveStats(w.t),{tremor:true});withHitCredit(w.t,new Set(),()=>hit(w.t,c,w.d*(r>=10?.5:r>=5?.75:1)));
         const prev=c._front;
@@ -4220,6 +4222,11 @@ function rebuildBoard(sizeKey) {
 
 const PLAYER_HALF = 'south', ENEMY_HALF = 'north';
 function halfOfRow(r) { return r <= RIVER_MID ? 'north' : 'south'; }
+// Mobs have an assigned half even while spawning in the river. Use physical
+// land bounds in board coordinates, including on mirrored arena clients.
+function quakeBankTop(y) {
+  return y < RIVER_TOP ? NORTH_TOP : y >= SOUTH_TOP ? SOUTH_TOP : null;
+}
 // the whole south panel is yours to maze, right up to the door — the terrain
 // (cliff flanks, gate threshold, harbour berth) is what limits it, not the row
 function isPlayerBuildRow(r) { return arenaActingHalf()==='north' ? r >= NORTH_TOP && r <= NORTH_BOT : r >= SOUTH_TOP && r <= SOUTH_BOT; }
@@ -6712,7 +6719,8 @@ function elementFx(name, creep, tower, radius = 0) {
   const color = races[race]?.color || '#fff';
   const mapSeatKey = mp.active ? mpTowerSeatKey(tower) : null;
   pushFx({kind:'num',x:creep.x,y:creep.y-.7,text:name,color,until:simTime+.7,mapSeatKey});
-  if (radius) pushFx({kind:'pulse',x:creep.x,y:creep.y,radius,color,until:simTime+.4,mapSeatKey});
+  if (radius) pushFx({kind:'pulse',x:creep.x,y:creep.y,radius,color,until:simTime+.4,mapSeatKey,
+    ...(name==='INTERFERENCE'?{shape:'quakeImpact'}:{})});
   mpEmit([FX_SYNERGY,r2(creep.x),r2(creep.y),race,name,radius],mapSeatKey);
 }
 function elementTickFx(name,creep,tower) {
@@ -7690,17 +7698,20 @@ function venomReadout(creep) {
    it is marked. The card already carried NO AIR; this is the same fact at the
    moment it actually costs you something. */
 function pickTarget(tower, stats) {
+  const bank = stats.special==='earthSkill5' ? quakeBankTop(tower.r) : null;
   if (stats.groundOnly) {
     const cx = tower.c + .5, cy = tower.r + .5, half = halfOfRow(tower.r);
     let air = 0, ground = 0;
     creeps.forEach((creep) => {
       if (creep.hp <= 0 || creep.half !== half) return;
+      if (bank!==null && quakeBankTop(creep.y)!==bank) return;
       if (Math.hypot(creep.x - cx, creep.y - cy) > stats.range) return;
       if (creep.air && (!canHitAir(tower,stats,creep)||!waterTargetRange(tower,stats,creep))) air += 1; else ground += 1;
     });
     tower.airBlocked = air > 0 && ground === 0;
   }
   let inRange = creeps.filter((creep) => creep.hp > 0 && halfOfRow(tower.r) === creep.half
+    && (bank===null || quakeBankTop(creep.y)===bank)
     && (!creep.air || canHitAir(tower,stats,creep))
     && !(stats.airOnly && !creep.air)
     && waterTargetRange(tower,stats,creep));
@@ -11493,6 +11504,12 @@ function drawEffect(ctx, effect, painted) {
   if(effect.startAt>simTime)return;
   const remain = Math.max(0, effect.until - simTime);
   ctx.save();
+  if(effect.shape==='front'||effect.shape==='quakeImpact'){
+    const top=quakeBankTop(effect.y);
+    if(top===null){ctx.restore();return}
+    // Clip just the part of the expanding ring that has reached the shore.
+    ctx.beginPath();ctx.rect(0,top*CELL,BOARD_W,HALF_ROWS*CELL);ctx.clip();
+  }
   if (effect.kind === 'impact' || effect.kind === 'death' || effect.kind === 'venomcloud' || effect.kind === 'pulse' || effect.kind === 'shadowcross') {
     const _cx = effect.x * CELL, _cy = effect.y * CELL;
     ctx.translate(_cx, _cy); ctx.scale(FX_SCALE, FX_SCALE); ctx.translate(-_cx, -_cy);
@@ -17092,8 +17109,9 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-18-sandstorm';
+const RELEASE_TAG = '2026-12-18-quake-river';
 const RELEASE_NOTES = [
+  { date:'2026-12-18', title:'Quake at the river', items:['Quake waves stop at the near riverbank and keep spreading over land. Mobs in the river are safe from Quake.']},
   { date:'2026-12-18', title:'Sandstorm', items:['Sandstorms share one field of windblown sand. Combat effects are more translucent, overlapping Seismic Waves share cells and damage numbers stay clear.']},
   { date:'2026-12-18', title:'Seismic Wave', items:['Seismic Wave traces 13 cells outward with translucent outlines. Overlapping pulses at the same center share one animation. Combat timing is unchanged.']},
   { date:'2026-12-18', title:'Fissure aim', items:['Fissures aim at the mob’s position when fired. Cross cracks from three towers in one cell for an earthquake or four for a major quake. Each pair must cross at least 45° from parallel.']},

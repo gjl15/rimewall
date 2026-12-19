@@ -190,3 +190,45 @@ test('Combat layer caps opacity and deduplicates matching pulses while preservin
    drawEffect=(c,e)=>out.push([e.kind,c===ctx]);
    drawCombatArt(ctx,null);return out`),[['pulse',false],.72,['num',true]]);
 });
+
+test('Quake stops at either bank, waits for land targets and keeps spreading inland',()=>{
+ for(const north of [true,false]){
+  assert.deepEqual(play(`
+   const north=${north},half=north?'north':'south',sign=north?-1:1;
+   const edge=north?RIVER_TOP:SOUTH_TOP, row=north?NORTH_BOT:SOUTH_TOP;
+   const t=put('earth',5,0,row-r,north?'enemy':'player');
+   const water=testCreep(x,edge-sign*.1,{half}),opponent=testCreep(x,north?SOUTH_TOP+.5:NORTH_BOT+.5,{half:north?'south':'north'});
+   fire(t);
+   const fronts=()=>effects.filter(e=>e.shape==='front').length;
+   const pending=fronts();
+   const near=testCreep(x+1,edge+sign*.1,{half}),inland=testCreep(x,edge+sign*8.5,{half});
+   fire(t);for(let i=0;i<40;i++)tick();
+   return [pending,fronts(),1e6-water.hp,1e6-opponent.hp,1e6-near.hp,1e6-inland.hp,!!water._front]
+  `),[0,1,0,0,350,262.5,false]);
+ }
+});
+
+test('Quake ring and interference pulse use the correct shoreline on opposing clients',async()=>{
+ const {host,guest,flush}=await fundedArena('south',true);
+ host.run(`
+   effects.length=0;creeps.length=0;
+   testCreep(9.5,SOUTH_TOP+.5);
+   for(const c of [7,11]){
+     const t=makeTower(SOUTH_TOP,c,'earth',5,'player');
+     t.mapSeatKey='south:0';t.buildUntil=0;t.cooldown=0;towers.set(t.key,t);updateTower(t,.01);
+   }
+   for(let i=0;i<8;i++){simTime+=.05;trio.tick(.05)}
+   arenaBroadcast(true)`);
+ flush();
+ for(const [client,north] of [[host,false],[guest,true]]){
+  assert.deepEqual(client.value(`(()=>{
+    const rows=[];
+    for(const e of effects.filter(e=>['front','quakeImpact'].includes(e.shape))){
+      let clip,rect,depth=0;
+      const ctx=new Proxy({save(){depth++},restore(){depth--},rect(...r){rect=r},clip(){clip=rect},
+        stroke(){if(!clip)throw Error('Unclipped wave')}},{get:(o,k)=>o[k]??(()=>{})});
+      drawEffect(ctx,e);
+      rows.push([e.shape,depth,clip[0]===0&&clip[1]===${north?'0':'SOUTH_TOP*CELL'}&&clip[2]===BOARD_W&&clip[3]===HALF_ROWS*CELL]);
+    }return rows})()`),[['front',0,true],['front',0,true],['quakeImpact',0,true]]);
+ }
+});

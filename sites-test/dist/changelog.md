@@ -1,3 +1,7 @@
+## 2026-12-18 — Quake at the river 63
+
+- Quake waves stop at the near riverbank and keep spreading over land. Mobs in the river are safe from Quake.
+
 ## 2026-12-18 — Sandstorm 62
 
 - Sandstorms share one field of windblown sand. Combat effects are more translucent, overlapping Seismic Waves share cells and damage numbers stay clear.
