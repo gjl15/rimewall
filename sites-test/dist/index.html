@@ -1851,7 +1851,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">SEISMIC WAVE 61</div>
+          <div class="version-pill">SANDSTORM 62</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2357,7 +2357,7 @@ const trio = (() => {
   const seismicBands=[[],[],[]];
   for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)
     seismicBands[grid({x,y},{x:0,y:0})]?.push([x,y]);
-  function drawSeismic(ctx,e,k){
+  function drawSeismic(ctx,e,k,painted){
     const still=rmReduced(),h=.42*CELL,b=.24*CELL;
     ctx.lineWidth=Math.max(1,CELL*.06);
     ctx.strokeStyle=e.color;
@@ -2369,6 +2369,11 @@ const trio = (() => {
       for(const [dx,dy] of seismicBands[band]){
         const col=Math.floor(e.x)+dx,row=Math.floor(e.y)+dy;
         if(!inBounds(row,col)||halfOfRow(row)!==halfOfRow(Math.floor(e.y)))continue;
+        if(painted){
+          const key=idx(row,col);
+          if(painted.has(key))continue;
+          painted.add(key);
+        }
         const x=(col+.5)*CELL,y=(row+.5)*CELL;
         ctx.moveTo(x-b,y-h);ctx.lineTo(x+b,y-h);ctx.lineTo(x+h,y-b);
         ctx.lineTo(x+h,y+b);ctx.lineTo(x+b,y+h);ctx.lineTo(x-b,y+h);
@@ -2377,9 +2382,10 @@ const trio = (() => {
       ctx.stroke();
     }
   }
-  function draw(ctx,e,remain){
+  function draw(ctx,e,remain,painted){
     const k=1-Math.min(1,remain/e.life),x=e.x*CELL,y=e.y*CELL;
-    if(e.shape==='seismic')return drawSeismic(ctx,e,k);
+    if(e.shape==='seismic')return drawSeismic(ctx,e,k,painted);
+    if(e.shape==='sandstorm')return drawSandstorms(ctx,[e]);
     if(e.shape?.startsWith('wood'))return drawWood(ctx,e,k);
     ctx.strokeStyle=ctx.fillStyle=e.color;ctx.lineWidth=1.7;ctx.globalAlpha=.9*(1-k*k);
     ctx.beginPath();
@@ -2389,7 +2395,7 @@ const trio = (() => {
       ctx.beginPath();ctx.ellipse(x+k*dx,y+k*dy,4,2,Math.atan2(dy,dx),0,Math.PI*2);ctx.fill();
     }else{
       const r=e.radius*CELL*(e.shape==='pool'?1:e.shape==='front'?k:.15+.85*k);
-      ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.globalAlpha*=.18;ctx.fill();
+      ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.globalAlpha*=.14;
       if(e.shape==='pool'){ctx.globalAlpha*=3;for(let i=1;i<4;i++){ctx.beginPath();ctx.ellipse(x,y,r*i/4,r*i/5,k+i,0,Math.PI*2);ctx.stroke()}}
     }
   }
@@ -2489,7 +2495,7 @@ const trio = (() => {
       pools.push({...p,t,until:simTime+6});if(pools.length>120)pools.shift();
       fx(t,p,2,'#eba44c',6,null,'pool');for(const m of mobs(t,p,2))hit(t,m,d);
     }else if(t.tier===3){
-      fx(t,a,s.range,'#efca79',.6);
+      fx(t,a,s.range,'#efca79',.48,null,'sandstorm');
       for(const m of mobs(t,a,s.range,true)){
         hit(t,m,d);if(m.hp<=0)continue;
         if(!m.air){elementSlow(m,30,.5);continue}
@@ -11483,7 +11489,7 @@ function jaggedLine(ctx, x1, y1, x2, y2) {
   }
   ctx.lineTo(x2, y2); ctx.stroke();
 }
-function drawEffect(ctx, effect) {
+function drawEffect(ctx, effect, painted) {
   if(effect.startAt>simTime)return;
   const remain = Math.max(0, effect.until - simTime);
   ctx.save();
@@ -11491,7 +11497,7 @@ function drawEffect(ctx, effect) {
     const _cx = effect.x * CELL, _cy = effect.y * CELL;
     ctx.translate(_cx, _cy); ctx.scale(FX_SCALE, FX_SCALE); ctx.translate(-_cx, -_cy);
   }
-  if(effect.kind==='trio'){trio.draw(ctx,effect,remain);ctx.restore();return}
+  if(effect.kind==='trio'){trio.draw(ctx,effect,remain,painted);ctx.restore();return}
   if(effect.kind==='waterline'){
     if(effect.tsunami){
       const k=clamp01(1-remain/.4),dx=(effect.x2-effect.x1)*CELL,dy=(effect.y2-effect.y1)*CELL,d=Math.hypot(dx,dy)||1;
@@ -11908,6 +11914,77 @@ function renderRing() {
     + (label ? `<span class="ring-label" style="left:0; top:${-RAD - 34}px">${label}</span>` : '');
   ring.querySelectorAll('[data-ring]').forEach((b) => b.addEventListener('click', (event) => { event.stopPropagation(); ringAction(b.dataset.ring); }));
 }
+// One board-anchored wind field clipped to the union of active ranges. More
+// towers uncover more of the field without layering extra sand over a cell.
+function drawSandstorms(ctx,storms){
+  if(!storms.length||particlesOff())return;
+  const time=rmReduced()?0:simTime, tau=2*Math.PI;
+  for(const north of [false,true]){
+    const group=storms.filter(e=>(Math.floor(e.y)<=RIVER_MID)===north);
+    if(!group.length)continue;
+    const top=north?0:RIVER_MID+1,bottom=north?RIVER_MID+1:ROWS;
+    ctx.save();ctx.scale(CELL,CELL);
+    ctx.beginPath();ctx.rect(0,top,COLS,bottom-top);ctx.clip();
+    ctx.beginPath();
+    let low=bottom,high=top;
+    for(const e of group){
+      ctx.moveTo(e.x+e.radius,e.y);ctx.arc(e.x,e.y,e.radius,0,tau);
+      low=Math.min(low,e.y-e.radius);high=Math.max(high,e.y+e.radius);
+    }
+    ctx.clip();
+    ctx.globalAlpha=.045;ctx.fillStyle='#e0a44a';ctx.fillRect(0,top,COLS,bottom-top);
+    ctx.lineCap='round';
+    // Staggered streamers with a broad dusty wake, a bright lip and loose grains.
+    for(let j=Math.floor(Math.max(top,low)*1.35)-1;j<=Math.ceil(Math.min(bottom,high)*1.35)+1;j++){
+      const phase=j*2.39996,speed=3.8+1.3*Math.sin(phase);
+      const offset=((time*speed+j*5.319)%8+8)%8;
+      for(let i=-1;i*8+offset<COLS;i++){
+        const x=i*8+offset,y=j/1.35+.28*Math.sin(phase+time*2+i);
+        const curl=.6*Math.sin(phase+i*4+time*1.6),len=3.5+1.4*Math.cos(phase+i);
+        ctx.beginPath();ctx.moveTo(x,y);
+        ctx.bezierCurveTo(x+len*.38,y+.35+curl,x+len*.79,y-.65-curl,x+len,y-.32);
+        if((i+j)%3===0)ctx.bezierCurveTo(x+len+.65,y+.36,x+len-.48,y+.55,x+len-.2,y);
+        ctx.strokeStyle='#dc9742';ctx.lineWidth=.29;ctx.globalAlpha=.075;ctx.stroke();
+        ctx.strokeStyle='#ffd38b';ctx.lineWidth=.067;ctx.globalAlpha=.31;ctx.stroke();
+        ctx.fillStyle='#ffe2a2';ctx.globalAlpha=.55;
+        for(let n=0;n<7;n++){
+          const a=phase+n*4.13+i;
+          const u=(n*.618+time*.39)%1;
+          ctx.fillRect(x+u*len,y-.32*u+.38*Math.cos(a+time*3),n%3?.08:.16,.065);
+        }
+      }
+    }
+    ctx.restore();
+  }
+}
+// Composite the combat art once. Even a completely opaque pile of shots
+// cannot cover more than 72% of the battlefield. Keep text at full contrast.
+let combatCanvas;
+function drawCombatArt(ctx,seatKey){
+  const storms=[],art=[],labels=[],seen=new Set(),painted=new Set();
+  for(const e of effects){
+    if((seatKey&&e.mapSeatKey&&e.mapSeatKey!==seatKey)||e.startAt>simTime||e.until<=simTime)continue;
+    if(e.kind==='num'){labels.push(e);continue}
+    if(e.kind==='trio'||e.kind==='pulse'||e.kind==='watermist'){
+      const key=[e.kind,e.shape,e.x,e.y,e.x2,e.y2,e.radius,e.color,e.bend].join('/');
+      if(seen.has(key))continue;
+      seen.add(key);
+    }
+    if(e.shape==='sandstorm')storms.push(e);else art.push(e);
+  }
+  drawSandstorms(ctx,storms);
+  if(art.length||projectiles.length){
+    combatCanvas??=document.createElement('canvas');
+    const w=Math.round(BOARD_W*dpr),h=Math.round(BOARD_H*dpr);
+    if(combatCanvas.width!==w||combatCanvas.height!==h){combatCanvas.width=w;combatCanvas.height=h}
+    const layer=combatCanvas.getContext('2d');
+    layer.setTransform(dpr,0,0,dpr,0,0);layer.clearRect(0,0,BOARD_W,BOARD_H);
+    for(const p of projectiles)if(!seatKey||mpTowerSeatKey(p.tower)===seatKey)drawProjectile(layer,p);
+    for(const e of art)drawEffect(layer,e,painted);
+    ctx.save();ctx.globalAlpha=.72;ctx.drawImage(combatCanvas,0,0,BOARD_W,BOARD_H);ctx.restore();
+  }
+  for(const e of labels)drawEffect(ctx,e);
+}
 function renderLocalFrame(seatKey=null) {
   fxCtx.clearRect(0, 0, BOARD_W, BOARD_H);
   drawRiverFx(fxCtx);
@@ -11924,7 +12001,7 @@ function renderLocalFrame(seatKey=null) {
     fxCtx.restore();
   });
   drawOpponentMirror(fxCtx);
-  drawWaterPuddles(fxCtx,seatKey);
+  fxCtx.save();fxCtx.globalAlpha=.75;drawWaterPuddles(fxCtx,seatKey);fxCtx.restore();
   towers.forEach((tower) => {if(!seatKey||mpTowerSeatKey(tower)===seatKey)drawTower(fxCtx, tower);});
   const visibleCreeps=seatKey?creeps.filter(c=>mpCreepSeatKey(c)===seatKey):creeps;
   visibleCreeps.forEach((creep) => {
@@ -11936,8 +12013,7 @@ function renderLocalFrame(seatKey=null) {
       fxCtx.restore();
     }
   });
-  projectiles.forEach((projectile) => {if(!seatKey||mpTowerSeatKey(projectile.tower)===seatKey)drawProjectile(fxCtx, projectile);});
-  effects.forEach((effect) => {if(!seatKey||!effect.mapSeatKey||effect.mapSeatKey===seatKey)drawEffect(fxCtx, effect);});
+  drawCombatArt(fxCtx,seatKey);
   drawCreepReadPass(fxCtx,visibleCreeps);   // the wave must survive its own light show
   if (marquee) {
     const col = marquee.mode === 'lasso' ? '#c58fd8' : '#77d6ff';
@@ -17016,8 +17092,9 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-18-seismic-wave';
+const RELEASE_TAG = '2026-12-18-sandstorm';
 const RELEASE_NOTES = [
+  { date:'2026-12-18', title:'Sandstorm', items:['Sandstorms share one field of windblown sand. Combat effects are more translucent, overlapping Seismic Waves share cells and damage numbers stay clear.']},
   { date:'2026-12-18', title:'Seismic Wave', items:['Seismic Wave traces 13 cells outward with translucent outlines. Overlapping pulses at the same center share one animation. Combat timing is unchanged.']},
   { date:'2026-12-18', title:'Fissure aim', items:['Fissures aim at the mob’s position when fired. Cross cracks from three towers in one cell for an earthquake or four for a major quake. Each pair must cross at least 45° from parallel.']},
   { date:'2026-12-18', title:'Distinct Wood attacks', items:[

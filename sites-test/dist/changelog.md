@@ -1,3 +1,7 @@
+## 2026-12-18 — Sandstorm 62
+
+- Sandstorms share one field of windblown sand. Combat effects are more translucent, overlapping Seismic Waves share cells and damage numbers stay clear.
+
 ## 2026-12-18 — Seismic Wave 61
 
 - Seismic Wave traces 13 cells outward with translucent outlines. Overlapping pulses at the same center share one animation. Combat timing is unchanged.
