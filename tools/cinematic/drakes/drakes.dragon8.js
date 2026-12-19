@@ -34,8 +34,8 @@ const CFG8 = {
     dorsal:[0.07,0.19,0.15], flank:[0.16,0.40,0.30], belly:[0.78,0.70,0.48], mem:[0.24,0.17,0.07], mem2:[0.08,0.12,0.07], bone:[0.90,0.84,0.68], eye:[1.0,0.72,0.22] },
   mother:{ chest:1.12, girth:1.05, head:0.94, legs:0.95, tailK:0.988, wing:1.05, hang:0.08, horns:[0.85, 0.45, 0], spike:0.85, scale:1.0,
     dorsal:[0.06,0.24,0.13], flank:[0.15,0.46,0.24], belly:[0.80,0.66,0.34], mem:[0.30,0.22,0.08], mem2:[0.09,0.13,0.06], bone:[0.95,0.90,0.74], eye:[1.0,0.86,0.36] },
-  siege:{ chest:1.22, girth:1.16, head:1.12, legs:1.1, tailK:0.858, wing:1.12, hang:0.15, horns:[1.35, 1.1, 1.0], spike:1.45, scale:1.15,
-    dorsal:[0.05,0.045,0.05], flank:[0.095,0.08,0.075], belly:[0.36,0.25,0.17], mem:[0.24,0.045,0.025], mem2:[0.07,0.025,0.022], bone:[0.86,0.78,0.62], eye:[1.0,0.46,0.08] },
+  siege:{ chest:1.3, girth:1.26, head:1.16, legs:1.15, tailK:0.858, wing:1.12, hang:0.15, horns:[1.35, 1.1, 1.0], spike:1.45, scale:1.15,
+    dorsal:[0.036,0.032,0.034], flank:[0.072,0.061,0.057], belly:[0.34,0.23,0.15], mem:[0.24,0.045,0.025], mem2:[0.07,0.025,0.022], bone:[0.86,0.78,0.62], eye:[1.0,0.46,0.08] },
   whelp:{ chest:1.05, girth:1.1, head:1.38, legs:0.9, tailK:0.65, wing:1.0, hang:0.05, horns:[0.6, 0, 0], spike:0.6, scale:0.8,
     dorsal:[0.06,0.28,0.32], flank:[0.13,0.56,0.56], belly:[0.88,0.78,0.52], mem:[0.10,0.34,0.33], mem2:[0.04,0.18,0.21], bone:[0.96,0.92,0.80], eye:[1.0,0.85,0.35] },
 };
@@ -78,8 +78,8 @@ PROG_D.drg8 = program(`in vec3 aP; in vec3 aN; in vec3 aR; in vec2 aUV; in vec4 
           vec3 qx=normalize(vQX), qz=normalize(vQZ - qx*dot(vQZ,qx)), qy=cross(qz,qx);
           n=normalize(n+qx*dn.x+qy*dn.y+qz*dn.z);
           // molten seams only where the scales part, in a few runs down the flank and chest, never the whole hide
-          float crack=smoothstep(0.55,0.72,n3(vR*0.45))*smoothstep(0.25,0.45,zone)*(1.-smoothstep(0.72,0.8,zone))*(1.-smoothstep(9.,13.,vR.z))*(1.-smoothstep(-4.,-8.,vR.z));
-          emi+=uMolten*max(hot,gap)*crack*1.5;
+          float crack=smoothstep(0.52-0.1*clamp(uMolten-0.5,0.,1.),0.64,n3(vR*0.45))*smoothstep(0.25,0.45,zone)*(1.-smoothstep(0.72,0.8,zone))*(1.-smoothstep(9.,13.,vR.z))*(1.-smoothstep(-4.,-8.,vR.z));
+          emi+=max(uMolten,uIsObs*0.45)*max(hot,gap)*crack*2.4;
         } else {
           h=0.5+0.5*sin(vR.z*6.)*sin(vR.y*6.+vR.x*6.);
         }
@@ -92,7 +92,7 @@ PROG_D.drg8 = program(`in vec3 aP; in vec3 aN; in vec3 aR; in vec2 aUV; in vec4 
         if(plate>0.){ float hp=h*plate; vec3 dpx=dFdx(vWP), dpy=dFdy(vWP); float hx=dFdx(hp), hy=dFdy(hp); vec3 r1=cross(dpy,n), r2=cross(n,dpx); float det=dot(dpx,r1);
           vec3 g=sign(det)*(hx*r1+hy*r2); n=normalize(abs(det)*n-g*0.1); }
         base=col*alb*(0.5+0.7*h)*(1.-0.45*gap);
-        spec=mix(0.1,0.55,h)*(uIsObs>0.5?1.9:1.); gloss=mix(18.,70.,h); env=mix(0.06,0.22,h)*(uIsObs>0.5?0.55:1.)*(1.-plate*0.5);
+        spec=mix(0.06,0.5,h)*(uIsObs>0.5?1.15:1.); gloss=mix(24.,90.,h); env=mix(0.06,0.22,h)*(uIsObs>0.5?0.55:1.)*(1.-plate*0.5);
       } else if(m<1.5){
         // the eye: a hot iris, darker at the rim, and a slit pupil
         vec3 ec=vec3(sign(vR.x)*0.5,0.33,15.5); vec3 d=normalize(vR-ec); float out_=abs(d.x);
@@ -108,15 +108,16 @@ PROG_D.drg8 = program(`in vec3 aP; in vec3 aN; in vec3 aR; in vec2 aUV; in vec4 
         vec2 q=vec2(pv*5.+pan*17.3, t*0.7);
         float f1=vnoise(q+vec2(vnoise(q*vec2(1.,3.))*0.35,0.)), f2=vnoise(q*vec2(2.4,1.8)+9.+vec2(vnoise(q*vec2(2.,5.))*0.3,0.));
         float l1=abs(f1-0.5), l2=abs(f2-0.5), fw1=fwidth(f1)+0.004, fw2=fwidth(f2)+0.003;
-        float vein=max(1.-smoothstep(0.012,0.012+fw1,l1), (1.-smoothstep(0.007,0.007+fw2,l2))*0.6)*smoothstep(0.03,0.15,t);
+        float vein=max(1.-smoothstep(0.008,0.008+fw1,l1), (1.-smoothstep(0.005,0.005+fw2,l2))*0.45)*smoothstep(0.03,0.15,t);
         float crease=vnoise(vec2(pv*38.+pan*11.,t*3.))*0.6+vnoise(vec2(pv*90.,t*7.+pan))*0.4;
         float edge=smoothstep(0.08,0.0,pv)+smoothstep(0.92,1.,pv), thin=sin(3.1416*pv)*(0.6+0.4*vnoise(vec2(pv*3.+pan*5.,t*4.)));
-        base*=(1.-0.3*vein)*(0.8+0.3*crease)*(1.-0.35*edge)*(0.75+0.5*vnoise(vec2(t*9.,pv*4.+pan*7.)));
+        base*=(1.-0.22*vein)*(0.8+0.3*crease)*(1.-0.35*edge)*(0.75+0.5*vnoise(vec2(t*9.,pv*4.+pan*7.)));
         { float hh=crease*0.5+vein*0.6; vec3 dpx=dFdx(vWP), dpy=dFdy(vWP); float hx=dFdx(hh), hy=dFdy(hh); vec3 r1=cross(dpy,n), r2=cross(n,dpx); float det=dot(dpx,r1);
           n=normalize(abs(det)*n-sign(det)*(hx*r1+hy*r2)*0.02); }
         trans=(1.-0.8*vein)*(1.-0.6*edge)*(0.35+0.9*thin); spec=0.22; gloss=26.;
       } else if(m<3.5){
-        float deep=smoothstep(16.5,13.8,vR.z); base=vec3(0.26,0.05,0.05)*(1.-0.75*deep); spec=0.5; gloss=30.; emi=uMolten*0.6*deep*deep*smoothstep(0.,0.4,uJaw);
+        float deep=smoothstep(16.8,14.0,vR.z), throat=smoothstep(15.0,13.9,vR.z), mid=1.-smoothstep(0.05,0.3,abs(vR.x)); base=vec3(0.2,0.045,0.045)*(1.-0.8*deep)*(1.-0.35*mid*(1.-deep)); spec=0.7; gloss=40.; env=0.15;
+        base*=0.85+0.3*vnoise(vR.xz*vec2(14.,6.)); emi=uMolten*0.9*throat*throat*smoothstep(0.,0.4,uJaw);
       } else {
         // horn, claw, spine, tooth: dark at the root, pale toward the tip, with growth rings
         float u=vUV.x; float ring=0.88+0.12*sin(u*70.+vnoise(vR.xy*9.)*3.);
@@ -129,12 +130,12 @@ PROG_D.drg8 = program(`in vec3 aP; in vec3 aN; in vec3 aR; in vec2 aUV; in vec4 
       amb+=vec3(0.16,0.15,0.14)*max(-n.y,0.)*0.8;
       vec3 c=base*(amb+SUNC*mix(dif,wrap,0.25));
       if(trans>0.){ float bl=max(dot(-n,uSun),0.)*mix(0.35,1.,sh); float fs=pow(max(dot(-v,uSun),0.),4.);
-        vec3 tc=uMem*vec3(1.1,0.95,0.8); c+=tc*SUNC*trans*(bl*0.55+fs*0.5); }
+        vec3 tc=mix(vec3(dot(uMem,vec3(.3,.59,.11))),uMem,0.8)*vec3(1.05,0.95,0.8); c+=tc*SUNC*trans*(bl*0.38+fs*0.42); }
       float fr=0.04+0.96*pow(1.-max(dot(n,v),0.),5.);
       c+=SUNC*pow(max(dot(n,hv),0.),gloss)*spec*sh*(0.6+fr*2.);
       c+=skyCol(reflect(-v,n))*min(fr,0.6)*env*mix(0.45,1.,sh);   // the sky in the scales: what gives a black hide its form
       { vec3 pl=pointL(vWP,n); c+=base*pl/(1.+0.45*max(pl.r,max(pl.g,pl.b))); }
-      float rim=pow(1.-max(dot(n,v),0.),3.); c+=vec3(1.0,0.84,0.66)*rim*(uIsObs>0.5?0.55:0.3)*(0.35+dif)*(m>1.5&&m<2.5?0.4:1.);
+      float rim=pow(1.-max(dot(n,v),0.),3.); c+=vec3(1.0,0.84,0.66)*rim*(uIsObs>0.5?0.6*(1.-0.75*dif):0.3*(0.35+dif))*(m>1.5&&m<2.5?0.4:1.);
       float fz=smoothstep(0.35,0.65,vnoise(vWP.xz*1.7+vWP.y*1.3));
       c=mix(c,vec3(0.78,0.9,1.0)*(amb*1.5+SUNC*dif)+vec3(0.6,0.85,1.)*pow(max(dot(n,hv),0.),90.)*sh*1.5,clamp(uFrost*(0.55+0.45*fz),0.,1.));
       c=mix(c,c*0.15,uBurn*0.85); emi+=uBurn*smoothstep(.72,.86,vnoise(vWP.xz*2.5+vWP.y*2.+uTime*.6))*.36;

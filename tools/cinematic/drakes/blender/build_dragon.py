@@ -167,10 +167,10 @@ def body_sdf(h):
         G.add(lambda p, H=H, sd=sd: ell(p, H + np.array([sd * 0.05, 0.15, -0.15]), [0.88, 1.45, 1.6]), H - 2, H + 2, 0.45)   # haunch
         G.add(lambda p, H=H, K=K: tcap(p, H + np.array([0, -0.2, 0]), K, 1.15, 0.55, sq=(0.8, 1.0), up=(0, 0, 1)), np.minimum(H, K) - 1.3, np.maximum(H, K) + 1.3, 0.35)   # thigh
         G.add(lambda p, K=K: ell(p, K, [0.45, 0.45, 0.5]), K - 0.7, K + 0.7, 0.18)   # knee
-        G.add(lambda p, K=K, A=A: tcap(p, K, A, 0.44, 0.25, sq=(0.85, 1.0), up=(1, 0, 0)), np.minimum(K, A) - 0.7, np.maximum(K, A) + 0.7, 0.2)   # shin
-        G.add(lambda p, K=K, A=A: ell(p, K * 0.7 + A * 0.3 + np.array([0, 0.05, 0.12]), [0.34, 0.55, 0.42]), np.minimum(K, A) - 0.8, np.maximum(K, A) + 0.8, 0.2)   # calf
+        G.add(lambda p, K=K, A=A: tcap(p, K, A, 0.52, 0.3, sq=(0.85, 1.0), up=(1, 0, 0)), np.minimum(K, A) - 0.7, np.maximum(K, A) + 0.7, 0.2)   # shin
+        G.add(lambda p, K=K, A=A: ell(p, K * 0.7 + A * 0.3 + np.array([0, 0.05, 0.14]), [0.4, 0.62, 0.48]), np.minimum(K, A) - 0.8, np.maximum(K, A) + 0.8, 0.2)   # calf
         G.add(lambda p, A=A: ell(p, A, [0.3, 0.3, 0.33]), A - 0.5, A + 0.5, 0.12)   # ankle
-        G.add(lambda p, A=A, T=T: tcap(p, A, T, 0.25, 0.2, sq=(1.15, 0.8), up=(0, 0, 1)), np.minimum(A, T) - 0.5, np.maximum(A, T) + 0.5, 0.12)   # foot
+        G.add(lambda p, A=A, T=T: tcap(p, A, T, 0.3, 0.24, sq=(1.15, 0.8), up=(0, 0, 1)), np.minimum(A, T) - 0.5, np.maximum(A, T) + 0.5, 0.12)   # foot
     # --- dorsal ridge and the tail's spade ---
     G.add(ridge, [-0.6, -0.5, -11.6], [0.6, 2.2, 12.6], 0.22)   # a low keel of skin down the back
     G.add(lambda p: ell(p, [0, 0, -12.35], [0.95, 0.11, 0.9], rotm([0, 1, 0], 0.785)), [-1.4, -0.4, -13.4], [1.4, 0.4, -11.2], 0.12)   # spade, a diamond blade
@@ -549,7 +549,7 @@ def toes(side):
     for k, (ang, L) in enumerate([(-0.42, 0.8), (0.0, 0.95), (0.42, 0.8)]):
         d = fd + np.array([math.sin(ang) * sd * 0 + math.sin(ang), 0, 0.55]); d /= np.linalg.norm(d)
         root = T + np.array([math.sin(ang) * 0.22, 0, 0])
-        pts = curve(root, d, L, [0, 0, 0.1], 8); V, F = tube_e(pts, np.linspace(0.16, 0.1, 8), 9, cap=False)
+        pts = curve(root, d, L, [0, 0, 0.1], 8); V, F = tube_e(pts, np.linspace(0.19, 0.12, 8), 9, cap=False)
         B, W = rigid(len(V), b0 + 17); parts.append(Part(V, F, MAT['skin'], B, W))
         tip = pts[-1]; td = (pts[-1] - pts[-2]); td /= np.linalg.norm(td)
         c = curve(tip, td, 0.7, [0, -0.0, 0] + (np.array([0, 0, 0]) if False else -0.45 * np.array([0, 1, 0]) * 0 + np.array([0, 0, -0.4])) , 8)
@@ -612,6 +612,36 @@ def teeth(lip):
                 z2 = z + 0.17; x2 = lip(z2) - 0.17
                 pts = curve([side * x2, YM(z2) - 0.1, z2], [side * 0.05, 1, 0.1], L * 0.8, [0, 0, -0.05], 4)
                 V, F = tube_e(pts, np.linspace(0.06, 0.008, 4), 6); B, W = rigid(len(V), 1); parts.append(Part(V, F, MAT['tooth'], B, W))
+    return parts
+
+
+def frills():
+    """A fan of three bony rays behind each cheek with skin between them, rigid to the skull."""
+    parts = []
+    for sd in (-1, 1):
+        root = np.array([sd * 0.86, 0.12, 13.55])
+        dirs = [np.array([sd * 0.55, 0.75, -0.55]), np.array([sd * 0.85, 0.25, -0.75]), np.array([sd * 0.7, -0.3, -0.75])]
+        lens = [1.15, 1.45, 1.0]
+        rays = []
+        for d, L in zip(dirs, lens):
+            pts = curve(root, d, L, [0, -0.12, -0.15], 10); rays.append(pts)
+            V, F = tube_e(pts, np.linspace(0.075, 0.012, 10), 7); B, W = rigid(len(V), 0); parts.append(Part(V, F, MAT['horn'], B, W, 'frillray'))
+        K, J = 10, 6; P, F, UV, BW = [], [], [], []
+        for f in range(2):
+            base = len(P)
+            for k in range(K + 1):
+                t = k / K
+                for j in range(J + 1):
+                    v = j / J; tt = t * (1 - 0.25 * math.sin(math.pi * v) * t ** 1.5); i = tt * 9
+                    i0 = int(min(8, math.floor(i))); fr = i - i0
+                    a = rays[f][i0] * (1 - fr) + rays[f][i0 + 1] * fr; b = rays[f + 1][i0] * (1 - fr) + rays[f + 1][i0 + 1] * fr
+                    P.append(a * (1 - v) + b * v); UV.append([tt, 5 + f * 0.5 + v * 0.5]); BW.append(0)
+            for k in range(K):
+                for j in range(J):
+                    q = base + k * (J + 1) + j; F += [[q, q + J + 1, q + J + 2], [q, q + J + 2, q + 1]]
+        V = np.array(P); F = np.array(F)
+        n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); F[(n[:, 0] * sd) < 0] = F[(n[:, 0] * sd) < 0][:, ::-1]
+        B, W = rigid(len(V), 0); pt = Part(V, F, MAT['mem'], B, W, 'frill'); pt.uv = np.array(UV); pt.bw = np.array(BW, float); parts.append(pt)
     return parts
 
 
@@ -743,7 +773,7 @@ def main():
     Wb /= np.maximum(Wb.sum(1, keepdims=True), 1e-9)
     pb = Part(Vb, Fb, MAT['skin'], Bb, Wb, 'body')
     Vj2, Fj2 = mesh_arrays(jaw); Bj, Wj = rigid(len(Vj2), 1); pj = Part(Vj2, Fj2, MAT['skin'], Bj, Wj, 'jaw')
-    parts = [pb, pj] + eyes() + teeth(lip) + horns() + spines(top)
+    parts = [pb, pj] + eyes() + teeth(lip) + horns() + spines(top) + frills()
     for s in 'LR':
         parts += wing_bones(s) + toes(s) + [membranes(s)]
     for p in parts:
