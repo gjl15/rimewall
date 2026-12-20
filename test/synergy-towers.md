@@ -8,7 +8,7 @@ Generated from `test/index.html` (`SYNERGY`, `SYN_KIT`). 306 towers: two for eve
 - **Lead:** the tower fires the way its lead fires (shape), stands on the lead's art with a crest in the partner's colour, and deals the lead's attack type.
 - **Roles:** every pair has one CONTROL and one DAMAGE tower. The control tower is led by whichever element scores higher on control (table below); the damage tower by the other.
 - **Control towers** cost 300g, aim at ~200 dps on one target, and SET UP: a creep they hit takes +15% from your towers of either element for 2.5s.
-- **Damage towers** cost 340g, aim at ~330 dps, FOLLOW THROUGH (+35% on a slowed, stunned, frozen or rooted creep) and RALLY (your towers of either element within 2 cells deal +10%).
+- **Damage towers** cost 340g, aim at ~330 dps, FOLLOW THROUGH (+35% on a slowed, stunned, frozen or rooted creep) and RALLY (your towers of either element within 2.2 cells deal +10%).
 - **Both:** every hit marks the creep with both elements, so the tower sets off its pair's reaction by itself (at most once every 2.5s per tower) and primes both for your other towers.
 - **The partner's touch:** each element lends one behaviour of its own, and no two are alike, so no two synergy towers are mechanically the same.
 - Tier codes are `100 + the partner's index in races`, outside `TOWERS`, so no existing tier index moved. Water Polo keeps its own engine.

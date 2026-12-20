@@ -2034,6 +2034,7 @@ body.mode-survival [data-mobile-panel="sends"], body.mode-survival [data-dock-ta
 .eg-stats dd { margin:0; font:600 13px 'DM Sans',system-ui,sans-serif; color:#fff; overflow-wrap:anywhere; }
 .eg-stats div:nth-child(5), .eg-stats div:nth-child(6) { grid-column:span 4; flex-direction:row; gap:8px; align-items:baseline; }
 .eg-tower p { margin:0; font-size:13px; line-height:1.45; color:#c7d3ee; }
+.eg-tower p.eg-dpsnote { margin:0 0 6px; font-size:12px; color:#9aa6c4; }
 .eg-cross { margin:10px 0; padding:10px 12px; border-radius:10px; background:#141c33; border:1px dashed #33476f; }
 .eg-cross b { font-size:12px; letter-spacing:.08em; color:#ffd45c; text-transform:uppercase; }
 .eg-cross ul { margin:6px 0 0; padding-left:18px; display:grid; gap:4px; }
@@ -2673,6 +2674,9 @@ const trio = (() => {
       paths:icons[i].split('|').map(p=>p.match(/\d+ \d+/g).map((q,j)=>[j?'L':'M',...q.split(' ').map(Number)]))};
   });
   const materials=['Fe','Ag','Au',null,'Pt'];
+  /* Leaf barrages (Blossom, Canopy, Worldtree) and Forge shots, named once so the DPS on the cards
+     (effectiveDps, attackShape) reads the same numbers wood() and metal() fire with. */
+  const tuning={leaves:[8,24,16],leafHit:.08,leafCrit:.1,forgeDirect:1.4,forgeRicochet:1.3,forgeWeak:.4};
   const recipes=[[0,1,'Barbed Ricochet'],[0,2,'Gilded Shrapnel'],[0,4,'Catalytic Extraction'],[1,2,'Electrum'],[1,4,'Catalytic Reflection'],[2,4,'Noble Catalyst']];
   const seat=t=>waterSeat(t), center=t=>({x:t.c+.5,y:t.r+.5}), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const grid=(a,b)=>Math.abs(Math.floor(a.x)-Math.floor(b.x))+Math.abs(Math.floor(a.y)-Math.floor(b.y));
@@ -3416,7 +3420,7 @@ const trio = (() => {
           }};
         pulse();if(b)later(t,.5,pulse);
       }
-      const count=t.tier===5?(b?36:24):t.tier===6?16:8;
+      const count=t.tier===5?(b?36:tuning.leaves[1]):t.tier===6?tuning.leaves[2]:tuning.leaves[0];
       for(let i=0;i<count;i+=4)later(t,2*i/count,()=>{
         const list=mobs(t,a,s.range,true).sort((x,y)=>dist(a,x)-dist(a,y));
         if(!list.length)return;
@@ -3429,7 +3433,7 @@ const trio = (() => {
             fx(t,a,0,t.tier===4?'#ff9ecb':t.tier===6?'#64f9ec':j?'#a5ed76':'#64d640',.39,m,shape,j?1:-1);
           }
           const next=list.find(o=>o!==m&&o.hp>0&&dist(a,o)>dist(a,m)&&Math.abs((o.y-a.y)*Math.cos(angle)-(o.x-a.x)*Math.sin(angle))<.45&&((o.x-a.x)*Math.cos(angle)+(o.y-a.y)*Math.sin(angle))>0);
-          for(const v of [m,next])if(v)hit(t,v,d*.08*(rng()<.1?2:1));
+          for(const v of [m,next])if(v)hit(t,v,d*tuning.leafHit*(rng()<tuning.leafCrit?2:1));
         }
       });
     }
@@ -3508,7 +3512,7 @@ const trio = (() => {
     }else if(t.tier===5){
       const recipe=recipes[t.recipe];
       const pair=recipe?.slice(0,2).map(mat=>stock.find(f=>f.mat===mat));
-      if(!pair||!pair.every(Boolean)){ray(t,a,c,'#edaa75');hit(t,c,d*.4);return}
+      if(!pair||!pair.every(Boolean)){ray(t,a,c,'#edaa75');hit(t,c,d*tuning.forgeWeak);return}
       for(const f of pair)stock.splice(stock.indexOf(f),1);
       elementFx(recipe[2],c,t);
       function fire(m,v){
@@ -3523,9 +3527,9 @@ const trio = (() => {
         }
         hit(t,m,v);
       }
-      if(pair.some(f=>f.mat===1))ricochet(t,c,d*1.3,fire);
+      if(pair.some(f=>f.mat===1))ricochet(t,c,d*tuning.forgeRicochet,fire);
       else{
-        ray(t,a,c,'#ffc760');fire(c,d*1.4);
+        ray(t,a,c,'#ffc760');fire(c,d*tuning.forgeDirect);
         if(t.recipe===1)for(const m of mobs(t,c,2,true))if(m!==c)fire(m,d*.6);
       }
     }else{
@@ -3624,7 +3628,7 @@ const trio = (() => {
     if(c.pollinated>simTime)bits.push('pollinated');
     return bits.length?'<br><span style="color:#cfe8a0">'+bits.join(' · ')+'</span>':'';
   }
-  return {defs,art,attack,tick,reset,stats,info,afterDamage,death,walk,sand,grow,draw,readout};
+  return {defs,art,attack,tick,reset,stats,info,afterDamage,death,walk,sand,grow,draw,readout,tuning};
 })();
 
 /* Six towers per race (Earth has five); each line ends on its own tower.
@@ -3771,7 +3775,7 @@ const TOWERS = {
     { name:'Monolith', cost:100, dmg:210, cd:1.2, range:5.4, special:'splash', desc:'Crushing stone waves break over the creeps in front of it. Two Monoliths facing each other across a one-cell lane crush 40% harder.' },
     { name:'Runestone Seer', cost:200, dmg:380, cd:1.1, range:5.3, special:'armorshred', desc:'Faerie fire strips armor for every tower.' },
     { name:'Titan Maul', spriteName:'Quakebreaker', cost:285, dmg:440, cd:.95, range:5.6, special:'crit', desc:'A stone fist from above, with real range. Lands a Structural Collapse on a fully compressed creep.' },
-    { name:'Petrifier', cost:350, dmg:520, cd:1.9, range:5.6, special:'paralyze', desc:'Finisher — a creep under 35% health drops to 11 HP, then crits. Bosses resist.' }
+    { name:'Petrifier', cost:350, dmg:520, cd:1.9, range:5.6, special:'paralyze', desc:'Finisher — a creep under 35% health drops to 11 HP before the shot lands, so the hit finishes it. Bosses resist.' }
   ],
   electricity:[
     { name:'Static Post', cost:10, dmg:6, cd:.6, range:4.7, special:'chain', desc:'Fast shocks that arc to a couple of nearby creeps — worth keeping all game.' },
@@ -3908,7 +3912,7 @@ const TOWERS = {
     {name:'Torrent',cost:250,dmg:200,cd:1,range:5,special:'watertorrent',critChance:.25,critMult:2.5,desc:'High-pressure burst pierces five enemies, retaining 85% damage per pierce; 25% chance of 2.5x critical damage.',groundOnly:true},
     {name:'Tsunami',cost:350,dmg:300,cd:2.2,range:7,special:'watertsunami',desc:'Broad powerful wave, 40% chance to push ground enemies back 2.5 cells; leaves puddles for 3s.',groundOnly:true},
     /* Base radius 9 (was 7) with Sandstorm's, Abdy's Bulwark 58. Damage, stacks, Mist and grounding unchanged. */
-    {name:'Rainfall',cost:500,dmg:24,cd:.3,range:9,special:'waterrainfall',critChance:.2,critMult:2,desc:'Hits every ground and air enemy in range; successive Rainfall hits share +0.5% damage per stack, capped at +50%. Air grounds at 50 hits (25 with Mist) for 4s; 10s cooldown.'}
+    {name:'Rainfall',cost:500,dmg:24,cd:.3,range:9,special:'waterrainfall',critChance:.2,critMult:2,desc:'Hits every ground and air enemy in range; successive Rainfall hits share +0.5% damage per stack, capped at +50%. Air grounds at 50 hits (25 with Mist) for 4s; it cannot be grounded again until 10s after it landed.'}
   ],
   metal:trio.defs.metal,
   wood:trio.defs.wood
@@ -4248,9 +4252,10 @@ const TRAIT = {
      creep the Petrifier read 12,857 dps against every armour class identically,
      while every other capstone in the game sat between 100 and 500. It carried
      Stone to 2,334 average dps against a field whose next best was 394.
-     Below the threshold it still drops the target to 11 and crits it, which is
-     the card's whole fantasy; above it, the tower deals its ordinary damage. */
-  petrifyBelow:.35,
+     Below the threshold it drops the target to petrifyHp before the shot's own
+     damage lands, so the hit finishes it; that hit rolls the usual Stone crit and
+     nothing more. Above it, the tower deals its ordinary damage. */
+  petrifyBelow:.35, petrifyHp:11,
   shieldRegenDelay:4
 };
 function pointInPoly(x, y, poly) { let hit = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { if ((poly[i].y > y) !== (poly[j].y > y) && x < (poly[j].x - poly[i].x) * (y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) hit = !hit; } return hit; }
@@ -4277,7 +4282,7 @@ function attackProfileText(raceId, def) {
   if (def) {
     Object.entries(def.vs || {}).forEach(([cls, m]) => own.push(`${m >= 1 ? '+' : '−'}${cls} ×${m}`));
     if (def.airBonus && def.airBonus > 1) own.push(`+air ×${def.airBonus}`);
-    if (def.groundOnly) own.push(raceId==='water'?'ground; air 50% / Mist 100%':'ground only');
+    if (def.groundOnly) own.push(raceId==='water'?`ground; ${waterAirText()}`:'ground only');
     if (def.airOnly) own.push('air only');
   }
   const tail = own.length ? ` · this tower: ${own.join(' ')}` : '';
@@ -4326,7 +4331,7 @@ function specialBlurb(sp) {
     poison:`Every hit adds venom worth ${pct(TRAIT.poisonStackPct)} of the target's max HP per second to one pool, refreshing a ${TRAIT.poisonDur}s timer. Every poison tower feeds the same pool. The venom ignores armour value.`,
     halve:`Cuts the target's CURRENT hit points in half. Every hit. Bosses resist.`,
     mind:`Removes 30% of the target's current hit points. Every hit. Bosses resist.`,
-    paralyze:`A finisher. A target already under 35% health drops to 11 HP and is then crit. Above that it takes ordinary damage. Bosses resist.`,
+    paralyze:`A finisher. A target already under ${pct(TRAIT.petrifyBelow)} health drops to ${TRAIT.petrifyHp} HP before the shot lands, so the hit finishes it (it crits only on the usual Stone roll). Above that it takes ordinary damage. Bosses resist.`,
     armorshred:`Strips 5 armour from the target, for every tower shooting it.`,
     ion:`+500 flat damage while the target is above 500 HP — an opener, not a finisher.`,
     skyhunter:`+60% damage against flying creeps. Every hit.`,
@@ -4356,7 +4361,7 @@ function specialBlurb(sp) {
     bola:`Light splash within one cell. Every third shot roots at most three nearby targets for 1.25s; bosses are slowed instead.`,
     warp:`A single warped slug that drags its target to a crawl.` + gravTail,
     gravslam:`An AREA pulse: full damage to the lead creep and ${pct(TRAIT.gravPulseMult)} to those behind it.` + gravTail,
-    warppulse:`An AREA pulse: full damage to the lead creep and ${pct(TRAIT.gravPulseMult)} to at most ${TRAIT.gravPulseCap} more.` + gravTail,
+    warppulse:`An AREA pulse: full damage to the lead creep and ${pct(TRAIT.gravPulseMult)} to at most ${TRAIT.gravPulseCap - 1} more (${TRAIT.gravPulseCap} creeps in all).` + gravTail,
     repulse:`Very fast area pulses that mostly shove the lead creep back down the lane.` + gravTail,
     liftoff:`Heavy area pulses that mostly hurl the lead creep into the air.` + gravTail,
     blackhole:`Every warp effect at once, over an area.` + gravTail,
@@ -8052,7 +8057,7 @@ function applyFrost(creep, tower, stats, extraStack) {
     }
   }
   if (creep.hp <= 0) return;
-  if (simTime < (creep.freezeImmuneUntil || 0)) return;   // just thawed — no re-stacking yet
+  if (simTime < (creep.freezeImmuneUntil || 0)) return;   // frozen recently: immune for frostFreezeImmune from the trigger
   creep.frostUntil = simTime + 1.6;
   creep.frostStacks = (creep.frostStacks || 0) + 1;
   if (creep.frostStacks >= TRAIT.frostFreezeStacks) {
@@ -8309,7 +8314,7 @@ for (const rx of REACTIONS) for (const pr of rx.primer) REACTION_BY_PAIR.set(rea
      and primes both for your other towers;
    - CONTROL towers SET UP: a creep they hit takes +15% from your towers of either element for 2.5s;
    - DAMAGE towers FOLLOW THROUGH (+35% on a slowed, stunned, frozen or rooted creep) and RALLY (your
-     towers of either element within 2 cells deal +10%);
+     towers of either element within SYN.rallyR (2.2) cells deal +10%);
    - each borrows one signature from its partner (SYN_KIT[partner].minor).
    Tier codes are 100 + the partner's index in `races`, outside TOWERS, so no existing tier, the Bulwark
    Stake's index, a saved playbook or the AI's ladder moves. Water Polo (Sports-led, with Water) keeps
@@ -10703,7 +10708,7 @@ const SYNERGY = new Map();     // `${lead}|${tier}` -> def
     const shapeLead = /bounce|arc|pass|pulse|line/.test(what) ? '' : `it ${SYN_SHAPE_TEXT[k.shape.kind]}; `;
     const main = k[role], trait = role === 'control'
       ? `SETUP: a creep it hits takes +${SYN.setupPct * 100}% from your ${raceName(L)} and ${raceName(P)} towers for ${SYN.setupDur}s.`
-      : `FOLLOW-THROUGH: +${SYN.follow * 100}% on a slowed, stunned, frozen or rooted creep. RALLY: your ${raceName(L)} and ${raceName(P)} towers within 2 cells deal +${SYN.rally * 100}%.`;
+      : `FOLLOW-THROUGH: +${SYN.follow * 100}% on a slowed, stunned, frozen or rooted creep. RALLY: your ${raceName(L)} and ${raceName(P)} towers within ${SYN.rallyR} cells deal +${SYN.rally * 100}%.`;
     const primaryName = SYN_NAMES[L + '>' + P] || `${raceName(L)}-${raceName(P)}`;
     const customSpecialist = { 'water>electricity':'Conductive Torrent', 'electricity>water':'Static Lagoon', 'water>sports':'Riptide Striker', 'sports>water':'Aquatic Goalkeeper', 'ice>wind':'Glacial Barrage', 'wind>ice':'Whiteout Funnel', 'fire>wind':'Ember Screen', 'wind>fire':'Inferno Jet' };
     const pairRule = SYN_PAIR_RULES[L + '>' + P + ':' + role];
@@ -11686,7 +11691,7 @@ function resolveWindShot(projectile) {
 /* WATER KIT (Abdy, sites-test d198d91). Water damage goes straight through applyDamage, so it marks no
    element and fires no reaction. Adapted to this build: rank credit is creditAttack, and a creep's mist
    mark is keyed by the owning seat so one player's Mist raises only their own Water crits. */
-const WATER={puddleSlow:25,tidalSlow:20,tidalDuration:2,mistDuration:3,mistCrit:.20,otherCrit:.10,
+const WATER={airReach:.75,puddleSlow:25,tidalSlow:20,tidalDuration:2,mistDuration:3,mistCrit:.20,otherCrit:.10,
   lift:{unarmored:.8,light:.65,medium:.45,heavy:.25,fortified:.1},liftDuration:1,
   landingRadius:1,landingDamage:.5,waveDamage:.4,waveReach:3,waveWidth:.5,
   puddleDuration:3,rainStep:.005,rainCap:100,groundHits:50,mistGroundHits:25,groundDuration:4,groundCooldown:10};
@@ -11730,7 +11735,9 @@ function waterMoveSlow(creep){
   return Math.max(creep.waterTidalUntil>simTime?WATER.tidalSlow:0,waterPuddleCell(r,c,creep.half)?WATER.puddleSlow:0);
 }
 /* Water reaches air at three quarters of its range (was half: the audit found Water died to the wave-5 fliers). */
-function waterReach(tower,stats,creep){return tower.raceId==='water'&&stats.groundOnly&&creep.air&&!waterMistActive(creep,tower)?stats.range*.75:stats.range;}
+function waterReach(tower,stats,creep){return tower.raceId==='water'&&stats.groundOnly&&creep.air&&!waterMistActive(creep,tower)?stats.range*WATER.airReach:stats.range;}
+/* The cards said "air 50%" for two weeks while the code reached fliers at 75%. */
+function waterAirText(upper){const t=`air ${Math.round(WATER.airReach*100)}% / Mist 100%`;return upper?t.toUpperCase():t;}
 function waterTargetRange(tower,stats,creep){if(stats.fieldSkill&&tower.raceId==='wood'&&tower.tier<2)return Math.abs(Math.floor(creep.x)-tower.c)+Math.abs(Math.floor(creep.y)-tower.r)<=stats.range;   // Thorn Tree and Rootbinder reach is Manhattan
   return Math.hypot(creep.x-tower.c-.5,creep.y-tower.r-.5)<=waterReach(tower,stats,creep)+1e-9;}
 function canHitAir(tower,stats,creep){return !stats.groundOnly||tower.raceId==='water';}
@@ -12027,8 +12034,8 @@ function resolveProjectileHit(projectile) {
     if (stats.special === 'halve' && !target.boss) target.hp = Math.max(1, target.hp - Math.min(target.hp * .5, (stats.dmg || 0) * 5));
     if (stats.special === 'mind' && !target.boss) target.hp = Math.max(1, target.hp * .7);
     if (stats.special === 'paralyze' && !target.boss && target.hp <= target.maxHp * TRAIT.petrifyBelow) {
-      target.hp = Math.min(target.hp, 11);
-      pushFx({ kind:'num', x:target.x, y:target.y - .6, text:'11!', until:simTime + .9, color:'#a9b3c6' });
+      target.hp = Math.min(target.hp, TRAIT.petrifyHp);
+      pushFx({ kind:'num', x:target.x, y:target.y - .6, text:`${TRAIT.petrifyHp}!`, until:simTime + .9, color:'#a9b3c6' });
     }
     applyDamage(target, dmg, tower,false,{waterCritHandled:isStone||stats.special==='swordcrit'||stats.special==='golfcrit'});
     if (collapse) {
@@ -12455,7 +12462,7 @@ function projectileFlightTime(special, stats) {
 /* TORNADO (Abdy, sites-test 17a41d7..5b39aeb): charges a contracting 3-cell storm for 2 s, then a funnel
    runs along the nearest reachable maze lane (accelerating in a Wind Tunnel) or 2 s across open ground,
    hitting each creep once, 30% to launch it (fliers are grounded 2 s). */
-const TORNADO_OPEN_SECONDS=2, TORNADO_SPEED=8;
+const TORNADO_CHARGE_SECONDS=2, TORNADO_OPEN_SECONDS=2, TORNADO_SPEED=8;
 function isTornadoCorridor(r,c,tower){
   const sides=[[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
   return sides.some(([rr,cc])=>towers.has(idx(rr,cc)) && (rr!==tower.r || cc!==tower.c)) &&
@@ -12469,7 +12476,7 @@ function updateTornado(tower,stats,dt) {
     if (tower.cooldown>0) return;
     const target=pickTarget(tower,stats);
     if (!target) return;
-    tower.tornado={x,y,launch:simTime+2,elapsed:0,index:0,hit:new Set()};
+    tower.tornado={x,y,launch:simTime+TORNADO_CHARGE_SECONDS,elapsed:0,index:0,hit:new Set()};
     return;
   }
   if (simTime<shot.launch) return;
@@ -12561,6 +12568,8 @@ function updateTornado(tower,stats,dt) {
       const mx=mob.x-shot.x,my=mob.y-shot.y,along=Math.min(step,Math.max(0,mx*ux+my*uy));
       if(Math.hypot(mx-along*ux,my-along*uy)>.5)continue;
       shot.hit.add(mob.id);
+      // one rank hit per funnel, on its first creep: a funnel is one attack, as a pulse or a splash is
+      if(shot.hit.size===1)grantTowerXp(tower,1);
       applyDamage(mob,stats.dmg,tower);
       if (mob.hp>0) elementHit(mob,tower,stats);
       if (mob.hp>0 && !mob.boss && rng()<.30) {
@@ -12612,7 +12621,12 @@ function updateTower(tower, dt) {
     tower.cooldown -= dt;
     if (tower.cooldown > 0 || !pickTarget(tower, beamStats)) return;
     const x = tower.c + .5, y = tower.r + .5;
-    for (const mob of creeps) if (mob.hp > 0 && mob.half === halfOfRow(tower.r) && Math.hypot(mob.x - x, mob.y - y) <= beamStats.range) { applyDamage(mob, beamStats.dmg, tower); if (mob.hp > 0) elementHit(mob, tower, beamStats); }
+    /* One rank hit per pulse that touches a creep, as firePulse credits Thunder and Gravity. This branch
+       called neither creditAttack nor grantTowerXp, so a Rupture Core ranked only by paying. beamStats is
+       the cached stats object, so grant directly rather than mark it rankCredited. */
+    let landed = false;
+    for (const mob of creeps) if (mob.hp > 0 && mob.half === halfOfRow(tower.r) && Math.hypot(mob.x - x, mob.y - y) <= beamStats.range) { landed = true; applyDamage(mob, beamStats.dmg, tower); if (mob.hp > 0) elementHit(mob, tower, beamStats); }
+    if (landed) grantTowerXp(tower, 1);
     pushFx({ kind:'pulse', x, y, radius:beamStats.range, color:'#b98cff', until:simTime + .4 });
     tower.cooldown = beamStats.cd; return;
   }
@@ -18597,11 +18611,12 @@ function towerInfoHtml(def, raceId) {
   const stat = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
   const dps = effectiveDps(def, raceId);
   const rows = wall ? stat('Role', 'blocks and soaks') : stat('Damage', def.dmg) + stat('Attack speed', attackSpeedText(def)) + stat('Damage per second', Math.round(dps))
-    + stat('Range', `${def.range.toFixed(1)} cells`) + stat('Targets', def.groundOnly ? (def.raceId==='water'?'ground; air 50% / Mist 100%':'ground only') : def.airOnly ? 'air only' : 'ground and air');
+    + stat('Range', `${def.range.toFixed(1)} cells`) + stat('Targets', def.groundOnly ? (def.raceId==='water'?`ground; ${waterAirText()}`:'ground only') : def.airOnly ? 'air only' : 'ground and air');
   const imbue = boltEligible({ raceId, tier:def.tier }) ? `<p class="ti-note">✧ Takes an imbuing for ${boltCost({ raceId, tier:def.tier })}g after it is placed${raceId === 'ninja' ? ', which is where a blade\'s damage comes from' : ''}.</p>` : '';
+  const dpsHow = wall ? '' : dpsNote(def);
   return `<div class="ti-head">${buildEmblemHtml(def)}<div><h2 id="ti-title">${escapeHTML(def.name)}</h2><span class="ti-cost">${def.cost} gold${def.lumber ? ` + ${def.lumber} lumber` : ''}</span></div>
       <button type="button" class="ti-close" data-ti-close aria-label="Close tower stats">×</button></div>
-    <dl class="ti-stats">${rows}</dl>
+    <dl class="ti-stats">${rows}</dl>${dpsHow ? `<p class="ti-note">Damage per second: ${dpsHow}</p>` : ''}
     ${wall ? '' : `<p class="ti-profile">${attackProfileText(raceId, def)}</p>`}
     <p class="ti-desc"><b>${def.special && def.special !== 'basic' ? escapeHTML(towerSpecialLabel(def)) : 'Basic attack'}</b> ${def.desc || ''} ${specialBlurbs[def.special] || ''}</p>${imbue}${guideButtonHtml(raceId)}`;
 }
@@ -19028,7 +19043,7 @@ const WEAPON_TRAIT = {
 };
 function weaponTrait(def) {
   const bits = [];
-  if (def.groundOnly) bits.push(def.raceId==='water'?'AIR 50% / MIST 100%':'NO AIR');
+  if (def.groundOnly) bits.push(def.raceId==='water'?waterAirText(true):'NO AIR');
   if (def.airOnly) bits.push('AIR ONLY');
   const t = WEAPON_TRAIT[def.special];
   if (t) bits.push(t);
@@ -19253,7 +19268,7 @@ function renderTowerDetails() {
       <button id="td-sell" class="ghost-button td-sell-danger ${sellArmed ? 'td-sell-armed' : ''}">${sellLabel}</button>
       ${alike > 1 ? `<button id="td-selectall" class="ghost-button td-wide">${icon('selectAll')} Select all ${alike}${many ? ` · ${group.length} selected` : ''}</button>` : ''}
     </div>` : ''}
-    <p class="td-desc">${many ? 'Double-tap selected every like tower.' : `${stats.desc} ${specialBlurbs[stats.special] || ''}`}</p>
+    <p class="td-desc">${many ? 'Double-tap selected every like tower.' : `${stats.desc} ${specialBlurbs[stats.special] || ''}`}${!many && dpsNote(stats) ? `<br><i>DPS: ${dpsNote(stats)}</i>` : ''}</p>
     ${/* WHAT THE NEXT RUNG WOULD BE, in words rather than two numbers. The tier
           button said "-> Snowball Launcher 40g" and the panel showed the CURRENT
           tower's rules, so the one thing you needed in order to decide — what
@@ -19264,7 +19279,7 @@ function renderTowerDetails() {
       if (!nx) return '';
       const n = nx.next;
       return `<p class="td-next"><b>→ ${n.name} · ${nx.cost}g</b>
-        <span>${n.dmg} dmg · ${n.range.toFixed(1)} reach · ${attackSpeedText(n)}${n.groundOnly ? (tower.raceId==='water'?' · AIR 50% / MIST 100%':' · NO AIR') : ''}</span>
+        <span>${n.dmg} dmg · ${n.range.toFixed(1)} reach · ${attackSpeedText(n)}${n.groundOnly ? (tower.raceId==='water'?` · ${waterAirText(true)}`:' · NO AIR') : ''}</span>
         <em>${n.desc || specialBlurbs[n.special] || ''}</em></p>`;
     })()}
     <div class="td-stats"><span>DMG <b>${hudNum(Math.round(stats.dmg))}</b></span><span>RANGE <b>${stats.range.toFixed(1)}</b></span><span>SPEED <b>${attackSpeedText(stats)}</b></span><span>DPS <b>${effectiveDps(stats, tower.raceId).toFixed(0)}</b></span><span>HP <b>${Math.max(0, Math.round(tower.blockHp))}/${tower.blockMaxHp}</b></span>${stats.special!=='bulwark'?`<span>RANK <b>${towerTotalRank(tower)}/50</b></span>`:''}</div>
@@ -19741,7 +19756,7 @@ function handleBoardTap(event) {
       if (touchUI() && document.body.classList.contains('arena')) phoneInspect('enemy');
       else if (hit.kind === 'mirror-tower') {
         const st = towerLiveStats(hit.ref);
-        log(`${mpSeatName(mp.viewSeat) || 'They'} built ${st.name} — ${st.dmg} dmg · ${st.range.toFixed(1)} range · ${(st.dmg / st.cd).toFixed(0)} dps.`);
+        log(`${mpSeatName(mp.viewSeat) || 'They'} built ${st.name} — ${st.dmg} dmg · ${st.range.toFixed(1)} range · ${effectiveDps(st, hit.ref.raceId).toFixed(0)} dps.`);
       } else log(`${hit.ref.name} on the watched board — ${Math.round((hit.ref.hp / hit.ref.maxHp) * 100)}% health.`);
       return;
     }
@@ -22630,9 +22645,39 @@ function attackSpeedText(def) {
   const per = 1 / def.cd;
   return `${per >= 10 ? per.toFixed(0) : per.toFixed(2)}/s (${def.cd.toFixed(2)}s)`;
 }
+/* WHAT ONE ATTACK REALLY IS, for the towers whose listed hit is not dealt once per listed interval
+   (Abdy's compendium review, 2026-12-20). Dmg / sec read dmg / cd for all of them:
+   - Tornado: the cooldown only starts when the funnel ends. A cycle is the charge, the funnel's time
+     on open ground (longer when it runs a Wind Tunnel first), then the cooldown, and each creep is hit
+     at most once per funnel. dmg / cd said 489 where a creep takes about 113.
+   - Blossom, Canopy, Worldtree: never deal the listed hit. They throw a barrage of leaves, each a small
+     share of it with a chance to crit for double.
+   - Forge: an alloy shot is a multiple of the hit, and a much smaller one when the store is short.
+   Returns { perAttack: listed hits per attack, every: seconds per attack, note } or null. */
+function attackShape(def) {
+  const sp = def && def.special, T = trio.tuning;
+  if (sp === 'windtornado') {
+    const every = TORNADO_CHARGE_SECONDS + TORNADO_OPEN_SECONDS + def.cd;
+    return { perAttack:1, every, note:`One hit on each creep per funnel, every ~${guideNum(Math.round(every * 10) / 10)}s (${guideNum(TORNADO_CHARGE_SECONDS)}s charge, ${guideNum(TORNADO_OPEN_SECONDS)}s funnel, ${guideNum(Math.round(def.cd * 100) / 100)}s cooldown; longer through a Wind Tunnel).` };
+  }
+  const leaf = { woodSkill4:0, woodSkill5:1, woodSkill6:2 }[sp];
+  if (leaf !== undefined) {
+    const n = T.leaves[leaf];
+    return { perAttack:n * T.leafHit * (1 + T.leafCrit), every:def.cd,
+      note:`${n} leaves of ${guidePct(T.leafHit)} of the hit each, ${guidePct(T.leafCrit)} of them crit for double${leaf === 2 ? '; root pulses through linked Rootbinders come on top' : ''}.` };
+  }
+  if (sp === 'metalSkill5') {
+    const weak = def.dmg * T.forgeWeak / def.cd;
+    return { perAttack:T.forgeDirect, every:def.cd,
+      note:`An alloy shot deals ${T.forgeDirect}× the hit (${T.forgeRicochet}× on the Silver alloys' ricochet). Without both metals in store it fires at ${T.forgeWeak}×: ${weak >= 10 ? Math.round(weak) : weak.toFixed(1)} dps.` };
+  }
+  return null;
+}
+function dpsNote(def) { const shape = attackShape(def); return shape ? shape.note : ''; }
 function effectiveDps(def, raceId) {
   const crit = (def.special === 'windrazor' || def.special === 'golfcrit' || (raceId || def.raceId) === 'water') && def.critChance ? 1 + def.critChance * (def.critMult - 1) : 1;
-  const raw = def.dmg * crit / def.cd;
+  const shape = attackShape(def);
+  const raw = shape ? def.dmg * crit * shape.perAttack / shape.every : def.dmg * crit / def.cd;
   /* Venom is keyed on the RACE now, so every poison tower carries it — the old
      check on special === 'poison' skipped Toxin Creeper, the one rung whose card
      already claimed to poison. The venom is a share of the TARGET'S max HP, not
@@ -22645,7 +22690,7 @@ function effectiveDps(def, raceId) {
 }
 function towerStatLine(def) {
   const rate = effectiveDps(def).toFixed(0);
-  const flag = def.groundOnly ? (def.raceId==='water'?'AIR 50%':'NO AIR') : (def.airOnly ? 'AIR ONLY' : (def.special || 'basic'));
+  const flag = def.groundOnly ? (def.raceId==='water'?`AIR ${Math.round(WATER.airReach*100)}%`:'NO AIR') : (def.airOnly ? 'AIR ONLY' : (def.special || 'basic'));
   /* The phone tray is a different surface from the desktop card, and the imbue
      note added to the card did not reach it — measured, 7 cards said so on a
      laptop and 0 did on a phone. For ninja that note is the race.
@@ -22723,8 +22768,9 @@ function showCardInfo(def, raceId, cardEl) {
       + stat('Damage per second', Math.round(dps), '')
       + stat('Range', `${def.range.toFixed(1)} cells`, '')
       + stat('Gold per dps', (def.cost / Math.max(1, dps)).toFixed(2), 'lower is better')
-      + (def.groundOnly ? stat('Targets', def.raceId==='water'?'air 75% / Mist 100%':'ground only', def.raceId==='water'?'¾ range unless Mist':'cannot hit air') : '')
+      + (def.groundOnly ? stat('Targets', def.raceId==='water'?waterAirText():'ground only', def.raceId==='water'?`${Math.round(WATER.airReach*100)}% range unless Mist`:'cannot hit air') : '')
     }</span>`
+    + (dpsNote(def) ? `<span class="ci-special"><em>Damage per second</em> ${dpsNote(def)}</span>` : '')
     + `<span class="ci-vs">${attackProfileText(raceId)}</span>`
     + (blurb ? `<span class="ci-special"><em>${specialName(def.special)}</em> ${blurb}</span>` : `<span>${def.desc || ''}</span>`),
     cardEl);
@@ -22961,7 +23007,7 @@ const RELEASE_NOTES = [
   { date:'2026-12-12', title:'Synergy towers: two for every pair of elements', items:[
     'Hold two elements and each of your build lines gains a SYNERGY tower built from both: 306 of them, two for every pair. One leans on each element: it fires like that element and stands on its art, with a ring and bead in the partner\'s colour.',
     'Every pair has one CONTROL tower and one DAMAGE tower. The control one is led by the more control-minded element (Gravity, Ice, Water and Wind most; Fire and Ninja least). Water + Electricity is Shock Tide (soaks and washes back) and Electric Eel (full-strength arcs).',
-    'Control towers SET UP: a creep they hit takes +15% from your towers of either element. Damage towers FOLLOW THROUGH (+35% on a slowed, stunned or rooted creep) and RALLY (your towers of either element within 2 cells deal +10%).',
+    `Control towers SET UP: a creep they hit takes +${Math.round(SYN.setupPct * 100)}% from your towers of either element. Damage towers FOLLOW THROUGH (+${Math.round(SYN.follow * 100)}% on a slowed, stunned or rooted creep) and RALLY (your towers of either element within ${SYN.rallyR} cells deal +${Math.round(SYN.rally * 100)}%).`,
     'Every synergy tower marks creeps with both elements, so it sets off its pair\'s reaction on its own (once every 2.5s) and primes both for your other towers. Each borrows one touch from its partner: a chill, a burn, a crit, extra reach.',
     'Water Polo is now the Sports + Water damage tower; Wave Pool is its control partner.',
   ] },
@@ -23413,7 +23459,7 @@ function learnContent() {
       ${row('Specialists', `Each element also leads a SPECIALIST with your other element: the opposite role to its main synergy tower, at 90% of the damage. Control costs ${SYN.costControl}g, damage ${SYN.costDamage}g. So every pair has four.`)}
       ${row('Signatures', `${Object.keys(SYN_PAIR_RULES).length} of them carry a PAIR SIGNATURE: a named extra that fires on a condition (a wet creep, a slowed one, one in a line), shown in its card.`)}
       ${row('Control', `SET UP: a creep it hits takes +${Math.round(SYN.setupPct * 100)}% from your towers of either element for ${SYN.setupDur}s.`)}
-      ${row('Damage', `FOLLOW THROUGH: +${Math.round(SYN.follow * 100)}% on a slowed, stunned, frozen or rooted creep. RALLY: your towers of either element within 2 cells deal +${Math.round(SYN.rally * 100)}%.`)}
+      ${row('Damage', `FOLLOW THROUGH: +${Math.round(SYN.follow * 100)}% on a slowed, stunned, frozen or rooted creep. RALLY: your towers of either element within ${SYN.rallyR} cells deal +${Math.round(SYN.rally * 100)}%.`)}
       ${row('Both', `Every hit marks the creep with both elements, so the tower sets off its pair's reaction on its own (at half strength, at most once every ${SYN.selfRxCd}s) and primes both for your other towers.`)}
       ${row('Touch', 'Each partner lends one behaviour of its own:')}
       ${races.filter((r) => SYN_KIT[r.id]).map((r) => row(`${r.symbol} ${r.name}`, SYN_KIT[r.id].mtext, r.color)).join('')}
@@ -23723,7 +23769,7 @@ function renderWispInspect() {
     return close + `<div class="wp-detail">
       <b><span class="wp-inspect-ico">${race ? race.symbol : '⛫'}</span>${st.name}</b>
       <small style="color:#8995b4"> — ${escapeHTML(who)}'s board</small><br>
-      ${st.dmg} dmg · ${(st.dmg / st.cd).toFixed(0)} dps · ${st.range.toFixed(1)} range · tier ${(t.tier || 0) + 1}<br>
+      ${st.dmg} dmg · ${effectiveDps(st, t.raceId).toFixed(0)} dps · ${st.range.toFixed(1)} range · tier ${(t.tier || 0) + 1}<br>
       ${attackProfileText(t.raceId)}<br>
       <span style="color:#9fb0d2">${st.desc || ''} ${specialBlurbs[st.special] || ''}</span></div>`;
   }
@@ -23744,7 +23790,7 @@ function renderWispInspect() {
   }
   if (ie && ie.kind === 'enemy' && ie.ref) {
     const t = ie.ref, st = towerLiveStats(t), er = races.find(r=>r.id===t.raceId);
-    return close + `<div class="wp-detail"><b><span class="wp-inspect-ico">${er?.symbol||'⛫'}</span>${st.name} <small>(rival building)</small></b><br>${st.dmg} dmg · ${(st.dmg/st.cd).toFixed(0)} dps · ${st.range.toFixed(1)} range<br>${er?.name} · ${attackProfileText(t.raceId)}<br>${specialBlurbs[st.special]||st.desc||''}</div>`;
+    return close + `<div class="wp-detail"><b><span class="wp-inspect-ico">${er?.symbol||'⛫'}</span>${st.name} <small>(rival building)</small></b><br>${st.dmg} dmg · ${effectiveDps(st, t.raceId).toFixed(0)} dps · ${st.range.toFixed(1)} range<br>${er?.name} · ${attackProfileText(t.raceId)}<br>${specialBlurbs[st.special]||st.desc||''}</div>`;
   }
   const sel = selectionTowers().filter(isMine);
   const t0 = sel[0], stats = t0 ? towerLiveStats(t0) : null;
@@ -24159,11 +24205,11 @@ const GUIDE_TRIO = {
   wood:{ rankBase:50, rankStep:.05, flourishEvery:20, flourishFor:5, rootFor:3, rupture:.5, rootBreak:.1, rootImmune:3, // resources(), grow(), rootBreak()
     killFood:5, rootReach:4, germAt:2, germFood:2, hostFood:3, seedLife:6, seedCap:3, spread:2, spreadR:3,             // death(), seed(), disperse()
     vineN:4, vineR:4, vineFor:5, vineShare:.1, pollenR:5, pollenRich:7, pollenFor:3, pollenWood:.1,                    // wood() tiers 3-4, afterDamage()
-    leaves:[8, 24, 16], leafHit:.08, leafCrit:.1, pulseR:4, pulse:.75, pulseRooted:1.5 },                              // wood() tiers 4-6
+    leaves:trio.tuning.leaves, leafHit:trio.tuning.leafHit, leafCrit:trio.tuning.leafCrit, pulseR:4, pulse:.75, pulseRooted:1.5 },                              // wood() tiers 4-6
   metal:{ needleTargets:3, fragCap:24, recycles:3, fatigueMax:10, fatigueDmg:.03, fatigueArmor:.05, silverFor:3,     // embed(), applyDamage()
     silverCrit:.2, gildMax:5, gildStep:.03, catalystFor:4, echo:.25, echoCd:1.5, pullN:6, store:32, storeMax:160,     // metal() tier 3, resources()
     pullHit:.35, pullBase:.65, bleed:.025, bleedMax:12, bleedFor:10, fireBack:1.4, bounces:3, bounceTargets:5,
-    falloff:.8, weak:.4, direct:1.4, ricochet:1.3, stormMult:2 },
+    falloff:.8, weak:trio.tuning.forgeWeak, direct:trio.tuning.forgeDirect, ricochet:trio.tuning.forgeRicochet, stormMult:2 },
 };
 /* The six Forge alloys, in the order trio's recipes table holds them. Ingredients are tower tiers:
    0 Iron Needle (Fe), 1 Silver Mirror (Ag), 2 Gold Gilder (Au), 4 Platinum Crucible (Pt). */
@@ -24192,7 +24238,7 @@ const ELEMENT_GUIDE = {
     about:'Ice is control. Every Ice hit slows, the slow deepens the more you hit the same creep, and enough hits freeze it solid for a moment. Use it to hold tough waves inside your damage.',
     how:[
       ['Frost stacks', `Every Ice hit adds a frost stack to the creep. The slow starts at ${TRAIT.frostBase}% and gets ${TRAIT.frostStep}% deeper with each stack, up to ${TRAIT.frostMax}%. The slow wears off 1.6s after the last hit, but the stack count keeps building.`],
-      ['Freezing solid', `The ${TRAIT.frostFreezeStacks}th stack freezes the creep in place for ${TRAIT.frostFreezeDur}s and clears its stacks. A creep that has just thawed takes no new frost for ${TRAIT.frostFreezeImmune}s, so Ice cannot lock a lane forever. Bosses never freeze: they get an ${TRAIT.frostBossSlow}% slow instead.`],
+      ['Freezing solid', `The ${TRAIT.frostFreezeStacks}th stack freezes the creep in place for ${TRAIT.frostFreezeDur}s and clears its stacks. For ${TRAIT.frostFreezeImmune}s from the moment it freezes it takes no new frost (so ${guideNum(TRAIT.frostFreezeImmune - TRAIT.frostFreezeDur)}s after it thaws), so Ice cannot lock a lane forever. Bosses never freeze: they get an ${TRAIT.frostBossSlow}% slow instead.`],
       ['Frostbite', `About ${guidePct(TRAIT.frostbiteChance)} of hits also frostbite for an extra ${guidePct(TRAIT.frostbiteMult)} of the hit, shown as a ❄ number. Higher-ranked towers frostbite a little more often.`],
       ['Faster freezes', `${guideTower('ice', 3)} adds ${TRAIT.deepFreezeStacks} stacks a hit, so it freezes a creep in 4 hits instead of ${TRAIT.frostFreezeStacks}. ${guideTower('ice', 1)} and ${guideTower('ice', 4)} spread frost to everything their blast catches. ${guideTower('ice', 5)} deals +${guidePct(TRAIT.shatterMult - 1)} to anything already slowed or frozen.`],
     ],
@@ -24293,7 +24339,7 @@ const ELEMENT_GUIDE = {
       ['Compression', `Each Stone hit fills a 0 to 100 meter on the creep, drawn as a grey arc around it: ${C.gain.map((g, i) => `${T(i)} +${g}`).join(', ')}. A crit packs ${C.critMult}× as much, and heavy, fortified and boss creeps pack ${C.heavyClass}× faster. From ${C.tiers[1][0]} on the meter, Stone hits on that creep deal +${guidePct(C.tiers[1][1])}; from ${C.tiers[0][0]}, +${guidePct(C.tiers[0][1])}. A creep no Stone has hit for ${C.decayAfter}s loosens by ${C.decayPerSec} a second.`],
       ['Structural Collapse', `At ${C.collapseAt}, the next crit, or the next hit from a ${T(1)}, ${T(2)} or ${T(4)}, is a STRUCTURAL COLLAPSE: +${guidePct(C.collapseBonus)} on that hit, ${guidePct(C.collapseSplash)} of it to everything within 1 cell, and ${C.collapseSpend} of the meter is spent. The meter's arc turns white when it is ready.`],
       ['The Monolith pincer', `Two ${T(2)}s of yours exactly two cells apart in a straight line, with open floor between them (a one-cell lane, X | X), each hit +${guidePct(C.pincer - 1)} harder. A ${T(2)}'s wave also packs everything it breaks over, at half the rate.`],
-      ['Finishing', `${T(3)} strips 5 armour from its target for every tower. ${T(5)} drops a creep under ${guidePct(TRAIT.petrifyBelow)} health to 11 HP and crits it. Bosses resist.`],
+      ['Finishing', `${T(3)} strips 5 armour from its target for every tower. ${T(5)} drops a creep under ${guidePct(TRAIT.petrifyBelow)} health to ${TRAIT.petrifyHp} HP before its shot lands, so the hit finishes it. That hit crits only on the usual Stone roll. Bosses resist.`],
     ],
     tips:[
       `${T(0)}s fill the meter cheaply. Put a few at the start of a stretch and your heavy towers after them.`,
@@ -24317,7 +24363,7 @@ const ELEMENT_GUIDE = {
     about:'Gravity bends the lane. Its hits and pulses slow, slam, lift and shove creeps, and it warps through some armour.',
     how:[
       ['Impulses', `${pctTier(TRAIT.gravSlowChance)} of Gravity hits (tier 0 to tier 5) give the target one impulse: a slow, a slam down, a throw up, a shove back ${GRAV_BACK_CELLS[0]} to ${GRAV_BACK_CELLS[1]} cells, or a fling forward. Each tower has its own odds. A creep can be displaced once every ${TRAIT.gravPushCD}s and shoved back only ${GRAV_BACK_LIMIT === 1 ? 'once' : GRAV_BACK_LIMIT + ' times'} in its life; a blocked impulse slows instead. Bosses resist.`],
-      ['Area pulses', `From ${guideTower('gravity', 1)} on, Gravity fires pulses: full damage to the lead creep and ${guidePct(TRAIT.gravPulseMult)} to up to ${TRAIT.gravPulseCap} more.`],
+      ['Area pulses', `From ${guideTower('gravity', 1)} on, Gravity fires pulses: full damage to the lead creep and ${guidePct(TRAIT.gravPulseMult)} to up to ${TRAIT.gravPulseCap - 1} more, ${TRAIT.gravPulseCap} creeps in all.`],
       ['Armour', `Every Gravity hit ignores ${TRAIT.gravArmorPierce} armour.`],
     ],
     tips:['Shoves back make creeps walk more of your maze: build Gravity near the end of a route.', `${guideTower('gravity', 3)} mostly shoves back; ${guideTower('gravity', 4)} mostly lifts.`, 'Gravity is weak against unarmoured (orange) creeps.'],
@@ -24360,7 +24406,7 @@ const ELEMENT_GUIDE = {
       ['Fliers', 'Most Water towers aim at the ground: they reach fliers at three-quarters of their range, or full range under Mist.'],
       ['Mist', `${guideTower('water', 2)} mists creeps for ${WATER.mistDuration}s: every tower you own gets +${guidePct(WATER.otherCrit)} critical chance against them (+${guidePct(WATER.mistCrit)} for Water), Water reaches fliers at full range, and Rainfall grounds them twice as fast.`],
       ['Waves and pushes', `${guideTower('water', 3)} slows ground creeps ${WATER.tidalSlow}% for ${WATER.tidalDuration}s and may push one back a cell. ${guideTower('water', 6)} may push back 2.5 cells. ${guideTower('water', 4)} can lift ground creeps for ${WATER.liftDuration}s (lighter armour lifts more often). One creep can be pushed once every 3s.`],
-      [guideTower('water', 7), `Hits every creep in range, air and ground, every ${guideNum(TOWERS.water[7].cd)}s. Each Rainfall hit makes the next ${guidePct(WATER.rainStep)} stronger, up to +50%. A flier hit ${WATER.groundHits} times (${WATER.mistGroundHits} under Mist) is grounded for ${WATER.groundDuration}s, then cannot be grounded again for ${WATER.groundCooldown}s.`],
+      [guideTower('water', 7), `Hits every creep in range, air and ground, every ${guideNum(TOWERS.water[7].cd)}s. Each Rainfall hit makes the next ${guidePct(WATER.rainStep)} stronger, up to +50%. A flier hit ${WATER.groundHits} times (${WATER.mistGroundHits} under Mist) is grounded for ${WATER.groundDuration}s and cannot be grounded again until ${WATER.groundCooldown}s after it landed, ${guideNum(WATER.groundCooldown - WATER.groundDuration)}s after it takes off again.`],
     ],
     tips:[`Start with ${guideTower('water', 0)}s and a ${guideTower('water', 1)} beside them: the puddle boosts the jets.`, `A ${guideTower('water', 2)} raises crits for your whole wall, whatever element it is.`, 'Water deals full damage to every armour class.'],
     cross:[['earth', `Grounded fliers can be hit by Earth's ground-only towers, and Seismic Wave hits them ${GUIDE_TRIO.earth.landedMult}×.`]],
@@ -24516,7 +24562,7 @@ function guideTowerCard(id, def, i, g) {
     }
   }
   const dps = wall ? 0 : effectiveDps(def, id);
-  const targets = def.groundOnly ? (id === 'water' ? 'Ground; air at ¾ range (full under Mist)' : 'Ground only') : def.airOnly ? 'Air only' : 'Ground and air';
+  const targets = def.groundOnly ? (id === 'water' ? `Ground; air at ${guidePct(WATER.airReach)} range (full under Mist)` : 'Ground only') : def.airOnly ? 'Air only' : 'Ground and air';
   const tag = def.chassis ? '<em class="eg-tag">BASE</em>' : def.weapon ? `<em class="eg-tag">${id === 'ninja' ? 'MASTER' : 'WEAPON'}</em>` : wall ? '<em class="eg-tag">EVERY ELEMENT</em>' : '';
   const own = g.tower && g.tower(def, i);
   const blurb = specialBlurb(def.special);
@@ -24525,7 +24571,7 @@ function guideTowerCard(id, def, i, g) {
   const vs = Object.entries(def.vs || {}).map(([cls, m]) => `×${m} against ${cls}`);
   return `<article class="eg-tower" style="--race:${d.color}">
     <header>${buildEmblemHtml(d)}<div><h4>${escapeHTML(def.name)} ${tag}</h4><span class="eg-price">${price}</span>${route ? `<span class="eg-route">${route}</span>` : ''}</div></header>
-    ${wall ? '' : `<dl class="eg-stats">${stat('Damage', guideNum(def.dmg))}${stat('Attack', def.special === 'beam' || def.special === 'beamline' ? 'every tick' : `every ${guideNum(def.cd)}s`)}${stat('Dmg / sec', dps >= 10 ? Math.round(dps) : dps.toFixed(1))}${stat('Range', `${guideNum(def.range)} cells`)}${stat('Targets', targets)}${vs.length ? stat('Own bonus', vs.join(', ')) : ''}</dl>`}
+    ${wall ? '' : `<dl class="eg-stats">${stat('Damage', guideNum(def.dmg))}${stat('Attack', def.special === 'beam' || def.special === 'beamline' ? 'every tick' : `every ${guideNum(def.cd)}s`)}${stat('Dmg / sec', dps >= 10 ? Math.round(dps) : dps.toFixed(1))}${stat('Range', `${guideNum(def.range)} cells`)}${stat('Targets', targets)}${vs.length ? stat('Own bonus', vs.join(', ')) : ''}</dl>${dpsNote(def) ? `<p class="eg-dpsnote">Dmg / sec: ${dpsNote(def)}</p>` : ''}`}
     <p>${text}</p></article>`;
 }
 function elementGuideHTML(id) {

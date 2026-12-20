@@ -9,6 +9,21 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 20, 2026 — Fixes from Abdy's compendium review (Claude)
+
+Abdy's compendium had these right and the game had them wrong. Each was checked against the code first.
+
+- **Rupture Core and Tornado now earn rank hits.** Neither one credited a hit, so both ranked only when you paid. Now each earns one rank hit per attack, the same as Thunder and Gravity pulses, splash shots and the Earth, Wood and Metal towers. For Rupture Core that is each pulse that reaches a creep. For Tornado it is each funnel, on the first creep it hits. Over 10s against stationary creeps, Rupture Core went from 0 to 7 hits and Tornado from 0 to 2. Tornado's cycle is about 5.2s.
+- **Tornado's damage per second was shown about 4× too high.** The cards divided 587 by the 1.2s cooldown and showed 489. The cooldown only starts when the funnel ends. A full cycle is the 2s charge, then 2s across open ground (longer through a Wind Tunnel), then the cooldown, and each creep is hit at most once per funnel. The cards now show **113** at rank 0, with a note on how the cycle runs. That figure comes from `TORNADO_CHARGE_SECONDS`, `TORNADO_OPEN_SECONDS` and the cooldown. Measured over 60s against one creep: 117.
+- **Blossom, Canopy, Worldtree and the Forge show what they really deal.** The three Wood towers never deal their listed hit. They throw 8, 24 or 16 leaves, each worth 8% of the hit, and 10% of the leaves crit for double. Their damage per second is now **44 / 169 / 146** (it was 62.5 / 80 / 104). Measured: 47 / 170 / 148. Worldtree's root pulses are extra and need linked Rootbinders. A Forge alloy shot is 1.4× the hit, so the card shows **280**, with a note that it fires at 0.4× (80 dps) when its store is short. The leaf and Forge multipliers live in one place now (`trio.tuning`), and the guide's `GUIDE_TRIO` reads them from there. These figures appear on the guide's tower cards, the build card, the tower info sheet and the inspector (`attackShape`, `dpsNote`). The rival-tower readouts now use the same figure.
+- **Gravity:** a pulse hits the lead creep plus up to 7 more, 8 creeps in all. It used to say "up to 8 more".
+- **Ice:** freeze immunity lasts 3.5s from the moment the creep freezes, which is 2.3s after it thaws. It used to say 3.5s "after thaw".
+- **Water, Rainfall:** the 10s before a flier can be grounded again starts when it lands, so it is 6s after it takes off. It used to say the 10s came after the 4s on the ground.
+- **Water against air:** ground-specialist Water towers reach fliers at **75%** of their range, which is what the code has always done. The tower info sheet, the attack-profile line, the build-card flag, the next-tier line and the tray stat line all said 50%. They now read `WATER.airReach`. *Correction to the December 4 entry, which said 50% range: it was always 75%.*
+- **Rally:** the range is 2.2 cells, not 2. Synergy cards, Learn and the old What's New line now read `SYN.rallyR`.
+- **Petrifier:** it does not force a crit. A creep under 35% health drops to 11 HP (`TRAIT.petrifyHp`) before the shot's own damage lands, so the hit finishes it. That hit can crit only on the normal Stone roll. The tower description, the special text and the Stone guide all say this now.
+- Unity spec re-exported. `TRAIT.petrifyHp` and `WATER.airReach` are new, and the Petrifier, Rainfall and 341 synergy descriptions changed. No balance numbers changed.
+
 ## December 19, 2026 — Light and Dark become Twilight (Claude)
 
 - Gene decided to merge Light and Dark. They were the two weakest of the 20 elements and the only ones with two towers each (everything else has 6–8). On the line-in-rotation Survival test (every element buys its whole line round and round on one maze, towers split over both lanes, 40 waves) they lost 139 and 143 lives by wave 20 at 1,500g, against a middle of about 63.
