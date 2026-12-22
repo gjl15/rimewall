@@ -112,7 +112,7 @@ Z_HINGE = 13.8
 # the head, as profiles: z, top of the skull, half-width at the mouth line (the jaw: depth below the line, half-width)
 HEAD = np.array([[12.3, 0.7, 0.66], [12.9, 0.9, 0.80], [13.5, 1.02, 0.90], [14.0, 1.05, 0.92], [14.6, 0.92, 0.80], [15.2, 0.68, 0.68], [15.8, 0.5, 0.6],
                  [16.4, 0.36, 0.5], [17.0, 0.22, 0.38], [17.35, 0.08, 0.24], [17.55, -0.08, 0.1]])
-JAWP = np.array([[13.5, 0.62, 0.86], [13.9, 0.56, 0.84], [14.5, 0.44, 0.72], [15.5, 0.33, 0.55], [16.5, 0.24, 0.4], [17.1, 0.14, 0.22], [17.35, 0.06, 0.08]])
+JAWP = np.array([[12.55, 0.06, 0.2], [12.8, 0.24, 0.46], [13.15, 0.42, 0.68], [13.5, 0.53, 0.8], [13.9, 0.55, 0.83], [14.5, 0.44, 0.72], [15.5, 0.33, 0.55], [16.5, 0.24, 0.4], [17.1, 0.14, 0.22], [17.35, 0.06, 0.08]])
 EYE = (0.5, 0.33, 15.5)
 
 
@@ -180,17 +180,17 @@ def body_sdf(h):
         G.add(lambda p, sd=sd: ell(p, [sd * (EYE[0] + 0.05), EYE[1], EYE[2]], [0.16, 0.14, 0.24]), [-1, 0, 15], [1, 0.8, 16], 0.06, op='sub')
         G.add(lambda p, sd=sd: ell(p, [sd * 0.21, 0.15, 17.24], [0.035, 0.03, 0.1], rotm([0, 1, 0], sd * 0.45)), [-0.6, -0.1, 16.8], [0.6, 0.4, 17.5], 0.03, op='sub')
     G.add(lambda p: ell(p, [0, 0.72, 15.4], [0.2, 0.14, 0.7]), [-0.4, 0.3, 14.6], [0.4, 1.0, 16.2], 0.1, op='sub')   # the furrow between the brows
-    G.add(lambda p: np.maximum(p[..., 1] - YM(p[..., 2]), Z_HINGE - 0.1 - p[..., 2]), [-1.3, -1.3, 13.4], [1.3, 0.1, 18], 0.035, op='sub')
+    G.add(lambda p: np.maximum(p[..., 1] - YM(p[..., 2]), (Z_HINGE - 0.1 - p[..., 2] - 3.2 * np.maximum(YM(p[..., 2]) - p[..., 1], 0)) * 0.3), [-1.3, -1.9, 10.6], [1.3, 0.1, 18], 0.1, op='sub')   # the cut slopes back under the throat, so an open mouth has no square chin behind it
     return G
 
 
 def jaw_sdf(h):
-    G = Grid([-1.15, -1.3, 13.1], [1.15, 0.1, 17.7], h)
-    G.add(lambda p: head_sweep(p, jaw=True), [-1.1, -1.3, 13.1], [1.1, 0.1, 17.6], 0)
+    G = Grid([-1.15, -1.3, 12.4], [1.15, 0.1, 17.7], h)
+    G.add(lambda p: head_sweep(p, jaw=True), [-1.1, -1.3, 12.4], [1.1, 0.1, 17.6], 0)
     G.add(lambda p: ell(p, [0, YM(16.9) - 0.16, 16.85], [0.2, 0.1, 0.35]), [-0.5, -0.9, 16.2], [0.5, 0, 17.4], 0.15)   # chin
     for sd in (-1, 1):
         G.add(lambda p, sd=sd: ell(p, [sd * 0.72, -0.72, 14.0], [0.2, 0.28, 0.55]), [-1.1, -1.2, 13.2], [1.1, 0, 14.8], 0.18)   # jaw muscle
-    G.add(lambda p: p[..., 1] - (YM(p[..., 2]) - 0.02), [-1.2, -1.3, 13], [1.2, 0.2, 18], 0.03, op='inter')
+    G.add(lambda p: p[..., 1] - (YM(p[..., 2]) - 0.02), [-1.2, -1.3, 12.4], [1.2, 0.2, 18], 0.03, op='inter')
     return G
 
 
@@ -785,7 +785,9 @@ def main():
             Bb[i, j] = b; Wb[i, j] = x
     Wb /= np.maximum(Wb.sum(1, keepdims=True), 1e-9)
     pb = Part(Vb, Fb, MAT['skin'], Bb, Wb, 'body')
-    Vj2, Fj2 = mesh_arrays(jaw); Bj, Wj = rigid(len(Vj2), 1); pj = Part(Vj2, Fj2, MAT['skin'], Bj, Wj, 'jaw')
+    Vj2, Fj2 = mesh_arrays(jaw); Bj, Wj = rigid(len(Vj2), 1)
+    # the back of the jaw stays with the throat: it used to end in a flat cut that swung out as a block when the mouth opened
+    kj = smoothstep(13.35, 14.7, Vj2[:, 2]); Bj[:, 1] = 0; Wj[:, 0] = kj; Wj[:, 1] = 1 - kj; pj = Part(Vj2, Fj2, MAT['skin'], Bj, Wj, 'jaw')
     parts = [pb, pj] + eyes() + tongue() + teeth(lip) + horns() + spines(top) + frills()
     for s in 'LR':
         parts += wing_bones(s) + toes(s) + [membranes(s)]
