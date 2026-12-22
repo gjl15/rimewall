@@ -1,0 +1,39 @@
+partdown 2
+part "Cap" {
+  material "Granite" (density: 0.0027 g/mm3)
+  color "#8d93a0"
+  made by carve as "Stone masonry"
+  or made by cast, material "Concrete" (density: 0.0024 g/mm3)
+  param k: count = 3 in 2..4 "Tower size"
+  let rise = 1400 + 850 * k
+  let foot = 900 + rise
+  // Bed that sits on the shaft
+  sketch bed_plan on xy(foot) {
+    outline = polygon([[905, 522.5], [0, 1045], [-905, 522.5], [-905, -522.5], [-0, -1045], [905, -522.5]])
+  }
+  bed = extrude(bed_plan, 170)
+  bed_edge = chamfer(edges(bed.bottom, bed.sides), 26)
+  // Row of dentils under the slab
+  sketch dentil_plan on xy(foot + 62) {
+    d0 = polygon([[700, -402], [1035, -402], [1035, -258], [700, -258]])
+    d1 = polygon([[700, -72], [1035, -72], [1035, 72], [700, 72]])
+    d2 = polygon([[700, 258], [1035, 258], [1035, 402], [700, 402]])
+  }
+  dentil = extrude(dentil_plan, 110)
+  dentil_edge = chamfer(edges(dentil.bottom, dentil.sides), 22)
+  dentils = spin(dentil + dentil_edge, count: 6, about: z)
+  // Slab in three stones that carries the ice
+  sketch slab_plan on xy(foot + 158) {
+    s0 = polygon([[1115, 146.6], [1115, 643.7], [0, 1287.5], [-730.1, 865.9], [-193.4, 229.4], [108.4, 279.7], [297.4, 39.1]])
+    s1 = polygon([[-755.3, 851.4], [-1115, 643.7], [-1115, -643.7], [-495.1, -1001.7], [-132.9, -268.9], [-297.3, -39.9], [-199.1, 224.4]])
+    s2 = polygon([[-470.7, -1015.7], [-0, -1287.5], [1115, -643.7], [1115, 118.2], [298.3, 31.6], [174.6, -243.9], [-126.1, -272.2]])
+  }
+  slab = extrude(slab_plan, 192)
+  slab_edge = chamfer(edges(slab.top, slab.sides) + edges(slab.bottom, slab.sides) + edges(slab.sides, vertical, convex), 36)
+  sketch plug_plan on xy(foot + 150) {
+    outline = circle(d: 1300)
+  }
+  // Bed under the ice, just below the slab
+  plug = extrude(plug_plan, 190)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

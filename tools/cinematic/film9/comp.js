@@ -3,7 +3,7 @@
 // The page still draws its own scene, but only for depth: particles sit behind and in front of the right things.
 const fs = require('fs'), path = require('path'); const { chromium } = require('playwright');
 const [SRC, IN, OUT, LIST] = process.argv.slice(2); const W = 1280, H = 720, K = +(process.env.K || 4); const TEX = path.join(path.dirname(path.resolve(SRC)), 'tex');
-const inPage = () => {
+const inPage = (CADSET) => {
   const HP = 'precision highp float;';
   const put = program(FSQ_VS, `uniform sampler2D uT; in vec2 vUV; out vec4 o; void main(){ o=vec4(texture(uT,vec2(vUV.x,1.-vUV.y)).rgb*1.18,1.); }`);
   // particles again, now with lens blur of their own, and fire that licks instead of glowing balls
@@ -24,9 +24,15 @@ const inPage = () => {
       float n=n4(vec2(x*2.1+sd,uv.y*1.5-t*2.2)+w*1.3), wide=mix(.95,.16,smoothstep(.0,1.,y)); float core=1.-abs(x)/wide; float f=core*1.25+(n-.5)*2.3*(.25+y)-y*y*.95; float body=smoothstep(.0,.55,f)*smoothstep(-.02,.12,y)*(1.-smoothstep(.82,1.08,y));
       float hot=clamp(f*.95-y*.55,0.,1.); vec3 c=mix(vec3(.85,.09,.008),vec3(1.,.30,.035),smoothstep(.0,.42,hot)); c=mix(c,vec3(1.,.62,.20),smoothstep(.38,.95,hot)); return c*body*(1.1+4.2*hot*hot); }
     void main(){ float sd=lin(texture(uDepth,gl_FragCoord.xy/uRes).r); float oc=smoothstep(1.0,-.4,vZ-sd-.2); if(oc<=0.)discard; vec3 c=vec3(0.); vec2 e=vB/(vec2(1.55,2.05)); if(vB<.03) c=fl(vUV); else { for(int i=0;i<10;i++){ float a=float(i)*2.39996, r=sqrt((float(i)+.5)/10.); c+=fl(vUV+vec2(cos(a),sin(a))*r*e); } c/=10.; } o=vec4(c*oc*smoothstep(1.5,7.,vZ),0.); }`, ['aQ','aI','aS']);
-  const FI = new Float32Array(FIRE_T.length * 4), FS2 = new Float32Array(FIRE_T.length * 2), SP = F9buf(STATIC.vao, 0); FIRE_T.forEach((q, i) => { let y = -9; for (let k = 0; k < SP.length; k += 3) if (Math.hypot(SP[k] - q.x, SP[k+2] - q.z) < 1.7) y = Math.max(y, SP[k+1]); FI.set([q.x, y + .30, q.z, .92 + .22 * hash1(i * 3.3)], i * 4); FS2.set([hash1(i), hash1(i + 50)], i * 2); });
+  const FI = new Float32Array(FIRE_T.length * 4), FS2 = new Float32Array(FIRE_T.length * 2), SP = F9buf(STATIC.vao, 0); FIRE_T.forEach((q, i) => { let y = -9; for (let k = 0; k < SP.length; k += 3) if (Math.hypot(SP[k] - q.x, SP[k+2] - q.z) < 1.7) y = Math.max(y, SP[k+1]); if (CADSET) y = q.top - 1.4 + .40; FI.set([q.x, y + .30, q.z, .92 + .22 * hash1(i * 3.3)], i * 4); FS2.set([hash1(i), hash1(i + 50)], i * 2); });
   const fvao = gl.createVertexArray(); gl.bindVertexArray(fvao); attrib(0, buffer(new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1])), 2); attrib(1, buffer(FI), 4, 1); attrib(2, buffer(FS2), 2, 1); gl.bindVertexArray(null);
   function F9buf(vao, loc) { gl.bindVertexArray(vao); const b = gl.getVertexAttrib(loc, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING); gl.bindVertexArray(null); gl.bindBuffer(gl.COPY_READ_BUFFER, b); const a = new Float32Array(gl.getBufferParameter(gl.COPY_READ_BUFFER, gl.BUFFER_SIZE) / 4); gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, a); return a; }
+  // the page's own fire bowls had iron teeth where the new ones have none: press them flat in the depth
+  if (CADSET) { for (let k = 0; k < SP.length; k += 3) for (const q of FIRE_T) if (SP[k+1] > q.top - .55 && Math.hypot(SP[k] - q.x, SP[k+2] - q.z) < 1.8) { SP[k+1] = q.top - .55; break; }
+    gl.bindVertexArray(STATIC.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.getVertexAttrib(0, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)); gl.bufferSubData(gl.ARRAY_BUFFER, 0, SP); gl.bindVertexArray(null); }
+  // the gate's foot stands clear in the path-traced set (cadset.open_cliff), so the depth here has to agree
+  if (CADSET) { const T = F9buf(TERR.vao, 0), dx = PORTAL.center[0], dz = PORTAL.center[2] - .5; for (let i = 0; i < T.length; i += 3) { const z = T[i+2] - dz; T[i+2] -= 3.4 * (1 - smooth(9.8, 12.6, Math.abs(T[i] - dx))) * (1 - smooth(3.4, 9.5, z)) * smooth(-9, -2, z); }
+    gl.bindVertexArray(TERR.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.getVertexAttrib(0, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)); gl.bufferSubData(gl.ARRAY_BUFFER, 0, T); gl.bindVertexArray(null); }
   const BT = gl.createTexture();
   window.F9beauty = async (u) => { const b = await (await fetch(u)).arrayBuffer(), dv = new DataView(b), hl = dv.getUint16(8, true), src = new Uint16Array(b.slice(10 + hl)), n = W * Hh, d = new Uint16Array(n * 4); for (let i = 0; i < n; i++) { d[i*4] = src[i*3]; d[i*4+1] = src[i*3+1]; d[i*4+2] = src[i*3+2]; d[i*4+3] = 15360; }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, BT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, W, Hh, 0, gl.RGBA, gl.HALF_FLOAT, d); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); };
@@ -64,7 +70,7 @@ const inPage = () => {
 (async () => {
   const b = await chromium.launch({ args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport:{ width:W, height:H } }); p.on('pageerror', (e) => console.log('PAGE ERROR', String(e).slice(0, 400)));
   await p.route('https://rimewall.local/**', (r) => { const u = new URL(r.request().url()); if (u.pathname.startsWith('/npy/')) return r.fulfill({ status:200, body:fs.readFileSync(path.join(IN, path.basename(u.pathname))) }); if (u.pathname.startsWith('/tex/')) return r.fulfill({ status:200, body:fs.readFileSync(path.join(TEX, path.basename(u.pathname))) }); return r.fulfill({ status:200, contentType:'text/html; charset=utf-8', body:fs.readFileSync(SRC, 'utf8') }); });
-  await p.goto(`https://rimewall.local/drakes.html?capture=1&k=${K}&w=${W}&h=${H}&notex=1`); await p.waitForFunction(() => window.__ready, null, { timeout:180000 }); await p.evaluate(inPage); fs.mkdirSync(OUT, { recursive:true });
+  await p.goto(`https://rimewall.local/drakes.html?capture=1&k=${K}&w=${W}&h=${H}&notex=1`); await p.waitForFunction(() => window.__ready, null, { timeout:180000 }); await p.evaluate(inPage, process.env.CADSET !== '0'); fs.mkdirSync(OUT, { recursive:true });
   const L = LIST.split(',').flatMap((s) => { const [a, z] = s.split('-').map(Number); return z === undefined ? [a] : Array.from({ length:z - a + 1 }, (_, i) => a + i); }); let n = 0; const t0 = Date.now();
   for (const i of L) { const f = path.join(OUT, String(i).padStart(5, '0') + '.jpg'), s = String(i).padStart(5, '0') + '.npy'; if (fs.existsSync(f)) continue; while (!fs.existsSync(path.join(IN, s))) { if (process.env.NOWAIT) break; await new Promise((r) => setTimeout(r, 4000)); } if (!fs.existsSync(path.join(IN, s))) continue;
     await p.evaluate(async ([u, t]) => { await F9beauty(u); renderAt(t); }, ['https://rimewall.local/npy/' + s, i / 30]); await p.screenshot({ path:f + '.part', type:'jpeg', quality:94 }); fs.renameSync(f + '.part', f); n++; }

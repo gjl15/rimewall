@@ -37,7 +37,7 @@ const inPage = () => {
   G.stat = () => { const mesh = (v) => ({ P:G.buf(v, 0), N:G.buf(v, 1), C:G.buf(v, 2) });
     const cfg = {}; for (const c of CAST) if (!cfg[c.cfg]) { const m = c.mesh; cfg[c.cfg] = { rest:G.buf(m.vao, 2), uv:G.buf(m.vao, 3), attr:G.buf(m.vao, 4), idx:G.buf(m.vao, 'idx', m.itype === gl.UNSIGNED_INT ? Uint32Array : Uint16Array), c8:m.c8 }; }
     MARCH.update(20); return G.pack({ terr:{ P:G.buf(TERR.vao, 0), I:G.buf(TERR.vao, 'idx', Uint32Array) }, water:G.buf(TERR.wvao, 0), stat:mesh(STATIC.vao), pole:mesh(FLAGPOLE.vao), portal:{ P:G.buf(PORTAL.vao, 0), UV:G.buf(PORTAL.vao, 1), c:PORTAL.center },
-      trees:{ P:G.buf(TREES.vao, 0), C:G.buf(TREES.vao, 2), I:G.buf(TREES.vao, 3), T:G.buf(TREES.vao, 4) }, ice:ICE.map((q) => ({ C:G.buf(q.mesh.vao, 2), x:q.x, y:q.y, z:q.z, top:q.top, tier:q.tier })), bannerUV:G.buf(BANNER.vao, 1), bannerI:G.buf(BANNER.vao, 'idx', Uint16Array),
+      trees:{ P:G.buf(TREES.vao, 0), C:G.buf(TREES.vao, 2), I:G.buf(TREES.vao, 3), T:G.buf(TREES.vao, 4) }, ice:ICE.map((q) => ({ R:G.buf(q.mesh.vao, 0), K:G.buf(q.mesh.vao, 3), C:G.buf(q.mesh.vao, 2), x:q.x, y:q.y, z:q.z, top:q.top, tier:q.tier })), bannerUV:G.buf(BANNER.vao, 1), bannerI:G.buf(BANNER.vao, 'idx', Uint16Array),
       marchC:G.buf(MARCH.vao, 2).slice(0, MARCH.count() * 4), fire:FIRE_T.map((q) => [q.x, q.top, q.z, q.tier]), cfg, sun:SUN, board:[BW, BD], S, WATER, flag:[FLAG.x, FLAG.y, FLAG.z], spawn:[SPAWN.x, SPAWN.z], cast:CAST.map((c) => [c.id, c.cfg, c.sc]), cuts:SH.map((s) => s.t), eyes:EYE_SHOTS, dur:DURATION }); };
 };
 (async () => {

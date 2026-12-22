@@ -1,0 +1,78 @@
+partdown 2
+part "Fire bowl and bands" {
+  material "Wrought iron" (density: 0.0077 g/mm3)
+  color "#5a5856"
+  made by forge then weld
+  or made by cast, material "Cast iron" (density: 0.0072 g/mm3)
+  param seat: length = 4000 in 3150..4850 "Height to the bowl seat"
+  // The dished bowl, open for the coals
+  sketch bowl_half on xz {
+    half = polygon([[0.0, seat + 0.0], [640.0, seat + 0.0], [660.0, seat + 70.0], [600.0, seat + 120.0], [760.0, seat + 165.0], [864.2, seat + 198.7], [963.3, seat + 245.3], [1055.7, seat + 304.2], [1139.8, seat + 374.3], [1214.4, seat + 454.5], [1278.1, seat + 543.6], [1330.0, seat + 640.0], [1420.0, seat + 760.0], [1488.0, seat + 775.0], [1530.0, seat + 800.0], [1540.0, seat + 835.0], [1524.0, seat + 870.0], [1488.0, seat + 888.0], [1395.0, seat + 885.0], [1255.0, seat + 660.0], [1189.7, seat + 565.4], [1110.8, seat + 481.7], [1020.3, seat + 410.9], [920.0, seat + 354.5], [812.5, seat + 313.9], [700.0, seat + 290.0], [0.0, seat + 250.0]])
+  }
+  bowl = revolve(bowl_half, axis: y)
+  // Forged straps that cradle the bowl and hook over its rim
+  sketch strap_plan on xz {
+    outline = path([560, seat + 6], line([735, seat + 6]), line([745, seat + 60]), line([720, seat + 95]), line([800, seat + 125]), arc([1385, seat + 625], radius: 880, way: ccw), line([1478, seat + 735]), line([1548, seat + 760]), line([1548, seat + 890]), line([1480, seat + 948]), line([1372, seat + 925]), line([1372, seat + 700]), arc([770, seat + 215], radius: 830, way: cw), line([690, seat + 150]))
+  }
+  strap = extrude(strap_plan, 120, both: true)
+  strap_edge = chamfer(edges(strap.start, strap.sides, convex) + edges(strap.end, strap.sides, convex), 14)
+  straps = spin(strap + strap_edge, count: 8, about: z)
+  // Rivets through each strap
+  frame rivet_low_at = place(origin: [985, 0, seat + 215], z: [0.6, 0, -0.8])
+  sketch rivet_low_plan on rivet_low_at {
+    head = ngon(8, across: 84)
+  }
+  rivet_low = extrude(rivet_low_plan, 40, draft: 32 deg)
+  frame rivet_high_at = place(origin: [1262, 0, seat + 455], z: [0.83, 0, -0.56])
+  sketch rivet_high_plan on rivet_high_at {
+    head = ngon(8, across: 84)
+  }
+  rivet_high = extrude(rivet_high_plan, 40, draft: 32 deg)
+  rivets = spin(rivet_low + rivet_high, count: 8, about: z)
+  // Studs round the rim between the straps
+  frame stud_at = place(origin: [1440 * cos(22.5 deg), 1440 * sin(22.5 deg), seat + 884], z: [0, 0, 1])
+  sketch stud_plan on stud_at {
+    head = ngon(8, across: 90)
+  }
+  stud = extrude(stud_plan, 30, draft: 30 deg)
+  studs = spin(stud, count: 8, about: z)
+  // Iron band that binds the shaft
+  sketch band_low_plan on xy(796) {
+    outer = polygon([[997, 413], [413, 997], [-413, 997], [-997, 413], [-997, -413], [-413, -997], [413, -997], [997, -413]])
+    inner = polygon([[885, 366.6], [366.6, 885], [-366.6, 885], [-885, 366.6], [-885, -366.6], [-366.6, -885], [366.6, -885], [885, -366.6]])
+    outline = outer - inner
+  }
+  band_low = extrude(band_low_plan, 96)
+  band_low_edge = chamfer(edges(band_low.top, band_low.sides, convex) + edges(band_low.bottom, band_low.sides, convex), 10)
+  frame band_low_l_at = place(origin: [995, -255, 796 + 48], z: [1, 0, 0])
+  sketch band_low_l_plan on band_low_l_at {
+    head = ngon(8, across: 64)
+  }
+  band_low_l = extrude(band_low_l_plan, 30, draft: 32 deg)
+  frame band_low_r_at = place(origin: [995, 255, 796 + 48], z: [1, 0, 0])
+  sketch band_low_r_plan on band_low_r_at {
+    head = ngon(8, across: 64)
+  }
+  band_low_r = extrude(band_low_r_plan, 30, draft: 32 deg)
+  band_low_rivets = spin(band_low_l + band_low_r, count: 8, about: z)
+  // Iron band that binds the shaft
+  sketch band_high_plan on xy(seat - 830) {
+    outer = polygon([[927, 384], [384, 927], [-384, 927], [-927, 384], [-927, -384], [-384, -927], [384, -927], [927, -384]])
+    inner = polygon([[815, 337.6], [337.6, 815], [-337.6, 815], [-815, 337.6], [-815, -337.6], [-337.6, -815], [337.6, -815], [815, -337.6]])
+    outline = outer - inner
+  }
+  band_high = extrude(band_high_plan, 96)
+  band_high_edge = chamfer(edges(band_high.top, band_high.sides, convex) + edges(band_high.bottom, band_high.sides, convex), 10)
+  frame band_high_l_at = place(origin: [925, -255, seat - 830 + 48], z: [1, 0, 0])
+  sketch band_high_l_plan on band_high_l_at {
+    head = ngon(8, across: 64)
+  }
+  band_high_l = extrude(band_high_l_plan, 30, draft: 32 deg)
+  frame band_high_r_at = place(origin: [925, 255, seat - 830 + 48], z: [1, 0, 0])
+  sketch band_high_r_plan on band_high_r_at {
+    head = ngon(8, across: 64)
+  }
+  band_high_r = extrude(band_high_r_plan, 30, draft: 32 deg)
+  band_high_rivets = spin(band_high_l + band_high_r, count: 8, about: z)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

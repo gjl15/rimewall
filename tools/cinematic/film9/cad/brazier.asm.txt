@@ -1,0 +1,10 @@
+partdown 2
+assembly "Brazier tower" {
+  param seat: length = 4000 in 3150..4850 "Height to the bowl seat"
+  use stone = part("brazier_stone.part", seat: seat)
+  use iron = part("brazier_iron.part", seat: seat)
+  use glow = part("brazier_glow.part", seat: seat)
+  frame ground = place(origin: [0, 0, 0], z: [0, 0, 1])
+  joint iron_on = fixed(stone.base, iron.base, same_way: true)
+  joint glow_on = fixed(stone.base, glow.base, same_way: true)
+}

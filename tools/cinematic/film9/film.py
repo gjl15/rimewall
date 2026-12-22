@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from nodes import G, S, tree, material
-import men
+import men, cadset
 ap = argparse.ArgumentParser(); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('frames')
 ap.add_argument('--w', type=int, default=1280); ap.add_argument('--h', type=int, default=720); ap.add_argument('--spp', type=int, default=8); ap.add_argument('--threads', type=int, default=0); ap.add_argument('--png', action='store_true')
 A = ap.parse_args(); os.makedirs(A.out, exist_ok=True)
@@ -28,6 +28,7 @@ if A.threads: rd.threads_mode = 'FIXED'; rd.threads = A.threads
 rd.image_settings.file_format = 'OPEN_EXR'; rd.image_settings.color_depth = '16'; rd.image_settings.exr_codec = 'NONE'; sc.view_settings.view_transform = 'Raw'
 ST = load(os.path.join(A.data, 'static.bin')); SUN = zv(ST['sun']).normalized()
 SUNC = (1.814, 1.456, 1.098)
+CAD = os.path.join(A.data, 'cad'); HAS = {k: os.path.exists(os.path.join(CAD, f)) for k, f in (('fire', 'brazier3_glow.stl'), ('gate', 'gate_stone.stl'), ('ice', 'ice4_p9.stl'))}; print('3D Builds set', HAS); DOOR = (ST['portal']['c'][0], ST['portal']['c'][2] - .5)   # the 3D Builds set, if it is there
 
 # ---------------------------------------------------------------- the sky, and the air between (the page's own formulas)
 sky, g, (d,), out = tree('Sky', [('Dir', 'NodeSocketVector')], ('Color', 'NodeSocketColor'))
@@ -87,7 +88,7 @@ lie = g.smooth(.42, .74, nz + (T2 - .5) * .28 + (RB - .5) * .2); hi = g.smooth(7
 snow = (lie * hi).max(drift * lie); bed = g.smooth(-.5, -1.2, pz); col = g.mix(bed, col, (.10, .10, .10)); col = g.mix(snow, col, g.mix(T1g, (.80, .84, .92), (.90, .92, .96)))
 hgt = g.mix(snow, g.mix(rk, gl_ * .5 + T2g * .14, cl_ * 1.0 + RB * 1.1 + RBg * .3), T1 * .7 + T2 * .10 + .4)
 m_terr = done(g.bsdf(Base_Color=col, Roughness=g.mix(snow, .84 - gl_ * .25, .5), Normal=g.bump(hgt, .8, .30)), g.diff(g.attr('gi', out='Color')))
-t = ST['terr']; I = t['I'].reshape(-1, 3); V = zup(t['P']); x, y, z = V.T.astype('f8'); BW_, BD_ = ST['board']; low = np.stack([vfbm(x, -y, .05), vfbm(x + 40, -y, .11, 5, 3.3), (x > 0) & (x < BW_) & (y < 0) & (y > -BD_)], 1).astype('f4')
+t = ST['terr']; I = t['I'].reshape(-1, 3); V = zup(cadset.open_cliff(t['P'].reshape(-1, 3), DOOR) if HAS['gate'] else t['P']); x, y, z = V.T.astype('f8'); BW_, BD_ = ST['board']; low = np.stack([vfbm(x, -y, .05), vfbm(x + 40, -y, .11, 5, 3.3), (x > 0) & (x < BW_) & (y < 0) & (y > -BD_)], 1).astype('f4')
 sn = np.clip((z + low[:, 0] * 10 - 7) / 10, 0, 1)[:, None]; add('Terrain', mesh('Terrain', V, I, [m_terr], attrs={'low': ('POINT', 'FLOAT_VECTOR', low), 'gi': ('POINT', 'FLOAT_COLOR', np.concatenate([np.array([[.27, .25, .24]]) * (1 - sn) + np.array([[.84, .87, .94]]) * sn, np.ones((len(V), 1))], 1))}))
 
 g, done = material('Water', fogt); P = g.geo('Position'); tm = g.value('time'); px, py, pz = g.xyz(P); W1 = g.tile(TILE, g.vec(px + tm * 1.5, py + tm * .4, 0.0), .022); W2 = g.tile(TILE, g.vec(px - tm * .5, py + tm * .9, 0.0), .055)
@@ -109,7 +110,7 @@ def ice_mat():
     snowy = g.bsdf(Base_Color=(.80, .90, .97), Roughness=.42, Coat_Weight=.5, Coat_Roughness=.08, Normal=g.bump(n2 + crk, .5, .06)); glow = g.emit(g.mix(heat, (.07, .30, .62), (1.0, .26, .035)), (1.0 - edge) * .20 * (1.0 - white) + heat * (n * 2.2 + .15) + g.obj('build') * .8)
     return done(g.adds(g.mixs(white * .75, clear, snowy), glow), g.mixs(.38, g.shader('ShaderNodeBsdfTransparent', Color=(.86, .95, 1.0)), g.adds(g.diff((.72, .86, .95)), g.emit((.10, .30, .52), .10 + heat * .6))))
 m_stone, m_ice = stone('Stone'), ice_mat()
-MCODE = {0: 0, 1: 1, 2: 0, 3: 2, 4: 3, 5: 1}; PROP = [m_stone, m_glow, m_ice, m_iron]
+MCODE = {0: 0, 1: 1, 2: 0, 3: 2, 4: 3, 5: 2 if all(HAS.values()) else 1}; PROP = [m_stone, m_glow, m_ice, m_iron]
 def prop(name, P, C, bevel=.05, snow=1.0):
     V = zup(P); C = C.reshape(-1, 4); f, inv = weld(V); F = inv.reshape(-1, 3); ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F = F[ok]; cf = C[::3][ok]; mi = np.array([MCODE[int(round(x))] for x in cf[:, 3]])
     m = mesh(name, V[f], F, PROP, mi, False, {'Col': ('CORNER', 'FLOAT_COLOR', np.repeat(np.concatenate([cf[:, :3], np.ones((len(cf), 1), 'f4')], 1), 3, 0))}); o = add(name, m); o['snow'] = snow; o['heat'] = 0.0; o['build'] = 0.0
@@ -117,7 +118,16 @@ def prop(name, P, C, bevel=.05, snow=1.0):
         b = o.modifiers.new('B', 'BEVEL'); b.width = bevel; b.segments = 2; b.limit_method = 'ANGLE'; b.angle_limit = .5; b.harden_normals = False
         dg = bpy.context.evaluated_depsgraph_get(); m2 = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = m2; m2.polygons.foreach_set('use_smooth', np.ones(len(m2.polygons), bool)); m2.set_sharp_from_angle(angle=.75)
     return o
-add_static = prop('Props', ST['stat']['P'], ST['stat']['C'], .06)
+KP = np.repeat(cadset.keep(ST, DOOR, HAS['fire'], HAS['gate']), 3)
+add_static = prop('Props', ST['stat']['P'].reshape(-1, 3)[KP], ST['stat']['C'].reshape(-1, 4)[KP], .06)
+if any(HAS.values()):
+    g, done = material('Lava', fogt); P = g.geo('Position'); n = g.noise(P, 1.6, 4.0, .6, w=g.value('time') * .35); n2 = g.noise(P, 7.0, 3.0); ht = g.smooth(.30, .72, n) * .8 + n2 * .3
+    m_lava = done(g.emit(g.mix(ht, (.55, .035, .004), (1.0, .42, .07)), ht * 9.0 + .7), g.emit((1.0, .25, .04), 2.6))
+    g, done = material('Rune', fogt); P = g.geo('Position'); n = g.noise(P, .5, 3.0, w=g.value('time') * .5); m_rune = done(g.emit((.16, .62, 1.0), n * 5.0 + 1.5 + g.value('portal') * 2.0))
+    for m in (m_lava, m_rune): m.cycles.emission_sampling = 'NONE'      # they are small and everywhere: seen, but not sampled as lamps
+    SET = cadset.Set(CAD, mesh, add, dict(stone=m_stone, iron=m_iron, ice=m_ice, lava=m_lava, rune=m_rune), sc)
+    if HAS['fire']: cadset.braziers(SET, ST)
+    if HAS['gate']: cadset.gate(SET, DOOR)
 pole = prop('Pole', ST['pole']['P'], ST['pole']['C'], 0, .0)
 
 # pines: tiers of drooping boughs, snow on the shoulders
@@ -145,11 +155,11 @@ ti, tt = ST['trees']['I'].reshape(-1, 4), ST['trees']['T'].reshape(-1, 3); rng =
 for i, (x, y, z, s) in enumerate(ti): o = add('t', PM[i % 4]); k = s * (.9 + .25 * rng.random()); o.matrix_world = Matrix.Translation((x, -z, y - .2)) @ Matrix.Rotation(rng.random() * 6.28, 4, 'Z') @ Matrix.Diagonal((k, k, k * (.95 + .25 * rng.random()), 1)); o.color = (*(tt[i] * .75), 1)
 
 # the gate
-g, done = material('Portal', fogt); uv = g.attr('uv'); x, y, _ = g.xyz(uv); tm = g.value('time'); op = g.value('portal'); ys = y - .15; rr = g.math('SQRT', x * x + ys * ys); arch = g.math('GREATER_THAN', y, .15); edge = g.math('MULTIPLY', rr, arch) + x.abs() * (1.0 - arch); ang = g.math('ARCTAN2', ys, x)
+g, done = material('Portal', fogt); P = g.geo('Position'); px, _, pz = g.xyz(P); x = (px - DOOR[0]) / 6.0; y = (pz - 11.0) / 6.0 + .15; tm = g.value('time'); op = g.value('portal'); ys = y - .15; rr = g.math('SQRT', x * x + ys * ys); arch = g.math('GREATER_THAN', y, .15); edge = g.math('MULTIPLY', rr, arch) + x.abs() * (1.0 - arch); ang = g.math('ARCTAN2', ys, x)
 sw = g.noise(g.vec(g.math('COSINE', ang + rr * 2.5 - tm * .8) * rr * 2.0, g.math('SINE', ang + rr * 2.5 - tm * .8) * rr * 2.0, tm * .3), 1.4, 6.0, .6, 1.0)
 c = g.mul(g.mix(sw * sw * 1.8, (.02, .03, .10), (.15, .60, 1.2)), op * .22 + .7); c = g.cadd(c, g.mul(g.vec(.6, 1.4, 2.2), g.smooth(.78, 1.0, edge) * (op * .30 + 1.0))); c = g.cadd(c, g.mul(g.vec(1.4, 1.8, 2.4), (1.0 - rr.sat()) ** 3.0 * op * .22))
-ins = g.math('LESS_THAN', edge, 1.0) * g.math('GREATER_THAN', y, -1.0); m_portal = done(g.mixs(ins, g.shader('ShaderNodeBsdfTransparent'), g.emit(c, .55)))
-po = ST['portal']; V = zup(po['P']); add('Portal', mesh('Portal', V, np.arange(len(V)), [m_portal], None, False, {'uv': ('POINT', 'FLOAT_VECTOR', np.concatenate([po['UV'].reshape(-1, 2), np.zeros((len(V), 1), 'f4')], 1))}))
+ins = g.math('LESS_THAN', edge, 1.04); m_portal = done(g.mixs(ins, g.shader('ShaderNodeBsdfTransparent'), g.emit(c, .55)))
+po = ST['portal']; V = zup(po['P']); V[:, 2] = np.where(V[:, 2] > 1, 17.4, V[:, 2]); add('Portal', mesh('Portal', V, np.arange(len(V)), [m_portal], None, False))
 
 # ---------------------------------------------------------------- the dragons
 TOPO = topology(ST); BK = os.path.join(A.data, 'bake'); AUV = np.load(os.path.join(BK, 'uv.npy'))
@@ -190,12 +200,15 @@ NMEN = 72; Vn, Fn = men.VPER, len(men.FACES); MF = (men.FACES[None] + (np.arange
 fcol = np.concatenate([mm[:, :3], np.ones((Fn, 1), 'f4')], 1); MEN = add('Men', mesh('Men', Mv, MF, [m_men], None, True, {'Col': ('CORNER', 'FLOAT_COLOR', np.tile(np.repeat(fcol, 3, 0), (NMEN, 1))), 'rm': ('CORNER', 'FLOAT_VECTOR', np.tile(np.repeat(mm[:, 3:6], 3, 0), (NMEN, 1))), 'loc': ('POINT', 'FLOAT_VECTOR', np.concatenate([(men.LOC + k * 1.37) for k in range(NMEN)])), 'velocity': ('POINT', 'FLOAT_VECTOR', Mv)}))
 def put_men(P, Q):
     a, b = men.build(P), men.build(Q); k = min(len(a), len(b), NMEN); A_, B_ = np.full((NMEN, Vn, 3), -500., 'f4'), np.full((NMEN, Vn, 3), -500., 'f4'); A_[:k] = a[:k]; B_[:k] = b[:k]; put(MEN, zup(A_), zup(B_))
-g, done = material('Banner', fogt); uv = g.attr('uv'); u, v, _ = g.xyz(uv); n = g.noise(uv, 5.0, 5.0, .6); bn = g.value('burn'); th = bn * 1.35 - .12; k = n * .75 + (1.0 - u) * .2 + (1.0 - v) * .25 - th; wv = g.noise(uv, 90.0, 2.0); on = g.math('GREATER_THAN', bn, .001)
+g, done = material('Banner', fogt); uv = g.attr('cloth');   # not 'uv': Cycles keeps that name for a real uv map and reads zero
+u, v, _ = g.xyz(uv); n = g.noise(uv, 5.0, 5.0, .6); bn = g.value('burn'); th = bn * 1.35 - .12; k = n * .75 + (1.0 - u) * .2 + (1.0 - v) * .25 - th; wv = g.noise(uv, 90.0, 2.0); on = g.math('GREATER_THAN', bn, .001)
 c = g.mul(g.mix(g.smooth(.06, .03, (v - .5).abs()) * .0, (.78, .50, .12), (.4, .1, .05)), wv * .5 + .75); c = g.mix(g.smooth(.22, .0, k) * on, c, (.02, .015, .01)); body = g.mixs(.35, g.bsdf(Base_Color=c, Roughness=.85, Sheen_Weight=.3), g.shader('ShaderNodeBsdfTranslucent', Color=c))
 m_ban = done(g.mixs(g.math('GREATER_THAN', k, 0.0), g.shader('ShaderNodeBsdfTransparent'), g.adds(body, g.emit((1.0, .32, .05), g.smooth(.07, .0, k) * on * 14.0))))
-buv = ST['bannerUV'].reshape(-1, 2); BN = add('Banner', mesh('Banner', np.zeros((len(buv), 3)), ST['bannerI'].astype('i4'), [m_ban], None, True, {'uv': ('POINT', 'FLOAT_VECTOR', np.concatenate([buv, np.zeros((len(buv), 1), 'f4')], 1)), 'velocity': ('POINT', 'FLOAT_VECTOR', np.zeros((len(buv), 3)))})); sb = BN.modifiers.new('s', 'SUBSURF'); sb.render_levels = 2; sb.levels = 0
+buv = ST['bannerUV'].reshape(-1, 2); BN = add('Banner', mesh('Banner', np.zeros((len(buv), 3)), ST['bannerI'].astype('i4'), [m_ban], None, True, {'cloth': ('POINT', 'FLOAT_VECTOR', np.concatenate([buv, np.zeros((len(buv), 1), 'f4')], 1)), 'velocity': ('POINT', 'FLOAT_VECTOR', np.zeros((len(buv), 3)))})); sb = BN.modifiers.new('s', 'SUBSURF'); sb.render_levels = 2; sb.levels = 0
 POLE0 = None; ICEO = [None] * len(ST['ice']); ICEK = [None] * len(ST['ice'])
+ICET = [cadset.IceTower(SET, q, i, zup) for i, q in enumerate(ST['ice'])] if HAS['ice'] else []
 def put_ice(i, d):
+    if ICET: return ICET[i].pose(d, FNOW, zup)
     key = None if d is None else (round(d['build'], 5), round(float(d['heat']), 4), float(np.abs(d['Q']).sum()))
     if key == ICEK[i]: return
     ICEK[i] = key
@@ -205,12 +218,12 @@ def put_ice(i, d):
 # ---------------------------------------------------------------- lights: a real one in every brazier, and the loose fire of the fight
 def light(name, col, e, r): l = bpy.data.lights.new(name, 'POINT'); l.color = col; l.energy = e; l.shadow_soft_size = r; o = bpy.data.objects.new(name, l); sc.collection.objects.link(o); return o
 FIRE = ST['fire']; BRZ = []
-SP = ST['stat']['P'].reshape(-1, 3); CAPY = [float(SP[np.hypot(SP[:, 0] - f[0], SP[:, 2] - f[2]) < 1.7][:, 1].max()) for f in FIRE]
-g, done = material('Coals', fogt); P = g.geo('Position'); n = g.noise(P, 2.2, 4.0, .65, w=g.value('time') * .7); ck = g.voro(P, 2.4, 'DISTANCE_TO_EDGE'); ht = g.smooth(.30, .70, n) * (1.0 - g.smooth(.0, .22, ck) * .75); m_coal = done(g.adds(g.bsdf(Base_Color=(.02, .015, .012), Roughness=.9, Normal=g.bump(ck, .8, .1)), g.emit((1.0, .22, .03), ht * 5.0)), g.emit((1.0, .28, .05), 1.6))
+SP = ST['stat']['P'].reshape(-1, 3); CAPY = [f[1] + .1 for f in FIRE]
+g, done = material('Coals', fogt); P = g.geo('Position'); n = g.noise(P, 1.3, 4.0, .65, w=g.value('time') * .7); ck = g.voro(P, 4.6, 'DISTANCE_TO_EDGE'); ht = g.smooth(.30, .75, n) * ((1.0 - g.smooth(.0, .16, ck)) * .9 + .10); m_coal = done(g.adds(g.bsdf(Base_Color=(.022, .016, .013), Roughness=.9, Normal=g.bump(ck.min(.2), 1.0, .5)), g.emit(g.mix(ht, (.9, .06, .004), (1.0, .36, .06)), ht * 7.0)), g.emit((1.0, .28, .05), 1.6))
 def bowls():
     B = men.lathe([(-.05, .62), (.0, .95), (.12, 1.18), (.42, 1.34), (.46, 1.30), (.40, 1.20), (.20, 1.05)], 16); K = men.lathe([(.16, 1.12), (.34, .98), (.52, .66), (.62, .30), (.64, .04)], 14); r = np.random.default_rng(1); V, F, M = [], [], []; o = 0
     for (x, top, z, tier), y in zip(FIRE, CAPY):
-        for (v, f), m in ((B, 0), (K, 1)): V.append(v * (1.0 if m == 0 else 1 + r.uniform(-.12, .12, v.shape)) + np.array([x, y - .03, z])); F.append(f + o); M.append(np.full(len(f), m)); o += len(v)
+        for (v, f), m in (((K, 1),) if HAS['fire'] else ((B, 0), (K, 1))): V.append(v * (1.0 if m == 0 else 1 + r.uniform(-.12, .12, v.shape)) + np.array([x, y - (1.14 if HAS['fire'] else .03), z])); F.append(f + o); M.append(np.full(len(f), m)); o += len(v)
     V, F = np.concatenate(V), np.concatenate(F); add('Bowls', mesh('Bowls', zup(V), F, [m_iron, m_coal], np.concatenate(M), True, {'Col': ('POINT', 'FLOAT_COLOR', np.tile([.07, .068, .07, 1.0], (len(V), 1)))}))
 bowls()
 for i, (x, top, z, tier) in enumerate(FIRE): o = light(f'B{i}', (1.0, .43, .13), 0, .45); o.location = (x, -z, CAPY[i] + 1.7); BRZ.append(o)
@@ -252,7 +265,7 @@ def dial(**kw):
 print('scene', len(sc.objects), 'objects', flush=True)
 
 def frame(i):
-    global POLE0
+    global POLE0, FNOW; FNOW = i
     fr = load(os.path.join(A.data, f'{i:05d}.bin')); t = fr['t']; seen = set()
     dial(time=t, cloudt=t * .004, rift=fr['rift'], portal=fr['portal'], burn=fr['burn'])
     for d in fr['D']:

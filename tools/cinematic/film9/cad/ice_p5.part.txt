@@ -1,0 +1,18 @@
+partdown 2
+part "Main crystal" {
+  material "Ice" (density: 0.000917 g/mm3)
+  color "#8fd0f2"
+  made by cast
+  param k: count = 3 in 2..4 "Tower size"
+  let rise = 1400 + 850 * k
+  use shard_5a_file = part("shard_5a.part", k: k)
+  use shard_5b_file = part("shard_5b.part", k: k)
+  use shard_5c_file = part("shard_5c.part", k: k)
+  use shard_5d_file = part("shard_5d.part", k: k)
+  // Crystals grown into one another
+  shard_5a = import(shard_5a_file)
+  shard_5b = import(shard_5b_file)
+  shard_5c = import(shard_5c_file)
+  shard_5d = import(shard_5d_file)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

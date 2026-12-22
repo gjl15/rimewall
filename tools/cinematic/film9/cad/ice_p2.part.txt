@@ -1,0 +1,63 @@
+partdown 2
+part "Lower shaft" {
+  material "Granite" (density: 0.0027 g/mm3)
+  color "#8d93a0"
+  made by carve as "Stone masonry"
+  or made by cast, material "Concrete" (density: 0.0024 g/mm3)
+  param k: count = 3 in 2..4 "Tower size"
+  let rise = 1400 + 850 * k
+  let foot = 900
+  let tall = rise / 2
+  let course = tall / 3
+  // Heart behind the courses
+  sketch heart_plan on xy(foot) {
+    outline = polygon([[800, 461.9], [0, 923.8], [-800, 461.9], [-800, -461.9], [-0, -923.8], [800, -461.9]])
+  }
+  heart = extrude(heart_plan, tall)
+  // Course 1
+  sketch course_0_plan on xy(foot + course * 0 + 0) {
+    s0 = polygon([[733.3, 653.3], [0, 1076.7], [-159.6, 984.5], [-89.6, 552.8], [187.3, 527.7], [418.1, 372.5]])
+    s1 = polygon([[-188.8, 978.2], [-941.6, 543.6], [-941.6, 334.7], [-527.7, 187.5], [-365, 424.7], [-106.1, 549.9]])
+    s2 = polygon([[-921.3, 296.6], [-921.3, -531.9], [-841.1, -578.3], [-461.5, -317.3], [-554.1, -81.2], [-533.1, 171.6]])
+    s3 = polygon([[-830.6, -608.6], [-0, -1088.1], [134.9, -1010.3], [74.1, -555.1], [-219.6, -515.2], [-451.7, -331]])
+    s4 = polygon([[159.1, -968.7], [918.5, -530.3], [918.5, -310.6], [530.5, -179.4], [362.4, -427], [90.8, -552.6]])
+    s5 = polygon([[927.8, -282.7], [927.8, 535.7], [756.8, 634.4], [429.2, 359.8], [548.7, 111.8], [535.7, -163.2]])
+  }
+  course_0 = extrude(course_0_plan, course - 13)
+  course_0_edge = chamfer(edges(course_0.top, course_0.sides) + edges(course_0.bottom, course_0.sides) + edges(course_0.sides, vertical, convex), 20)
+  // Course 2
+  sketch course_1_plan on xy(foot + course * 1 + 13) {
+    s0 = polygon([[916, 65.8], [916, 528.9], [315, 875.9], [189.5, 527], [446.3, 338.3], [558.6, 40.1]])
+    s1 = polygon([[293.7, 901.7], [0, 1071.2], [-591.2, 729.9], [-352.5, 435.2], [-101.9, 550.7], [173.4, 532.5]])
+    s2 = polygon([[-612.1, 710.6], [-921.5, 532], [-921.5, -193.6], [-548, -115.2], [-530.5, 179.5], [-365.5, 424.3]])
+    s3 = polygon([[-911, -220.7], [-911, -526], [-314, -870.7], [-190, -526.8], [-416.9, -373.9], [-544.3, -131.8]])
+    s4 = polygon([[-294.2, -900.9], [-0, -1070.8], [628.9, -707.7], [372, -418.6], [114.2, -548.2], [-173.8, -532.3]])
+    s5 = polygon([[643.6, -681.3], [911.8, -526.4], [911.8, 37.5], [559.5, 23], [518.7, -211], [384.5, -407.1]])
+  }
+  course_1 = extrude(course_1_plan, course - 26)
+  course_1_edge = chamfer(edges(course_1.top, course_1.sides) + edges(course_1.bottom, course_1.sides) + edges(course_1.sides, vertical, convex), 20)
+  // Course 3
+  sketch course_2_plan on xy(foot + course * 2 + 13) {
+    s0 = polygon([[795, 574], [-50.2, 1004], [-28, 559.3], [242.4, 504.8], [454, 327.8]])
+    s1 = polygon([[-80.1, 983.4], [-891.7, 514.8], [-891.7, 382.9], [-514.6, 221], [-326.9, 454.7], [-45.5, 558.2]])
+    s2 = polygon([[-902.8, 354.7], [-902.8, -521.2], [-831.4, -562.4], [-463.8, -313.8], [-556.6, -61.6], [-521.2, 204.8]])
+    s3 = polygon([[-793.4, -573.6], [-0, -1031.6], [186.9, -923.7], [111.1, -548.9], [-203.9, -521.6], [-453.8, -328.1]])
+    s4 = polygon([[215.8, -918.3], [903.1, -521.4], [903.1, -300.1], [531.4, -176.6], [377.8, -413.4], [128.1, -545.2]])
+    s5 = polygon([[910.1, -271.6], [910.1, 525.5], [838.6, 566.8], [464, 313.6], [553.5, 84.9], [536.6, -160.1]])
+  }
+  course_2 = extrude(course_2_plan, course - 13)
+  course_2_edge = chamfer(edges(course_2.top, course_2.sides) + edges(course_2.bottom, course_2.sides) + edges(course_2.sides, vertical, convex), 20)
+  // Tall blind niche on every face, carved across both halves of the shaft
+  sketch niche_plan on yz(990) {
+    outline = polygon([[-215, foot + tall + 50], [-215, foot + course * 0.42], [-150, foot + course * 0.3], [150, foot + course * 0.3], [215, foot + course * 0.42], [215, foot + tall + 50]])
+  }
+  niche = cut(niche_plan, depth: 238)
+  niches = spin(niche, count: 6, about: z)
+  // Carved spine down the middle of each niche
+  sketch spine_plan on xy(foot + course * 0.3 - 20) {
+    outline = polygon([[650, -66], [752, -66], [842, 0], [752, 66], [650, 66]])
+  }
+  spine = extrude(spine_plan, foot + tall - (foot + course * 0.3 - 20))
+  spines = spin(spine, count: 6, about: z)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

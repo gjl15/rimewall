@@ -1,0 +1,13 @@
+partdown 2
+assembly "Gate" {
+  use jamb_r = part("gate_jamb_r.part")
+  use jamb_l = part("gate_jamb_l.part")
+  use arch = part("gate_arch.part")
+  use glow = part("gate_glow.part")
+  use ice = part("gate_ice.part")
+  frame ground = place(origin: [0, 0, 0], z: [0, 0, 1])
+  joint set_jamb_l = fixed(jamb_r.base, jamb_l.base, same_way: true)
+  joint set_arch = fixed(jamb_r.base, arch.base, same_way: true)
+  joint set_glow = fixed(jamb_r.base, glow.base, same_way: true)
+  joint set_ice = fixed(jamb_r.base, ice.base, same_way: true)
+}

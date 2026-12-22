@@ -1,0 +1,16 @@
+partdown 2
+part "Side crystal 2" {
+  material "Ice" (density: 0.000917 g/mm3)
+  color "#8fd0f2"
+  made by cast
+  param k: count = 3 in 2..4 "Tower size"
+  let rise = 1400 + 850 * k
+  use shard_7a_file = part("shard_7a.part", k: k)
+  use shard_7b_file = part("shard_7b.part", k: k)
+  use shard_7c_file = part("shard_7c.part", k: k)
+  // Crystals grown into one another
+  shard_7a = import(shard_7a_file)
+  shard_7b = import(shard_7b_file)
+  shard_7c = import(shard_7c_file)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
