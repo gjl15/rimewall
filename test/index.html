@@ -2282,7 +2282,7 @@ body:not(.mode-survival) #gm-missions { display:none !important; }
           <p id="mp-status" class="mp-status" aria-live="polite"></p>
         </div>
 
-        <div class="home-foot"><div class="version-pill">TEST BUILD · SURVIVAL MISSIONS 2026-12-19</div></div>
+        <div class="home-foot"><div class="version-pill">TEST BUILD · QUAKE SYNC 2026-12-21</div></div>
 
 
       </section>
@@ -2621,7 +2621,7 @@ const trio = (() => {
       ['Quicksand',65,27,2,6,'Slow and trap ground mobs. Delays takeoff. Quakes liquefy these pools.'],
       ['Sandstorm',125,6,.3,9,'Erodes air and ground. 15 hits ground a flier for 3 path cells.'],
       ['Seismic Eruption',275,270,3,6,'Launches mobs, opens vents along fissures and sends two delayed shocks.'],
-      ['Quake',500,350,5,50,'Waves stop at the river. Crossings amplify damage. Head-on arcs cancel and stun. Converge 3 or 4 waves for a larger burst.']
+      ['Quake',500,350,5,50,'Quakes on your bank fire together. Head-on waves cancel and stun at the midpoint. Crossings boost damage. Converge 3 or 4 waves for a larger burst. Waves stop at the river.']
     ],
     wood:[
       ['Thorn Tree',5,10,.95,3,'Thorns burst within 3 cells, then pierce 2 more. Strongest near the tree.'],
@@ -2897,8 +2897,9 @@ const trio = (() => {
       if(e.shape==='pool'){ctx.globalAlpha*=3;for(let i=1;i<4;i++){ctx.beginPath();ctx.ellipse(x,y,r*i/4,r*i/5,k+i,0,Math.PI*2);ctx.stroke()}}
     }
   }
+  const quakeBanks=new Map();
   let groups,cracks,pools,waves,contacts,jobs,locks,armed;
-  function reset(){groups=new Map();cracks=[];pools=[];waves=[];contacts=[];jobs=[];locks=new Map();armed=new Map()}
+  function reset(){quakeBanks.clear();groups=new Map();cracks=[];pools=[];waves=[];contacts=[];jobs=[];locks=new Map();armed=new Map()}
   reset();
   function group(t){
     const key=seat(t);
@@ -3018,10 +3019,8 @@ const trio = (() => {
         });
       }
       erupt(false);later(t,1,()=>erupt(true));later(t,2,()=>erupt(true));
-    }else{
-      launchQuake(t,a,d);
     }
-    if(!c.air&&c.hp>0&&t.tier!==1&&t.tier!==5)react(t,c,d);
+    if(!c.air&&c.hp>0&&t.tier!==1)react(t,c,d);
   }
   function terrain(dt){
     pools=pools.filter(p=>active(p.t)&&p.until>simTime&&p.t.tier===2);
@@ -3059,6 +3058,44 @@ const trio = (() => {
   const direction=(w,p)=>Math.atan2((p.y-w.a.y)*w.sign,p.x-w.a.x)/degree;
   const heading=(w,p)=>(Math.round(direction(w,p))+360)%360;
   const powerAt=(w,r)=>w.d*(r>=10?.5:r>=5?.75:1);
+  // Allied fronts interact on the same bank, including mirrored teammate towers.
+  // The bank clock sets the deadline. A tower's own countdown only animates recoil.
+  function queueQuake(t,dt){
+    const bank=quakeBankTop(t.r);
+    if(!quakeBanks.has(bank))quakeBanks.set(bank,{next:0,period:0,due:[]});
+    const q=quakeBanks.get(bank);
+    q.present=true;
+    t.cooldown=Math.max(0,t.cooldown-dt);
+    if(simTime+1e-7>=q.next)q.due.push(t);
+  }
+  function fireQuakes(){
+    for(const [bank,q] of quakeBanks){
+      if(!q.present){quakeBanks.delete(bank);continue}
+      q.present=false;
+      if(!q.due.length)continue;
+      // All towers see the same targets after the rest of the tower pass.
+      // Each wave keeps its hit. Divide total damage by total solo DPS to
+      // preserve the bank's raw DPS even with unequal levels or temporary buffs.
+      const shots=[];
+      let damage=0,dps=0;
+      for(const t of q.due){
+        const s=towerLiveStats(t),c=pickTarget(t,s);
+        if(!c)continue;
+        shots.push({t,s,c});
+        damage+=s.dmg;
+        dps+=s.dmg/s.soloCd;
+      }
+      q.due.length=0;
+      q.period=dps?damage/dps:0;
+      q.next=simTime+(q.period||.09);
+      for(const {t,s,c} of shots){
+        t.cooldown=q.period;
+        grantTowerXp(t,1);mpEmitShot(t,s,c);
+        launchQuake(t,center(t),s.dmg);
+        if(halfOfRow(t.r)===PLAYER_HALF)SFX.shot(t,false);
+      }
+    }
+  }
   function launchQuake(t,a,d){
     const radius=Math.hypot(COLS,ROWS/2),life=radius/quakeSpeed,bank=quakeBankTop(a.y);
     const art={kind:'trio',shape:'front',x:a.x,y:a.y,radius,life,until:simTime+life,
@@ -3541,6 +3578,7 @@ const trio = (() => {
     }
   }
   function attack(t,dt){
+    if(t.raceId==='earth'&&t.tier===5)return queueQuake(t,dt);
     t.cooldown-=dt;if(t.cooldown>0)return;
     const s=towerLiveStats(t),c=pickTarget(t,s);
     if(!c){t.cooldown=.09;return}
@@ -3570,6 +3608,10 @@ const trio = (() => {
       if(t.tier===4&&t.flourish)s.range+=2;
     }
     if(t.pollenUntil>simTime)s.cd/=1+(t.richPollen>simTime?1.5:1)*(t.raceId==='wood'?([0,5].includes(t.tier)?.15:0):.05);
+    if(s.special==='earthSkill5'){
+      s.soloCd=s.cd;
+      if(!underConstruction(t))s.cd=quakeBanks.get(quakeBankTop(t.r))?.period||s.cd;
+    }
     return s;
   }
   /* INSPECT TEXT (Gene, 2026-12-19: "I tried metal and had no idea what was going on"). Every number
@@ -3592,7 +3634,7 @@ const trio = (() => {
         'Drops sinking sand: 15% slow, 30% after 1s, 50% after 2s, trapped at 3s. Your pools now: '+pools.filter(mine).length+'. A quake turns nearby pools liquid.',
         'Hits everything in range, fliers included. Each flier counts its hits: the 15th grounds it for 3 path cells, where every ground tower can hit it.',
         'Erupts under its target and at vents along your cracks within 2 cells of it, then echoes twice.',
-        'Sends a front across your half to the river. You own '+own(5)+' '+name(5)+(own(5)===1?'':'s')+(own(5)>1?': fronts that cross add damage and stun.':': with two or more, fronts that cross add damage and stun.')
+        'You own '+own(5)+' '+name(5)+(own(5)===1?'':'s')+'. Allied Quakes fire together. Place two directly across a lane to stun creeps halfway between them. Waves stop at the river.'
       ][t.tier]+'</p>';
     }
     if(t.raceId!=='metal')return '';
@@ -3628,7 +3670,7 @@ const trio = (() => {
     if(c.pollinated>simTime)bits.push('pollinated');
     return bits.length?'<br><span style="color:#cfe8a0">'+bits.join(' · ')+'</span>':'';
   }
-  return {defs,art,attack,tick,reset,stats,info,afterDamage,death,walk,sand,grow,draw,readout,tuning};
+  return {defs,art,attack,fireQuakes,tick,reset,stats,info,afterDamage,death,walk,sand,grow,draw,readout,tuning};
 })();
 
 /* Six towers per race (Earth has five); each line ends on its own tower.
@@ -14312,6 +14354,7 @@ function simulate(dt) {
     const fired = (tower.cooldown || 0) > cd0 + .13 || projectiles.length > n0, ray = tower.beamAt === simTime;
     if ((fired || ray) && halfOfRow(tower.r) === PLAYER_HALF) SFX.shot(tower, ray && !fired);
   });
+  trio.fireQuakes();
   for (let i = projectiles.length - 1; i >= 0; i -= 1) if (!updateProjectile(projectiles[i], dt)) projectiles.splice(i, 1);
   if (projectiles.length > 360) projectiles.splice(0, projectiles.length - 360);   // endless perf cap
   trimCombatEffects();
@@ -22896,8 +22939,12 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-19-survival-missions';
+const RELEASE_TAG = '2026-12-21-quake-sync';
 const RELEASE_NOTES = [
+  { date:'2026-12-21', title:'Earth · Quakes fire together', items:[
+    'Allied Quakes on the same bank share a cooldown. New towers join the next volley. Attack speed upgrades shorten the shared cooldown.',
+    'Place two Quakes directly opposite each other at equal distances from a path cell. Their waves collide on that cell.'
+  ]},
   { date:'2026-12-19', title:'Survival · Wave rewards and missions', items:[
     'Each clear adds 10 gold every 10 seconds for the rest of the run. You also get 10 gold plus twice the wave number immediately, scaled by grade. Regular wave pay stays.',
     'Set your goals in Lobby → Missions. Check Game menu → Missions during play. Earn one star per goal. Shrine upgrades now earn 0.125 lumber every 10 seconds each.'
@@ -24275,6 +24322,7 @@ const ELEMENT_GUIDE = {
       [T(3), `Hits every creep within ${guideNum(TOWERS.earth[3].range)} cells, air and ground, every ${guideNum(TOWERS.earth[3].cd)}s. Ground creeps are slowed ${E.stormSlow}%. Each flier counts its hits: the ${E.stormHits}th grounds it, and it must walk ${E.stormWalk} path cells before it can take off again. While it is down, every ground-only tower can hit it, Earth's included. After that the flier cannot be counted again for 3 to 7s.`],
       [T(4), `Erupts under its target: full damage within 2 cells, launching them (a 1s stun). It also erupts at up to ${E.ventMax} vents along your own cracks that pass within 2 cells (${guidePct(E.ventMult)}, 1 cell wide), turns any Quicksand pool within 4 cells to mud (${guidePct(E.mud)} burst, and the pool liquefies), then echoes twice, 1s and 2s later, for ${guidePct(E.echo)} and a ${E.echoSlow}% slow.`],
       [`${T(5)} fronts`, `A ${T(5)} sends a ring out across your whole half at ${E.frontSpeed} cells a second; it stops at the river. Each ground creep it passes takes full damage nearby, 75% beyond ${E.frontFar[0]} cells and 50% beyond ${E.frontFar[1]}.<br><b>With two or more ${T(5)}s</b> the fronts meet. A creep hit by two fronts at the same moment takes a crossing bonus of ${guidePct(E.cross[0])} to ${guidePct(E.cross[2])} of both fronts' damage (wider angles pay more), and fronts that meet nearly head-on stun it for up to ${E.crossStun}s. Where two fronts collide head-on they cancel each other past that point, and the collision bursts; three or four fronts meeting make a SEISMIC CONVERGENCE (up to ${E.convStun}s stun).`],
+      ['Timing a collision', 'Quakes on your bank fire together when they have a ground target in range. New towers join the next volley. Each tower keeps its damage and contributes its attack speed to the shared cooldown. Place two directly opposite each other and their waves collide at the midpoint.'],
       ['Who it moves', 'Bosses and fliers are never shoved or stunned by Earth. Every Earth hit marks the creep for reactions, the cracks and Quake fronts included.'],
     ],
     tips:[

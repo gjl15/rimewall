@@ -9,6 +9,12 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 21, 2026 — Earth Quakes fire together
+
+- Allied Quakes on each riverbank share a cooldown. A newly built or upgraded Quake joins the next volley. Only towers with a ground target in range fire and earn an attack credit.
+- Put two Quakes opposite each other across a lane to place their head-on stun at the midpoint. A third or fourth tower the same distance from that point can join the burst.
+- The shared interval is total volley damage divided by the sum of the firing towers’ individual damage per second. Inspect shows the shared rate. Wave speed, damage per wave, crossing bonuses, stun times and river boundaries are unchanged.
+
 ## December 20, 2026 — Fixes from Abdy's compendium review (Claude)
 
 Abdy's compendium had these right and the game had them wrong. Each was checked against the code first.
