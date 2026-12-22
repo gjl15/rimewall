@@ -13,7 +13,15 @@ const inPage = (CADSET) => {
     `in vec2 vUV; in vec4 vC; in float vK; in float vB; out vec4 o; uniform highp sampler2D uDepth; uniform vec2 uRes; uniform vec2 uNF; float lin(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
     void main(){ float r=length(vUV); if(r>1.)discard; float sd=lin(texture(uDepth,gl_FragCoord.xy/uRes).r), fd=lin(gl_FragCoord.z); float soft=clamp((sd-fd)/1.8,0.,1.); soft*=soft*smoothstep(1.5,7.,fd); if(soft<=0.)discard;
       if(vK>=1.){ vec2 q=vUV*1.5+fract(vK)*37.; float n=fbm(q+fbm(q*1.7+uTime*.35)*.9); float a=smoothstep(1.,0.1,r+(0.5-n)*1.25); float n2=fbm(q+vec2(.22,-.22)); float lit=clamp(.55+(n-n2)*3.2+vUV.y*.25,.12,1.25); a*=vC.a*soft; o=vec4(vC.rgb*(vec3(.36,.42,.55)+vec3(1.05,.82,.6)*lit)*a,a); }
+      else if(vK<0.){ vec2 q=vUV*1.15+fract(vK*7.3)*53.; float n=fbm(q*1.3+fbm(q*2.1-uTime*1.6)*1.3); float a=smoothstep(1.,.05,r+(.5-n)*1.5); a*=a*vC.a*mix(1.,soft,.8); o=vec4(vC.rgb*a*(.35+1.5*n*n*2.),0.); }      // the breath: torn, not round
       else { float a=exp(-r*r*4.5)*soft*vC.a; o=vec4(vC.rgb*a,0.); } }`, ['aQ','aI','aC','aK']);
+  // the Siege Drake's breath, from the back of the throat, over the tongue, to what it burns, where it splashes and climbs
+  const jet = (t) => { for (const b of BREATH) { if (t < b.t0 || t > b.t1 + .75) continue; const aim = b.aim(), R = 300, T = .36;
+    for (let i = Math.max(0, Math.floor((t - .75 - b.t0) * R)); i <= Math.floor((Math.min(t, b.t1) - b.t0) * R); i++) { const tb = b.t0 + i / R, a = t - tb; if (a < 0 || a > .75) continue;
+      const F = stateOf(SIEGE, tb).F, tip = mouthAt(tb), p0 = V.add(tip, V.add(V.mul(F, -2.5), [0, -.15, 0])), p1 = V.add(tip, V.mul(F, 2.2)), j = rnd3(i * 1.37 + b.t0), h = hash1(i * 2.9), pow = smooth(b.t0, b.t0 + .25, tb) * (1 - .6 * smooth(b.t1 - .3, b.t1, tb)), u = Math.min(1, a / T), v = 1 - u;
+      let p = [0,1,2].map((k) => v*v*p0[k] + 2*u*v*p1[k] + u*u*aim[k] + j[k] * (.10 + .95 * u * u)), size = (.42 + 1.15 * u) * (.75 + .5 * h);
+      if (a > T) { const o = a - T; p = V.add(p, [j[0] * o * 9, o * (4 + 7 * h) + Math.abs(j[1]) * o * 3, j[2] * o * 9]); size += o * 3.2; }
+      const f = a / .75, hot = Math.max(0, 1 - f * 1.5); JET(p, size, [2.2 + 3.4 * hot, .42 + 2.3 * hot * hot, .04 + .85 * hot * hot * hot], .30 * pow * Math.min(1, a * 25) * (1 - f) , -.01 - .98 * h); } } };
   // one flame per brazier: a tongue of rising noise on a camera-facing card
   const flame = program(`in vec2 aQ; in vec4 aI; in vec2 aS; uniform mat4 uVP; uniform vec3 uR; uniform vec3 uF; uniform vec3 uLens; out vec2 vUV; out vec2 vS; out float vB; out float vZ;
     void main(){ float z=dot(aI.xyz-uCam,uF); float coc=min(uLens.x*abs(z-uLens.y)/uLens.y,z*.06); vB=coc; vS=aS; vec2 half_=vec2(1.55,2.05)*aI.w; vec2 e=half_+coc; vUV=aQ*e/half_; vec3 up=normalize(mix(vec3(0,1,0),cross(uR,uF),.35)); vec3 wp=aI.xyz+uR*aQ.x*e.x+up*(aQ.y*e.y+half_.y*.80); vZ=z; gl_Position=uVP*vec4(wp,1.); }`,
@@ -38,11 +46,12 @@ const inPage = (CADSET) => {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, BT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, W, Hh, 0, gl.RGBA, gl.HALF_FLOAT, d); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); };
   // no particle glow where a real flame now stands
   const E0 = FXB.emit, near = (p) => { for (let i = 0; i < FIRE_T.length; i++) { const q = FIRE_T[i]; if (Math.abs(p[0] - q.x) < .62 && Math.abs(p[2] - q.z) < .62 && p[1] > q.top - 1 && p[1] < q.top + 2.4) return true; } return false; };
+  const JET = (p, s, c, a, k) => E0(p, s, c[0], c[1], c[2], a, k);
   FXB.emit = (p, s, r, g, b, a, k) => { if (!k && r > g && s <= 2.4 && near(p)) return; E0(p, s, r, g, b, a, k); };
   const depthOnly = { p:PROG.depth.p, u:PROG.depth.u };
   window.renderSub = function (t, jit, weight, first) {
     const cam = camAt(t), states = CAST.map((c) => stateOf(c, t)).filter((s) => s.visible), fx = fxFrame(t, cam.eye, states); if (fx.shake > 0.01 && t < OUTRO) cam.eye = V.add(cam.eye, V.mul(rnd3(Math.floor(t * 60)), fx.shake));
-    const fwd = V.norm(V.sub(cam.at, cam.eye)), view = lookAt(cam.eye, cam.at, [0,1,0]), proj = perspective(cam.fov * Math.PI / 180, W / Hh, NEAR, FAR), vp = mat4mul(proj, view), right = [view[0], view[4], view[8]], upv = [view[1], view[5], view[9]];
+    jet(t); const fwd = V.norm(V.sub(cam.at, cam.eye)), view = lookAt(cam.eye, cam.at, [0,1,0]), proj = perspective(cam.fov * Math.PI / 180, W / Hh, NEAR, FAR), vp = mat4mul(proj, view), right = [view[0], view[4], view[8]], upv = [view[1], view[5], view[9]];
     for (const s of states) s.c.mesh.update(s.pose); const poleM = poleMatrix(t); BANNER.update(t, poleM); MARCH.update(t);
     gl.bindFramebuffer(gl.FRAMEBUFFER, FB.fScene); gl.viewport(0, 0, W, Hh); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.colorMask(false, false, false, false); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.clear(gl.DEPTH_BUFFER_BIT);
     const u = depthOnly.u; gl.useProgram(depthOnly.p); gl.uniformMatrix4fv(u.uLVP, false, vp); gl.uniformMatrix4fv(u.uM, false, IDENT);

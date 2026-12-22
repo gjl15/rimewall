@@ -228,6 +228,7 @@ def bowls():
 bowls()
 for i, (x, top, z, tier) in enumerate(FIRE): o = light(f'B{i}', (1.0, .43, .13), 0, .45); o.location = (x, -z, CAPY[i] + 1.7); BRZ.append(o)
 DYN = [light(f'X{i}', (1, 1, 1), 0, .6) for i in range(20)]; PORT = light('Port', (.25, .62, 1.0), 0, 2.0); PORT.location = zv(ST['portal']['c']) + Vector((0, -2.5, 0))
+BRE = light('Breath', (1.0, .40, .10), 0, 1.3)
 BXZ = np.array([[f[0], f[1], f[2]] for f in FIRE], 'f4')
 def lights(fr, i):
     t = fr['t']
@@ -244,6 +245,9 @@ def lights(fr, i):
         if k < len(L) and L[k][1].max() > .15: p, e = L[k]; o.location = zv(p); o.data.color = tuple((e / e.max()).tolist()); o.data.energy = float(min(e.max() * 34, 3600)); o.hide_render = False
         else: o.hide_render = True
     PORT.data.energy = 900 + 900 * fr['portal']
+    pl = fr['pl']; w = float(pl['w']) if pl and 36.3 < t < 42.75 else 0.0      # what the breath lights: the page's own cue, a little above the fire
+    BRE.hide_render = w < .01
+    if w >= .01: x, y, z = pl['p']; BRE.location = (x + (2.8 if t > 39 else 0), -z, y + 1.6 + (1.2 if t > 39 else 0)); BRE.data.energy = 5200 * w * (1 + .10 * np.sin(t * 23) + .07 * np.sin(t * 37.1))
 
 cam = bpy.data.cameras.new('Cam'); co = bpy.data.objects.new('Cam', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 24; cam.clip_start = .2; cam.clip_end = 6000; cam.dof.use_dof = True
 def look(c): e, a = zv(c['eye']), zv(c['at']); return Matrix.Translation(e) @ (e - a).to_track_quat('Z', 'Y').to_matrix().to_4x4()
