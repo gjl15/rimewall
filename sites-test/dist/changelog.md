@@ -1,3 +1,9 @@
+## 2026-12-21 — Quake Sync 67
+
+- Completed Quakes on the same riverbank fire together when they have a ground target in range. New towers join the next volley. Each side has its own cooldown.
+- Put two Quakes directly opposite each other across a lane to center their collision on the path. Equally spaced third and fourth waves can join the burst.
+- Each wave keeps its damage. Divide the volley’s total damage by the sum of the firing towers’ individual DPS to get the shared interval. Inspect shows that interval. Wave speed, river limits, stuns and collision bonuses are unchanged.
+
 ## 2026-12-18 — Roster Wars missions 66
 
 - Choose Missions before starting to edit the six opening goals, add more, or change a deadline. In multiplayer the host sets the goals. Changing them resets Ready.

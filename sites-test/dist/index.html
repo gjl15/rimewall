@@ -1944,7 +1944,7 @@ body.mode-roster .resource.wood-income em { font-variant-numeric:tabular-nums; }
             <div class="wordmark-row"><svg class="crest-mark" viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="crestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset="1" stop-color="#4aa3e0"/></linearGradient></defs><path d="M24 2 L42 11 V26 C42 37 34 44 24 46 C14 44 6 37 6 26 V11 Z" fill="#0d1f3a" stroke="url(#crestG)" stroke-width="2"/><g stroke="url(#crestG)" stroke-width="2.4" stroke-linecap="round"><path d="M24 12 V34 M14.5 18 L33.5 28 M33.5 18 L14.5 28"/></g><g stroke="#eafcff" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M24 15 l-2.4 2.6 M24 15 l2.4 2.6 M24 31 l-2.4 -2.6 M24 31 l2.4 -2.6"/></g></svg><h1>Rime<span>wall</span></h1></div>
             <p class="lede">Choose your element. Build the maze. Break theirs.</p>
           </div>
-          <div class="version-pill">MISSIONS 66</div>
+          <div class="version-pill">QUAKE SYNC 67</div>
         </div>
 
         <div class="selection-bar setup-bar">
@@ -2278,7 +2278,7 @@ const trio = (() => {
       ['Quicksand',65,27,2,6,'Slow and trap ground mobs. Delays takeoff. Quakes liquefy these pools.'],
       ['Sandstorm',125,6,.3,9,'Erodes air and ground. 15 hits ground a flier for 3 path cells.'],
       ['Seismic Eruption',275,270,3,6,'Launches mobs, opens vents along fissures and sends two delayed shocks.'],
-      ['Quake',500,350,5,50,'Waves stop at the river. Crossings amplify damage. Head-on arcs cancel and stun. Converge 3 or 4 waves for a larger burst.']
+      ['Quake',500,350,5,50,'Quakes on your bank fire together. Head-on waves cancel and stun at the midpoint. Crossings boost damage. Converge 3 or 4 waves for a larger burst. Waves stop at the river.']
     ],
     wood:[
       ['Thorn Tree',5,10,.95,3,'Thorns burst within 3 cells, then pierce 2 more. Strongest near the tree.'],
@@ -2532,8 +2532,9 @@ const trio = (() => {
       if(e.shape==='pool'){ctx.globalAlpha*=3;for(let i=1;i<4;i++){ctx.beginPath();ctx.ellipse(x,y,r*i/4,r*i/5,k+i,0,Math.PI*2);ctx.stroke()}}
     }
   }
+  const quakeBanks=new Map();
   let groups,cracks,pools,waves,contacts,jobs,locks,armed;
-  function reset(){groups=new Map();cracks=[];pools=[];waves=[];contacts=[];jobs=[];locks=new Map();armed=new Map()}
+  function reset(){quakeBanks.clear();groups=new Map();cracks=[];pools=[];waves=[];contacts=[];jobs=[];locks=new Map();armed=new Map()}
   reset();
   function group(t){
     const key=seat(t);
@@ -2653,10 +2654,8 @@ const trio = (() => {
         });
       }
       erupt(false);later(t,1,()=>erupt(true));later(t,2,()=>erupt(true));
-    }else{
-      launchQuake(t,a,d);
     }
-    if(!c.air&&c.hp>0&&t.tier!==1&&t.tier!==5)resolveElementHit(c,t,s,{tremor:t.tier===0});
+    if(!c.air&&c.hp>0&&t.tier!==1)resolveElementHit(c,t,s,{tremor:t.tier===0});
   }
   function terrain(dt){
     pools=pools.filter(p=>active(p.t)&&p.until>simTime&&p.t.tier===2);
@@ -2695,6 +2694,38 @@ const trio = (() => {
   const direction=(w,p)=>Math.atan2((p.y-w.a.y)*w.sign,p.x-w.a.x)/degree;
   const heading=(w,p)=>(Math.round(direction(w,p))+360)%360;
   const powerAt=(w,r)=>w.d*(r>=10?.5:r>=5?.75:1);
+  // A bank shares one clock, just as its waves share one collision field.
+  // New builds join the next volley without moving an existing deadline.
+  function queueQuake(t,s){
+    const bank=quakeBankTop(t.r);
+    if(!quakeBanks.has(bank))quakeBanks.set(bank,{next:0,due:new Map()});
+    const q=quakeBanks.get(bank);
+    q.present=true;
+    if(simTime+1e-7>=q.next)q.due.set(t,s);
+    else t.quakePeriod=q.period;
+  }
+  function fireQuakes(){
+    for(const [bank,q] of quakeBanks){
+      if(!q.present){quakeBanks.delete(bank);continue}
+      q.present=false;
+      if(!q.due.size)continue;
+      // Check every target against the same board, after other towers act.
+      // Preserve each wave's damage and the group's combined raw DPS.
+      let damage=0,dps=0;
+      for(const [t,s] of q.due){
+        if(!pickTarget(t,s)){q.due.delete(t);t.quakePeriod=0;continue}
+        damage+=s.dmg;
+        dps+=s.dmg/(s.soloCd??s.cd);
+      }
+      q.period=dps?damage/dps:0;
+      q.next=simTime+(q.period||.09);
+      for(const [t,s] of q.due){
+        t.quakePeriod=q.period;
+        launchQuake(t,center(t),s.dmg);
+      }
+      q.due.clear();
+    }
+  }
   function launchQuake(t,a,d){
     const radius=Math.hypot(COLS,ROWS/2),life=radius/quakeSpeed,bank=quakeBankTop(a.y);
     const art={kind:'trio',shape:'front',x:a.x,y:a.y,radius,life,until:simTime+life,
@@ -3178,6 +3209,7 @@ const trio = (() => {
     }
   }
   function attack(t,s,dt){
+    if(s.special==='earthSkill5')return queueQuake(t,s);
     t.cooldown-=dt;if(t.cooldown>0)return;
     const c=pickTarget(t,s);
     if(!c){t.cooldown=.09;return}
@@ -3206,6 +3238,9 @@ const trio = (() => {
       if(t.tier===4&&t.flourish)s.range+=2;
     }
     if(t.pollenUntil>simTime)s.cd/=1+(t.richPollen>simTime?1.5:1)*(t.raceId==='wood'?([0,5].includes(t.tier)?.15:0):.05);
+    // Show the actual volley rate on both clients. Keep this tower's own
+    // upgraded rate for calculating the next volley, never feed back the mean.
+    if(s.special==='earthSkill5'&&t.quakePeriod){s.soloCd=s.cd;s.cd=t.quakePeriod}
     return s;
   }
   function info(t,button){
@@ -3221,7 +3256,7 @@ const trio = (() => {
     });
     return html;
   }
-  return {defs,art,attack,tick,reset,stats,info,afterDamage,death,walk,sand,grow,draw};
+  return {defs,art,attack,fireQuakes,tick,reset,stats,info,afterDamage,death,walk,sand,grow,draw};
 })();
 
 const TOWERS = {
@@ -10136,6 +10171,7 @@ function simulate(dt) {
   creeps.forEach((creep) => mpWithEffectSeat(mp.active?mpCreepSeatKey(creep):null,()=>updateCreep(creep, dt)));
   for (let i = creeps.length - 1; i >= 0; i -= 1) if (creeps[i].hp <= 0) creeps.splice(i, 1);
   towers.forEach((tower) => mpWithEffectSeat(mp.active?mpTowerSeatKey(tower):null,()=>updateTower(tower, dt)));
+  trio.fireQuakes();
   for (let i = projectiles.length - 1; i >= 0; i -= 1) {
     const projectile=projectiles[i];
     if(!mpWithEffectSeat(mp.active?mpTowerSeatKey(projectile.tower):null,()=>updateProjectile(projectile,dt)))projectiles.splice(i,1);
@@ -16589,7 +16625,7 @@ function mpOnMessage(msg) {
   mp.lastRecv = performance.now(); if (mp.dropped) { mp.dropped = false; showToast('<b>🔌 Opponent reconnected</b>'); }
   if (msg.ts && Date.now() - msg.ts > 90000) return;   // ignore a stale RETAINED beacon left on the broker by an old room
   if (msg.t === 'hello' && mp.role === 'host') {
-    if(mp.sharedRequested&&(msg.arena!==ARENA_PROTOCOL||msg.build!==RELEASE_TAG))return mpStatus('Both players must refresh to ROSTER WARS · MISSIONS 66 before joining.');
+    if(mp.sharedRequested&&(msg.arena!==ARENA_PROTOCOL||msg.build!==RELEASE_TAG))return mpStatus('Both players must refresh to ROSTER WARS · QUAKE SYNC 67 before joining.');
     if (mp.started) return;   // repeated knocks are fine; answer again until the match starts
     mp.oppName = cleanName(msg.name); mp.oppRace = msg.race;
     /* Seat the new arrival. Default is the host's OWN side if it has room —
@@ -16619,7 +16655,7 @@ function mpOnMessage(msg) {
     if (!mp.helloTimer || true) mpStartHelloLoop();   // keep re-offering config+ready until both start
     mpMaybeStart();
   } else if (msg.t === 'config' && mp.role === 'guest') {
-    if(mp.sharedRequested&&(msg.arena!==ARENA_PROTOCOL||msg.build!==RELEASE_TAG))return mpStatus('The host needs to refresh to ROSTER WARS · MISSIONS 66 and create a new room.');
+    if(mp.sharedRequested&&(msg.arena!==ARENA_PROTOCOL||msg.build!==RELEASE_TAG))return mpStatus('The host needs to refresh to ROSTER WARS · QUAKE SYNC 67 and create a new room.');
     mp.hostSid = msg.__from || msg.sid;
     window.clearInterval(mp.helloTimer);
     mp.oppName = cleanName(msg.name); mp.oppRace = msg.race; mp.config = { mode:msg.mode, lives:clampLives(msg.lives) };
@@ -17702,8 +17738,12 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-18-roster-missions';
+const RELEASE_TAG = '2026-12-21-quake-sync';
 const RELEASE_NOTES = [
+  { date:'2026-12-21', title:'Quakes fire together', items:[
+    'Allied Quakes on the same bank launch together. New towers join the next volley. Speed upgrades shorten the shared cooldown.',
+    'Place two Quakes on opposite sides of a lane, the same distance from the path. Their waves meet halfway every time.'
+  ]},
   { date:'2026-12-18', title:'Roster Wars missions', items:[
     'Choose Missions before starting to set tower, income, reserve and Shrine goals. In multiplayer the host sets the targets.',
     'Open Roster during a match to track your stars. Hold reserves through the wave clear. Income and completed towers count immediately.'
