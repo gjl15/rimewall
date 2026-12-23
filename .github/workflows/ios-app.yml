@@ -13,7 +13,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel]      # Apple-silicon machines are often short: the older ones usually start sooner
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +34,7 @@ jobs:
         working-directory: ios-app/ios/App
         run: |
           set -o pipefail
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"
           xcodebuild -version
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build \
@@ -48,6 +53,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-simulator
+          name: ios-simulator-${{ matrix.os }}
           path: shots
           retention-days: 7

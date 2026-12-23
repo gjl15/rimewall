@@ -1,4 +1,7 @@
-"""The dragon hides, as procedural maths in the bind pose. bake.py turns them into 4K maps once; film.py reads the maps."""
+"""The dragon hides, as procedural maths in the bind pose. bake.py turns them into 4K maps once; film.py reads the maps.
+POLISH=1 bakes the close-up hide: smaller scales, smallest on the head, each a smooth pillow that can hold a reflection."""
+import os
+POLISH = os.environ.get('POLISH') == '1'
 def coords(g):
     R = g.attr('rest'); return R, g.xyz(R)
 def skin(g):
@@ -6,8 +9,11 @@ def skin(g):
     wob = g.vm('SUBTRACT', g.noise(R, .55, 2.0, color=True), (.5, .5, .5)); W = g.vm('ADD', R, g.scale(wob, .8)); wx, wy, wz = g.xyz(W); LW = g.vec(wx, wy, wz * .62)   # scales longer than they are wide, along the body
     m1 = g.noise(R, .42, 4.0); m2 = g.noise(R, 1.6, 5.0, .6); fm = g.smooth(.2, .8, fin + (m1 - .5) * .6); dors, flank, belly = g.objc('dorsal'), g.objc('flank'), g.objc('belly')
     col = g.mix(g.smooth(.40, .56, zone), g.mix(g.smooth(.08, .5, zone + (m2 - .5) * .25), dors, flank), g.mix(g.smooth(.62, .86, zone), flank, belly)); col = g.mul(col, m1 * .7 + m2 * .55 + .42)
-    dome = lambda s: (1.0 - g.voro(LW, s, 'F1', .9) * 1.15).max(0.0); e1, e2 = g.voro(LW, 1.75, 'DISTANCE_TO_EDGE', .9), g.voro(LW, 3.9, 'DISTANCE_TO_EDGE', .9)
-    h1 = g.smooth(.0, .13, e1) * .55 + dome(1.75) * .55; h2 = g.smooth(.0, .15, e2) * .55 + dome(3.9) * .55; tone = g.xyz(g.voro(LW, 1.75, 'F1', .9, 'Color'))[0]
+    if POLISH: fm = g.smooth(.2, .8, fin + (m1 - .5) * .5 + g.smooth(9.0, 12.5, z)); s1, s2, pil = 2.7, 6.4, lambda e: 1.0 - (1.0 - g.math('DIVIDE', e, .30).sat()) ** 2.2
+    else: s1, s2 = 1.75, 3.9
+    dome = lambda s: (1.0 - g.voro(LW, s, 'F1', .9) * 1.15).max(0.0); e1, e2 = g.voro(LW, s1, 'DISTANCE_TO_EDGE', .9), g.voro(LW, s2, 'DISTANCE_TO_EDGE', .9)
+    h1 = g.smooth(.0, .13, e1) * .55 + dome(s1) * .55; h2 = g.smooth(.0, .15, e2) * .55 + dome(s2) * .55; tone = g.xyz(g.voro(LW, s1, 'F1', .9, 'Color'))[0]
+    if POLISH: h1, h2 = pil(e1) * .95 + tone * .10, pil(e2) * .60
     keel = g.noise(g.vec(wx * 5.0, wy * 5.0, wz * .9), 1.0, 3.0); micro = g.noise(R, 22.0, 3.0, .6); hs = g.mix(fm, h1 + keel * .16, h2); seam = 1.0 - g.smooth(.0, .055, g.mix(fm, e1, e2))
     pl = g.smooth(.66, .76, zone); pf = (uvx * 16.0).fract(); hp = g.smooth(.0, .10, pf) * (.75 + pf * .5) * g.smooth(1.0, .95, pf); H = g.mix(pl, hs, hp * 1.25 + m2 * .16); sm = g.mix(pl, seam, 1.0 - g.smooth(.0, .07, pf))
     col = g.mul(col, g.mix(pl, tone * .5 + .75, 1.0)); col = g.mix(sm * .72, col, g.mul(col, .22)); wrinkle = g.noise(g.vec(x * 1.2, y * 1.2, z * 4.5), 1.0, 4.0, .6)
@@ -16,6 +22,7 @@ def skin(g):
     for q, r in (((7.05, 1.5, 4.34), 1.3), ((13.02, 1.5, 6.01), 1.1), ((1.6, 1.5, 4.9), 1.6)): jm = g.smooth(r, .0, g.vm('DISTANCE', ax, q, out=1)) + jm
     under = g.smooth(.30, .72, zone) * g.smooth(-8.0, -1.0, z) * g.smooth(13.4, 11.2, z); area = (under + jm * .8).sat() * g.smooth(.34, .62, g.noise(R, .33, 3.0) + under * .24); wide = area * .042 + .003
     hot = (1.0 - g.math('DIVIDE', c1, wide * 1.6).sat()) ** 1.4 + (1.0 - g.math('DIVIDE', c2, wide * .7).sat()) ** 1.6 * .5; halo = (1.0 - g.math('DIVIDE', c1, wide * 7.0).sat()) ** 2.0
+    if POLISH: return col, ((g.mix(pl, h1 * (1.0 - fm) + h2 * fm, hp * 1.05) + micro * .012 + keel * .05) * .8).sat(), (hot * area + sm * pl * area * .25).sat(), (halo * area).sat()
     return col, ((H + micro * .07 + wrinkle * .22) * .6).sat(), (hot * area + sm * pl * area * .4).sat(), (halo * area).sat()
 def membrane(g):
     R, _ = coords(g); u, v, _ = g.xyz(g.attr('ruv')); pv = v.fract(); pan = v.floor(); a, b = g.objc('mem'), g.objc('mem2')

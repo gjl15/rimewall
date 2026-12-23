@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from nodes import G, S, tree, material
 import men, cadset
 ap = argparse.ArgumentParser(); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('frames')
-ap.add_argument('--w', type=int, default=1280); ap.add_argument('--h', type=int, default=720); ap.add_argument('--spp', type=int, default=8); ap.add_argument('--threads', type=int, default=0); ap.add_argument('--png', action='store_true'); ap.add_argument('--night', action='store_true')
+ap.add_argument('--w', type=int, default=1280); ap.add_argument('--h', type=int, default=720); ap.add_argument('--spp', type=int, default=8); ap.add_argument('--threads', type=int, default=0); ap.add_argument('--png', action='store_true'); ap.add_argument('--night', action='store_true'); ap.add_argument('--solo', default='')
 A = ap.parse_args(); os.makedirs(A.out, exist_ok=True)
 TEX = os.path.join(HERE, '../../../test/tex')
 from topo import load, weld, topology
@@ -20,7 +20,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; rd = sc.render; rd.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'
 cy.samples = A.spp; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .06; cy.adaptive_min_samples = 5
 cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; cy.denoising_prefilter = 'FAST'
-cy.max_bounces = 3; cy.diffuse_bounces = 1; cy.glossy_bounces = 1; cy.transmission_bounces = 3; cy.transparent_max_bounces = 4; cy.caustics_reflective = cy.caustics_refractive = False
+cy.max_bounces = 3 if not A.night else 4; cy.diffuse_bounces = 1; cy.glossy_bounces = 1; cy.transmission_bounces = 3; cy.transparent_max_bounces = 4; cy.caustics_reflective = cy.caustics_refractive = False
 cy.use_fast_gi = True; cy.fast_gi_method = 'REPLACE'; cy.ao_bounces_render = 1
 cy.sample_clamp_indirect = 4; cy.sample_clamp_direct = 30; cy.use_light_tree = True; cy.film_exposure = 1
 rd.resolution_x, rd.resolution_y, rd.resolution_percentage = A.w, A.h, 100; rd.fps = 30; rd.use_persistent_data = True; rd.use_motion_blur = True; rd.motion_blur_shutter = .5
@@ -175,10 +175,14 @@ def hides(name):
         sh = g.mixs(f, sh, g.bsdf(Base_Color=g.mix(fh, (.50, .74, .92), (.94, .97, 1.0)), Roughness=fh * .3 + .16, IOR=1.31, Coat_Weight=.6, Coat_Roughness=.12, Normal=g.bump(fh, .8, sc_ * .09)))
         if NT: sh = g.adds(sh, g.emit(g.mix(fh, (.05, .30, .62), (.22, .60, .95)), f * (fh * .42 + .12) * (1.0 - bu)))      # ice holds some light of its own, or firelight turns it to clay
         return g.adds(g.mixs(bu * .82, sh, g.diff((.012, .010, .009))), g.emit((1.0, .22, .03), bu * em * 5.0))
-    g, done, uv, c, (h, ht, ha), k = start('Skin'); sh = g.bsdf(Base_Color=c, Roughness=(.70 - h * .32).sat(), Coat_Weight=.22, Coat_Roughness=.28, Normal=g.bump(h, 1.0, k * .26)); sh = dress(g, sh, uv, k); sh = g.adds(sh, g.emit((1.0, .38, .08), g.obj('hit') * .25)); cheap = g.diff(lin(c8['flank']))
+    g, done, uv, c, (h, ht, ha), k = start('Skin')
+    if NT:                                 # by night, close: polished scales that hold the reflection of the big lamps (SOFT), as a lacquered chess piece does
+        sh = g.bsdf(Base_Color=g.mul(c, .55 if obs else .9), Roughness=(.46 - h * .20 if obs else .52 - h * .16).sat(), IOR=1.6, Coat_Weight=1.0 if obs else .55, Coat_Roughness=.10 if obs else .20, Coat_IOR=1.6, Normal=g.bump(h, 1.0, k * .20))
+    else: sh = g.bsdf(Base_Color=c, Roughness=(.70 - h * .32).sat(), Coat_Weight=.22, Coat_Roughness=.28, Normal=g.bump(h, 1.0, k * .26))
+    sh = sh; sh = dress(g, sh, uv, k); sh = g.adds(sh, g.emit((1.0, .38, .08), g.obj('hit') * .25)); cheap = g.diff(lin(c8['flank']))
     if obs:
         x, y, z = g.xyz(g.attr('rest')); pulse = g.noise(g.vec(x * .3, y * .3, z * .35 + g.value('time') * 1.1), 1.0, 2.0) * 1.1 + .45; heat = (ht * pulse).sat(); mol = g.obj('molten')
-        sh = g.adds(sh, g.emit(g.ramp(heat, [(0, (.10, .004, .0)), (.35, (1.0, .10, .008)), (.7, (1.0, .34, .04)), (1, (1.0, .72, .28))]), (heat * 7.0 + ha * .16) * mol)); cheap = g.adds(cheap, g.emit((1.0, .28, .04), ht * mol * 5.0))
+        sh = g.adds(sh, g.emit(g.ramp(heat, [(0, (.10, .004, .0)), (.35, (1.0, .10, .008)), (.7, (1.0, .34, .04)), (1, (1.0, .72, .28))]), (heat ** (1.7 if NT else 1.0) * (2.6 if NT else 7.0) + ha * (.05 if NT else .16)) * mol)); cheap = g.adds(cheap, g.emit((1.0, .28, .04), ht * mol * 5.0))
     out.append(done(sh, cheap))
     g, done, uv, c, m, k = start('Eye'); out.append(done(g.adds(g.bsdf(Base_Color=c, Roughness=.3, Coat_Weight=1.0, Coat_Roughness=.02), g.emit(c, m[1] * g.obj('glow'))), g.diff(c)))
     g, done, uv, c, (h, ve, mo), k = start('Membrane'); a, b = c8['mem'], c8['mem2']; nrm = g.bump(h, .9, k * .16); tc = g.mul(g.mix(ve, lin(np.array(a) * (3.4, 2.9, 2.3)), lin(b, .9)), mo * 1.2 + .35)
@@ -231,6 +235,8 @@ bowls()
 for i, (x, top, z, tier) in enumerate(FIRE): o = light(f'B{i}', (1.0, .43, .13), 0, .45); o.location = (x, -z, CAPY[i] + 1.7); BRZ.append(o)
 DYN = [light(f'X{i}', (1, 1, 1), 0, .6) for i in range(20)]; PORT = light('Port', (.25, .62, 1.0), 0, 2.0); PORT.location = zv(ST['portal']['c']) + Vector((0, -2.5, 0))
 BRE = light('Breath', (1.0, .40, .10), 0, 1.3); JAWL = light('Jaw', (1.0, .42, .11), 0, .7); TIP = int(np.argmax(np.asarray(ST['cfg']['siege']['rest']).reshape(-1, 3)[:, 2]))      # JAWL: by night the fire at his teeth lights his face
+def soft(i): l = bpy.data.lights.new(f'S{i}', 'AREA'); l.shape = 'RECTANGLE'; o = bpy.data.objects.new(f'S{i}', l); sc.collection.objects.link(o); o.visible_camera = False; o.hide_render = True; return o
+SOFT = [soft(i) for i in range(4)] if NT else []      # a look's lamps with a face, to be seen in polished scales: [[position, aim, colour, watts, width, height], ...]
 KEYS = [light(f'K{i}', (1, 1, 1), 0, 1.6) for i in range(4)]      # a look's own lights: [[position, colour, watts, size], ...]
 BXZ = np.array([[f[0], f[1], f[2]] for f in FIRE], 'f4')
 def lights(fr, i):
@@ -251,6 +257,9 @@ def lights(fr, i):
     for o, q in zip(KEYS, (fr.get('key') or []) + [None] * 4):
         o.hide_render = q is None
         if q: o.location = zv(q[0]); o.data.color = q[1]; o.data.energy = q[2]; o.data.shadow_soft_size = q[3]
+    for o, q in zip(SOFT, (fr.get('soft') or []) + [None] * 4):
+        o.hide_render = q is None
+        if q: o.location = zv(q[0]); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (zv(q[0]) - zv(q[1])).to_track_quat('Z', 'Y'); o.data.color = q[2]; o.data.energy = q[3]; o.data.size = q[4]; o.data.size_y = q[5]
     pl = fr['pl']; w = float(pl['w']) if pl and 36.3 < t < 42.75 else 0.0      # what the breath lights: the page's own cue, a little above the fire
     BRE.hide_render = w < .01
     if w >= .01: x, y, z = pl['p']; BRE.location = (x + (2.8 if t > 39 else 0), -z, y + 1.6 + (1.2 if t > 39 else 0)); BRE.data.energy = 5200 * w * (1 + .10 * np.sin(t * 23) + .07 * np.sin(t * 37.1))
@@ -290,9 +299,16 @@ def frame(i):
     if key != POLE0:
         global pole; m = pole.data; bpy.data.objects.remove(pole); bpy.data.meshes.remove(m); pole = prop('Pole', (fr['pole'][0] + fr['pole'][1]) * .5, ST['pole']['C'], 0, 0.0); POLE0 = key
     for n, x in enumerate(fr['ice']): put_ice(n, x)
+    if A.solo:                             # one dragon cut out, with its alpha beside it (the app icon)
+        rd.film_transparent = True
+        for o in sc.objects:
+            if o.type == 'MESH': o.hide_render = o.name != 'D_' + A.solo
+        o = DOBJ[A.solo]; T_ = TOPO[{c[0]: c[1] for c in ST['cast']}[A.solo]]; rx, rz = T_['rest'][:, 0], T_['rest'][:, 2]; eye = np.array(zv(fr['cam0']['eye'])); co_ = np.empty(len(rx) * 3, 'f4'); o.data.vertices.foreach_get('co', co_); far = np.linalg.norm(co_.reshape(-1, 3) - eye, axis=1)
+        sd = 1 if far[rx > 4].mean() > far[rx < -4].mean() else -1; wing = (rx * sd > 2.6) & (rz < 10.5); co_ = co_.reshape(-1, 3); co_[wing] = co_[np.argmin(np.abs(rx) + np.abs(rz))]; o.data.vertices.foreach_set('co', co_.ravel()); o.data.attributes['velocity'].data.foreach_set('vector', np.zeros(len(rx) * 3, 'f4')); o.data.update()      # his far wing would only clutter the picture: tuck it into the body
     lights(fr, i); camera(fr, i); sc.frame_set(i); cy.seed = i * 7 + 1
     tmp = os.path.join(A.out, f'_{os.getpid()}'); rd.filepath = tmp; bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(tmp + '.exr'); px = np.empty(A.w * A.h * 4, 'f4'); im.pixels.foreach_get(px); bpy.data.images.remove(im); os.remove(tmp + '.exr')
+    if A.solo: np.save(os.path.join(A.out, f'{i:05d}.alpha.npy'), px.reshape(A.h, A.w, 4)[::-1, :, 3])
     a = px.reshape(A.h, A.w, 4)[::-1, :, :3]; f = os.path.join(A.out, f'{i:05d}.npy'); np.save(f + '.part.npy', np.clip(a, 0, 6e4).astype('f2')); os.replace(f + '.part.npy', f)
     if A.png:
         x = a * 1.08; x = np.clip((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0, 1); im = bpy.data.images.new('p', A.w, A.h); im.pixels.foreach_set(np.concatenate([x[::-1], np.ones((A.h, A.w, 1), 'f4')], 2).astype('f4').ravel()); im.filepath_raw = f[:-4] + '.png'; im.file_format = 'PNG'; im.save(); bpy.data.images.remove(im)
