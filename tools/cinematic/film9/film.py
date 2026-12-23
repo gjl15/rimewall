@@ -202,10 +202,13 @@ VK = 60.0                                   # the two samples are half a frame (
 # ---------------------------------------------------------------- marauders, banner, ice towers
 g, done = material('Men', fogt); P = g.geo('Position'); C = g.attr('Col', out='Color'); rm = g.xyz(g.attr('rm')); n = g.tile(TILE, g.attr('loc'), .16, False)[0]; c = g.mul(C, n * .9 + .55)
 m_men = done(g.adds(g.bsdf(Base_Color=c, Roughness=rm[0] + (n - .5) * .2, Metallic=rm[1], Normal=g.bump(n, .4, .03)), g.emit(C, rm[2] * 6.0)), g.diff(C))
-NMEN = 72; Vn, Fn = men.VPER, len(men.FACES); MF = (men.FACES[None] + (np.arange(NMEN) * Vn)[:, None, None]).reshape(-1, 3); Mv = np.zeros((NMEN * Vn, 3), 'f4'); mm = men.MATS[men.FMAT]
+NMEN = 100; Vn, Fn = men.VPER, len(men.FACES); MF = (men.FACES[None] + (np.arange(NMEN) * Vn)[:, None, None]).reshape(-1, 3); Mv = np.zeros((NMEN * Vn, 3), 'f4'); mm = men.MATS[men.FMAT]
 fcol = np.concatenate([mm[:, :3], np.ones((Fn, 1), 'f4')], 1); MEN = add('Men', mesh('Men', Mv, MF, [m_men], None, True, {'Col': ('CORNER', 'FLOAT_COLOR', np.tile(np.repeat(fcol, 3, 0), (NMEN, 1))), 'rm': ('CORNER', 'FLOAT_VECTOR', np.tile(np.repeat(mm[:, 3:6], 3, 0), (NMEN, 1))), 'loc': ('POINT', 'FLOAT_VECTOR', np.concatenate([(men.LOC + k * 1.37) for k in range(NMEN)])), 'velocity': ('POINT', 'FLOAT_VECTOR', Mv)}))
 def put_men(P, Q):
-    a, b = men.build(P), men.build(Q); k = min(len(a), len(b), NMEN); A_, B_ = np.full((NMEN, Vn, 3), -500., 'f4'), np.full((NMEN, Vn, 3), -500., 'f4'); A_[:k] = a[:k]; B_[:k] = b[:k]; put(MEN, zup(A_), zup(B_))
+    a, b = men.build(P), men.build(Q)
+    if len(a) and len(b):        # the two samples may list the men in another order (one steps in or out between them): pair them by place
+        d = np.linalg.norm(a.mean(1)[None] - b.mean(1)[:, None], axis=-1); j = d.argmin(1); a = np.where((d.min(1) < .5)[:, None, None], a[j], b)
+    k = min(len(a), len(b), NMEN); A_, B_ = np.full((NMEN, Vn, 3), -500., 'f4'), np.full((NMEN, Vn, 3), -500., 'f4'); A_[:k] = a[:k]; B_[:k] = b[:k]; put(MEN, zup(A_), zup(B_))
 g, done = material('Banner', fogt); uv = g.attr('cloth');   # not 'uv': Cycles keeps that name for a real uv map and reads zero
 u, v, _ = g.xyz(uv); n = g.noise(uv, 5.0, 5.0, .6); bn = g.value('burn'); th = bn * 1.35 - .12; k = n * .75 + (1.0 - u) * .2 + (1.0 - v) * .25 - th; wv = g.noise(uv, 90.0, 2.0); on = g.math('GREATER_THAN', bn, .001)
 c = g.mul(g.mix(g.smooth(.06, .03, (v - .5).abs()) * .0, (.78, .50, .12), (.4, .1, .05)), wv * .5 + .75); c = g.mix(g.smooth(.22, .0, k) * on, c, (.02, .015, .01)); body = g.mixs(.35, g.bsdf(Base_Color=c, Roughness=.85, Sheen_Weight=.3), g.shader('ShaderNodeBsdfTranslucent', Color=c))
