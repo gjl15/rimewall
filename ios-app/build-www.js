@@ -8,8 +8,8 @@
    - copies index.html, the sprite sheets, icons and manifest;
    - vendors mqtt and supabase-js from node_modules into www/vendor, which the game loads first when it
      runs as the app (IN_APP), so online play does not depend on a CDN;
-   - bundles the Google Fonts it imports into www/fonts when the network allows, and otherwise leaves the
-     @import (the CSS font stacks fall back to system fonts offline);
+   - bundles the Google Fonts it imports into www/fonts when the network allows, and otherwise drops the
+     @import (the CSS font stacks fall back to system fonts), so the app never makes a network request;
    - turns SITE_DEV_BUILD off unless DEV=1, so a store build does not unlock everything. */
 const fs = require('fs'), path = require('path'), https = require('https');
 const ROOT = path.resolve(__dirname, '..'), SRC = path.resolve(ROOT, process.env.SRC || 'test'), OUT = path.join(__dirname, 'www');
@@ -42,8 +42,9 @@ async function bundleFonts(html) {
     log(`bundled ${i} font files`);
     return html.replace(m[0], "@import url('fonts.css');");
   } catch (e) {
-    log('fonts not bundled (offline?), keeping the Google Fonts import:', e.message);
-    return html;
+    // never ship the remote import: the app makes no network requests, and the font stacks name system fallbacks
+    log('WARNING: fonts not bundled (offline?), the app will use system fonts:', e.message);
+    return html.replace(m[0], '');
   }
 }
 
