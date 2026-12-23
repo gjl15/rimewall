@@ -30,3 +30,7 @@ A look films some of the page's frames again with another camera and light, and 
     LOOK=$PWD/look_ember.js node comp.js ../../../test/drakes.html OUT FRAMES 1170-1289
 
 DATA also needs `static.bin`, `bake` and `cad` from the film's own data folder.
+
+`look_night.js` is the 30-second ad: eight shots between 0.4 and 42.1 s, each with its own camera, its own lights (`key`) and one
+subject (`hide`). Frames 12-71, 138-188, 195-239, 270-329, 588-632, 762-845, 1008-1070 and 1173-1262. Run `settle.py` on its export
+first, copy the settled frames over, and give `comp.js` the `jaw.json` it writes (JAW). `../render/cut_ad30.sh` cuts it together.

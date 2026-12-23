@@ -32,7 +32,7 @@ const inPage = () => {
     for (const d of b.D) { const e = a.D.find((x) => x.id === d.id) || d; D.push(Object.assign({}, d, { P:e.P, Q:d.P })); }
     const mid = G.cam(t), n = FXB.upload(), F = G.buf(FXB.vao, 1).slice(0, n * 4), C = G.buf(FXB.vao, 2).slice(0, n * 4), K = G.buf(FXB.vao, 3).slice(0, n), pl = mid.fx.pl;
     return G.pack({ i, t, shot:c0, cam0:mk(a.cam), cam1:mk(b.cam), D, march:[a.march, a.march.length === b.march.length ? b.march : a.march], banner:[a.banner, b.banner], pole:[a.pole, b.pole], burn:FLAG_BURN(t),
-      ice:ICE.map((q) => { const x = G.ice(q, t0), y = G.ice(q, t1); return y ? { P:x || y, Q:y, build:buildProg(q, t), heat:q === TARGET ? smooth(39.5, T_BREAK, t) * (t < T_BREAK + 0.3 ? 1 : 0) : 0 } : null; }),
+      key:window.LOOK && LOOK.key ? LOOK.key(t) : null, ice:ICE.map((q) => { const x = G.ice(q, t0), y = G.ice(q, t1); return y ? { P:x || y, Q:y, build:buildProg(q, t), heat:q === TARGET ? smooth(39.5, T_BREAK, t) * (t < T_BREAK + 0.3 ? 1 : 0) : 0 } : null; }),
       fx:{ F, C, K }, pl:pl ? { p:pl[0], c:pl[1], w:pl[2] } : null, portal:smooth(T_GATE - 4, T_GATE, t) + smooth(T_GATE - 0.6, T_GATE, t) * 2, rift:smooth(0, 1.5, t) * (1 - smooth(3, 6, t)), brood:1 - .65 * smooth(27.7, 30, t) }); };
   G.stat = () => { const mesh = (v) => ({ P:G.buf(v, 0), N:G.buf(v, 1), C:G.buf(v, 2) });
     const cfg = {}; for (const c of CAST) if (!cfg[c.cfg]) { const m = c.mesh; cfg[c.cfg] = { rest:G.buf(m.vao, 2), uv:G.buf(m.vao, 3), attr:G.buf(m.vao, 4), idx:G.buf(m.vao, 'idx', m.itype === gl.UNSIGNED_INT ? Uint32Array : Uint16Array), c8:m.c8 }; }

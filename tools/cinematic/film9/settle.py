@@ -7,7 +7,7 @@ import sys, os, json, struct, numpy as np
 SRC, DST = sys.argv[1:3]; os.makedirs(DST, exist_ok=True)
 # frame of the snap (.5: it falls between this frame and the next), who, frames to settle, and the last frame of its shot
 SNAPS = [(597, 'siege', 11, 0), (606, 'e1', 8, 0), (649.5, 'e1', 10, 0), (654, 'siege', 11, 0), (687, 'siege', 11, 0), (690, 'e3', 8, 0), (696, 'e2', 10, 0), (696, 'siege', 11, 0), (729, 'e3', 10, 0), (729, 'e4', 8, 0), (769, 'e4', 10, 0), (777, 'siege', 11, 0), (780, 'siege', 11, 0),
-         (792, 'mother', 8, 0), (792, 'w0', 7, 0), (792, 'w1', 7, 0), (792, 'w2', 7, 0), (792, 'w3', 7, 0), (834, 'mother', 11, 0), (1071, 'siege', 11, 0), (1101, 'siege', 11, 1169), (1297, 'siege', 11, 0), (1331, 'siege', 11, 1331), (1338, 'siege', 11, 0)]
+         (792, 'mother', 8, 0), (792, 'w0', 7, 0), (792, 'w1', 7, 0), (792, 'w2', 7, 0), (792, 'w3', 7, 0), (834, 'mother', 11, 0), (1071, 'siege', 11, 0), (1101, 'siege', 11, 1169), (1180.5, 'siege', 6, 0), (1257, 'siege', 6, 0), (1297, 'siege', 11, 0), (1331, 'siege', 11, 1331), (1338, 'siege', 11, 0)]
 H = .25                                      # the two samples of a frame sit a quarter frame either side of it
 BUF = {}
 def frame(i):
@@ -26,7 +26,9 @@ def part(R, s):                              # the same turn, only s of it
     rot = lambda t: np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
     return rot(th * s) if np.abs(rot(th) - R).max() < np.abs(rot(-th) - R).max() else rot(-th * s)
 JAW = {}; touched = set()
+HAVE = lambda i: os.path.exists(os.path.join(SRC, f'{int(i):05d}.bin'))      # an export may hold only some of the shots
 for i0, who, n, last in SNAPS:
+    if not (HAVE(i0 - 1) and HAVE(i0) and HAVE(i0 + .5)) or pose(int(i0), who, 'P') is None: continue
     gap = i0 % 1 > 0; i0 = int(i0); t0 = i0 + 1 - H if gap else i0 + H
     old, new = pose(i0, who, 'Q' if gap else 'P').astype('f8'), pose(i0 + gap, who, 'P' if gap else 'Q').astype('f8').copy(); before = pose(i0 - 1, who, 'Q'), pose(i0 - 1, who, 'P')
     old = old + (before[0].astype('f8') - before[1]).mean(0) if before[0] is not None else old          # where the old motion would have had it
@@ -34,7 +36,7 @@ for i0, who, n, last in SNAPS:
     ang = np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1))); tip = int(np.argmax(np.linalg.norm(old - new, axis=1)))
     print(i0, who, f'turn {ang:.1f} deg, move {np.linalg.norm(b - a):.2f}, most any point moves {np.linalg.norm(old - new, axis=1).max():.1f}')
     for i in range(i0, i0 + n + 1):
-        if last and i > last: break
+        if (last and i > last) or not HAVE(i): break
         for k, off in (('P', -H), ('Q', H)):
             if i + off < t0 - 1e-6: continue
             X = pose(i, who, k)

@@ -48,3 +48,15 @@ All CC0 1.0 (public domain) from Freesound. Credit is not required; it is kept h
 - wings: "wings flapping.wav" by tommy_mooney — https://freesound.org/people/tommy_mooney/sounds/386706/
 - wings: "Wing Flap 2.wav" by _stubb — https://freesound.org/people/_stubb/sounds/389633/
 - wood: "Wooden Creak" by Mafon2 — https://freesound.org/people/Mafon2/sounds/377552/
+
+## Music in the 30-second ad (`music/`, mixed by `score_ad30.py`)
+
+All CC0 1.0 from Freesound, licence checked on each sound's page on 2026-12-23. Stored from the site's high-quality previews.
+
+- taiko: "Taiko Drums - NOT mastered.wav" by WelvynZPorterSamples — https://freesound.org/s/621291/
+- wardrums: "warriordrums.wav" by Sclolex — https://freesound.org/s/209546/
+- strings: "Dark Sad Mood Orchestra Strings Piano Choir Cinematic Music Atmo Ambient Surround" by szegvari — https://freesound.org/s/610532/
+- braam: "BRAAM-HIT" by vykroft — https://freesound.org/s/431316/
+- hit: "Cinematic Hit With Horns.wav" by DeVern — https://freesound.org/s/427803/
+- timpani: "λόγος Timpani" by Stereo Surgeon — https://freesound.org/s/322589/
+- riser: "Riser Hit sfx 062" by AudioPapkin — https://freesound.org/s/715353/

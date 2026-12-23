@@ -173,6 +173,7 @@ def hides(name):
     def dress(g, sh, uv, sc_):                 # rime over any hide, then the char and embers of the dying; both cost nothing when absent
         fr, bu = g.obj('frost'), g.obj('burn'); th, fh, em = g.xyz(g.uvimg(AUX, uv)); f = g.smooth(.0, .32, fr * 1.45 - th) * g.math('GREATER_THAN', fr, .003)
         sh = g.mixs(f, sh, g.bsdf(Base_Color=g.mix(fh, (.50, .74, .92), (.94, .97, 1.0)), Roughness=fh * .3 + .16, IOR=1.31, Coat_Weight=.6, Coat_Roughness=.12, Normal=g.bump(fh, .8, sc_ * .09)))
+        if NT: sh = g.adds(sh, g.emit(g.mix(fh, (.05, .30, .62), (.22, .60, .95)), f * (fh * .42 + .12) * (1.0 - bu)))      # ice holds some light of its own, or firelight turns it to clay
         return g.adds(g.mixs(bu * .82, sh, g.diff((.012, .010, .009))), g.emit((1.0, .22, .03), bu * em * 5.0))
     g, done, uv, c, (h, ht, ha), k = start('Skin'); sh = g.bsdf(Base_Color=c, Roughness=(.70 - h * .32).sat(), Coat_Weight=.22, Coat_Roughness=.28, Normal=g.bump(h, 1.0, k * .26)); sh = dress(g, sh, uv, k); sh = g.adds(sh, g.emit((1.0, .38, .08), g.obj('hit') * .25)); cheap = g.diff(lin(c8['flank']))
     if obs:
@@ -230,6 +231,7 @@ bowls()
 for i, (x, top, z, tier) in enumerate(FIRE): o = light(f'B{i}', (1.0, .43, .13), 0, .45); o.location = (x, -z, CAPY[i] + 1.7); BRZ.append(o)
 DYN = [light(f'X{i}', (1, 1, 1), 0, .6) for i in range(20)]; PORT = light('Port', (.25, .62, 1.0), 0, 2.0); PORT.location = zv(ST['portal']['c']) + Vector((0, -2.5, 0))
 BRE = light('Breath', (1.0, .40, .10), 0, 1.3); JAWL = light('Jaw', (1.0, .42, .11), 0, .7); TIP = int(np.argmax(np.asarray(ST['cfg']['siege']['rest']).reshape(-1, 3)[:, 2]))      # JAWL: by night the fire at his teeth lights his face
+KEYS = [light(f'K{i}', (1, 1, 1), 0, 1.6) for i in range(4)]      # a look's own lights: [[position, colour, watts, size], ...]
 BXZ = np.array([[f[0], f[1], f[2]] for f in FIRE], 'f4')
 def lights(fr, i):
     t = fr['t']
@@ -246,6 +248,9 @@ def lights(fr, i):
         if k < len(L) and L[k][1].max() > .15: p, e = L[k]; o.location = zv(p); o.data.color = tuple((e / e.max()).tolist()); o.data.energy = float(min(e.max() * 34, 3600)); o.hide_render = False
         else: o.hide_render = True
     PORT.data.energy = 900 + 900 * fr['portal']
+    for o, q in zip(KEYS, (fr.get('key') or []) + [None] * 4):
+        o.hide_render = q is None
+        if q: o.location = zv(q[0]); o.data.color = q[1]; o.data.energy = q[2]; o.data.shadow_soft_size = q[3]
     pl = fr['pl']; w = float(pl['w']) if pl and 36.3 < t < 42.75 else 0.0      # what the breath lights: the page's own cue, a little above the fire
     BRE.hide_render = w < .01
     if w >= .01: x, y, z = pl['p']; BRE.location = (x + (2.8 if t > 39 else 0), -z, y + 1.6 + (1.2 if t > 39 else 0)); BRE.data.energy = 5200 * w * (1 + .10 * np.sin(t * 23) + .07 * np.sin(t * 37.1))
