@@ -18,7 +18,9 @@ const PRELUDE = `
   function put(id,i,a=0,b=0,owner='player'){
     const t=makeTower(r+b,12+a,id,i,owner);t.buildUntil=0;towers.set(t.key,t);towersVersion++;return t;
   }
-  function fire(t){buildCreepGrid();t.cooldown=0;updateTower(t,.01)}
+  // Quakes on a bank fire as one volley after the tower pass (2026-12-21): line them all up, then let the bank go.
+  // The first call finds no Quake waiting and forgets the bank's clock, as cooldown=0 does for a single tower
+  function fire(...ts){trio.fireQuakes();buildCreepGrid();for(const t of ts.flat()){t.cooldown=0;updateTower(t,.01)}trio.fireQuakes()}
   function tick(dt=.05){simTime+=dt;trio.tick(dt)}
   function testCreep(x,y,opts={}){
     spawnCreep(waveDefFor(4),PLAYER_HALF,'west');
@@ -166,7 +168,7 @@ async function main() {
       for(const angle of [44.99,45,89.99,90,134.99,135,149.99,150,180]){
         simTime=10;trio.reset();creeps.length=effects.length=0;towers.clear();
         const offset=4/Math.tan(angle*Math.PI/360),d=Math.hypot(4,offset);
-        const c=testCreep(x,y+offset);fire(put('earth',5,-4));fire(put('earth',5,4));
+        const c=testCreep(x,y+offset);fire(put('earth',5,-4),put('earth',5,4));
         const t0=simTime;while(simTime-t0+1e-7<d/5)tick(.01);
         const slow=c.windSlows?.[0];
         rows.push([Math.round((1e6-c.hp)/(700*(d>=10?.5:d>=5?.75:1))*100),Math.max(0,Math.round((c.stunUntil-simTime)*100)),slow?.pct||0,slow?Math.round((slow.until-simTime)*100):0]);
@@ -177,7 +179,7 @@ async function main() {
     for (const [n, damage, duration] of [[2, 875, 1.25], [3, 1575, 1.75], [4, 2450, 2]]) {
       assert.deepEqual(await play(`
         const c=testCreep(x,y),boss=testCreep(x,y,{boss:true}),air=testCreep(x,y,{air:true});
-        for(const [a,b] of [[-4,0],[4,0],[0,4],[0,-4]].slice(0,${n}))fire(put('earth',5,a,b));
+        fire([[-4,0],[4,0],[0,4],[0,-4]].slice(0,${n}).map(([a,b])=>put('earth',5,a,b)));
         for(let i=0;i<16;i++)tick();
         const bursts=effects.filter(e=>e.shape==='quakeImpact'&&e.x===x&&e.y===y);
         return [1e6-c.hp,1e6-boss.hp,1e6-air.hp,boss.stunUntil>simTime,Math.round(100*(c.stunUntil-simTime)),bursts.map(e=>e.radius)]`),
@@ -187,7 +189,7 @@ async function main() {
   await test('A Quake stun locks out repeat control for 2s, not damage; one readout sums each volley', async () => {
     assert.deepEqual(await play(`
       const start=simTime,m=testCreep(x,y),a=put('earth',5,-2),b=put('earth',5,2);
-      function volley(){fire(a);fire(b);for(let i=0;i<8;i++)tick();return [Math.round((m.stunUntil-start)*100),1e6-m.hp]}
+      function volley(){fire(a,b);for(let i=0;i<8;i++)tick();return [Math.round((m.stunUntil-start)*100),1e6-m.hp]}
       const first=volley();const nums=effects.filter(e=>e.kind==='num'&&e.serif);
       for(let i=0;i<48;i++)tick();const second=volley();for(let i=0;i<3;i++)tick();
       return [first,second,volley(),nums.length,Number(nums[0].text)===875]`), [[165, 875], [165, 1750], [500, 2625], 1, true]);
