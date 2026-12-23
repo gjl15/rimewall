@@ -402,6 +402,7 @@ body.playing .toast-layer { top:calc(112px + env(safe-area-inset-top)); }
 button.lb-map-seat:active { transform:scale(.98); }
 .lb-tap { position:absolute; right:9px; bottom:6px; color:var(--muted); font:500 9px 'DM Mono',monospace; font-style:normal; letter-spacing:.12em; text-transform:uppercase; }
 button.lb-map-seat { padding-bottom:18px; }
+@media (max-width:430px) { .lb-map-seat { padding-inline:7px; } .lb-map-seat b { font-size:13px; letter-spacing:-.02em; overflow-wrap:break-word; } }
 .lb-elem-head { display:flex; align-items:baseline; justify-content:space-between; margin-top:2px; }
 .lb-elem-head small { color:var(--muted); font-size:13px; }
 .lb-races { grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; margin-top:0; }
@@ -1918,7 +1919,7 @@ body.playing.arena .send-dock-tabs { flex:0 0 46px !important; grid-template-col
 body.playing.arena .tower-row small, body.playing.arena .tower-row .tower-stats, body.playing.arena .tower-details small,
 body.playing.arena .td-desc, body.playing.arena .profile-line { font-size:10px !important; line-height:1.4; }
 body.playing.arena .selected-enemy-panel small, body.playing.arena .selected-enemy-panel .enemy-meta,
-body.playing.arena .selected-enemy-panel span, body.playing.arena .selected-enemy-panel em { font-size:10.5px !important; }
+body.playing.arena .selected-enemy-panel span, body.playing.arena .selected-enemy-panel em, body.playing.arena .selected-enemy-panel b { font-size:11px !important; }
 .settings-card .ghost-button, #settings-close, #summary-copy, #summary-share, #summary-back { min-height:44px; }
 #settings-close { min-width:44px; }
 body.playing.arena .send-dock-tab.mult { color:#ffe49a !important; background:#141c30 !important; border-left:1px solid #2a3550; }
@@ -4205,7 +4206,9 @@ function armorAdviceHTML(cls) {
   const col = ARMOR_COLORS[cls] || '#cfd6ea';
   if (!rule) return `<span style="color:${col}">${cls}</span> · full damage from every element`;
   const chip = (id) => { const r = races.find((x) => x.id === id); return `<b style="color:${r ? r.color : '#fff'}">${r ? r.name : id}</b>`; };
-  return `<span style="color:${col}">${cls}</span> · weak to ${rule.weak.map(chip).join(', ')} · resists ${rule.resist.map(chip).join(', ')}`;
+  const list = (ids) => ids.filter(elementInPlay).map(chip).join(', ');   // only elements this build has
+  const weak = list(rule.weak), resist = list(rule.resist);
+  return `<span style="color:${col}">${cls}</span>${weak ? ` · weak to ${weak}` : ''}${resist ? ` · resists ${resist}` : ''}`;
 }
 /* Per-builder identity tunables (the rework). */
 const TRAIT = {
@@ -6729,6 +6732,7 @@ function startDaily() {
   if (dailyDoneToday()) { showToast(`<b>🗓 Daily Gauntlet done</b><span>You reached Wave ${profile.dailyBest || 0}. A fresh one drops tomorrow!</span>`); return; }
   selectedRace = raceOfDay();
   const modeSel = document.getElementById('mode-select'); if (modeSel) modeSel.value = 'skirmish';
+  roster = newRoster(1);   // everyone runs it alone against one rival, not with the last lobby's team
   pendingDaily = true; pendingSeed = daySeed();
   track('daily_start', {});
   startBattle();
@@ -20555,7 +20559,7 @@ const Coach = {
   finish() { this.hide(); profile.onboarded = true; saveProfile(); },
 };
 function startBattle() {
-  if (randomRace && !mp.active) {
+  if (randomRace && !mp.active && !pendingDaily) {   // the gauntlet's element is the day's, whatever the lobby was left on
     const pool = randomPairPool();
     const r = randomPair && pool.length > 1 ? races.find((x) => x.id === pool[Math.floor(Math.random() * pool.length)]) : resolveRandomRace();
     commitRace(r); if (!randomPair) log(`🎲 Random element: <b>${r.name}</b>.`);
@@ -20564,7 +20568,7 @@ function startBattle() {
   try { localStorage.removeItem(SKETCH_KEY); } catch (e) {}   // clear any stuck applied-sketch from older builds
   applySavedSketchToTerrain();
   resetMatchState();
-  if (randomPair && player) {
+  if (randomPair && player && !pendingDaily) {
     const partner = pairPartnerFor(player.races[0]);
     if (partner) {
       player.races = [player.races[0], partner];
@@ -24139,7 +24143,7 @@ function renderSetupSummary() {
   const el = $('setup-summary'); if (!el) return;
   const pick = (id) => { const s = $(id); const o = s && s.options[s.selectedIndex]; return o ? o.textContent.split('•')[0].trim() : ''; };
   const lives = pick('lives-select');
-  el.textContent = [pick('mode-select'), $('mode-select')?.value === 'survival' ? '' : pick('team-select'), pick('ai-select'), lives ? `${lives} lives` : '', buildersRule() === 'rotate' ? 'Random builders' : '', elementsRule() === 'one' ? '1 element' : elementsRule() === 'two' ? '2 elements free' : ''].filter(Boolean).join(' · ');
+  el.textContent = [pick('mode-select'), $('mode-select')?.value === 'survival' ? '' : roster && !mp.active ? `${seatsOn(PLAYER_HALF)}v${seatsOn(ENEMY_HALF)}` : pick('team-select'), pick('ai-select'), lives ? `${lives} lives` : '', buildersRule() === 'rotate' ? 'Random builders' : '', elementsRule() === 'one' ? '1 element' : elementsRule() === 'two' ? '2 elements free' : ''].filter(Boolean).join(' · ');
 }
 ['mode-select', 'team-select', 'ai-select', 'lives-select', 'builders-select', 'elements-select'].forEach((id) => $(id)?.addEventListener('change', renderSetupSummary));
 $('setup-toggle')?.addEventListener('click', () => {
