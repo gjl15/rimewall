@@ -34,7 +34,7 @@ jobs:
           p = 'www/index.html'; s = open(p, encoding='utf8').read()
           probe = '''<script>(()=>{const bad=(m)=>{let e=document.getElementById('ci-err');if(!e){e=document.createElement('div');e.id='ci-err';e.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b00;color:#fff;font:14px monospace;padding:10px 10px 40px;white-space:pre-wrap';document.body.append(e)}e.textContent+=m+'\\n'};
           addEventListener('error',(e)=>bad(e.message+' @'+e.lineno));addEventListener('unhandledrejection',(e)=>bad('promise: '+(e.reason&&e.reason.message||e.reason)));
-          addEventListener('load',()=>{const go=(id,t)=>setTimeout(()=>{const b=document.getElementById(id);b?b.click():bad('no #'+id)},t);go('start-button',45000);go('lb-ready',75000)})})()</script>'''.replace('\\\\n','\\n')
+          addEventListener('load',()=>{const go=(id,t)=>setTimeout(()=>{const b=document.getElementById(id);b?b.click():bad('no #'+id)},t);go('start-button',45000);go('lb-ready',75000);setTimeout(()=>{try{Coach.finish();mazeOrderSouth().slice(0,9).forEach((c)=>{player.gold+=60;buildAt(c)})}catch(e){bad(e.message)}},100000)})})()</script>'''.replace('\\\\n','\\n')
           assert '</head>' in s; open(p, 'w', encoding='utf8').write(s.replace('</head>', probe + '</head>', 1))
           PY
           npx cap sync ios

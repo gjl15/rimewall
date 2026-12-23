@@ -997,10 +997,11 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 /* TITLE ART: the Siege Drake behind the name (title.webp, tools/cinematic/film9/look_still.js). It only takes height the
    phone has to spare: nothing on a small screen moves down for it. */
 .home-screen { position:relative; --art:clamp(0px, calc(100dvh - 716px), 210px); }
-.home-art { position:absolute; z-index:0; pointer-events:none; left:50%; width:min(100vw, 1000px); transform:translateX(-50%); top:calc(-1 * max(16px, env(safe-area-inset-top) + 6px)); height:calc(var(--art) + 130px); background:#070b17 url('title.webp') 30% 24% / cover no-repeat;
+.home-art { position:absolute; z-index:0; pointer-events:none; left:50%; width:min(100vw, 1000px); transform:translateX(-50%); top:calc(-1 * max(16px, env(safe-area-inset-top) + 6px)); height:calc(var(--art) + 130px + env(safe-area-inset-top)); background:url('title.webp') 30% 24% / cover no-repeat;
   -webkit-mask-image:linear-gradient(#000 62%, transparent); mask-image:linear-gradient(#000 62%, transparent); }
 .home-screen > *:not(.home-art) { position:relative; z-index:1; }
 .home-screen .home-brand { margin-bottom:calc(14px + var(--art)); text-shadow:0 2px 12px rgba(3,6,16,.8); }
+@media (max-width:700px) { .home-art { padding-top:env(safe-area-inset-top); background-origin:content-box; background-clip:content-box; } .home-art::before { content:''; position:absolute; left:0; right:0; top:0; height:env(safe-area-inset-top); background:linear-gradient(90deg,#050716,#091022 38%,#0f192f 48%,#08101f 70%,#050716); } }   /* under a status bar the picture starts below it, on its own sky */
 @media (max-height:760px) { .home-art { opacity:.55; } }
 @media (min-width:701px) { .home-art { left:auto; right:0; transform:none; width:min(58vw, 760px); top:-24px; background-position:40% 40%; -webkit-mask-image:linear-gradient(#000 62%, transparent), linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); -webkit-mask-composite:source-in; mask-image:linear-gradient(#000 62%, transparent), linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-composite:intersect; } }
 .home-brand .gear-button { width:44px; height:44px; }
@@ -20495,7 +20496,7 @@ function frame(now) {
 function frameBody(now) {
   const dt = Math.min(.1, (now - lastFrame) / 1000 || 0);
   lastFrame = now;
-  if (battleRunning && !battlePaused) {
+  if (battleRunning && !battlePaused && !Coach.holding()) {
     // fixed-step accumulator keeps combat deterministic-ish across frame rates
     let acc = dt * (ghost && !mp.active ? 0.5 : 1);   // solo: time slows to 50% while a tower is staged
     while (acc > 0) { const step = Math.min(1 / 30, acc); simulate(step); acc -= step; }
@@ -20543,12 +20544,14 @@ function frameBody(now) {
 const Coach = {
   active: false, idx: 0,
   steps: [
-    { on:'build',     html:"👋 <b>Welcome, commander.</b> Your ship sits at the bottom — don't let creeps reach it.<br><b>Tap a cell on your half (below the river) to build your first tower.</b>" },
+    { on:'build',     html:"👋 <b>Welcome, commander.</b> Your ship sits at the bottom — don't let creeps reach it.<br><b>Tap a cell on your half (below the river) to build your first tower.</b> The creeps wait until you do." },
     { on:'build3',    html:"Towers <b>block the path</b>, forcing creeps to weave. <b>Build 2–3 more</b> to bend the path into a maze — a longer path = more time to shoot." },
     { on:'send',      html:"Now grow your economy. Tap <b>SENDS</b> at the bottom and send a creep at your rival — every send <b>permanently raises your income</b>." },
     { on:'waveClear', html:"🌊 <b>Wave 1 is inbound.</b> Defend your ship — watch them wind through your maze." },
     { on:'end',       html:"You've got it. ⚔ Enemies have <b>armor types</b>; your element hits some harder than others. Tap any tower or enemy to inspect. <b>Good luck, commander!</b>" },
   ],
+  // nobody should lose lives while reading how to play: the match waits for the first tower (or Skip)
+  holding() { return this.active && this.idx === 0 && !mp.active; },
   start() {
     if (profile.onboarded || mp.active || isRosterWars()) return;
     // modes with no neutral waves (Classic) skip the wave step rather than skipping the whole tutorial
