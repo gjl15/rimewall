@@ -37,7 +37,13 @@ For TestFlight: Product → Archive → Distribute App → App Store Connect.
 
 `SRC=.. npm run sync` builds from the root `index.html` instead of `test/`. `DEV=1` keeps the dev unlocks on.
 
-## Build in the cloud (no Mac)
+## Build in the cloud with GitHub (no Mac, no extra account)
+
+- `ios-app` (automatic): every change to this folder is compiled on a GitHub Mac and run in an iPhone simulator.
+- `ios-testflight` (by hand): signs and uploads to TestFlight. Its header lists the four secrets it needs.
+- What to paste into App Store Connect is in `STORE-LISTING.md`.
+
+## Build in the cloud with Codemagic (the other way)
 
 1. Sign in at codemagic.io with GitHub and add this repository.
 2. Teams → Integrations → App Store Connect: add an API key (App Store Connect → Users and Access →
