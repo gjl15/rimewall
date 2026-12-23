@@ -9,6 +9,13 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 23, 2026 — Relaxed is where a first match is won (Claude)
+
+- **Relaxed** used to end in a loss after a good game. In simulated matches a sensible player (60 maxed towers, one maze) kept nearly every life for 12 minutes, then lost them to waves 23–28 in overtime, while the rival coasted behind 200 cheap towers. Now, on Relaxed only: waves on your side have 65% health, there is no overtime, the rival earns half (it was 85%) and stops at 70 towers, and **if your wall still stands when the clock runs out, you win**. Standard, Hard and Brutal are unchanged.
+- App build: a new player starts on Relaxed and moves to Standard after the first win. Settings has *Replay tutorial* and *Erase my progress*. A notice says when three wins open the advanced tools.
+- Home screen art: the Siege Drake behind the name. New icon.
+- Names: Tesla Lamp is now **Coil Lamp**, Topaz Tesla is **Topaz Coil**.
+
 ## December 21, 2026 — Earth Quakes fire together
 
 - Allied Quakes on each riverbank share a cooldown. A newly built or upgraded Quake joins the next volley. Only towers with a ground target in range fire and earn an attack credit.

@@ -162,12 +162,12 @@ Generated from `test/index.html` (`SYNERGY`, `SYN_KIT`). 306 towers: two for eve
 | ⬟ Stone + ☀ Light | SUNSTONE | **Sunlit Obelisk** (Light) · dazzles fresh creeps | **Solar Monolith** (Stone) · 30% crit 2.3× |
 | ⬟ Stone + 🏀 Sports | HARDBALL | **Curling Sheet** (Sports) · kicks back · strikes | **Shot Put** (Stone) · 30% crit 2.3× |
 | ϟ Electricity + ◉ Gravity | RAILGUN | **Magnetar** (Gravity) · slams · shoves back | **Railstorm** (Electricity) · full arcs · 4th 2× |
-| ϟ Electricity + ⌖ Beam | PLASMA | **Tesla Lamp** (Electricity) · arcs · 35% stun | **Arc Laser** (Beam) · ramps to +60% |
+| ϟ Electricity + ⌖ Beam | PLASMA | **Coil Lamp** (Electricity) · arcs · 35% stun | **Arc Laser** (Beam) · ramps to +60% |
 | ϟ Electricity + 刃 Ninja | THUNDERCUT | **Shock Dojo** (Electricity) · arcs · 35% stun | **Thunder Blade** (Ninja) · 35% crit · executes |
 | ϟ Electricity + 〰 Wind | STORM | **Thunderhead** (Wind) · slows · blows back | **Storm Front** (Electricity) · full arcs · 4th 2× |
 | ϟ Electricity + 💧 Water | ELECTROCUTE | **Shock Tide** (Water) · soaks 30% · washes back | **Electric Eel** (Electricity) · full arcs · 4th 2× |
 | ϟ Electricity + ✧ Chaos | ENTROPY | **Overload Field** (Electricity) · arcs · 35% stun | **Chaos Lightning** (Chaos) · +40% true damage |
-| ϟ Electricity + ◆ Gem | QUARTZ CHARGE | **Piezo Crystal** (Gem) · slows · 25% stun | **Topaz Tesla** (Electricity) · full arcs · 4th 2× |
+| ϟ Electricity + ◆ Gem | QUARTZ CHARGE | **Piezo Crystal** (Gem) · slows · 25% stun | **Topaz Coil** (Electricity) · full arcs · 4th 2× |
 | ϟ Electricity + ☾ Dark | BLACK BOLT | **Blackout** (Electricity) · arcs · 35% stun | **Black Lightning** (Dark) · +60% wounded · executes |
 | ϟ Electricity + ☀ Light | RADIANT ARC | **Strobe** (Electricity) · arcs · 35% stun | **Sunbolt** (Light) · +60% vs fresh |
 | ϟ Electricity + 🏀 Sports | BUZZER BEATER | **Buzzer** (Sports) · kicks back · strikes | **Power Serve** (Electricity) · full arcs · 4th 2× |
@@ -385,12 +385,12 @@ Generated from `test/index.html` (`SYNERGY`, `SYN_KIT`). 306 towers: two for eve
 | Poison | Toxic Coil | damage | 340g | 180 / 0.7s / 4.8 | full arcs · 4th 2× |
 | Stone | Lodestone Coil | control | 300g | 109 / 0.7s / 4.8 | arcs · 35% stun |
 | Gravity | Railstorm | damage | 340g | 180 / 0.7s / 4.8 | full arcs · 4th 2× |
-| Beam | Tesla Lamp | control | 300g | 109 / 0.7s / 5.8 | arcs · 35% stun |
+| Beam | Coil Lamp | control | 300g | 109 / 0.7s / 5.8 | arcs · 35% stun |
 | Ninja | Shock Dojo | control | 300g | 109 / 0.7s / 4.8 | arcs · 35% stun |
 | Wind | Storm Front | damage | 340g | 180 / 0.7s / 4.8 | full arcs · 4th 2× |
 | Water | Electric Eel | damage | 340g | 180 / 0.7s / 4.8 | full arcs · 4th 2× |
 | Chaos | Overload Field | control | 300g | 109 / 0.7s / 4.8 | arcs · 35% stun |
-| Gem | Topaz Tesla | damage | 340g | 180 / 0.7s / 4.8 | full arcs · 4th 2× |
+| Gem | Topaz Coil | damage | 340g | 180 / 0.7s / 4.8 | full arcs · 4th 2× |
 | Dark | Blackout | control | 300g | 109 / 0.7s / 4.8 | arcs · 35% stun |
 | Light | Strobe | control | 300g | 109 / 0.7s / 4.8 | arcs · 35% stun |
 | Sports | Power Serve | damage | 340g | 180 / 0.7s / 4.8 | full arcs · 4th 2× |
