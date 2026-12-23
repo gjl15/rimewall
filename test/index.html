@@ -786,7 +786,8 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .td-head .ghost-button { margin-left:auto; padding:4px 8px; }
 .td-rune { display:grid; place-items:center; width:32px; height:32px; border:1px solid var(--race,#77d6ff); border-radius:9px; color:var(--race,#77d6ff); background:#77d6ff10; font-size:16px; }
 .td-desc { margin-top:9px !important; color:#93a0be; font-size:10px; line-height:1.5; }
-.td-stats { display:flex; gap:12px; margin-top:9px; color:#7185a7; font:500 9px 'DM Mono',monospace; letter-spacing:.05em; }
+.td-stats { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:9px; color:#7185a7; font:500 9px 'DM Mono',monospace; letter-spacing:.05em; }
+.td-stats span { white-space:nowrap; }
 .td-stats b { color:#e9edff; }
 /* FOUR EVEN CELLS, ALWAYS THE SAME FOUR. This was a wrap-flex where the two
    upgrades took a full row each and Target/Sell shared the last one — measured
@@ -2078,7 +2079,7 @@ body.playing.arena.mobile-panel-build .tower-row.build-choice { min-height:46px;
 .tower-info .ti-head { display:grid; grid-template-columns:34px 1fr 36px; gap:10px; align-items:center; }
 .tower-info h2 { margin:0; font:700 16px/1.15 'DM Sans',system-ui,sans-serif; color:#fff; }
 .tower-info .ti-cost { font:700 11px 'DM Mono',monospace; color:#ffd45c; }
-.tower-info .ti-close { width:36px; height:36px; border-radius:10px; border:1px solid #2e3d62; background:#131d33; color:#dfe8ff; font-size:20px; line-height:1; }
+.tower-info .ti-close { width:44px; height:44px; border-radius:10px; border:1px solid #2e3d62; background:#131d33; color:#dfe8ff; font-size:20px; line-height:1; }
 .tower-info .ti-stats { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin:12px 0 8px; }
 .tower-info .ti-stats div { display:flex; flex-direction:column; }
 .tower-info dt { font:600 10px 'DM Mono',monospace; letter-spacing:.06em; color:#8e98b7; text-transform:uppercase; }
@@ -2105,7 +2106,7 @@ body.playing.arena.mobile-panel-build .tower-row.build-choice { min-height:46px;
 .lives-pick, .dq-title small, .dq-title small span, .dq-row b, .achievement small, .el-table th, .lb-tap,
 .sheet-chip small, .sheet-chip b, .sheet-chip i, .econ-chip i, .sheet-heading, .sheet-hint, .sheet-detail em,
 .command-sheet .send-shrine-heading, .command-sheet .send-shrine-heading small, .econ-strip .econ-btn small,
-.sheet-tab .tl, #inspector-builder-tag, .td-actions button, body.playing.arena .tower-details small { font-size:11px !important; }
+.sheet-tab .tl, .tower-info dt, .td-stats, .td-stats span, .td-stats b, #inspector-builder-tag, .td-actions button, body.playing.arena .tower-details small { font-size:11px !important; }
 #coach-skip, #home-elements, .sheet-econ .econ-chip, .command-sheet summary.sheet-heading, #set-uimode, #set-buildmode { min-height:44px !important; }
 /* a send's name wraps instead of running out of its card on a 375 px phone */
 body.playing.arena .dock-send-card .send-top > span { min-width:0; flex:1 1 0; }
@@ -2116,8 +2117,8 @@ body.playing.arena .dock-send-card .send-top strong { white-space:normal; line-h
   body.playing.arena .dock-send-card .send-top strong { letter-spacing:-.03em; }
   body.playing.arena .econ-strip > [data-econ="shrine"], body.playing.arena .econ-strip > .econ-license, body.playing.arena .econ-strip > .econ-done { grid-column:1 / -1; }
 }
-/* the tutorial card steps aside for a command sheet, and for the Build tray, and on a short phone for any tray: it covered their tabs */
-body:has(#command-sheet:not(.hidden)) .coach-card { display:none; }
+/* the tutorial card steps aside for a command sheet and for the pause pill (it covered resume), and for the Build tray, and on a short phone for any tray: it covered their tabs */
+body:has(#command-sheet:not(.hidden)) .coach-card, body.playing:has(#pause-pill:not(.hidden)) .coach-card { display:none; }
 body.mobile-panel-build .coach-card { display:none; }
 @media (max-height:760px) { body.mobile-panel-sends .coach-card, body.mobile-panel-tower .coach-card, body.mobile-panel-enemy .coach-card { display:none; } }
 body.playing.arena #hud-menu-button, body.playing.arena #pause-button, body.playing.arena #undo-slot,
@@ -2225,9 +2226,9 @@ body:not(.mode-survival) #gm-missions { display:none !important; }
         <p class="set-hint">Touch shows the bottom command bar; desktop shows the side panel and the action ring.</p>
         <label class="set-row">
           <span>Build mode</span>
-          <select id="set-buildmode"><option value="quick">Quick — tap to place</option><option value="confirm">Precision — confirm with ✓</option></select>
+          <select id="set-buildmode"><option value="quick">Quick — tap to place</option><option value="confirm">Precision — tap twice to place</option></select>
         </label>
-        <p class="set-hint">Quick builds the instant you tap a cell (undo within 8s for a full refund). Precision stages a ghost you confirm — fewer misplacements.</p>
+        <p class="set-hint">Quick builds the instant you tap a cell (undo within 8s for a full refund). Precision shows the spot and its range first: tap the same cell again to build, another cell to move it, or the river to cancel.</p>
         <label class="set-toggle"><input type="checkbox" id="set-routes"> <span>Show creep routes</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-ranges"> <span>Show tower ranges</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-sound" checked> <span>Sound effects</span></label>
@@ -2235,7 +2236,7 @@ body:not(.mode-survival) #gm-missions { display:none !important; }
         <label class="set-toggle"><input type="checkbox" id="set-reduce"> <span>Reduce motion (calmer effects)</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-noparticles"> <span>Turn off particles (helps lag)</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-gfx" checked> <span>Glow &amp; smoke (WebGL)</span></label>
-        <label class="set-toggle"><input type="checkbox" id="set-genart"> <span>New creep art (all creeps)</span></label>
+        <label class="set-toggle"><input type="checkbox" id="set-genart"> <span>New art (creeps, towers, scenery)</span></label>
         <div class="settings-sep"></div>
         <button id="set-elements" class="ghost-button el-open-btn" type="button">◈ Elements chart — armour and reactions</button>
         <button id="set-tutorial" class="ghost-button set-dev"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></svg> Replay tutorial</button>
@@ -18358,7 +18359,7 @@ function renderUndoSlot() {
     profile.tutorialUndoSeen = true;
     saveProfile();
     slot.classList.add('spotlight');
-    showToast(`<b>↩ Undo, the clean way</b><span>Full refund for ${REFUND_GRACE}s after you place — and the pill takes a sell back too.</span>`);
+    showToast(`<b>↩ Undo, the clean way</b><span>Full refund for ${REFUND_GRACE}s after you place — and the same ↩ button takes a sale back.</span>`);
     window.setTimeout(() => slot.classList.remove('spotlight'), 9000);
   }
 }
@@ -19875,7 +19876,7 @@ function handleBoardTap(event) {
   if (!ghost) {
     ghost = { r:cell.r, c:cell.c };
     const def = towerDef(currentBuildRaceId(), selectedTowerTier);
-    log(`${def.name} staged — ✓ builds, tap another cell to move it.`);
+    log(`${def.name} staged — tap it again to build, or tap another cell to move it.`);
     barStructKey = ''; renderCommandBar();
     return;
   }
@@ -19971,6 +19972,16 @@ function smoothZoomTo(nextScale, anchor = null) {
   camAnim = { z, x, y };
 }
 function camZoomNow() { return camAnim ? camAnim.z : mapZoomScale; }
+/* ONE TAP, ONE ACTION. A tap on a tower opens its card on pointerup, and the browser then sends that same
+   tap's click to whatever is under the finger NOW: on a phone that was the card's own Upgrade, Target or Sell. */
+function swallowTapClick(x, y) {
+  const stop = (e) => {
+    document.removeEventListener('click', stop, true);
+    if (!$('map-viewport').contains(e.target) && Math.hypot(e.clientX - x, e.clientY - y) < 14) { e.preventDefault(); e.stopPropagation(); }
+  };
+  document.addEventListener('click', stop, true);
+  window.setTimeout(() => document.removeEventListener('click', stop, true), 350);
+}
 function maybeDoubleTapZoom(event, cell, terrain) {
   // double-tap water/cliff/rival ground toggles zoom, Google-Maps style
   const shrine = terrain === T.CLIFF && isShrineCell(cell.r, cell.c);
@@ -20390,7 +20401,10 @@ function setupMapZoom() {
       return;
     }
     window.clearTimeout(viewport._holdTimer);
-    if (tapCandidate && tapCandidate.id === event.pointerId) handleBoardTap(event);
+    if (tapCandidate && tapCandidate.id === event.pointerId) {
+      handleBoardTap(event);
+      if (event.pointerType !== 'mouse') swallowTapClick(event.clientX, event.clientY);
+    }
     tapCandidate = null;
     /* Momentum, but only for an actual flick. At the old 0.25 px/ms gate a
        deliberate 48px drag coasted a further 153px — three times the distance
@@ -22921,7 +22935,7 @@ function wireTowerCard(card) {
         if (buildMode() === 'confirm') {
           ghost = { r:cell.r, c:cell.c }; selectedTowerKey = null; selectedGroupKeys = [];
           hideCardInfo(); barStructKey = ''; renderCommandBar();
-          log(`${towerDef(currentBuildRaceId(), tier).name} staged — ✓ builds, ✖ cancels.`);
+          log(`${towerDef(currentBuildRaceId(), tier).name} staged — tap it to build, or tap the river to cancel.`);
         } else {
           // a swept cell is already built; only a straight drag-and-release builds here
           ghost = null; hideCardInfo();
@@ -23582,7 +23596,7 @@ function renderCommandSheet() {
       <button class="sheet-chip ${tier === selectedTowerTier ? 'on' : ''} ${player.gold < def.cost ? 'poor' : ''}" data-sheet-tower="${tier}">
         <span>${towerDef(raceId, tier).symbol}</span><small>${def.name.split(' ')[0]}</small><b>${def.cost}g</b></button>`).join('')}</div>
       <div class="sheet-detail"><strong>${sel.name}</strong> — ${sel.desc} ${specialBlurbs[sel.special] || ''}<br><em>${sel.dmg} dmg • ${sel.range.toFixed(1)} range • ${attackSpeedText(sel)} • ${effectiveDps(sel, raceId).toFixed(0)} dps • ${attackProfileText(raceId, sel)}</em></div>
-      <p class="sheet-hint">Tap the board to place. Hold a placed tower to sell; the undo pill refunds fully for 3s.</p>`;
+      <p class="sheet-hint">Tap the board to place. Tap a placed tower to upgrade or sell it; ↩ refunds a new one in full for ${REFUND_GRACE}s.</p>`;
   } else if (sheetTab === 'roster' && isRosterWars()) {
     body = rosterPanelMarkup();
   } else if (sheetTab === 'sends') {
@@ -24797,7 +24811,7 @@ $('set-noparticles')?.addEventListener('change', (e) => { profile.noParticles = 
 $('set-genart')?.addEventListener('change', (e) => { profile.classicArt = !e.target.checked; saveProfile(); if (canvasesReady) redrawBoard(); });
 $('set-towersfx')?.addEventListener('change', (e) => { profile.towerSfxOff = !e.target.checked; saveProfile(); });
 $('set-sound')?.addEventListener('change', (e) => { profile.sfxOff = !e.target.checked; saveProfile(); if (!profile.sfxOff) { SFX.unlock(); SFX.play('tap'); } });
-$('set-buildmode')?.addEventListener('change', (e) => { profile.buildMode = e.target.value; saveProfile(); ghost = null; barStructKey = ''; renderCommandBar(); log(e.target.value === 'confirm' ? 'Precision build: tap a cell, then ✓ to confirm.' : 'Quick build: tap a cell to place instantly.'); });
+$('set-buildmode')?.addEventListener('change', (e) => { profile.buildMode = e.target.value; saveProfile(); ghost = null; barStructKey = ''; renderCommandBar(); log(e.target.value === 'confirm' ? 'Precision build: tap a cell, then tap it again to build.' : 'Quick build: tap a cell to place instantly.'); });
 $('set-tutorial')?.addEventListener('click', () => { profile.onboarded = false; saveProfile(); closeSettings(); if (battleRunning && !mp.active) Coach.start(); else showToast('<b>🎓 Tutorial reset</b><span>It will play on your next match.</span>'); });
 $('set-resetmap')?.addEventListener('click', () => {
   try { localStorage.removeItem(SKETCH_KEY); } catch (e) {}
