@@ -44,7 +44,7 @@ const inPage = () => {
   const b = await chromium.launch({ args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport:{ width:1280, height:720 } });
   p.on('pageerror', (e) => console.log('PAGE ERROR', String(e).slice(0, 300)));
   await p.route('https://rimewall.local/**', (r) => { const u = new URL(r.request().url()); if (u.pathname.startsWith('/tex/')) return r.fulfill({ status:200, body:fs.readFileSync(path.join(TEX, path.basename(u.pathname))) }); return r.fulfill({ status:200, contentType:'text/html; charset=utf-8', body:fs.readFileSync(SRC, 'utf8') }); });
-  await p.goto('https://rimewall.local/drakes.html?capture=1&k=1&w=320&h=180&notex=1'); await p.waitForFunction(() => window.__ready, null, { timeout:180000 }); await p.evaluate(inPage);
+  await p.goto('https://rimewall.local/drakes.html?capture=1&k=1&w=320&h=180&notex=1'); await p.waitForFunction(() => window.__ready, null, { timeout:180000 }); if (process.env.LOOK) await p.evaluate(fs.readFileSync(process.env.LOOK, 'utf8')); await p.evaluate(inPage);
   fs.mkdirSync(OUT, { recursive:true }); const save = (f, s) => { fs.writeFileSync(f + '.part', Buffer.from(s, 'base64')); fs.renameSync(f + '.part', f); };
   if (mode === 'static') { save(path.join(OUT, 'static.bin'), await p.evaluate(() => F9.stat())); console.log('static ok'); }
   else { const t0 = Date.now(); let k = 0; for (let i = +A; i < +B; i += +(STEP || 1)) { const f = path.join(OUT, String(i).padStart(5, '0') + '.bin'); if (fs.existsSync(f)) continue; save(f, await p.evaluate((i) => F9.frame(i), i)); k++; } console.log('frames', k, ((Date.now() - t0) / 1000 / Math.max(k, 1)).toFixed(2) + ' s each'); }

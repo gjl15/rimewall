@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from nodes import G, S, tree, material
 import men, cadset
 ap = argparse.ArgumentParser(); ap.add_argument('data'); ap.add_argument('out'); ap.add_argument('frames')
-ap.add_argument('--w', type=int, default=1280); ap.add_argument('--h', type=int, default=720); ap.add_argument('--spp', type=int, default=8); ap.add_argument('--threads', type=int, default=0); ap.add_argument('--png', action='store_true')
+ap.add_argument('--w', type=int, default=1280); ap.add_argument('--h', type=int, default=720); ap.add_argument('--spp', type=int, default=8); ap.add_argument('--threads', type=int, default=0); ap.add_argument('--png', action='store_true'); ap.add_argument('--night', action='store_true')
 A = ap.parse_args(); os.makedirs(A.out, exist_ok=True)
 TEX = os.path.join(HERE, '../../../test/tex')
 from topo import load, weld, topology
@@ -27,7 +27,8 @@ rd.resolution_x, rd.resolution_y, rd.resolution_percentage = A.w, A.h, 100; rd.f
 if A.threads: rd.threads_mode = 'FIXED'; rd.threads = A.threads
 rd.image_settings.file_format = 'OPEN_EXR'; rd.image_settings.color_depth = '16'; rd.image_settings.exr_codec = 'NONE'; sc.view_settings.view_transform = 'Raw'
 ST = load(os.path.join(A.data, 'static.bin')); SUN = zv(ST['sun']).normalized()
-SUNC = (1.814, 1.456, 1.098)
+SUNC = (1.814, 1.456, 1.098); NT = None
+if A.night: SUNC = (.85, 1.15, 1.75); NT = (.034, .054, .092)      # --night: a low moon where the sun was, and the fire does the lighting
 CAD = os.path.join(A.data, 'cad'); HAS = {k: os.path.exists(os.path.join(CAD, f)) for k, f in (('fire', 'brazier3_glow.stl'), ('gate', 'gate_stone.stl'), ('ice', 'ice4_p9.stl'))}; print('3D Builds set', HAS); DOOR = (ST['portal']['c'][0], ST['portal']['c'][2] - .5)   # the 3D Builds set, if it is there
 
 # ---------------------------------------------------------------- the sky, and the air between (the page's own formulas)
@@ -35,18 +36,18 @@ sky, g, (d,), out = tree('Sky', [('Dir', 'NodeSocketVector')], ('Color', 'NodeSo
 z = g.xyz(d)[2]; h = z.sat(); s = g.dot(d, tuple(SUN)).max(0.0)
 c = g.mix(h ** .45, (1.0, .74, .56), (.13, .30, .66))
 c = g.cadd(c, g.mul(g.vec(1.0, .66, .36), (s ** 5.0) * .6)); c = g.cadd(c, g.mul(g.vec(1.0, .86, .62), (s ** 80.0) * 2.4))
-g.put(out, g.mix((z * -4.0).sat(), c, (.56, .52, .52)))
+c = g.mix((z * -4.0).sat(), c, (.56, .52, .52)); g.put(out, g.cmul(c, NT) if NT else c)
 fogt, g, (sh,), out = tree('Air', [('Shader', 'NodeSocketShader')], ('Shader', 'NodeSocketShader'))
 inc = g.geo('Incoming'); D = g.scale(inc, -1.0); dx, dy, dz = g.xyz(D); pz = g.xyz(g.geo('Position'))[2]; L = g.path('Ray Length')
 hf = g.math('EXPONENT', (pz + 2.0).max(0.0) * -.03); f = 1.0 - g.math('EXPONENT', L * -.0007 * (hf * 1.4 + .35))
-fc = g.scale(g.group(sky, Dir=g.vm('NORMALIZE', g.vec(dx, dy, dz.max(.04)))), .92); fc = g.cadd(fc, g.mul(g.vec(1.0, .66, .38), g.dot(D, tuple(SUN)).max(0.0) ** 6.0 * .3))
+fc = g.scale(g.group(sky, Dir=g.vm('NORMALIZE', g.vec(dx, dy, dz.max(.04)))), .92); fc = g.cadd(fc, g.mul(g.vec(1.0, .66, .38), g.dot(D, tuple(SUN)).max(0.0) ** 6.0 * (.3 if not NT else .004)))
 g.put(out, g.mixs(f * g.path('Is Camera Ray'), sh, g.emit(fc)))
 w = bpy.data.worlds.new('W'); sc.world = w; w.light_settings.ao_factor = .75; w.light_settings.distance = 14; w.use_nodes = True; w.node_tree.nodes.clear(); g = G(w.node_tree)
 D = g.scale(g.geo('Incoming'), -1.0); dx, dy, dz = g.xyz(D); g.nt.links.new(g.group(sky, Dir=D).k, g.node('ShaderNodeBackground').inputs[0]); b = g.nt.nodes[-1]; o = g.node('ShaderNodeOutputWorld'); g.nt.links.new(b.outputs[0], o.inputs[0]); w.cycles.sampling_method = 'MANUAL'; w.cycles.sample_map_resolution = 256
 def clouds():                                # a dome only the camera sees, so the light in the scene stays still and cheap
     g, done = material('Clouds'); D = g.vm('NORMALIZE', g.vm('SUBTRACT', g.geo('Position'), S(g, g.node('ShaderNodeCameraData').outputs[0]) if False else (0, 0, 0))); D = g.scale(g.geo('Incoming'), -1.0); dx, dy, dz = g.xyz(D); base = g.group(sky, Dir=D)
     q = g.vec(dx / (dz.max(.0) + .08) * 1.7, dy / (dz.max(.0) + .08) * 1.7, g.value('cloudt')); cl = g.smooth(.47, .76, g.noise(q, 1.0, 7.0, .56, .6)) * g.smooth(.02, .22, dz); sd = g.dot(D, tuple(SUN)).max(0.0); cc = g.cadd(g.mix(g.noise(q, 2.3, 4.0), (.74, .70, .76), (1.12, 1.02, .95)), g.mul(g.vec(.9, .55, .3), sd ** 6.0))
-    done(g.emit(g.cadd(g.mix(cl * .7, base, cc), g.mul(g.vec(14., 13.3, 11.9), g.smooth(.9993, .9997, sd)))))
+    c = g.mix(cl * .7, base, g.cmul(cc, NT) if NT else cc); done(g.emit(g.cadd(c, g.mul(g.vec(14., 13.3, 11.9), g.smooth(.9993, .9997, sd) * (1.0 if not NT else .25)))))
     import bmesh; bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=5200); m = bpy.data.meshes.new('Dome'); bm.to_mesh(m); m.materials.append(bpy.data.materials['Clouds']); o = bpy.data.objects.new('Dome', m); sc.collection.objects.link(o)
     o.visible_diffuse = o.visible_glossy = o.visible_transmission = o.visible_volume_scatter = o.visible_shadow = False
 clouds()
@@ -228,7 +229,7 @@ def bowls():
 bowls()
 for i, (x, top, z, tier) in enumerate(FIRE): o = light(f'B{i}', (1.0, .43, .13), 0, .45); o.location = (x, -z, CAPY[i] + 1.7); BRZ.append(o)
 DYN = [light(f'X{i}', (1, 1, 1), 0, .6) for i in range(20)]; PORT = light('Port', (.25, .62, 1.0), 0, 2.0); PORT.location = zv(ST['portal']['c']) + Vector((0, -2.5, 0))
-BRE = light('Breath', (1.0, .40, .10), 0, 1.3)
+BRE = light('Breath', (1.0, .40, .10), 0, 1.3); JAWL = light('Jaw', (1.0, .42, .11), 0, .7); TIP = int(np.argmax(np.asarray(ST['cfg']['siege']['rest']).reshape(-1, 3)[:, 2]))      # JAWL: by night the fire at his teeth lights his face
 BXZ = np.array([[f[0], f[1], f[2]] for f in FIRE], 'f4')
 def lights(fr, i):
     t = fr['t']
@@ -248,6 +249,8 @@ def lights(fr, i):
     pl = fr['pl']; w = float(pl['w']) if pl and 36.3 < t < 42.75 else 0.0      # what the breath lights: the page's own cue, a little above the fire
     BRE.hide_render = w < .01
     if w >= .01: x, y, z = pl['p']; BRE.location = (x + (2.8 if t > 39 else 0), -z, y + 1.6 + (1.2 if t > 39 else 0)); BRE.data.energy = 5200 * w * (1 + .10 * np.sin(t * 23) + .07 * np.sin(t * 37.1))
+    sg = [d for d in fr['D'] if d['id'] == 'siege'] if NT else []; JAWL.hide_render = not sg      # before and after the breath a banked glow, so the face still reads
+    if sg: q = np.asarray(sg[0]['Q']).reshape(-1, 3)[TIP]; c = np.array(pl['p'] if w >= .01 else ST['flag']) * 1.0; a = q + (c - q) / max(np.linalg.norm(c - q), 1e-3) * 2.8; JAWL.location = zv(a); JAWL.data.energy = (260 + 2300 * w) * (1 + .14 * np.sin(t * 29) + .09 * np.sin(t * 43.7))
 
 cam = bpy.data.cameras.new('Cam'); co = bpy.data.objects.new('Cam', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 24; cam.clip_start = .2; cam.clip_end = 6000; cam.dof.use_dof = True
 def look(c): e, a = zv(c['eye']), zv(c['at']); return Matrix.Translation(e) @ (e - a).to_track_quat('Z', 'Y').to_matrix().to_4x4()

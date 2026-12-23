@@ -19,3 +19,14 @@ into `$WORK/data/cad`. `cadset.py` takes the page's own towers and gate out of t
 tower is a stack of pieces cut at the page's own joints, so the burning one breaks where the page animates it.
 Without the meshes, `film.py` falls back to the page's shapes; run `comp.js` with `CADSET=0` in that case, because it
 lowers the flames into the new bowls and moves the cliff clear of the gate's foot.
+
+## Looks
+
+A look films some of the page's frames again with another camera and light, and changes nothing in the film itself.
+`look_ember.js` is 39-43 s (frames 1170-1289) at night, close on the Siege Drake as he burns the ice tower:
+
+    LOOK=$PWD/look_ember.js node export.js frames ../../../test/drakes.html DATA 1170 1290
+    python film.py DATA OUT 1170-1289 --night
+    LOOK=$PWD/look_ember.js node comp.js ../../../test/drakes.html OUT FRAMES 1170-1289
+
+DATA also needs `static.bin`, `bake` and `cad` from the film's own data folder.
