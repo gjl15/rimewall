@@ -103,7 +103,7 @@ h1 span { color:var(--ice); }
 .send-shrine-heading small, .dock-shrine-divider small { opacity:.7; font-weight:600; }
 .send-shrine-heading { width:100%; min-height:44px; margin:12px 0 6px; padding:7px 8px; border:0; border-bottom:1px solid #334264; color:#bcd7ff; background:#10233a; text-align:left; font:700 10px 'DM Mono',monospace; cursor:pointer; }
 .dock-shrine-divider { flex:0 0 68px; min-height:44px; display:flex; align-items:center; justify-content:center; padding:5px; border:0; border-left:2px solid #77d6ff; color:#bcd7ff; background:#10233a; font:700 9px/1.5 'DM Mono',monospace; text-align:center; scroll-snap-align:start; cursor:pointer; }
-.send-card[hidden], .dock-send-card[hidden] { display:none; }
+.send-card[hidden], .dock-send-card[hidden], .sheet-chip[hidden] { display:none !important; }   /* the phone tray's own display rule outranked this, so folding a Shrine tier hid nothing */
 .rule-line { display:flex; align-items:center; gap:16px; margin-bottom:18px; color:#c5cde0; font:500 11px 'DM Mono',monospace; letter-spacing:.15em; }
 .rule-line i { height:1px; flex:1; background:linear-gradient(90deg,#334264,transparent); }
 .rule-line small { color:#8e98b7; font:inherit; letter-spacing:.08em; }
@@ -2003,7 +2003,7 @@ body.mode-survival [data-mobile-panel="sends"], body.mode-survival [data-dock-ta
 .eg-hero { display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; background:linear-gradient(135deg, color-mix(in srgb, var(--el) 22%, #0d1424), #111a30); border:1px solid color-mix(in srgb, var(--el) 45%, #233150); }
 .eg-sym { display:grid; place-items:center; width:48px; height:48px; flex:none; border-radius:12px; background:#0b1120; color:var(--el); font-size:32px; line-height:1; }
 .eg-hero h4 { margin:0; font-size:20px; color:#fff; }
-.eg-hero span { font-size:12px; color:#c7d3ee; }
+.eg-hero span:not(.eg-sym) { font-size:12px; color:#c7d3ee; }
 .eg-nav { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; margin:10px -14px 4px; padding:6px 14px; position:sticky; top:51px; z-index:2; background:#0d1424; border-bottom:1px solid #1b2742; }  /* stays under the header while a long guide scrolls */
 .eg-nav button { min-height:44px; padding:2px; border:1px solid #233150; border-radius:9px; background:#111a30; color:#c7d3ee; font:600 11px/1.15 'DM Sans',system-ui,sans-serif; cursor:pointer; }
 .eg-sec { scroll-margin-top:128px; padding-top:6px; }   /* clears the header and the pinned section bar */
@@ -5671,7 +5671,7 @@ function toggleSendTier(shrine) {
 }
 function sendTierHeading(shrine, cls, count) {
   const open = sendTierOpen(shrine), locked = player && shrine > player.shrine;
-  return `<button type="button" class="${cls}" data-send-shrine="${shrine}" data-send-tier-toggle="${shrine}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Show'} Shrine ${shrine} sends">${open ? '▾' : '▸'} Shrine ${shrine}${locked ? ' 🔒' : ''}${open ? '' : ` <small>${count}</small>`}</button>`;
+  return `<button type="button" class="${cls}" data-send-shrine="${shrine}" data-send-tier-toggle="${shrine}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Show'} Shrine ${shrine} sends">${open ? '▾' : '▸'} Shrine ${shrine}${locked ? ' 🔒' : ''}${open ? '' : `<small>&nbsp;· ${count} send${count === 1 ? '' : 's'}</small>`}</button>`;
 }
 function sendTierMarkup(list, render, dock = false) {
   let lastTier = null;
