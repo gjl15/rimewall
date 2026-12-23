@@ -1041,7 +1041,8 @@ body.store label[for="team-select"], body.store label[for="lives-select"], body.
 body.store #home-mp, body.store .lb-solo, body.store #home-cine, body.store #home-whelp, body.store #home-drakes { display:none !important; }
 #home-cine, #home-whelp, #home-drakes { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
 /* advanced systems wait for three wins in the store build (advancedSystemsOpen) */
-body.basic #bar-auto, body.basic #bar-wager, body.basic #sheet-wager, body.basic .econ-attune, body.basic .sendup-panel, body.basic [data-ward] { display:none !important; }
+body.basic #bar-auto, body.basic #bar-wager, body.basic #sheet-wager, body.basic .econ-attune, body.basic [data-econ="attunemax"], body.basic .sendup-panel, body.basic [data-ward] { display:none !important; }
+body.basic.playing.arena .econ-strip .econ-el { grid-template-columns:minmax(0,1fr); }
 .settings-modal { position:fixed; inset:0; z-index:240; display:flex; align-items:center; justify-content:center; padding:20px; background:#060914cc; backdrop-filter:blur(3px); }
 .settings-modal.hidden { display:none; }
 .settings-card { width:min(94vw, 420px); max-height:88vh; overflow-y:auto; padding:20px; border:1px solid #2c4a7a; border-radius:16px; background:#0d1424; box-shadow:0 20px 60px #000b; }
@@ -2121,7 +2122,7 @@ body.mobile-panel-build .coach-card { display:none; }
 @media (max-height:760px) { body.mobile-panel-sends .coach-card, body.mobile-panel-tower .coach-card, body.mobile-panel-enemy .coach-card { display:none; } }
 body.playing.arena #hud-menu-button, body.playing.arena #pause-button, body.playing.arena #undo-slot,
 body.playing #hud-menu-button, body.playing #pause-button { min-width:44px !important; min-height:44px !important; }
-.mission-link { display:flex; justify-content:space-between; align-items:center; gap:9px; min-height:38px; padding:7px 12px; color:#ffe096; font:700 .875rem/1.25 system-ui,sans-serif; background:#19263d; border:1px solid #536281; border-radius:8px; }
+.mission-link { display:flex; justify-content:space-between; align-items:center; gap:9px; min-height:44px; padding:7px 12px; color:#ffe096; font:700 .875rem/1.25 system-ui,sans-serif; background:#19263d; border:1px solid #536281; border-radius:8px; }
 .mission-link:hover, .mission-link:focus-visible { border-color:#ffd86b; }
 .mission-link b, .mission-link small { color:#c6d7ed; font-size:.8125rem; font-weight:500; }
 .lb-card .mission-link, .summary-card .mission-link { width:100%; margin-top:10px; }
@@ -2138,18 +2139,18 @@ body.playing #hud-menu-button, body.playing #pause-button { min-width:44px !impo
 #mission-scroll #mission-note { font-size:.8rem; color:#aebfdb; }
 #mission-list { margin:0; padding:0; list-style:none; }
 #mission-dialog:not(.editing) .mission-edit-only { display:none; }
-#mission-form button, #mission-form select, #mission-form input { min-width:0; min-height:42px; background:#152641; border:1px solid #3a5273; border-radius:8px; color:#eaf3ff; font:600 .875rem system-ui,sans-serif; padding:6px 9px; }
+#mission-form button, #mission-form select, #mission-form input { min-width:0; min-height:44px; background:#152641; border:1px solid #3a5273; border-radius:8px; color:#eaf3ff; font:600 .875rem system-ui,sans-serif; padding:6px 9px; }
 #mission-form button:hover:not(:disabled) { border-color:#85d7ff; }
 #mission-form :focus-visible { outline:2px solid #8dd7ff; outline-offset:1px; }
 #mission-form input, #mission-form select { font-size:1rem; width:100%; }
 #mission-form input { appearance:textfield; font-variant-numeric:tabular-nums; }
 #mission-form input::-webkit-inner-spin-button { appearance:none; }
 #mission-form select { appearance:none; padding-right:24px; background: #152641 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%23adc7ec' fill='none' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 8px center; }
-#mission-form .mission-remove,#mission-form #mission-close { width:38px; padding:0; font-size:1.3rem; background:transparent; }
+#mission-form .mission-remove,#mission-form #mission-close { width:44px; padding:0; font-size:1.3rem; background:transparent; }
 #mission-form .mission-remove { border-color:transparent; color:#d6b6c1; }
 #mission-form #mission-save { margin-left:auto; color:#0c1c34; background:#9adfff; border-color:#b4e7ff; font-weight:750; }
 #mission-form footer { border-top:1px solid #2a4264; }
-.mission-edit, .mission-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) 4.2rem 38px; align-items:center; gap:6px; }
+.mission-edit, .mission-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) 4.2rem 44px; align-items:center; gap:6px; }
 .mission-edit { padding:5px 0; }
 .mission-columns { color:#b6cff0; font-size:.8125rem; letter-spacing:.04em; }
 .mission-goal { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid #2a4061; font-size:.94rem; }
@@ -2167,7 +2168,7 @@ body.playing #hud-menu-button, body.playing #pause-button { min-width:44px !impo
   #mission-form header,#mission-form footer { padding:10px; gap:5px; }
   #mission-scroll { padding:0 10px; }
   #mission-form footer button { padding:5px 6px; font-size:.8125rem; }
-  .mission-edit,.mission-columns { grid-template-columns:minmax(0,1fr) 4rem 38px; }
+  .mission-edit,.mission-columns { grid-template-columns:minmax(0,1fr) 4rem 44px; }
   .mission-edit { border-top:1px solid #2d4261; padding:8px 0; }
   .mission-edit > select { grid-column:1; grid-row:1; }
   .mission-target { grid-column:1/-1; grid-row:2; }
@@ -13849,8 +13850,8 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
     <h3>${result === 'victory' ? '★ VICTORY' : '☠ DEFEAT'}</h3>
     <p class="summary-hook">${hook}</p>
     <div class="summary-grid">
-      <span>Waves<b>${wave}/${total}</b></span><span>Kills<b>${player.kills}</b></span>
-      <span>Send income<b>+${player.income}</b></span><span>Lives<b>${player.lives} : ${enemy.lives}</b></span>
+      <span>Waves<b>${wave > total ? `${wave} ∞` : `${wave}/${total}`}</b></span><span>Kills<b>${player.kills}</b></span>
+      <span>${matchMode === 'survival' ? 'Income' : 'Send income'}<b>+${player.income}</b></span><span>Lives<b>${matchMode === 'survival' ? player.lives : `${player.lives} : ${enemy.lives}`}</b></span>
     </div>
     ${(() => {
       // the run's score, and where it sits among every run of the same shape
@@ -13877,7 +13878,11 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
   $('summary-copy').addEventListener('click', async () => {
     const text = shareResultText(result, prog.daily);
     try { await navigator.clipboard.writeText(text); $('summary-copy').textContent = '✓ Copied!'; }
-    catch (e) { $('summary-copy').textContent = 'Copy failed'; }
+    catch (e) {   // no async clipboard in this web view: the old selection copy still works from a tap
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;font-size:16px'; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* reported below */ }
+      ta.remove(); $('summary-copy').textContent = ok ? '✓ Copied!' : 'Copy failed';
+    }
     track('share', { result, kind: 'text' });
   });
   $('summary-again').addEventListener('click', () => { box.classList.add('hidden'); if (mp.active) mpLeave(); else pendingSeed = lastMatchSeed; startBattle(); });   // solo rematch replays the SAME seed — "I'll get it this time" is literally true
@@ -13889,7 +13894,8 @@ function shareResultText(result, daily) {
   const emoji = { S:'🟩', A:'🟦', B:'🟨', C:'🟧' };
   const grid = matchGrades.map((g) => emoji[g] || '⬛').join('');
   const head = daily ? `🗓 Rimewall Daily · ${selectedRace.symbol} ${selectedRace.name}` : `${selectedRace.symbol} Rimewall · ${selectedRace.name}`;
-  const line = result === 'victory' ? `★ VICTORY · wave ${wave}/${WAVES.length}` : `Wave ${wave}/${WAVES.length}`;
+  const reached = wave > WAVES.length ? `${wave} (endless)` : `${wave}/${WAVES.length}`;
+  const line = result === 'victory' ? `★ VICTORY · wave ${reached}` : `Wave ${reached}`;
   return `${head}\n${line}\n${grid}${SITE_DEV_BUILD ? `\n▶ ${location.origin}${location.pathname}` : ''}`;   // inside the app the address is capacitor://localhost
 }
 async function shareMatchCard(result) {
@@ -13931,6 +13937,7 @@ async function shareMatchCard(result) {
     showToast('<b>📸 Score card copied</b><span>Paste it into any chat or post.</span>');
     return;
   } catch (e) { /* fall through */ }
+  if (IN_APP) { showToast('<b>Sharing is not available here</b><span>Take a screenshot instead.</span>'); return; }   // a web view ignores download links
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'rimewall-match.png'; a.click();
   URL.revokeObjectURL(a.href);
@@ -19458,7 +19465,7 @@ let tacticalDockKey = '';
 let tacticalDockBound = false;
 function sendUpgradesMarkup() {
   const price = lumberPrice();
-  return `<div class="sendup-panel"><p class="sendup-intro">Every send you make carries these, Roster units too. Paid in lumber${LUMBER_ICON}; what you lack is bought for you at ${hudNum(price)}g each.</p>${SEND_UPGRADES.map((u) => {
+  return `<div class="sendup-panel"><p class="sendup-intro">Every send you make carries these${SITE_DEV_BUILD ? ', Roster units too' : ''}. Paid in lumber${LUMBER_ICON}; what you lack is bought for you at ${hudNum(price)}g each.</p>${SEND_UPGRADES.map((u) => {
     const rank = sendUpRank(player, u.id), cost = sendUpCost(u, rank), need = lumberGoldNeed(player, cost), can = player.gold >= need;
     return `<div class="sendup-row"><div class="sendup-info"><strong>${u.name} <small>rank ${rank}</small></strong><span>${rank ? u.label(u.effect(rank)) + ' now · ' : ''}next: ${u.label(u.effect(rank + 1))}</span></div>
       <button type="button" class="sendup-buy" data-send-up="${u.id}" ${can ? '' : 'disabled'}><b>${cost}${LUMBER_ICON}</b><small>${(player.lumber || 0) >= cost ? 'from stock' : '≈' + hudNum(need) + 'g'}</small></button>
@@ -23460,7 +23467,7 @@ function recordsContent() {
     <div class="learn-list">${recent.map((m) => {
       const race = races.find((x) => x.id === m.race);
       const when = new Date(m.at).toLocaleDateString(undefined, { month:'short', day:'numeric' });
-      return `<div class="learn-row"><span style="color:${race?.color || '#fff'}">${m.result === 'victory' ? '★' : '☠'} ${race?.name || m.race}</span><small>${when} · ${m.mode} ${m.team}v${m.team} vs ${m.rival || '?'} · wave ${m.wave} · ${m.kills} kills · ${m.livesLost} leaked · ${fmt(m.goldEarned)}g earned / ${fmt(m.goldSpent)}g spent · peak income ${fmt(m.peakIncome)}${m.bolts ? ` · ${m.bolts} bolts` : ''}</small></div>`;
+      return `<div class="learn-row"><span style="color:${race?.color || '#fff'}">${m.result === 'victory' ? '★' : '☠'} ${race?.name || m.race}</span><small>${when} · ${m.mode} ${m.team}v${m.team}${m.mode === 'survival' ? '' : ` vs ${m.rival || '?'}`} · wave ${m.wave} · ${m.kills} kills · ${m.livesLost} leaked · ${fmt(m.goldEarned)}g earned / ${fmt(m.goldSpent)}g spent · peak income ${fmt(m.peakIncome)}${m.bolts ? ` · ${m.bolts} bolts` : ''}</small></div>`;
     }).join('')}</div>
     ${actions}`;
 }
@@ -23628,7 +23635,7 @@ function renderCommandSheet() {
   const keepOpen = sheet.dataset.tab === sheetTab ? new Set([...sheet.querySelectorAll('details[data-learn][open], details.learn-sub[open]')].map((d) => d.dataset.learn || d.querySelector('summary')?.textContent)) : null;
   sheet.dataset.tab = sheetTab;
   sheet.innerHTML = `
-    <div class="sheet-res"><span>💰 ${Math.floor(player.gold)}g</span><span>${LUMBER_ICON} ×${player.lumber}</span><span>↗ +${player.income}</span><span>🌊 ${Math.max(1, wave)}/${WAVES.length}</span></div>
+    <div class="sheet-res"><span>💰 ${Math.floor(player.gold)}g</span><span>${LUMBER_ICON} ×${player.lumber}</span><span>↗ +${player.income}</span><span>🌊 ${wave > WAVES.length ? `${wave}∞` : `${Math.max(1, wave)}/${WAVES.length}`}</span></div>
     <div class="sheet-bar">
       <button class="sheet-tab tab-build ${sheetTab === 'towers' ? 'on' : ''}" data-sheet-tab="towers"><span class="ti">⛫</span><span class="tl">Build</span></button>
       ${isRosterWars() ? `<button class="sheet-tab tab-send ${sheetTab === 'roster' ? 'on' : ''}" data-sheet-tab="roster"><span class="ti">⚑</span><span class="tl">Roster</span></button>` : ''}
@@ -24118,7 +24125,7 @@ function renderSetupSummary() {
   const el = $('setup-summary'); if (!el) return;
   const pick = (id) => { const s = $(id); const o = s && s.options[s.selectedIndex]; return o ? o.textContent.split('•')[0].trim() : ''; };
   const lives = pick('lives-select');
-  el.textContent = [pick('mode-select'), pick('team-select'), pick('ai-select'), lives ? `${lives} lives` : '', buildersRule() === 'rotate' ? 'Random builders' : '', elementsRule() === 'one' ? '1 element' : elementsRule() === 'two' ? '2 elements free' : ''].filter(Boolean).join(' · ');
+  el.textContent = [pick('mode-select'), $('mode-select')?.value === 'survival' ? '' : pick('team-select'), pick('ai-select'), lives ? `${lives} lives` : '', buildersRule() === 'rotate' ? 'Random builders' : '', elementsRule() === 'one' ? '1 element' : elementsRule() === 'two' ? '2 elements free' : ''].filter(Boolean).join(' · ');
 }
 ['mode-select', 'team-select', 'ai-select', 'lives-select', 'builders-select', 'elements-select'].forEach((id) => $(id)?.addEventListener('change', renderSetupSummary));
 $('setup-toggle')?.addEventListener('click', () => {
