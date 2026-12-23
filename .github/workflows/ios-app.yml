@@ -1,0 +1,53 @@
+# Compiles the iOS app and runs it in an iPhone simulator, so a broken build shows here and not in TestFlight.
+# No signing and no Apple account needed. Screenshots and the app's log are kept with the run for a week.
+name: ios-app
+on:
+  push:
+    branches: [main]
+    paths: ['ios-app/**', '.github/workflows/ios-app.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-app
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Web bundle
+        working-directory: ios-app
+        run: |
+          npm ci --no-audit --no-fund
+          node build-www.js
+          npx cap sync ios
+      - name: Compile for the simulator
+        working-directory: ios-app/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build \
+            | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning: .*App/|BUILD" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Run it on an iPhone simulator
+        run: |
+          mkdir -p shots; APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"; ls "$APP"
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; a=[(r,x['name'],x['udid']) for r,v in d.items() if 'iOS' in r for x in v if x['name'].startswith('iPhone')]; a.sort(key=lambda q:('Pro Max' in q[1],q[0])); print(a[-1][2]); print(a[-1],file=sys.stderr)")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl launch --stdout="$PWD/shots/stdout.txt" --stderr="$PWD/shots/stderr.txt" "$ID" com.rimewall.game
+          for t in 5 15 30; do sleep $(( t == 5 ? 5 : t == 15 ? 10 : 15 )); xcrun simctl io "$ID" screenshot "shots/launch-$t.png"; done
+          xcrun simctl spawn "$ID" launchctl list | grep -q com.rimewall.game || { echo "The app is no longer running"; exit 1; }
+          xcrun simctl spawn "$ID" log show --last 2m --predicate 'process == "App"' --style compact | tail -400 > shots/app.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator
+          path: shots
+          retention-days: 7
