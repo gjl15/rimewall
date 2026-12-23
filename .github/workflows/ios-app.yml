@@ -29,6 +29,14 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node build-www.js
+          # this copy only: start a match by itself, and print any script error on the screen where the pictures catch it
+          python3 - <<'PY'
+          p = 'www/index.html'; s = open(p, encoding='utf8').read()
+          probe = '''<script>(()=>{const bad=(m)=>{let e=document.getElementById('ci-err');if(!e){e=document.createElement('div');e.id='ci-err';e.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b00;color:#fff;font:14px monospace;padding:10px 10px 40px;white-space:pre-wrap';document.body.append(e)}e.textContent+=m+'\\n'};
+          addEventListener('error',(e)=>bad(e.message+' @'+e.lineno));addEventListener('unhandledrejection',(e)=>bad('promise: '+(e.reason&&e.reason.message||e.reason)));
+          addEventListener('load',()=>{const go=(id,t)=>setTimeout(()=>{const b=document.getElementById(id);b?b.click():bad('no #'+id)},t);go('start-button',45000);go('lb-ready',75000)})})()</script>'''.replace('\\\\n','\\n')
+          assert '</head>' in s; open(p, 'w', encoding='utf8').write(s.replace('</head>', probe + '</head>', 1))
+          PY
           npx cap sync ios
       - name: Compile for the simulator
         working-directory: ios-app/ios/App
@@ -47,9 +55,9 @@ jobs:
           xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
           xcrun simctl install "$ID" "$APP"
           xcrun simctl launch --stdout="$PWD/shots/stdout.txt" --stderr="$PWD/shots/stderr.txt" "$ID" com.rimewall.game
-          for t in 5 15 30; do sleep $(( t == 5 ? 5 : t == 15 ? 10 : 15 )); xcrun simctl io "$ID" screenshot "shots/launch-$t.png"; done
+          for t in 1 2 3 4 5 6 7 8; do sleep 25; xcrun simctl io "$ID" screenshot "shots/$t.png"; done
           xcrun simctl spawn "$ID" launchctl list | grep -q com.rimewall.game || { echo "The app is no longer running"; exit 1; }
-          xcrun simctl spawn "$ID" log show --last 2m --predicate 'process == "App"' --style compact | tail -400 > shots/app.log || true
+          xcrun simctl spawn "$ID" log show --last 5m --predicate 'process == "App"' --style compact | tail -400 > shots/app.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

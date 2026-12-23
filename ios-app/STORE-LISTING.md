@@ -50,4 +50,4 @@ Everything to paste, in the order the forms ask for it. Limits checked: name 30,
 - Already answered in the app (`ITSAppUsesNonExemptEncryption` = no).
 
 ## Pictures
-- iPhone 6.9-inch portrait, 1320 × 2868. Apple scales them for smaller phones. The film ad is not allowed as the App Preview video, which must be footage of the app itself.
+- Ready in `store/`, numbered in order: iPhone 6.9-inch portrait, 1320 × 2868. Apple scales them for smaller phones. The film ad is not allowed as the App Preview video, which must be footage of the app itself.
