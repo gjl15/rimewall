@@ -1632,6 +1632,23 @@ body.dev #set-dev, body.dev #dev-unlock-toggle { display:block; }
   body.playing.arena .enemy-hptext { display:flex; justify-content:space-between; gap:8px; color:#d9e1f2; font:600 8px 'DM Mono',monospace; }
   body.playing.arena .enemy-meta { margin-top:7px; color:#8996b3; font:500 8px/1.5 'DM Mono',monospace; }
 }
+
+.map-choice { display:grid; grid-template-columns:1fr 1fr; gap:7px; padding:9px 0; color:#c8dcf1; }
+.map-choice span,.map-choice small { grid-column:1/-1; font:600 13px system-ui,sans-serif; }
+.map-choice small { color:#b6c6da; font-weight:400; }
+.map-choice button { min-height:44px; padding:7px 4px; border-radius:11px; background:#122037; color:#d2e0f6; border:1px solid #30476b; font:600 14px system-ui,sans-serif; }
+.map-choice button[aria-pressed=true] { border-color:#81d6fc; background:#193c51; color:#b2eeff; }
+.map-choice button:disabled { opacity:1; cursor:default; }
+
+.setup-bar .selection-actions { flex-wrap:wrap; gap:9px; }
+.setup-bar .lives-pick { min-width:0; }
+.setup-bar .lives-pick select { min-height:38px; max-width:100%; min-width:0; }
+.live-coop { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:46px; padding:9px 13px; color:#d6f7ff; text-decoration:none; border:1px solid #387f89; border-radius:11px; background:#103041; font-size:15px; font-weight:700; }
+.live-coop small { color:#a3ddd9; font:500 13px system-ui,sans-serif; text-align:right; }
+.live-coop:hover, .live-coop:focus-visible { background:#194359; border-color:#a0edff; }
+.lb-card .live-coop { margin:8px 0; }
+@media (max-width:560px) { .setup-bar .lives-pick { justify-content:space-between; } .setup-bar .lives-pick select { flex:1; min-height:44px; font-size:13px; } }
+
 </style>
 </head>
 <body>
@@ -1683,11 +1700,12 @@ body.dev #set-dev, body.dev #dev-unlock-toggle { display:block; }
             <span class="race-card-copy"><span class="selection-kicker">YOUR ELEMENT — TAP TO CHANGE</span><strong id="selected-name">Ice</strong><span id="selected-desc">Slows enemies and buys your maze time.</span></span>
             <span class="race-card-caret">▾</span>
           </button>
-          <div class="selection-actions"><label class="lives-pick" for="mode-select">MODE <select id="mode-select"><option value="skirmish" selected>Waves vs rival</option><option value="survival">Survival • creeps only, no rival</option><option value="classic">Classic Wars • sends only</option></select></label><label class="lives-pick" for="team-select">TEAM <select id="team-select"><option value="1" selected>1v1 • one batch</option><option value="2">2v2 • two batches</option><option value="3">3v3 • three batches</option></select></label><label class="lives-pick" for="ai-select">RIVAL <select id="ai-select"><option value="relaxed">Relaxed • learning the ropes</option><option value="normal">Standard • a poor rival</option><option value="hard" selected>Hard • funded, recommended</option><option value="brutal">Brutal • it out-earns you</option></select></label><label class="lives-pick" for="lives-select">LIFEFORCE <select id="lives-select"><option value="25">25 • classic</option><option value="50">50 • veteran</option><option value="100" selected>100 • easy</option></select></label></div>
+          <div class="selection-actions"><label class="lives-pick" for="mode-select">MODE <select id="mode-select"><option value="skirmish" selected>Waves vs rival</option><option value="survival">Survival • creeps only, no rival</option><option value="classic">Classic Wars • sends only</option><option value="coop">Survival • 2-player co-op</option></select></label><label class="lives-pick" for="map-size-select">MAP SIZE <select id="map-size-select"><option value="normal">Small · 41 × 26</option><option value="large">Large · 61 × 40</option></select></label><label class="lives-pick" for="team-select">TEAM <select id="team-select"><option value="1" selected>1v1 • one batch</option><option value="2">2v2 • two batches</option><option value="3">3v3 • three batches</option></select></label><label class="lives-pick" for="ai-select">RIVAL <select id="ai-select"><option value="relaxed">Relaxed • learning the ropes</option><option value="normal">Standard • a poor rival</option><option value="hard" selected>Hard • funded, recommended</option><option value="brutal">Brutal • it out-earns you</option></select></label><label class="lives-pick" for="lives-select">LIFEFORCE <select id="lives-select"><option value="25">25 • classic</option><option value="50">50 • veteran</option><option value="100" selected>100 • easy</option></select></label></div>
           <div class="setup-actions-row">
             <button id="start-button" class="primary-button">Enter the battlefield <span>→</span></button>
             <button id="settings-open" class="gear-button" title="Settings" aria-label="Settings">⚙</button>
           </div>
+          <a class="live-coop" id="live-coop" href="survival.html">Survival co-op <small>2 players · Host or join</small></a>
         </div>
 
         <div id="race-grid-wrap" class="race-grid-wrap">
@@ -2910,11 +2928,35 @@ deriveBoard(Number(window.__COLS__ ?? 41), Number(window.__HALF_ROWS__ ?? 26));
    — keep the board and let the rival build the whole U instead. 41 x 57 with a
    26-row half is what the phone camera in §4 is built around: your half plus
    the river at a 17px cell fits one screen without shrinking a cell to a dot. */
-const BOARD_SIZES = { normal:[41, 26], solo:[41, 26] };
+const BOARD_SIZES = { normal:[41, 26], solo:[41, 26], large:[61, 40] };
 let boardSizeNow = 'normal';
+function mapSizeChoice() {
+  return document.getElementById('map-size-select')?.value === 'large' ? 'large' : 'normal';
+}
+function mapSizeLabel(size=mapSizeChoice()) {
+  return size === 'large' ? 'Large · 61 × 40' : 'Small · 41 × 26';
+}
+function setRoomSize(value) {
+  if (value==='normal' || value==='large') document.getElementById('map-size-select').value=value;
+}
+function lobbyMapSize() {
+  const lock=mp.active && mp.role!=='host';
+  return `<div class="map-choice"><span>Map size</span>
+    ${['normal','large'].map(k=>`<button type="button" data-map-size="${k}" aria-pressed="${mapSizeChoice()===k}" ${lock?'disabled':''}>${mapSizeLabel(k)}</button>`).join('')}
+    ${lock?'<small>Chosen by host</small>':''}</div>`;
+}
+function wireMapChoice(box) {
+  box.querySelectorAll('[data-map-size]').forEach(b=>b.addEventListener('click',()=>{
+    if(!lobbyPhase || (mp.active && (mp.started || mp.role!=='host')) || b.dataset.mapSize===mapSizeChoice()) return;
+    setRoomSize(b.dataset.mapSize);
+    if (mp.active) mpBroadcastRoster();
+    renderLobby(true);
+  }));
+}
 function wantedBoardSize() {
   if (window.__COLS__) return null;                 // the harness pinned it; leave it alone
-  return (soloRules && seatsOn(PLAYER_HALF) === 1 && seatsOn(ENEMY_HALF) === 1) ? 'solo' : 'normal';
+  if (!pendingDaily && mapSizeChoice()==='large') return 'large';
+  return (!mp.active && soloRules && seatsOn(PLAYER_HALF) === 1 && seatsOn(ENEMY_HALF) === 1) ? 'solo' : 'normal';
 }
 /* Re-derive the board and everything downstream of it. Safe to call between
    matches only — it reallocates the terrain arrays. */
@@ -6129,6 +6171,7 @@ function commitMatchStats(result) {
   matchStats.rival = mp.active ? 'human' : (enemy?.raceId || null);
   matchStats.mode = matchMode;
   matchStats.team = defendersPerHalf ? defendersPerHalf() : 1;
+  matchStats.mapSize = boardSizeNow==='large' ? 'large' : 'normal';
   matchStats.livesLeft = player.lives;
   /* What a leaderboard needs and the row never carried: the seed the match ran
      on, the handicap it ran at, and who played it. Without these two runs are
@@ -10406,6 +10449,7 @@ const Coach = {
   finish() { this.active = false; profile.onboarded = true; saveProfile(); document.getElementById('coach-card')?.classList.add('hidden'); },
 };
 function startBattle() {
+  if (rebuildBoard(wantedBoardSize() || boardSizeNow)) log(`Board: ${COLS}x${ROWS} for this match.`);
   $('match-summary')?.classList.add('hidden');
   try { localStorage.removeItem(SKETCH_KEY); } catch (e) {}   // clear any stuck applied-sketch from older builds
   applySavedSketchToTerrain();
@@ -10491,9 +10535,9 @@ let lobbyLeft = 0, lobbyTimer = null;
 let lobbyPhase = false;   // the lobby is up and no match has been committed yet
 /* SOLO RULES. One player against one computer is a different game from a team
    match: nobody to cover for you and nothing to coordinate, so it plays as a
-   duel — sends only, no neutral waves, and the rival at its hardest. On by
-   default whenever the lobby is down to one a side. */
-let soloRules = true;
+   duel — sends only, no neutral waves, and the rival at its hardest. Keep it optional in Waves vs Rival so starting a match preserves the
+   mode selected in the lobby. */
+let soloRules = false;
 function applySoloRules() {
   if (!soloRules) return false;
   const solo = seatsOn(PLAYER_HALF) === 1 && (matchMode === 'survival' || seatsOn(ENEMY_HALF) === 1);
@@ -10586,7 +10630,7 @@ function renderLobby(force) {
     s:roster.south.map((x) => [x.kind, x.sid, x.name]),
     n:roster.north.map((x) => [x.kind, x.sid, x.name]),
     p:Object.values(mp.peers).map((x) => [x.sid, x.name, x.raceId]),
-    m:matchMode, r:selectedRace.id, a:mp.active, role:mp.role, solo:soloRules, phase:lobbyPhase,
+    m:matchMode, map:mapSizeChoice(), r:selectedRace.id, a:mp.active, role:mp.role, solo:soloRules, phase:lobbyPhase,
   });
   if (!force && sig === lobbyKey) return;
   const focused = box.contains(document.activeElement) ? document.activeElement : null;
@@ -10648,11 +10692,13 @@ function renderLobby(force) {
         <strong>${solo ? 'Solo' : `${sizeS}v${sizeN}`} · ${modeName}</strong>
         <span class="lb-count">${mp.active ? (mp.role === 'host' ? 'HOST' : 'GUEST') : 'LOCAL'}</span>
       </div>
+      ${lobbyPhase ? lobbyMapSize() : ''}
+      ${lobbyPhase && !mp.active && matchMode==='survival' ? `<a class="live-coop" href="survival.html?size=${mapSizeChoice()}">Survival co-op <small>2 players · Host or join</small></a>` : ''}
       <div class="lb-cols">
         ${column(myHalf, 'Your side', sizeS)}
         ${matchMode === 'survival' ? '' : column(foeHalf, 'Their side', sizeN)}
       </div>
-      ${solo ? `<label class="lb-solo"><input type="checkbox" id="lb-solo" ${soloRules ? 'checked' : ''}>
+      ${solo && matchMode!=='survival' ? `<label class="lb-solo"><input type="checkbox" id="lb-solo" ${soloRules ? 'checked' : ''}>
         <span><b>Solo rules</b> — sends only, no neutral waves, and a brutal rival that builds the whole far side rather than a corner of it. One player, one very hard opponent.</span></label>` : ''}
       <p class="lb-hint">Each slot holds one lane of the board and wears its colour. Set the slots, then start. A side of one holds the whole half; two split the edges; three take a lane each.</p>
       <div class="lb-races">${races.filter((r) => raceUnlocked(r.id)).map((r) => `
@@ -10667,6 +10713,7 @@ function renderLobby(force) {
     const back = box.querySelector(`[data-lb-kind="${restore}"], [data-lb-size="${restore}"], #${CSS.escape(restore)}`);
     if (back) try { back.focus({ preventScroll:true }); } catch (e) { /* older browsers */ }
   }
+  wireMapChoice(box);
   $('lb-solo')?.addEventListener('change', (e) => { soloRules = e.target.checked; renderLobby(true); });
   box.querySelectorAll('[data-lb-race]').forEach((b) => b.addEventListener('click', () => lobbyPickRace(b.dataset.lbRace)));
   box.querySelectorAll('[data-lb-kind]').forEach((sel) => sel.addEventListener('change', () => {
@@ -10685,9 +10732,7 @@ function renderLobby(force) {
     if (!lobbyPhase) return closeLobby();
     if (mp.active) return mpHostStart();          // the host starts the whole room at once
     const solo = applySoloRules();
-    // the board is sized before anything is built on it
-    if (rebuildBoard(wantedBoardSize() || boardSizeNow)) log(`Board: ${COLS}x${ROWS} for this match.`);
-    if (solo) log('Solo rules: sends only, a brutal rival, and the larger board.');
+    if (solo) log('Solo rules: sends only, a brutal rival, ' + mapSizeLabel() + '.');
     startBattle();
   });
 }
@@ -11448,7 +11493,7 @@ function mpReleaseSeat(sid) {
 }
 function mpBroadcastRoster() {
   if (mp.role !== 'host') return;
-  const payload = { t:'roster', roster:mpRosterWire(), mode:mpModeNow(), lives:startingLives(), ts:Date.now() };
+  const payload = { t:'roster', roster:mpRosterWire(), mode:mpModeNow(), mapSize:mapSizeChoice(), lives:startingLives(), ts:Date.now() };
   mpSend(payload);
   mpPresence('host', payload);
   if (lobbyOpen()) renderLobby();
@@ -11568,7 +11613,7 @@ function mpStartHelloLoop() {
         if (!mp.config) mpSend({ t:'hello', name:mpPlayerName(), race:selectedRace.id });
         else { mpSend({ t:'ready' }); }                                 // keep confirming ready until the host starts
       } else if (mp.oppName) {                                          // host has seen a guest: keep re-offering config+ready
-        mpSend({ t:'config', name:mpPlayerName(), race:selectedRace.id, mode:mpModeNow(), lives:startingLives(), team:teamSizeSetting() });
+        mpSend({ t:'config', name:mpPlayerName(), race:selectedRace.id, mode:mpModeNow(), mapSize:mapSizeChoice(), lives:startingLives(), team:teamSizeSetting() });
         mpSend({ t:'ready' });
       }
     } catch (e) { /* a transient bad state must never kill the heartbeat */ }
@@ -11577,12 +11622,20 @@ function mpStartHelloLoop() {
   beat();
 }
 async function mpOpenRoom(join) {
+  if (join) {
+    const code=($('mp-code').value||'').trim().toUpperCase();
+    if (/^1[A-Z0-9]{3}$/.test(code)) {
+      mpPlayerName();
+      return location.assign('survival.html?room='+code);
+    }
+  }
   const name = mpPlayerName();
   if (!name) return mpStatus('Pick a commander name first.');
   const code = join ? (($('mp-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)) : Array.from({ length:4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
   if (join && code.length < 3) return mpStatus('Enter the 4-character room code.');
   if (!code || code.length < 3) return mpStatus('Enter the room code your opponent shared.');
   if (mp.transport) mpLeave();
+  mp.priorMap = mapSizeChoice();
   mp.code = code; mp.role = join ? 'guest' : 'host'; mp.ready = false; mp.oppReady = false; mp.started = false; mp.oppName = ''; mp.oppLives = null; mp.config = null;
   mpStatus(join ? `Connecting to room <b>${code}</b>…` : `Opening room <b>${code}</b>…`);
   const useSupabase = Boolean(MP_CONFIG.url && MP_CONFIG.anonKey);
@@ -11601,7 +11654,7 @@ async function mpOpenRoom(join) {
         catch (e) { $('mp-copy-link').textContent = 'Copy failed — long-press the link below'; }
       });
       // retained host beacon: a guest that subscribes at ANY later time instantly receives this — kills the discovery race
-      mpPresence('host', { t:'config', name:mpPlayerName(), race:selectedRace.id, mode:mpModeNow(), lives:startingLives(), team:teamSizeSetting(), ts:Date.now() });
+      mpPresence('host', { t:'config', name:mpPlayerName(), race:selectedRace.id, mode:mpModeNow(), mapSize:mapSizeChoice(), lives:startingLives(), team:teamSizeSetting(), ts:Date.now() });
     }
   };
   const fallbackLocal = () => {
@@ -11662,8 +11715,8 @@ function mpOnMessage(msg) {
       }
       mpBroadcastRoster();
     }
-    mpSend({ t:'config', name:mpPlayerName(), race:selectedRace.id, mode:mpModeNow(), lives:startingLives(), team:teamSizeSetting() });
-    mpPresence('host', { t:'config', name:mpPlayerName(), race:selectedRace.id, mode:mpModeNow(), lives:startingLives(), team:teamSizeSetting(), ts:Date.now() });
+    mpSend({ t:'config', name:mpPlayerName(), race:selectedRace.id, mode:mpModeNow(), mapSize:mapSizeChoice(), lives:startingLives(), team:teamSizeSetting() });
+    mpPresence('host', { t:'config', name:mpPlayerName(), race:selectedRace.id, mode:mpModeNow(), mapSize:mapSizeChoice(), lives:startingLives(), team:teamSizeSetting(), ts:Date.now() });
     {
       const orace = races.find((r) => r.id === mp.oppRace);
       mpStatus(`<b>✓ ${escapeHTML(mp.oppName)} joined!</b>${orace ? ` Playing <span style="color:${orace.color}">${orace.symbol} ${orace.name}</span>.` : ''} Starting the match…`);
@@ -11673,6 +11726,7 @@ function mpOnMessage(msg) {
     mpMaybeStart();
   } else if (msg.t === 'config' && mp.role === 'guest') {
     window.clearInterval(mp.helloTimer);
+    if (!mp.started) setRoomSize(msg.mapSize);
     mp.oppName = cleanName(msg.name); mp.oppRace = msg.race; mp.config = { mode:msg.mode, lives:clampLives(msg.lives) };
     mp.teamSize = Math.max(1, Math.min(3, parseInt(msg.team, 10) || 1));   // the host's team size decides the creep load for BOTH halves
     const teamSel = document.getElementById('team-select'); if (teamSel) teamSel.value = String(mp.teamSize);
@@ -11685,11 +11739,13 @@ function mpOnMessage(msg) {
     if (mpHostSeat(msg.sid, msg.half, msg.index, msg.name, msg.race)) mpBroadcastRoster();
   } else if (msg.t === 'roster') {
     if (mp.role === 'host') return;                 // the host owns it
+    setRoomSize(msg.mapSize);
     mpApplyRoster(msg.roster);
     if (msg.mode) { const s = document.getElementById('mode-select'); if (s) s.value = msg.mode; }
     if (msg.lives) { const s = document.getElementById('lives-select'); if (s && [...s.options].some((o) => o.value === String(msg.lives))) s.value = String(msg.lives); }
   } else if (msg.t === 'go') {
     if (mp.started) return;
+    setRoomSize(msg.mapSize);
     mpApplyRoster(msg.roster);
     if (msg.seed != null) pendingSeed = msg.seed >>> 0;   // one seed for the whole room
     if (msg.mode) { const s = document.getElementById('mode-select'); if (s) s.value = msg.mode; }
@@ -11777,7 +11833,7 @@ function mpHostStart() {
   if (mp.role !== 'host' || mp.started) return;
   ensureRoster();
   const seed = (Math.floor(Math.random() * 0x7fffffff) >>> 0) || 1;
-  mpSend({ t:'go', seed, roster:mpRosterWire(), mode:mpModeNow(), lives:startingLives(), ts:Date.now() });
+  mpSend({ t:'go', seed, roster:mpRosterWire(), mode:mpModeNow(), mapSize:mapSizeChoice(), lives:startingLives(), ts:Date.now() });
   pendingSeed = seed;
   mp.started = true; mp.active = true;
   closeLobby(); startBattle();
@@ -11815,6 +11871,7 @@ function mpLeave() {
   window.clearInterval(mp.helloTimer);
   if (mp.transport) { try { mp.transport.presence?.(mp.role === 'guest' ? 'guest' : 'host', null); } catch (e) {} mpSend({ t:'bye' }); try { mp.transport.close(); } catch (e) {} }
   mp.transport = null; mp.active = false; mp.started = false; mp.code = ''; mp.config = null;
+  setRoomSize(mp.priorMap); mp.priorMap=null;
   mpStatus('');
 }
 window.addEventListener('beforeunload', () => { try { if (mp.transport) mp.transport.presence?.(mp.role === 'guest' ? 'guest' : 'host', null); } catch (e) {} });
@@ -12934,8 +12991,21 @@ document.querySelectorAll('[data-tab]').forEach((tab) => tab.addEventListener('c
 }));
 /* Start opens the LOBBY; the lobby's own button commits the match. The slots
    have to be settable before anything is built, and they were not. */
+function liveModeChanged() {
+  const pick=$('mode-select').value;
+  const survival=pick==='survival'||pick==='coop';
+  soloRules=pick==='classic';
+  setRoomSize(survival?'large':'normal');
+  $('start-button').firstChild.textContent=pick==='coop'?'Open co-op lobby ':'Enter the battlefield ';
+  $('mp-create').textContent=survival?'Open Survival co-op':'Create room';
+  $('live-coop').href='survival.html';
+  for(const id of ['ai-select','team-select']) $(id)?.closest('label')?.classList.toggle('hidden',survival);
+}
+$('mode-select').addEventListener('change',liveModeChanged);
+$('map-size-select').addEventListener('change',()=>{ $('live-coop').href='survival.html?size='+mapSizeChoice(); });
 $('start-button').addEventListener('click', () => {
   const picked = document.getElementById('mode-select')?.value;
+  if (picked==='coop') return location.assign('survival.html?size='+mapSizeChoice());
   matchMode = picked === 'classic' ? 'classic' : (picked === 'survival' ? 'survival' : 'skirmish');
   ensureRoster();
   $('race-screen').classList.add('hidden');
@@ -13173,7 +13243,13 @@ $('ui-mode-select')?.addEventListener('change', (event) => {
 });
 window.addEventListener('resize', applyUiMode);
 function mpInviteLink(code) { return `${location.origin}${location.pathname}?room=${code}`; }
-$('mp-create').addEventListener('click', () => mpOpenRoom(false));
+$('mp-create').addEventListener('click', () => {
+  if (['survival','coop'].includes($('mode-select').value)) {
+    mpPlayerName();
+    return location.assign('survival.html?size='+mapSizeChoice());
+  }
+  mpOpenRoom(false);
+});
 $('mp-join').addEventListener('click', () => mpOpenRoom(true));
 $('mp-name').value = profile.name || '';
 // arrive via an invite link (?room=CODE): prefill the code and drop straight into the room

@@ -129,6 +129,18 @@ h1 span { color:var(--ice); }
 #mp-name { flex:2 1 160px; }
 #mp-code { flex:1 1 70px; max-width:90px; text-transform:uppercase; font-family:'DM Mono',monospace; letter-spacing:.15em; }
 .mp-controls input:focus { border-color:#77d6ff; }
+.mp-format { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 8px; }
+.mp-format label:not([hidden]) { display:grid; flex:1 1 94px; gap:5px; min-width:0; color:#adbedb; font-size:13px; }
+.mp-format label:first-child { flex-basis:200px; }
+.mp-format [hidden] { display:none; }
+.mp-format select { width:100%; min-width:0; min-height:44px; padding:0 9px; font:600 15px system-ui,sans-serif; color:#ecf7ff; background:#0c1324; border:1px solid #435c84; border-radius:9px; }
+#mp-format-note { font:14px/1.45 system-ui,sans-serif; color:#b8cee8; margin:4px 0; }
+#mp-create, #mp-join { min-height:44px; }
+#mp-create { color:#b5f5d4; border-color:#3a7966; }
+#mp-panel input { font-size:16px; }
+#mp-panel { scroll-margin-block:16px; }
+body.mode-coop #push-wave-button, body.mode-coop #restart-button { display:none !important; }
+@media(max-width:560px){ .mp-format label:first-child { flex-basis:100%; } }
 .mp-status { min-height:16px; margin-top:10px !important; color:#8ee89f; font:500 11px 'DM Mono',monospace; }
 .mp-status b { color:#ffd86b; letter-spacing:.15em; }
 .mp-status em { color:#8995b4; font-style:normal; }
@@ -2200,6 +2212,36 @@ body.playing #hud-menu-button, body.playing #pause-button { min-width:44px !impo
 #mission-form .mission-goal img { width:36px; }
 #game-menu #gm-missions { color:#ffd887; }
 body:not(.mode-survival) #gm-missions { display:none !important; }
+
+.map-choice { display:grid; grid-template-columns:1fr 1fr; gap:7px; padding:9px 0; color:#c8dcf1; }
+.map-choice span,.map-choice small { grid-column:1/-1; font:600 13px system-ui,sans-serif; }
+.map-choice small { color:#b6c6da; font-weight:400; }
+.map-choice button { min-height:44px; padding:7px 4px; border-radius:11px; background:#122037; color:#d2e0f6; border:1px solid #30476b; font:600 14px system-ui,sans-serif; }
+.map-choice button[aria-pressed=true] { border-color:#81d6fc; background:#193c51; color:#b2eeff; }
+.map-choice button:disabled { opacity:1; cursor:default; }
+body.mode-survival .vs-mark, body.mode-survival .hint-box, body.mode-survival .resource.rival-income, body.mode-survival .resource.enemy { display:none !important; }
+body.coop-entry .setup-card, body.coop-entry #whats-new, body.coop-entry #profile-strip, body.coop-entry #team-roster, body.coop-entry .home-foot, body.coop-entry #mp-mode-label { display:none !important; }
+body.coop-entry #mp-panel { margin:0 auto 18px; width:100%; max-width:620px; padding:18px; }
+body.coop-entry .mp-head strong { font-size:clamp(21px,4vw,27px); }
+body.coop-entry .home-brand { margin-bottom:clamp(16px,8vh,88px); }
+body.coop-entry #race-grid-wrap { margin:0 auto; max-width:620px; }
+body.coop-entry #mp-panel input { flex-basis:auto; min-height:44px; }
+body.coop-entry .mp-format label:nth-child(3) { flex-basis:152px; }
+body.coop-entry .mp-format { gap:8px; }
+.coop-home { display:inline-block; padding:12px 0 0; color:#b3dffc; font-size:14px; }
+body.coop-entry #mp-status:empty { display:none; }
+body.coop-entry .mp-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(104px,auto); gap:10px; }
+body.coop-entry #mp-code { width:100%;max-width:none; }
+body.coop-entry #mp-name { grid-column:span 2; width:100%; }
+body.coop-entry #mp-create { grid-column:span 2; background:#163e39; }
+body.coop-entry #mp-panel .ghost-button { font-size:16px; }
+body.coop-entry .mp-link { overflow-wrap:anywhere; }
+body.coop-entry #mp-status { font-size:14px; }
+body.coop-entry #mp-status .mp-hint { font-size:13px; }
+body.coop-entry .lb-map-row { grid-template-columns:1fr 1fr; }
+body.coop-entry .lb-map-seat { grid-column:auto !important; }
+@media(max-width:480px){body.coop-entry .mp-format label:nth-child(3) { flex-basis:100%; }}
+
 </style>
 </head>
 <body>
@@ -2281,7 +2323,7 @@ body:not(.mode-survival) #gm-missions { display:none !important; }
             <span id="race-card-symbol" class="race-symbol">❄</span>
             <span class="race-card-copy"><strong id="selected-name">Ice</strong><span id="setup-summary">Waves vs rival · 1v1 · Brutal · 100 lives</span></span>
           </div>
-          <div id="setup-options" class="selection-actions hidden"><label class="lives-pick" for="mode-select">MODE <select id="mode-select"><option value="skirmish" selected>Waves vs rival</option><option value="roster">Roster Wars • recruit a squad that deploys itself</option><option value="survival">Survival • creeps only, no rival</option><option value="classic">Classic Wars • sends only</option></select></label><label class="lives-pick" for="team-select">TEAM <select id="team-select"><option value="1" selected>1v1 • one batch</option><option value="2">2v2 • two batches</option><option value="3">3v3 • three batches</option></select></label><label class="lives-pick" for="ai-select">RIVAL <select id="ai-select"><option value="relaxed">Relaxed • lighter waves: hold out and you win</option><option value="normal">Standard • a poor rival</option><option value="hard">Hard • funded</option><option value="brutal" selected>Brutal • it out-earns you, recommended</option></select></label><label class="lives-pick" for="lives-select">LIFEFORCE <select id="lives-select"><option value="25">25 • classic</option><option value="50">50 • veteran</option><option value="100" selected>100 • easy</option></select></label><label class="lives-pick" for="builders-select">BUILDERS <select id="builders-select"><option value="pick" selected>Pick your own</option><option value="rotate">Random, rotating</option></select></label><label class="lives-pick" for="elements-select">ELEMENTS <select id="elements-select"><option value="std" selected>Standard • 2nd costs lumber</option><option value="one">1 element only</option><option value="two">2 elements • 2nd free</option></select></label></div>
+          <div id="setup-options" class="selection-actions hidden"><label class="lives-pick" for="mode-select">MODE <select id="mode-select"><option value="skirmish" selected>Waves vs rival</option><option value="roster">Roster Wars • recruit a squad that deploys itself</option><option value="survival">Survival • creeps only, no rival</option><option value="classic">Classic Wars • sends only</option></select></label><label class="lives-pick" for="map-size-select">MAP SIZE <select id="map-size-select"><option value="normal">Small · 41 × 26</option><option value="large">Large · 61 × 40</option></select></label><label class="lives-pick" for="team-select">TEAM <select id="team-select"><option value="1" selected>1v1 • one batch</option><option value="2">2v2 • two batches</option><option value="3">3v3 • three batches</option></select></label><label class="lives-pick" for="ai-select">RIVAL <select id="ai-select"><option value="relaxed">Relaxed • lighter waves: hold out and you win</option><option value="normal">Standard • a poor rival</option><option value="hard">Hard • funded</option><option value="brutal" selected>Brutal • it out-earns you, recommended</option></select></label><label class="lives-pick" for="lives-select">LIFEFORCE <select id="lives-select"><option value="25">25 • classic</option><option value="50">50 • veteran</option><option value="100" selected>100 • easy</option></select></label><label class="lives-pick" for="builders-select">BUILDERS <select id="builders-select"><option value="pick" selected>Pick your own</option><option value="rotate">Random, rotating</option></select></label><label class="lives-pick" for="elements-select">ELEMENTS <select id="elements-select"><option value="std" selected>Standard • 2nd costs lumber</option><option value="one">1 element only</option><option value="two">2 elements • 2nd free</option></select></label></div>
           <div class="setup-actions-row">
             <button id="start-button" class="primary-button">Play <span>→</span></button>
           </div>
@@ -2307,17 +2349,24 @@ body:not(.mode-survival) #gm-missions { display:none !important; }
         <div id="whats-new" class="whats-new"></div>
 
         <div id="mp-panel" class="mp-panel hidden">
-          <div class="mp-head"><span class="selection-kicker">MULTIPLAYER • LIVE 1V1 • BETA</span><strong>Challenge a real commander.</strong><small class="mp-note">Best played with a friend — share the invite link when your room opens.</small></div>
+          <div class="mp-head"><span class="selection-kicker">WITH A FRIEND</span><strong>Host a room or join by code</strong></div>
+          <div class="mp-format">
+            <label id="mp-mode-label">Room mode<select id="mp-mode"></select></label>
+            <label>Map size<select id="mp-size"><option value="normal">Small · 41 × 26</option><option value="large">Large · 61 × 40</option></select></label>
+            <label id="mp-wave-field" hidden>Waves<select id="mp-waves"></select></label>
+            <label id="mp-life-field" hidden>Lives<select id="mp-lives"></select></label>
+          </div>
+          <p id="mp-format-note" class="mp-note"></p>
           <div class="mp-controls">
-            <input id="mp-name" type="text" maxlength="16" placeholder="Your commander name" autocomplete="nickname" />
+            <input id="mp-name" aria-label="Commander name" type="text" maxlength="16" placeholder="Your commander name" autocomplete="nickname" />
             <button id="mp-create" class="ghost-button">Create room</button>
-            <input id="mp-code" type="text" maxlength="4" placeholder="CODE" autocapitalize="characters" />
+            <input id="mp-code" aria-label="Room code" type="text" maxlength="4" placeholder="CODE" autocapitalize="characters" />
             <button id="mp-join" class="ghost-button">Join</button>
           </div>
           <p id="mp-status" class="mp-status" aria-live="polite"></p>
         </div>
 
-        <div class="home-foot"><div class="version-pill">TEST BUILD · QUAKE SYNC 2026-12-21</div></div>
+        <div class="home-foot"><div class="version-pill">TEST BUILD · SURVIVAL CO-OP</div></div>
 
 
       </section>
@@ -4643,6 +4692,7 @@ function attuneLevel(purse, raceId) { return (purse && purse.attune && purse.att
 function attuneCost(purse, raceId) { return Math.ceil(ATTUNE_BASE * Math.pow(ATTUNE_STEP, attuneLevel(purse, raceId))); }
 function towerPurse(tower) {
   if (!tower) return null;
+  if (tower.remoteSeat && tower.remotePurse) return tower.remotePurse;
   if (tower.owner === 'player') return tower.allySeat == null ? player : allyPurse(tower);
   if (tower.owner === 'enemy') return enemy;
   return null;
@@ -5129,10 +5179,33 @@ deriveBoard(Number(window.__COLS__ ?? 41), Number(window.__HALF_ROWS__ ?? 26));
    the far side was empty ground taking half the screen. */
 const BOARD_SIZES = { normal:[41, 26], solo:[41, 26], survival:[61, 40] };
 let boardSizeNow = 'normal';
+function mapSizeChoice() {
+  return document.getElementById('map-size-select')?.value === 'large' ? 'large' : 'normal';
+}
+function mapSizeLabel(size=mapSizeChoice()) {
+  return size === 'large' ? 'Large · 61 × 40' : 'Small · 41 × 26';
+}
+function setRoomSize(value) {
+  if (value==='normal' || value==='large') document.getElementById('map-size-select').value=value;
+}
+function lobbyMapSize() {
+  const lock=mp.active && mp.role!=='host';
+  return `<div class="map-choice"><span>Map size</span>
+    ${['normal','large'].map(k=>`<button type="button" data-map-size="${k}" aria-pressed="${mapSizeChoice()===k}" ${lock?'disabled':''}>${mapSizeLabel(k)}</button>`).join('')}
+    ${lock?'<small>Chosen by host</small>':''}</div>`;
+}
+function wireMapChoice(box) {
+  box.querySelectorAll('[data-map-size]').forEach(b=>b.addEventListener('click',()=>{
+    if(!lobbyPhase || (mp.active && (mp.started || mp.role!=='host')) || b.dataset.mapSize===mapSizeChoice()) return;
+    setRoomSize(b.dataset.mapSize);
+    if (mp.active) mpBroadcastRoster();
+    renderLobby(true);
+  }));
+}
 function wantedBoardSize() {
   if (window.__COLS__) return null;                 // the harness pinned it; leave it alone
-  if (selectedMatchMode() === 'survival') return 'survival';
-  return (soloRules && seatsOn(PLAYER_HALF) === 1 && seatsOn(ENEMY_HALF) === 1) ? 'solo' : 'normal';
+  if (!pendingDaily && mapSizeChoice()==='large') return 'survival';
+  return (!mp.active && selectedMatchMode() !== 'survival' && soloRules && seatsOn(PLAYER_HALF) === 1 && seatsOn(ENEMY_HALF) === 1) ? 'solo' : 'normal';
 }
 /* Re-derive the board and everything downstream of it. Safe to call between
    matches only — it reallocates the terrain arrays. */
@@ -5709,6 +5782,8 @@ function sendShortcutAt(index) {
 /* ---------------- Player profile, achievements, and race unlocks ----------------
    Persistent (per-browser) meta-progression: four elements start unlocked and
    the other five are earned through play. Achievements toast when earned. */
+// The same release can be pinned at /survival.html, independent of later test deployments.
+const liveSurvivalPage = /\/survival\.html$/.test(location.pathname);
 const SITE_DEV_BUILD = true;
 /* 1.0 SCOPE FOR THE STORE (audit 2026-12-12; Gene 2026-12-14: "go with best recs"). The test site
    keeps everything. A store build (SITE_DEV_BUILD false) ships the six elements whose lines are
@@ -6240,7 +6315,7 @@ const SURVIVAL_DIFFICULTY = {
   hard:   { hp:1.6, armor:3, pay:.9,   label:'creeps ×1.6 health, +3 armour, wave pay −10%' },
   brutal: { hp:2.1, armor:5, pay:.8,   label:'creeps ×2.1 health, +5 armour, wave pay −20%' },
 };
-function survivalDiffKey() { const k = typeof profile === 'object' && profile ? profile.survivalDiff : null; return SURVIVAL_DIFFICULTY[k] ? k : 'normal'; }
+function survivalDiffKey() { const k = mpCoop() ? mp.waveDifficulty : (typeof profile === 'object' && profile ? profile.survivalDiff : null); return SURVIVAL_DIFFICULTY[k] ? k : 'normal'; }
 function survivalDifficulty() { return SURVIVAL_DIFFICULTY[survivalDiffKey()]; }
 /* Creep HP rides ECON_SCALE (the board's width), so Survival's start gold and wave pay do too, relative to
    the normal board they were tuned on. */
@@ -6249,9 +6324,9 @@ function survivalWavePay(n, leaked) { return Math.round((80 + 10 * n) * (leaked 
 /* Roster Wars has neutral waves too (Gene, 2026-11-25: "there also no waves in the roster mode").
    Abdy's branch ran it without; only Classic Wars is sends-only now. */
 function hasNeutralWaves(mode = matchMode) { return mode !== 'classic'; }
-function selectedMatchMode(allowSurvival = true) {
+function selectedMatchMode() {
   const mode = document.getElementById('mode-select')?.value;
-  return mode === 'classic' || mode === 'roster' || (allowSurvival && mode === 'survival') ? mode : 'skirmish';
+  return mode === 'classic' || mode === 'roster' || mode === 'survival' ? mode : 'skirmish';
 }
 function matchModeName(mode = matchMode) {
   return {classic:'Classic Wars', roster:'Roster Wars', survival:'Survival', skirmish:'Waves vs rival'}[mode] || 'Waves vs rival';
@@ -7022,7 +7097,12 @@ function survivalClear(n, grade, leaked) {
   if (matchMode!=='survival' || matchOver) return '';
   if (n===wave) player.lastClear={n,leaked};
   const gold=Math.floor((10+2*n)*({S:1,A:.75,B:.5,C:.25})[grade]);
-  player.gold+=gold;
+  if (mpCoop() && !coopGuest()) {
+    mp.shared.clears.push([++mp.shared.cleared,n,leaked]);
+    if (mp.shared.clears.length > 6) mp.shared.clears.shift();
+    mp.shared.cash += gold;
+  }
+  if (!coopGuest()) player.gold+=gold;
   player.income+=10;
   Missions.clear(player,n);
   hudTick('gold-label');
@@ -7066,7 +7146,7 @@ function resolveWager(accepted) {
   sheetKey = ''; renderCommandSheet();
 }
 function proposeWager() {
-  if (!battleRunning || !hasNeutralWaves()) return;
+  if (mpCoop() || !battleRunning || !hasNeutralWaves()) return;
   if (wager.pending || wager.tokens < 1 || simTime < wager.cooldownUntil) return;
   wager.pending = { at:simTime };
   if (mp.active) {
@@ -7173,10 +7253,12 @@ function resetMatchState() {
   if (plan === 'learned') {
     const pb = playbookFor(rivalRace);
     enemy.playbook = pb;
-    if (pb) log(`The rival has studied ${pb.games} of your ${races.find((r) => r.id === rivalRace)?.name || rivalRace} games and is trying your maze against you.`);
+    if (pb && matchMode !== 'survival') log(`The rival has studied ${pb.games} of your ${races.find((r) => r.id === rivalRace)?.name || rivalRace} games and is trying your maze against you.`);
   }
   wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false; clockAnnounced = 0; applyMatchLength(); sendQueueToastAt = incomingToastAt = -1e9;
   waveBoards = {}; matchGrades = [];
+  mp.shared = mpCoop() ? { cash:0, ticks:0, clears:[], cleared:0, tx:0, rx:0 } : null;
+  if (mp.shared) { mp.snapClock = 0; mp.snap = { towers:[], creeps:[] }; mp.lastRecv = performance.now(); mp.dropped = false; }
   Missions.reset();
   // a new match starts every side's pool full again
   mp.incomeSent=-999;mp.seatIncome={};
@@ -7188,7 +7270,7 @@ function resetMatchState() {
     const mine = allies.filter((a) => a.half === PLAYER_HALF);
     if (mine.length) log(`Allies on your half: ${mine.map((a) => `${a.name} (${races.find((r) => r.id === a.raceId)?.name})`).join(', ')} — they build and send from their own gold.`);
   }
-  if (!mp.active) log('Rival maze: SPIRAL — a continuous square wall around its checkpoint, growing outward with an open walking corridor.');
+  if (!mp.active && matchMode !== 'survival' && !liveSurvivalPage) log('Rival maze: SPIRAL — a continuous square wall around its checkpoint, growing outward with an open walking corridor.');
   selectedTowerKey = null; selectedGroupKeys = [];
   refreshRouteDebug();
 }
@@ -7904,6 +7986,7 @@ function spreadCreep(creep, dt) {
 }
 function resolveLeak(creep) {
   if(creep.hp<=0 || creep.leaked)return;
+  if (coopGuest()) { creep.hp=0; return; }   // the host counts each breach once
   creep.hp = 0; creep.leaked = true;
   if (creep.rosterSplitGroup) {   // a split family can cost one life, however many children get through
     if (creep.rosterSplitGroup.leaked) { pushFx({ kind:'leak', x:creep.x, y:creep.y, until:simTime + .6 }); return; }
@@ -7934,7 +8017,7 @@ function resolveLeak(creep) {
      was still playing, because this ended the match on one client's own lives. */
   if (mp.active) {
     if((mpTeamLives(mp.team)??1)<=0)endMatch('defeat');
-    else if((mpTeamLives(mpFoeHalf())??1)<=0)endMatch('victory');
+    else if(!mpCoop()&&(mpTeamLives(mpFoeHalf())??1)<=0)endMatch('victory');
   }
   else if (owner.lives <= 0) endMatch(creep.half === PLAYER_HALF ? 'defeat' : 'victory');
 }
@@ -8038,6 +8121,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
   // NON-LETHAL: chips a creep down but can never land the killing blow, so it
   // never steals a bounty or a kill credit from the tower that earned it.
   if (opts && opts.nonLethal) dmg = Math.min(dmg, Math.max(0, creep.hp - 1));
+  if (coopGuest()) dmg = Math.min(dmg, Math.max(0, creep.hp - .01));   // predicted hits cannot pay a second bounty
   creep.hp -= dmg;
   if (!isDot) creep.hitAt = simTime;
   /* §6: a damage numeral is set in the serif at max(9, cell*.62), rises 14px
@@ -8078,6 +8162,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     else { purse.gold += reward; }   // send kill: bounty = its income value
     if (creep.half === PLAYER_HALF) {
       const paid = creep.sent ? reward : reward * BOUNTY_MULT;
+      if (mpCoop() && purse === player) mp.shared.cash += paid;
       // only YOUR kills show gold and chime — an ally's bounty is not yours
       if (purse === player) {
         if (paid >= 1) pushFx({ kind:'num', x:creep.x, y:creep.y - .7, text:`+${Math.round(paid)}g`, until:simTime + .9, color:'#ffd86b' });
@@ -11073,7 +11158,8 @@ function synergyStrike(tower, stats, hits) {
     applyDamage(c, dmg, tower, false, { waterCritHandled:true });
     for (const k of kits) if (k.trueFrac && c.hp > 0) applyDamage(c, dmg * k.trueFrac, tower, true);
     // Gem's touch: a kill pays out (only to the player who owns this tower, on their own board)
-    if (minor.bounty && alive && c.hp <= 0 && tower.owner === 'player' && !tower.remoteSeat && tower.allySeat == null && halfOfRow(tower.r) === PLAYER_HALF) {
+    if (minor.bounty && alive && c.hp <= 0 && tower.owner === 'player' && (mpCoop() || (!tower.remoteSeat && tower.allySeat == null)) && halfOfRow(tower.r) === PLAYER_HALF) {
+      if (mpCoop()) mp.shared.cash += minor.bounty;
       player.gold += minor.bounty;
       pushFx({ kind:'num', x:c.x + .3, y:c.y - .9, text:`+${minor.bounty}g`, until:simTime + .8, color:'#7be0b8' });
     }
@@ -13696,10 +13782,12 @@ function waveDefFor(waveNumber) {
   return { ...base, hp:Math.round(base.hp * Math.max(1, WAVE_LADDER_TOP_LOAD / load) * late), bounty:base.bounty + loop * 3 };
 }
 function launchNextWave() {
+  if (coopGuest()) return;
   if (!hasNeutralWaves()) return;
   if (matchMode === 'survival' && wave >= 1 && !matchOver) {   // Survival's income: the wave just past pays as the next starts
     const leaked = waveBoards[wave]?.leaked ?? (player.lastClear?.n===wave ? player.lastClear.leaked : 0), pay = survivalWavePay(wave, leaked);
     player.gold += pay; hudTick('gold-label');
+    if (mpCoop()) mp.shared.cash += pay;
     pushFx({ kind:'num', x:DOOR_C + .5, y:S_GATE_R - 1.5, text:`+${pay}`, until:simTime + 1.6, color:'#f5d36d', big:true });
     log(`Wave ${wave} pays +${pay}g${leaked === 0 ? ' (+25%, nothing leaked)' : ''}.`);
   }
@@ -13756,6 +13844,7 @@ function playerTickGold() {
 function payIncome() {
   const due = levelPayDue; levelPayDue = 0;   // wave pay rides this tick
   const paid = playerTickGold() + due;
+  if (mpCoop()) { mp.shared.cash += paid; mp.shared.ticks++; }
   player.gold += paid;
   hudTick('gold-label');
   /* LUMBER PAYS ITSELF BACK, SLOWLY. Lumber had exactly one faucet — 500 gold —
@@ -13828,7 +13917,7 @@ function endMatch(result, broadcast = true, reason = '') {
     log(`Time. The match ends at ${MATCH_CLOCK.end / 60}:00 with ${tally}${player.lives === enemy.lives ? ', decided on income' : ''}.`);
   } else if (result === 'victory') { banner.textContent = '★ VICTORY — THE ENEMY SHIP HAS FALLEN'; log('Victory! The rival force is out of lifeforce. Restart to run it back.'); }
   else { banner.textContent = '☠ DEFEAT — YOUR SHIP HAS FALLEN'; log('Your ship has fallen. Restart the match to test another maze.'); }
-  if (mp.active && broadcast) mpSend({t:'over',result,team:mp.team,match:mp.matchId,leaks:{...mp.seatLeaks,[mpMySeatKey()]:mp.myLeaks}});
+  if (mp.active && broadcast) mpSend({t:'over',result,team:mp.team,match:mp.matchId,shared:mpCoop()?coopOutcome():undefined,leaks:{...mp.seatLeaks,[mpMySeatKey()]:mp.myLeaks}});
   commitMatchStats(result);
   const earnedBefore = Object.keys(profile.achievements).length;
   profile.matches += 1;
@@ -13894,7 +13983,7 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
     ${newBadges.length ? `<div class="summary-badges">${newBadges.map((a) => `<span>${a.icon} ${a.name}</span>`).join('')}</div>` : ''}
     ${matchGrades.length ? `<div class="summary-grades">${matchGrades.map((g) => `<span class="grade-${g}">${g}</span>`).join('')}</div>` : ''}
     ${matchMode==='survival' ? Missions.button() : ''}
-    <button id="summary-again" class="action-button summary-rematch">↻ Rematch</button>
+    <button id="summary-again" class="action-button summary-rematch">${mpCoop() ? 'Play together again' : '↻ Rematch'}</button>
     <div class="summary-actions"><button id="summary-copy" class="ghost-button">🔗 Copy result</button><button id="summary-share" class="ghost-button">📸 Share</button><button id="summary-back" class="ghost-button">⌂ Home</button></div>
   </div>`;
   $('summary-share').addEventListener('click', () => shareMatchCard(result));
@@ -13908,7 +13997,7 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
     }
     track('share', { result, kind: 'text' });
   });
-  $('summary-again').addEventListener('click', () => { box.classList.add('hidden'); if (mp.active) mpLeave(); else pendingSeed = lastMatchSeed; startBattle(); });   // solo rematch replays the SAME seed — "I'll get it this time" is literally true
+  $('summary-again').addEventListener('click', () => { box.classList.add('hidden'); if (mpCoop()) { leaveMatch(); mpShowRoomPanel(); $('mp-mode').value='survival'; $('mp-size').value='large'; mpFormatNote(); return; } if (mp.active) mpLeave(); else pendingSeed = lastMatchSeed; startBattle(); });   // solo rematch replays the SAME seed — "I'll get it this time" is literally true
   $('summary-back').addEventListener('click', () => { box.classList.add('hidden'); if (mp.active) mpLeave(); battleRunning = false; matchOver = false; $('battle-screen').classList.add('hidden'); $('race-screen').classList.remove('hidden'); renderRaceCards(); });
 }
 
@@ -14073,7 +14162,7 @@ function bracketOf(m) {
 function bracketLabel(key) {
   const [mode, team, day] = key.split('·');
   const name = mode === 'classic' ? 'Classic Wars' : mode === 'survival' ? 'Survival' : 'Waves vs rival';
-  return `${name} · ${team}${day === 'open' ? '' : ` · daily ${day}`}`;
+  return `${name} · ${mode === 'survival' && team === '2v2' ? '2 players' : team}${day === 'open' ? '' : ` · daily ${day}`}`;
 }
 function matchKey(m) { return `${m.at}|${m.race}|${m.wave}|${m.kills}`; }
 /* Everything the rival is allowed to learn from. Deduped, because the same
@@ -14212,9 +14301,10 @@ function commitMatchStats(result) {
   tickMatchStats(0);
   matchStats.result = result;
   matchStats.race = selectedRace?.id || null;
-  matchStats.rival = mp.active ? 'human' : (enemy?.raceId || null);
+  matchStats.rival = matchMode==='survival' ? null : mp.active ? 'human' : (enemy?.raceId || null);
   matchStats.mode = matchMode;
   matchStats.team = defendersPerHalf ? defendersPerHalf() : 1;
+  matchStats.mapSize = boardSizeNow==='survival' ? 'large' : 'normal';
   matchStats.livesLeft = player.lives;
   /* What a leaderboard needs and the row never carried: the seed the match ran
      on, the handicap it ran at, and who played it. Without these two runs are
@@ -14227,8 +14317,8 @@ function commitMatchStats(result) {
   matchStats.aid = profile.anonId || '';
   matchStats.points = matchPoints(matchStats);
   // how the rival's chosen plan actually did — this is what the next match reads
-  matchStats.rivalPlan = enemy?.plan || null;
-  matchStats.rivalLives = enemy?.lives ?? null;
+  matchStats.rivalPlan = matchMode==='survival' ? null : enemy?.plan || null;
+  matchStats.rivalLives = matchMode==='survival' ? null : (enemy?.lives ?? null);
   // YOUR log, not the merged pool — appending to the pool would fold shared
   // games into your own record and duplicate them on every subsequent match
   const list = loadOwnLog();
@@ -14376,10 +14466,10 @@ function simulate(dt) {
   tickMatchClock();
   if (hasNeutralWaves()) {
     waveClock -= dt;
-    if (waveClock <= 0) launchNextWave();
+    if (waveClock <= 0) { if (coopGuest()) waveClock = 0; else launchNextWave(); }
   }
   incomeClock -= dt;
-  if (incomeClock <= 0) { incomeClock = currentIncomePeriod(); payIncome(); refillSendPace(); if (isRosterWars()) deployRosters(); builderRotationTick(); }
+  if (incomeClock <= 0 && !coopGuest()) { incomeClock = currentIncomePeriod(); payIncome(); refillSendPace(); if (isRosterWars()) deployRosters(); builderRotationTick(); }
   waypointFxClock -= dt;
   if (waypointFxClock <= 0) {
     // "places where lightning comes down the sky" — flicker a bolt on a waypoint
@@ -17925,7 +18015,7 @@ function renderFrame() {
     fxCtx.beginPath(); fxCtx.arc(cell.c * CELL + CELL / 2, cell.r * CELL + CELL / 2, 16 - k * 5, 0, Math.PI * 2); fxCtx.stroke();
     fxCtx.restore();
   });
-  drawOpponentMirror(fxCtx);
+  if (!mpCoop()) drawOpponentMirror(fxCtx);
   drawWaterPuddles(fxCtx);
   towers.forEach((tower) => drawTower(fxCtx, tower));
   creeps.forEach((creep) => {
@@ -18077,7 +18167,7 @@ let seatWatchKey = '';
 function renderSeatWatch() {
   const box = $('seat-watch');
   if (!box) return;
-  const seats = mp.active ? mpViewableSeats() : [];
+  const seats = mp.active && !mpCoop() ? mpViewableSeats() : [];
   if (!battleRunning || seats.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; seatWatchKey = ''; return; }
   if (!mp.viewSeat || (mp.viewSeat !== MP_ALL_FOES && !seats.some((s) => s.key === mp.viewSeat))) mpSetViewSeat(mpDefaultViewSeat());
   box.classList.remove('hidden');
@@ -18123,7 +18213,7 @@ function renderSquadIncome() {
     const r = races.find((x) => x.id === raceId) || races[0];
     return `<div class="si-row ${foe ? 'si-foe' : ''}" style="--race:${lane?.color || r.color}">
       <span class="si-rune">${r.symbol}</span><span class="si-name">${escapeHTML(name)}${lane ? `<small>${lane.name} · ${zone}</small>` : ''}</span>
-      <span class="si-gold">${raw == null ? '—' : '+'+goldIncomePerCycle(raw)}</span></div>`;
+      <span class="si-gold">${raw == null ? '—' : '+'+(mpCoop() ? raw : goldIncomePerCycle(raw))}</span></div>`;
   };
   if (mp.active) {
     const seats=mpViewableSeats();
@@ -18135,6 +18225,10 @@ function renderSquadIncome() {
       return row(s.name,s.mine?selectedRace.id:peer?.raceId || s.raceId || bot?.raceId,
         s.mine?player.income:peer?.income ?? bot?.income ?? mp.seatIncome[s.key] ?? null,!friendly,s.lane,s.zone.label);
     }).join('');
+    if (mpCoop()) {
+      box.innerHTML='<div class="si-head">SURVIVAL · YOUR TEAM</div>'+group(true);
+      return;
+    }
     const watched=seats.find(s=>s.key===mp.viewSeat && !s.mine);
     box.innerHTML='<div class="si-head">YOUR TEAM</div>'+group(true)
       +'<div class="si-head">OPPONENTS</div>'+group(false)
@@ -18480,7 +18574,7 @@ function renderHud() {
     if (woodIncomeLabel.parentElement) woodIncomeLabel.parentElement.title = matchMode==='survival' ? 'Each Shrine upgrade earns 0.125 lumber per 10 seconds' : 'Lumber earned over time by attacker sends';
   }
   const playerCountLabel = $('player-count-label');
-  if (playerCountLabel) playerCountLabel.textContent = `${seatsOn(PLAYER_HALF)}/${seatsOn(PLAYER_HALF) + seatsOn(ENEMY_HALF)}`;
+  if (playerCountLabel) playerCountLabel.textContent = matchMode==='survival' ? String(seatsOn(PLAYER_HALF)) : `${seatsOn(PLAYER_HALF)}/${seatsOn(PLAYER_HALF) + seatsOn(ENEMY_HALF)}`;
   // keep economy buttons in step with live gold/lumber
   const buyLumber = $('buy-lumber');
   if (buyLumber) { buyLumber.disabled = player.gold < lumberPrice(); buyLumber.innerHTML = `Buy 1 lumber — ${hudNum(lumberPrice())}g (you have ${player.lumber}${LUMBER_ICON})`; }
@@ -18843,9 +18937,15 @@ function renderBuildExtras() {
                two     - the second element is free (in Random rotation, both are random) */
 function buildersRule() { return document.getElementById('builders-select')?.value || 'pick'; }
 function elementsRule() { return document.getElementById('elements-select')?.value || 'std'; }
-function rulesWire() { return { builders:buildersRule(), elements:elementsRule() }; }
+function rulesWire() {
+  const rules = { builders:buildersRule(), elements:elementsRule(), mapSize:mapSizeChoice() };
+  if (mp.roomMode === 'survival') rules.waves = mp.waveDifficulty;
+  return rules;
+}
 function applyRulesWire(r) {
   if (!r) return;
+  setRoomSize(r.mapSize);
+  if (Object.hasOwn(SURVIVAL_DIFFICULTY, r.waves)) mp.waveDifficulty = r.waves;
   [['builders-select', r.builders], ['elements-select', r.elements]].forEach(([id, v]) => { const sel = document.getElementById(id); if (sel && v && [...sel.options].some((o) => o.value === v)) sel.value = v; });
 }
 function licenseAllowed() { return elementsRule() !== 'one' && buildersRule() !== 'rotate'; }
@@ -19735,7 +19835,7 @@ function cellFromEvent(event) {
 function sellTowerAt(cell) {
   const key = idx(cell.r, cell.c);
   const tower = towers.get(key);
-  if (!tower || tower.owner !== 'player') return false;
+  if (!isMine(tower)) return false;
   const name = towerLiveStats(tower).name;
   const refund = towerSellValue(tower);
   const full = fullRefund(tower);
@@ -20133,7 +20233,7 @@ function setMapZoom(nextScale, anchor = null, fromScale = mapZoomScale, fromOffs
 }
 function resetMapZoom() { mapZoomScale = 1; mapOffsetX = 0; mapOffsetY = 0; applyMapTransform(); }
 /* Rows hidden above the camera: in Survival everything north of the river (creeps spawn in it). */
-function viewCropRows() { return matchMode === 'survival' && !mp.active && typeof RIVER_TOP === 'number' ? Math.max(0, RIVER_TOP) : 0; }
+function viewCropRows() { return matchMode === 'survival' && typeof RIVER_TOP === 'number' ? Math.max(0, RIVER_TOP) : 0; }
 /* Put the camera on YOUR ground at a scale you can build at. On a board this
    wide, "fit the whole thing" is an overview — opening a match there showed the
    player a 3px cell and no way to know that zooming was the point. Frames the
@@ -20579,6 +20679,10 @@ const Coach = {
   finish() { this.hide(); profile.onboarded = true; saveProfile(); },
 };
 function startBattle() {
+  // Both the host and the guest enter here. Neither presses the offline lobby's start button.
+  matchMode = selectedMatchMode();
+  if (rebuildBoard(wantedBoardSize() || boardSizeNow)) log(`Board: ${COLS}x${ROWS} for this match.`);
+  document.body.classList.toggle('mode-coop',mpCoop());
   if (randomRace && !mp.active && !pendingDaily) {   // the gauntlet's element is the day's, whatever the lobby was left on
     const pool = randomPairPool();
     const r = randomPair && pool.length > 1 ? races.find((x) => x.id === pool[Math.floor(Math.random() * pool.length)]) : resolveRandomRace();
@@ -20674,6 +20778,7 @@ function leaveMatch() {
   askConfirm('Leave this match?', `You are on wave ${wave} with ${towers.size ? [...towers.values()].filter(isMine).length : 0} towers standing. Your maze is lost and the match will not be recorded.`, 'Leave match', go);
 }
 function restartMatch() {
+  if (mpCoop()) return showToast('<b>Both players must start together</b><span>Leave the match to host a new room.</span>');
   if (!matchAtRisk()) return startBattle();
   askConfirm('Restart the match?', `Wave ${wave} and everything you have built is discarded, and a fresh match begins.`, 'Restart', startBattle);
 }
@@ -20724,7 +20829,7 @@ function closeLobby() {
 /* Setting a slot. Only one seat on your half can be you, so claiming a new one
    releases the old. Closing a seat that is in play shrinks that side. */
 function lobbySetSeat(half, index, kind) {
-  if(mp.active && (mp.started || mp.role!=='host'))return;
+  if(mpCoop() || (mp.active && (mp.started || mp.role!=='host')))return;
   const seats = ensureRoster()[half];
   const s = seats[index]; if (!s) return;
   if (kind === 'human' && !mp.active) {
@@ -20746,7 +20851,7 @@ function lobbySetSeat(half, index, kind) {
 /* The host says how many slots each side has. As low as one a side, which is
    the solo game. */
 function lobbySetSize(half, n) {
-  if(mp.active && (mp.started || mp.role!=='host'))return;
+  if(mpCoop() || (mp.active && (mp.started || mp.role!=='host')))return;
   const seats = ensureRoster()[half];
   const want = Math.max(1, Math.min(SEATS_MAX, n));
   if (mp.active && seats.some((s,i)=>i>=want && s.sid)) { renderLobby(true); return log('Move connected players before closing their slots.'); }
@@ -20790,7 +20895,7 @@ function mpHumansVsComputers() {
   return mine.length>=2 && mine.every(s=>s.kind==='human'&&s.sid) && foes.length===mine.length && foes.every(s=>s.kind==='ai');
 }
 function mpTeamUpAgainstComputers() {
-  if (!mp.active || mp.role!=='host' || mp.started) return false;
+  if (!mp.active || mp.role!=='host' || mp.started || mpCoop()) return false;
   const humans=[...ensureRoster().south,...roster.north].filter(s=>s.kind==='human'&&s.sid);
   if (humans.length<2 || humans.length>SEATS_MAX) return false;
   humans.sort((a,b)=>Number(b.sid===mp.sid)-Number(a.sid===mp.sid));
@@ -20821,7 +20926,7 @@ function lobbyCycleSeat(half, index) {
 }
 function lobbyBoardGuide(myHalf) {
   const foes=myHalf===PLAYER_HALF?ENEMY_HALF:PLAYER_HALF;
-  const canEdit = !mp.active || mp.role === 'host';
+  const canEdit = !mpCoop() && (!mp.active || mp.role === 'host');
   const band=(half,friendly)=>{
     const active=ensureRoster()[half].filter(s=>s.kind!=='closed');
     const size=Math.max(1,active.length);
@@ -20834,7 +20939,7 @@ function lobbyBoardGuide(myHalf) {
       const race=s.raceId?races.find(r=>r.id===s.raceId):null;
       const elem=mine?(randomRace?'Random':selectedRace.name):peer?(peer.raceId==='random'?'Random':races.find(r=>r.id===peer.raceId)?.name||'choosing…'):s.kind==='ai'?(race?race.name:'Random'):s.kind==='open'?'waiting for a player':'';
       const ready=mp.active&&s.sid?` · <span data-ready-sid="${escapeHTML(s.sid)}">${lobbySeatReadyText(s.sid)}</span>`:'';
-      const canSit=mp.active&&!mine&&s.kind==='open'&&!s.sid;
+      const canSit=mp.active&&!mpCoop()&&!mine&&s.kind==='open'&&!s.sid;
       const canCycle=canEdit&&!mine&&!s.sid;   // a connected player is never moved by a tap
       const tappable=canSit||canCycle;
       const tag=tappable?'button':'div';
@@ -20855,6 +20960,7 @@ function lobbySettingRows() {
   const survival = selectedMatchMode() === 'survival';
   const rows = [
     { key:'mode', id:'mode-select', title:'MODE', opts:opt('mode-select'), value:cur('mode-select') },
+    { key:'map', id:'map-size-select', title:'MAP SIZE', opts:opt('map-size-select'), value:mapSizeChoice() },
     survival ? { key:'waves', title:'WAVES', value:survivalDiffKey(), opts:Object.keys(SURVIVAL_DIFFICULTY).filter((k) => SITE_DEV_BUILD || k !== 'brutal')
         .map((k) => ({ v:k, label:{ relaxed:'Relaxed', normal:'Standard', hard:'Hard', brutal:'Brutal' }[k], note:SURVIVAL_DIFFICULTY[k].label })) }
       : { key:'ai', id:'ai-select', title:'RIVAL', opts:opt('ai-select'), value:cur('ai-select') },
@@ -20909,7 +21015,7 @@ function renderLobby(force) {
     s:roster.south.map((x) => [x.kind, x.sid, x.name]),
     n:roster.north.map((x) => [x.kind, x.sid, x.name]),
     p:Object.values(mp.peers).map((x) => [x.sid, x.name, x.raceId]),
-    m:matchMode, r:randomRace ? 'random' : selectedRace.id, a:mp.active, role:mp.role, solo:soloRules, phase:lobbyPhase,
+    m:matchMode, map:mapSizeChoice(), diff:mpCoop() ? survivalDiffKey() : null, r:randomRace ? 'random' : selectedRace.id, a:mp.active, role:mp.role, solo:soloRules, phase:lobbyPhase,
   });
   if (!force && sig === lobbyKey) { lobbyPatchReady(); return; }
   const focused = box.contains(document.activeElement) ? document.activeElement : null;
@@ -20917,6 +21023,8 @@ function renderLobby(force) {
   lobbyKey = sig;
   const restore = focused ? (focused.dataset.lbKind || focused.dataset.lbSize || focused.id || '') : '';
   const modeName = matchModeName();
+  const duo = mpCoop();
+  const waves = $('mp-waves').querySelector(`option[value="${survivalDiffKey()}"]`)?.textContent || 'Standard';
   // in a room I may be sitting on either roster half; "your side" is mine
   const myHalf = mp.active ? mp.team : PLAYER_HALF;
   const foeHalf = myHalf === PLAYER_HALF ? ENEMY_HALF : PLAYER_HALF;
@@ -20931,17 +21039,18 @@ function renderLobby(force) {
     <div class="lb-card">
       <div class="lb-top">
         <button id="lb-leave" class="lb-icon" aria-label="Leave the lobby">${icon('chevronLeft','ic-lg')}</button>
-        <div class="lb-title"><strong>Lobby</strong><small>${solo ? 'Solo' : `${sizeS}v${sizeN}`} · ${solo && soloRules && !mp.active && matchMode !== 'survival' && !isRosterWars() ? 'Solo rules: sends only · Brutal rival' : `${modeName}${mp.active ? '' : ` · ${(document.getElementById('ai-select')?.selectedOptions[0]?.textContent || '').split('•')[0].trim()} rival`}`}</small></div>
+        <div class="lb-title"><strong>${duo ? 'Survival co-op' : 'Lobby'}</strong><small>${duo ? `2 players · ${waves} · ${startingLives()} lives` : solo ? 'Solo' : `${sizeS}v${sizeN}`} ${duo ? '' : '·'} ${duo ? '' : solo && soloRules && !mp.active && matchMode !== 'survival' && !isRosterWars() ? 'Solo rules: sends only · Brutal rival' : `${modeName}${mp.active || matchMode === 'survival' ? '' : ` · ${(document.getElementById('ai-select')?.selectedOptions[0]?.textContent || '').split('•')[0].trim()} rival`}`}</small></div>
         ${mp.active ? `<button id="lb-share" class="lb-icon" aria-label="Share the invite link">${icon('share','ic-lg')}</button>` : `<span class="lb-icon lb-icon-blank" aria-hidden="true"></span>`}
       </div>
       ${mp.active ? `<div class="lb-roomrow"><span><em>ROOM</em><b>${code}</b></span><span class="lb-conn"><i></i>${connected} connected · ${mp.role === 'host' ? 'you host' : 'the host starts'}</span></div>` : ''}
       ${lobbyBoardGuide(myHalf)}
-      ${mp.active && mp.role==='host' && !mp.started && lobbyHumans().length>=2 ? `<button id="lb-team-up" class="lb-ready lb-ready-alt" ${mpHumansVsComputers()?'disabled':''}>${mpHumansVsComputers()?'Playing together vs computers':'Play together vs computers'}</button>` : ''}
-      <p class="lb-hint">${canEdit ? 'Tap a seat to change who sits there. Teammates share lives and build one board together, each in their own lane.' : 'Only the host changes seats. Tap an open seat to sit in it. Teammates share lives and build one board together.'}</p>
-      ${solo ? `<label class="lb-solo"><input type="checkbox" id="lb-solo" ${soloRules ? 'checked' : ''}>
+      ${!duo && mp.active && mp.role==='host' && !mp.started && lobbyHumans().length>=2 ? `<button id="lb-team-up" class="lb-ready lb-ready-alt" ${mpHumansVsComputers()?'disabled':''}>${mpHumansVsComputers()?'Playing together vs computers':'Play together vs computers'}</button>` : ''}
+      <p class="lb-hint">${duo ? 'Defend both lanes together. Share lives and wave rewards. Spend your own gold and lumber.' : canEdit ? 'Tap a seat to change who sits there. Teammates share lives and build one board together, each in their own lane.' : 'Only the host changes seats. Tap an open seat to sit in it. Teammates share lives and build one board together.'}</p>
+      ${solo && matchMode !== 'survival' ? `<label class="lb-solo"><input type="checkbox" id="lb-solo" ${soloRules ? 'checked' : ''}>
         <span><b>Solo rules</b> — sends only, no neutral waves, and a brutal rival that builds the whole far side rather than a corner of it. One player, one very hard opponent.</span></label>` : ''}
-      ${mp.active ? '' : lobbySettingsHTML()}
-      ${!mp.active && selectedMatchMode()==='survival' ? '<button class="mission-link" data-missions="setup" aria-haspopup="dialog">★ Missions <small>Set targets and waves</small></button>' : ''}
+      ${mp.active ? lobbyMapSize() : lobbySettingsHTML()}
+      ${!mp.active && SITE_DEV_BUILD && selectedMatchMode()==='survival' ? '<button id="lb-coop" class="lb-ready lb-ready-alt">Play Survival with a friend</button>' : ''}
+      ${selectedMatchMode()==='survival' ? '<button class="mission-link" data-missions="setup" aria-haspopup="dialog">★ Missions <small>Set targets and waves</small></button>' : ''}
       <div class="lb-elem-head"><span class="lb-map-label">YOUR ELEMENT</span><small>${randomPair ? 'Random pair' : randomRace ? 'Random' : selectedRace.name}</small></div>
       <div class="lb-races">${PLAY_RACES.filter((r) => raceUnlocked(r.id)).map((r) => `
         <button class="lb-race ${!randomRace && r.id === selectedRace.id ? 'on' : ''}" data-lb-race="${r.id}" style="--race:${r.color}" aria-label="${r.name}" aria-pressed="${!randomRace && r.id === selectedRace.id}" title="${r.name} — ${r.trait}">
@@ -20963,7 +21072,9 @@ function renderLobby(force) {
     if (back) try { back.focus({ preventScroll:true }); } catch (e) { /* older browsers */ }
   }
   $('lb-team-up')?.addEventListener('click',mpTeamUpAgainstComputers);
+  $('lb-coop')?.addEventListener('click', () => { leaveMatch(); mpShowRoomPanel(); });
   wireLobbySettings(box);
+  wireMapChoice(box);
   $('lb-solo')?.addEventListener('change', (e) => { soloRules = e.target.checked; profile.soloRules = soloRules; saveProfile(); renderLobby(true); });
   box.querySelectorAll('[data-lb-race]').forEach((b) => b.addEventListener('click', () => lobbyPickRace(b.dataset.lbRace)));
   box.querySelectorAll('[data-lb-cycle]').forEach((b) => b.addEventListener('click', () => {
@@ -20991,8 +21102,6 @@ function renderLobby(force) {
     if (!lobbyPhase) return closeLobby();
     if (mp.active) return mpHostStart();          // the host starts the whole room at once
     const solo = applySoloRules();
-    // the board is sized before anything is built on it
-    if (rebuildBoard(wantedBoardSize() || boardSizeNow)) log(`Board: ${COLS}x${ROWS} for this match.`);
     if (solo) log('Solo rules: sends only, a brutal rival, and the larger board.');
     startBattle();
   });
@@ -21002,6 +21111,7 @@ function setupCanvasesOnce() { if (!canvasesReady) { setupCanvases(); canvasesRe
 function pushWaveForTesting() {
   if (!battleRunning) return log('Start a match before pushing a test wave.');
   if (battlePaused) return log('Resume the match before pushing a test wave.');
+  if (mpCoop()) return log('Survival co-op uses the shared wave timer.');
   if (!hasNeutralWaves()) return log(matchModeName() + ' has no neutral waves.');
   launchNextWave();
   log(`TEST: pushed wave ${wave} immediately.`);
@@ -21455,7 +21565,7 @@ const MP_FX_CAP = 36;
 mp.fxOut = [];
 mp.seatFx = {};
 function mpEmit(ev) {
-  if (!mp.active || !battleRunning) return;
+  if (!mp.active || !battleRunning || mpCoop()) return;
   mp.fxOut.push(ev);
   if (mp.fxOut.length > MP_FX_CAP) mp.fxOut.shift();   // newest wins; a dropped tracer is nothing
 }
@@ -21567,10 +21677,11 @@ function mpSnapOf(rows, flip) {
            every tower away. 1 = my own tower, 2 = anything else on my half (a
            computer ally's, a copy of a teammate's). Never 0, so it survives trim. */
         (t.owner === 'player' && t.allySeat == null && !t.remoteSeat) ? 1 : 2,
-        t.raceId === 'metal' && t.tier === 5 && t.recipe >= 0 ? t.recipe + 1 : 0   // a Forge's chosen alloy, 0 = none
+        t.raceId === 'metal' && t.tier === 5 && t.recipe >= 0 ? t.recipe + 1 : 0,   // a Forge's chosen alloy, 0 = none
+        ...(mpCoop() ? [towerRank(t), priorities.indexOf(t.priority), attuneLevel(player,t.raceId), t.ward||0, t.bulwarkRank||0, t.bulwarkCore?.length?t.bulwarkCore:0] : [])
       ]);
     }),
-    creeps:creeps.filter((c) => c.hp > 0 && (flip ? c.half === ENEMY_HALF : c.half === PLAYER_HALF))
+    creeps:mpCoop() ? (coopGuest() ? [] : coopCreeps()) : creeps.filter((c) => c.hp > 0 && (flip ? c.half === ENEMY_HALF : c.half === PLAYER_HALF))
       .slice(0, MP_CREEP_CAP)
       .map((c) => trim([
         fx(c.x), fy(c.y), Object.keys(roleStyle).indexOf(c.role),
@@ -21784,6 +21895,7 @@ function mpApplyRoster(wire) {
     }
   }
   if (mp.role==='guest' && !seen.has(mp.sid)) return false;
+  if (mp.roomMode === 'survival' && !coopSeated(next, mp.hostSid)) return false;
   roster=next;
   for (const half of ['south','north']) for (const seat of roster[half]) {
     if (seat.sid===mp.sid) {mp.team=half;mp.seat=seat.index;}
@@ -21794,13 +21906,14 @@ function mpApplyRoster(wire) {
 }
 /* Claim a slot. The host applies it directly; a guest asks and waits. */
 function mpSit(half, index) {
-  if (!mp.active || mp.started) return;
+  if (!mp.active || mp.started || mpCoop()) return;
   if (mp.role === 'host') { mpHostSeat(mp.sid, half, index, mpPlayerName(), mpLobbyRaceId()); mpBroadcastRoster(); }
   else mpSend({ t:'sit', sid:mp.sid, half, index, name:mpPlayerName(), race:mpLobbyRaceId() });
 }
 function mpHostSeat(sid, half, index, name, raceId) {
   if(mp.started)return false;
   ensureRoster();
+  if (mp.roomMode === 'survival' && (half !== PLAYER_HALF || index !== (sid === mp.sid ? 0 : 1))) return false;
   const seats = roster[half]; const seat = seats && seats[index];
   if (!seat || seat.kind === 'closed') return false;
   if (seat.sid && seat.sid !== sid) return false;                 // taken
@@ -21906,7 +22019,38 @@ function mpPlayerName() {
   return name;
 }
 function mpLobbyRaceId() { return !mp.started && randomRace ? 'random' : selectedRace.id; }
-function mpModeNow() { return selectedMatchMode(false); }
+function mpModeNow() { return mp.roomMode || selectedMatchMode(); }
+function mpCoop() { return mp.active && mp.roomMode === 'survival'; }
+function coopGuest() { return mpCoop() && mp.role === 'guest'; }
+function coopRoster() {
+  const team = newRoster(2);
+  team.south[1].kind = 'open';
+  for (const seat of team.north) seat.kind = 'closed';
+  return team;
+}
+function coopSeated(team, host) {
+  const [west, east, extra] = team.south;
+  return west.kind === 'human' && west.sid === host && east.kind === 'human' && !!east.sid
+    && east.sid !== host && extra.kind === 'closed' && team.north.every(s => s.kind === 'closed');
+}
+function mpFormatNote() {
+  const duo = $('mp-mode').value === 'survival';
+  $('mp-wave-field').hidden = $('mp-life-field').hidden = !duo;
+  $('mp-create').textContent = duo ? 'Host Survival' : 'Create room';
+  $('mp-format-note').textContent = duo
+    ? 'Defend one map together against the creeps. Share lives and wave rewards. Each player builds with their own gold and lumber.'
+    : 'Share your room code with a friend. If you have a code, just tap Join.';
+}
+function mpShowRoomPanel() {
+  $('mp-panel').classList.remove('hidden');
+  $('home-mp').setAttribute('aria-expanded','true');
+  $('mp-mode').value = selectedMatchMode();
+  $('mp-size').value = mapSizeChoice();
+  $('mp-waves').value = survivalDiffKey();
+  $('mp-lives').value = String(startingLives());
+  mpFormatNote();
+  if (!liveSurvivalPage) $('mp-panel').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
 function mpStartHelloLoop() {
   // handshake heartbeat: BOTH sides re-affirm readiness until the match starts, so a single
   // dropped config/ready over the lossy public relay can't strand one player.
@@ -21958,15 +22102,25 @@ function mpStartHelloLoop() {
 async function mpOpenRoom(join) {
   const name = mpPlayerName();
   if (!name) return mpStatus('Pick a commander name first.');
-  const code = join ? (($('mp-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)) : Array.from({ length:4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+  let code = join ? (($('mp-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)) : Array.from({ length:4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+  if (!join && $('mp-mode').value==='survival') code='1'+code.slice(1);
   if (join && code.length < 3) return mpStatus('Enter the 4-character room code.');
-  if (!code || code.length < 3) return mpStatus('Enter the room code your opponent shared.');
+  if (!code || code.length < 3) return mpStatus('Enter the room code your friend shared.');
   if (mp.transport) mpLeave();
   mp.code = code; mp.role = join ? 'guest' : 'host'; mp.ready = false; mp.oppReady = false; mp.started = false; mp.oppName = ''; mp.oppLives = null; mp.config = null; mp.lobbyReadyPlayers={}; mp.lobbySeen={}; mp.lobbyRevision=0; mp.lobbyFingerprint=''; mp.hostSid=null;mp.lobbyStateSeq=0;mp.lobbyReadyAcks={};mp.readyRequestSerial=0;mp.pendingReady=null;mp.startPacket=null;mp.startAcks={};mp.matchRoster=null;mp.matchId=null;
   // A new room starts from the selected format, never a previous match's roster.
   mp.active=false;mp.team=PLAYER_HALF;mp.seat=0;mp.peers={};
   mp.seatSnaps={};mp.seatLives={};mp.seatLeaks={};mp.seatIncome={};mp.viewSeat=null;
-  roster=join ? null : newRoster(teamSizeSetting());
+  mp.offlineRoster = roster;
+  mp.beforeRoom = ['mode-select','map-size-select','team-select','lives-select','builders-select','elements-select'].map(id => [id,$(id).value]);
+  mp.roomMode = join ? null : $('mp-mode').value;
+  mp.waveDifficulty = join ? null : $('mp-waves').value;
+  if (!join) { $('mode-select').value = mp.roomMode; setRoomSize($('mp-size').value); }
+  if (mp.roomMode === 'survival') {
+    $('lives-select').value = $('mp-lives').value;
+    $('team-select').value = '2';
+  }
+  roster=join ? null : mp.roomMode === 'survival' ? coopRoster() : newRoster(teamSizeSetting());
   if (!join) mpHostSeat(mp.sid,PLAYER_HALF,0,name,mpLobbyRaceId());
   mpStatus(join ? `Connecting to room <b>${code}</b>…` : `Opening room <b>${code}</b>…`);
   const useSupabase = Boolean(MP_CONFIG.url && MP_CONFIG.anonKey);
@@ -21979,7 +22133,7 @@ async function mpOpenRoom(join) {
       const link = mpInviteLink(code);
       mpStatus(`<span class="mp-spin"></span> Room <b>${code}</b> is open — waiting for a commander to join.
         <button id="mp-copy-link" class="mp-linkbtn">🔗 Copy invite link</button><div class="mp-link">${link}</div>
-        <div class="mp-hint">Keep this page open — the room only exists while you are here. Your opponent can also type the code <b>${code}</b> into Join.</div>`);
+        <div class="mp-hint">Keep this page open — the room only exists while you are here. Your friend can also type the code <b>${code}</b> into Join.</div>`);
       $('mp-copy-link')?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(link); $('mp-copy-link').textContent = '✓ Link copied — send it!'; }
         catch (e) { $('mp-copy-link').textContent = 'Copy failed — long-press the link below'; }
@@ -22031,10 +22185,32 @@ function mpLiveRaces(msg) {
 function mpOnMessage(msg) {
   if (!msg || !msg.t) return;
   mpLiveRaces(msg);
+  if (liveSurvivalPage && mp.role==='guest' && !mp.active && msg.t==='config' && msg.mode!=='survival') {
+    mpLeave(); mpStatus('That code belongs to another mode. Use a Survival room code.'); return;
+  }
+  if (mpCoop()) {
+    const sender = msg.__from || msg.sid;
+    if (['send','squad','sit','wager','wager-verdict','ai-send-result'].includes(msg.t)) return;
+    if (mp.started && msg.t !== 'hello' && !mpSeatForSid(sender)) return;
+    if (['leaks','lives','over'].includes(msg.t) &&
+        (!coopGuest() || sender !== mp.hostSid || msg.match !== mp.matchId)) return;
+    if (msg.t==='over' && msg.result!=='defeat') return;
+  }
   if(msg.t.startsWith('lobby-')) { lobbyProtocol(msg); return; }
-  mp.lastRecv = performance.now(); if (mp.dropped) { mp.dropped = false; showToast('<b>🔌 Opponent reconnected</b>'); }
+  mp.lastRecv = performance.now(); if (mp.dropped) { mp.dropped = false; showToast(mpCoop() ? '<b>Teammate reconnected</b>' : '<b>🔌 Opponent reconnected</b>'); }
   if (msg.ts && Date.now() - msg.ts > 90000) return;   // ignore a stale RETAINED beacon left on the broker by an old room
+  if (msg.t === 'room-full' && msg.to === mp.sid && mp.role === 'guest' && !mp.active) {
+    mpLeave(); mpStatus('This Survival room already has two players. Ask your friend for a new code.'); return;
+  }
   if (msg.t === 'hello' && mp.role === 'host') {
+    if (mp.roomMode === 'survival') {
+      const sid = msg.__from || msg.sid;
+      if (!sid || sid === mp.sid) return;
+      const mate = roster.south[1];
+      if ((mate.sid && mate.sid !== sid) || (mp.started && !mate.sid)) {
+        mpSend({t:'room-full',to:sid}); return;
+      }
+    }
     if (mp.started) return;   // repeated knocks are fine; answer again until the match starts
     mp.oppName = cleanName(msg.name); mp.oppRace = msg.race;
     /* Seat the new arrival. Default is the host's OWN side if it has room —
@@ -22048,6 +22224,7 @@ function mpOnMessage(msg) {
       if (!already) {
         const free = (half) => roster[half].findIndex((s) => s.kind !== 'closed' && !s.sid && !(half === mp.team && s.index === mp.seat));
         let half = mp.team, i = free(half);
+        if (i < 0 && mp.roomMode === 'survival') return;
         if (i < 0) { half = mp.team === PLAYER_HALF ? ENEMY_HALF : PLAYER_HALF; i = free(half); }
         if (i < 0) { half = mp.team === PLAYER_HALF ? ENEMY_HALF : PLAYER_HALF; lobbySetSize(half, seatsOn(half) + 1); i = free(half); }
         if (i >= 0) mpHostSeat(sid, half, i, mp.oppName, msg.race);
@@ -22064,6 +22241,8 @@ function mpOnMessage(msg) {
     if (!mp.helloTimer || true) mpStartHelloLoop();   // keep re-offering config+ready until both start
     mpMaybeStart();
   } else if (msg.t === 'config' && mp.role === 'guest') {
+    if (mp.started || (mp.hostSid && mp.hostSid !== (msg.__from||msg.sid))) return;
+    mp.roomMode = msg.mode;
     mp.hostSid = msg.__from || msg.sid;
     window.clearInterval(mp.helloTimer);
     mp.oppName = cleanName(msg.name); mp.oppRace = msg.race; mp.config = { mode:msg.mode, lives:clampLives(msg.lives) };
@@ -22090,7 +22269,8 @@ function mpOnMessage(msg) {
     if (mp.pendingReady && (msg.readyAcks?.[mp.sid]||0)<mp.pendingReady.seq) return;
     const humans=[...(msg.roster?.south||[]),...(msg.roster?.north||[])].filter(s=>s.kind==='human'&&s.sid);
     if(!humans.length || !humans.every(s=>msg.readyPlayers?.[s.sid]===true)) return;
-    if (!mpApplyRoster(msg.roster)) return;
+    if (msg.mode !== mp.roomMode || !mpApplyRoster(msg.roster)) return;
+    if (mpCoop() && !coopSeated(roster, mp.hostSid)) return;
     { const mine = [...roster.south, ...roster.north].find((s) => s.sid === mp.sid); const r = mine && races.find((x) => x.id === mine.raceId);
       if (r && r.id !== selectedRace.id) { commitRace(r, true); if (randomRace) log(`🎲 Random element: <b>${r.name}</b>.`); } }
     if (msg.seed != null) pendingSeed = msg.seed >>> 0;
@@ -22140,7 +22320,7 @@ function mpOnMessage(msg) {
     mp.seatLeaks[seat.key]=Math.max(mp.seatLeaks[seat.key]||0,leaks);
     if(from && seat.kind==='human')from.lives=Math.max(0,startingLives()-leaks);
     mpSyncTeamLives();
-    if ((mpTeamLives(mpFoeHalf()) ?? 1) <= 0) endMatch('victory');
+    if (!mpCoop() && (mpTeamLives(mpFoeHalf()) ?? 1) <= 0) endMatch('victory');
     else if ((mpTeamLives(mp.team) ?? 1) <= 0) endMatch('defeat');
   } else if (msg.t === 'income') {
     const from = mpPeer(msg.__from || msg.sid);
@@ -22153,6 +22333,7 @@ function mpOnMessage(msg) {
   } else if (msg.t === 'wager-verdict') {
     if (wager.pending) resolveWager(!!msg.accept);
   } else if (msg.t === 'snap') {
+    if (mpCoop()) return coopReceiveSnap(msg);
     // an omitted tower list means "unchanged", not "empty"
     const prev = msg.seat ? mp.seatSnaps[msg.seat] : mp.snap;
     const snap = {
@@ -22174,12 +22355,25 @@ function mpOnMessage(msg) {
   } else if (msg.t === 'over') {
     const source=mpSeatForSid(msg.__from||msg.sid);
     if(mp.active&&battleRunning&&!matchOver&&source&&mpCurrentMatchMessage(msg)&&['victory','defeat'].includes(msg.result)) {
+      if (coopGuest()) coopReceiveOutcome(msg.shared);
       for(const [key,value] of Object.entries(msg.leaks||{}))if(mpSenderOwnsSeat(msg.__from||msg.sid,mpSeatByKey(key)))
         mp.seatLeaks[key]=Math.max(mp.seatLeaks[key]||0,Math.max(0,Math.round(Number(value)||0)));
       mpSyncTeamLives();
       endMatch(source.half===mp.team?msg.result:(msg.result==='defeat'?'victory':'defeat'),false);
     }
   } else if (msg.t === 'bye') {
+    if (mpCoop()) {
+      const sid = msg.__from || msg.sid;
+      if (!sid || !lobbyHumans().includes(sid) || sid === mp.sid || matchOver) return;
+      // An empty north side is normal. Never award a victory when a teammate leaves.
+      if (!mp.started && mp.role === 'host') {
+        roster.south[1]=makeSeat('south',1,'open'); delete mp.peers[sid];
+        mp.oppReady=false; mp.oppName=''; lobbyResetIfChanged(); renderLobby(true); return;
+      }
+      battleRunning=false; leaveMatch(); mpShowRoomPanel();
+      mpStatus('Your teammate left. Start a new room to play together again.');
+      return;
+    }
     /* ONE PERSON LEAVING IS NOT A WIN. This called endMatch('victory') on ANY
        bye, so in a 2v2 whoever dropped ended the match for all four — and if
        the leaver was your own TEAMMATE, the room was handed a victory for
@@ -22205,10 +22399,11 @@ function lobbyHumans() {
   return [...ensureRoster().south,...roster.north].filter(s=>s.kind==='human' && s.sid).map(s=>s.sid);
 }
 function lobbyFingerprint() {
-  return JSON.stringify([mpRosterWire(),mpModeNow(),startingLives(),soloRules]);
+  return JSON.stringify([mpRosterWire(),mpModeNow(),startingLives(),soloRules,rulesWire()]);
 }
 function lobbyAllReady() {
   const humans=lobbyHumans();
+  if (mpCoop() && !coopSeated(roster, mp.role==='host' ? mp.sid : mp.hostSid)) return false;
   return humans.length>0 && humans.includes(mp.sid) && humans.every(sid=>mp.lobbyReadyPlayers?.[sid]===true
     && (sid===mp.sid || Date.now()-(mp.lobbySeen?.[sid]||0)<LOBBY_PEER_TIMEOUT));
 }
@@ -22243,6 +22438,11 @@ function lobbyReadyState() {
 function lobbyAcceptState(msg) {
   const revision=msg.revision||0,seq=msg.stateSeq||0;
   if(revision<(mp.lobbyRevision||0) || (revision===(mp.lobbyRevision||0) && seq<(mp.lobbyStateSeq||0))) return false;
+  if(msg.mode) {
+    if(mp.roomMode && mp.roomMode !== msg.mode) return false;
+    mp.roomMode=msg.mode;
+    matchMode=msg.mode;
+  }
   if(msg.roster && !mpApplyRoster(msg.roster)) return false;
   if(revision>(mp.lobbyRevision||0)) mp.pendingReady=null;
   mp.lobbyRevision=revision;mp.lobbyStateSeq=seq;mp.lobbyReadyPlayers={...msg.players};
@@ -22355,6 +22555,8 @@ function mpMaybeStart() {
     if (modeSelect) modeSelect.value = mp.config.mode;
     if (livesSelect && [...livesSelect.options].some((o) => o.value === String(mp.config.lives))) livesSelect.value = String(mp.config.lives);
   }
+  matchMode = mpModeNow();
+  document.body.classList.toggle('mode-survival',matchMode==='survival');
   if (!lobbyPhase) {
     ensureRoster();
     $('race-screen').classList.add('hidden');
@@ -22375,18 +22577,122 @@ function mpLeave() {
   window.clearInterval(mp.helloTimer);
   if (mp.transport) { try { mp.transport.presence?.(mp.role === 'guest' ? 'guest' : 'host', null); } catch (e) {} mpSend({ t:'bye' }); try { mp.transport.close(); } catch (e) {} }
   mp.transport = null; mp.active = false; mp.started = false; mp.code = ''; mp.config = null;
+  if (mp.beforeRoom) for (const [id,value] of mp.beforeRoom) $(id).value = value;
+  mp.roomMode=null; mp.waveDifficulty=null; mp.beforeRoom=null; mp.shared=null;
+  mp.matchRoster=null; mp.matchId=null; mp.peers={}; mp.hostSid=null;
+  roster=mp.offlineRoster || null; mp.offlineRoster=null; matchMode=selectedMatchMode();
+  document.body.classList.remove('mode-coop');
+  renderSetupSummary();
   mpStatus('');
 }
 window.addEventListener('beforeunload', () => { try { if (mp.transport) mp.transport.presence?.(mp.role === 'guest' ? 'guest' : 'host', null); } catch (e) {} });
+/* Shared Survival. The host sends absolute counters, never a command to pay or deduct.
+   A dropped frame heals on the next one. A repeated frame cannot pay twice.
+   Only the increases go into the guest's purse so local purchases stay local. */
+function coopOutcome() {
+  const {cash,ticks,clears} = mp.shared;
+  return {cash,ticks,clears,wave,clock:waveClock,incomeClock,income:player.income,
+    kills:player.kills,lost:mp.myLeaks,west:matchLeak.west,east:matchLeak.east};
+}
+function coopReceiveOutcome(o) {
+  const state = mp.shared;
+  if (!o || ![o.cash,o.ticks,o.wave,o.clock,o.incomeClock,o.income,o.kills,o.lost,o.west,o.east].every(Number.isFinite)
+      || !Number.isSafeInteger(o.wave) || o.wave < wave || o.cash < state.cash || o.ticks < state.ticks
+      || !Number.isSafeInteger(o.ticks) || !Array.isArray(o.clears)) return false;
+  if (wave !== o.wave) {
+    wave = o.wave;
+    const def = waveDefFor(wave);
+    log(`Wave ${wave} — ${escapeHTML(def.name)}${def.air ? ' (AIR)' : ''}`);
+  }
+  waveClock = o.clock;
+  incomeClock = o.incomeClock;
+  player.gold += o.cash - state.cash;
+  state.cash = o.cash;
+  for (const row of o.clears) {
+    if (!Array.isArray(row) || !row.every(Number.isSafeInteger)) continue;
+    const [seq,n,leaked] = row;
+    if (seq > state.cleared && n > 0 && n <= wave) {
+      state.cleared = seq;
+      showWaveGrade(n,leaked);
+    }
+  }
+  player.income = o.income;
+  // Only lumber and builder rotation depend on the individual commander's choices.
+  for (let i=state.ticks; i<Math.min(o.ticks,state.ticks+180); ++i) {
+    payWoodIncome(player);
+    builderRotationTick();
+  }
+  state.ticks = o.ticks;
+  profile.totalKills += Math.max(0,o.kills-player.kills);
+  player.kills = o.kills;
+  if (profile.totalKills >= 500) award('kills_500');
+  const lost = o.west + o.east - matchLeak.west - matchLeak.east;
+  if (lost > 0) {
+    matchStats.livesLost += lost;
+    matchStats.leaksByWave[wave] = (matchStats.leaksByWave[wave] || 0) + lost;
+    shakeBoard(); hudTick('lives-label'); SFX.play('leak');
+  }
+  matchLeak.west = o.west; matchLeak.east = o.east;
+  mp.seatLeaks['south:0'] = Math.max(mp.seatLeaks['south:0'] || 0,o.lost);
+  mpSyncTeamLives();
+  return true;
+}
+/* The guest follows the host's one set of live creeps. Preserve the object for
+   projectiles already in flight. The 70-unit limit on opponent previews must
+   never truncate the defenders' actual wave. */
+function coopCreeps() {
+  return creeps.filter(c => c.hp > 0 && c.waveIdx).map(c => [
+    c.id,c.waveIdx,c.side==='west'?0:1,Math.round(c.x*100),Math.round(c.y*100),
+    Math.max(.01,Math.round(c.hp*100)/100),c.maxHp,c.cpIndex,Math.round(c.shield||0),
+    left(c.frozenUntil),left(c.stunUntil),left(c.rootUntil),left(c.slowUntil),c.slowPct||0
+  ]);
+}
+function coopFollowCreeps(rows) {
+  const old = new Map(creeps.map(c=>[c.id,c]));
+  const current = [];
+  for (const row of rows.slice(0,280)) {
+    if (!Array.isArray(row) || row.length!==14 || !row.every(Number.isFinite)) continue;
+    const [id,n,east,x100,y100,hp,maxHp,checkpoint,shield,frozen,stun,root,slow,slowPct] = row;
+    if (!Number.isSafeInteger(n) || n<1 || n>wave || hp<=0 || maxHp<=0) continue;
+    const c = old.get(id) || spawnCreep(waveDefFor(n),PLAYER_HALF,east?'east':'west');
+    old.delete(id);
+    const x=x100/100, y=y100/100;
+    if (checkpoint!==c.cpIndex || Math.hypot(c.x-x,c.y-y)>.55) {
+      c.path=null; c.pathStep=0; c.pathVersion=-1;
+    }
+    Object.assign(c,{id,waveIdx:n,x,y,hp,maxHp,cpIndex:checkpoint,shield,slowPct,
+      frozenUntil:simTime+frozen,stunUntil:simTime+stun,rootUntil:simTime+root,slowUntil:simTime+slow});
+    current.push(c);
+  }
+  for (const c of old.values()) {
+    c.hp=0;
+    pushFx({kind:'death',x:c.x,y:c.y,color:roleColors[c.role]||'#ff9faf',until:simTime+.35,
+      frame:genCreepFrame(c),size:(roleStyle[c.role]||roleStyle.standard).size,air:!!c.air});
+  }
+  creeps.splice(0,creeps.length,...current);
+}
+function coopReceiveSnap(msg) {
+  if (!battleRunning || !mp.shared || msg.match !== mp.matchId) return;
+  const seat = mpSeatForSid(msg.__from||msg.sid);
+  if (!seat || seat.key !== msg.seat || seat.sid === mp.sid || seat.half !== mp.team) return;
+  if (!Number.isSafeInteger(msg.seq) || msg.seq <= mp.shared.rx) return;
+  if (coopGuest()) {
+    if (seat.sid !== mp.hostSid || !Array.isArray(msg.creeps) || !coopReceiveOutcome(msg.shared)) return;
+    coopFollowCreeps(msg.creeps);
+  }
+  mp.shared.rx = msg.seq;
+  if (Array.isArray(msg.towers)) mpSyncTeammateTowers(seat.key,msg.towers);
+  if (coopGuest() && player.lives <= 0) endMatch('defeat',false);
+}
 function mpTick(dt) {
   if (!mp.active || !battleRunning) return;
   // opponent-silence detection: the public relay has no disconnect signal, so infer it from silence
   if (mp.lastRecv && performance.now() - mp.lastRecv > 9000 && !mp.dropped) {
-    mp.dropped = true; showToast('<b>🔌 Opponent connection lost</b><span>Waiting for them to reconnect…</span>');
+    mp.dropped = true; showToast(mpCoop() ? '<b>Teammate connection lost</b><span>Waiting for them to reconnect…</span>' : '<b>🔌 Opponent connection lost</b><span>Waiting for them to reconnect…</span>');
   }
   // publish what I have LET THROUGH, not what is left: the pool is derived, so
   // a count is the only thing that is safe to send from more than one board
-  if (mp.myLeaks !== mp.leaksSent) { mp.leaksSent = mp.myLeaks; mpSend({ t:'leaks', sid:mp.sid, seat:mpMySeatKey(), value:mp.myLeaks,match:mp.matchId }); }
+  if (!coopGuest() && mp.myLeaks !== mp.leaksSent) { mp.leaksSent = mp.myLeaks; mpSend({ t:'leaks', sid:mp.sid, seat:mpMySeatKey(), value:mp.myLeaks,match:mp.matchId }); }
   mpSyncTeamLives();
   if (player.income !== mp.incomeSent) { mp.incomeSent = player.income; mpSend({ t:'income', sid:mp.sid, seat:mpMySeatKey(), value:player.income }); }
   /* The host owns the computers' boards, so it owns their lifeforce too —
@@ -22400,7 +22706,7 @@ function mpTick(dt) {
   }
   mp.snapClock -= dt;
   if (mp.snapClock <= 0) {
-    mp.snapClock = .3;
+    mp.snapClock = mpCoop() ? (coopGuest() ? .15 : .2) : .3;
     // my own board, in my own coordinates, tagged with my seat
     /* A computer team-mate's towers ride my snapshot only if I am the phone that runs the computers.
        Otherwise the host already shows its own copy of that computer, and mine drew a second set
@@ -22425,6 +22731,10 @@ function mpTick(dt) {
     const towersChanged = sig !== mp.towerSig || stale;
     if (towersChanged) { mp.towerSig = sig; mp.towerFullAt = simTime; }
     const msg = { t:'snap', sid:mp.sid, seat:mpMySeatKey(), creeps:mine.creeps, fx };
+    if (mpCoop()) {
+      msg.match = mp.matchId; msg.seq = ++mp.shared.tx;
+      if (!coopGuest()) msg.shared = coopOutcome();
+    }
     if (towersChanged) msg.towers = mine.towers;
     mpSend(msg);
     /* The computers' board lives only here, on the host's north half, so
@@ -22520,14 +22830,23 @@ function mpSyncTeammateTowers(key, rows) {
   const stat = { rows:rows.length, theirs:0, placed:0, kept:0, badRow:0, blocked:0, at:Math.round(simTime) };
   rows.forEach((e) => {
     if (!Array.isArray(e)) return;
-    const [r, c, raceIdx, tier, , level, boltN, buildLeft, buildTime, , , , , , laneMark, own, alloy] = e;
+    const [r, c, raceIdx, tier, , level, boltN, buildLeft, buildTime, , , , , , laneMark, own, alloy, rank, priority, power, ward, bulwarkRank, core] = e;
     // the sender says which rows are its own towers; a row from an older build has no mark, so fall back to its lane colour
     if (own != null ? own !== 1 : (seats > 1 && laneMark !== lane.color)) return;
     stat.theirs++;
     if (!inBounds(r, c) || !isPlayerBuildRow(r)) { stat.badRow++; return; }
     want.set(idx(r, c), { r, c, ...liveTowerAt(raceIdx, tier), level:level || 0,
-      bolt:boltN ? (BOLT_MODS[boltN - 1] || {}).id || null : null, buildLeft:buildLeft || 0, buildTime:buildTime || 1, recipe:alloy ? alloy - 1 : -1 });
+      bolt:boltN ? (BOLT_MODS[boltN - 1] || {}).id || null : null, buildLeft:buildLeft || 0, buildTime:buildTime || 1, recipe:alloy ? alloy - 1 : -1, rank, priority, power, ward, bulwarkRank, core });
   });
+  function syncUpgrades(t,w) {
+    if (!mpCoop()) return;
+    t.rank = Math.max(0,Math.min(RANK_MAX,w.rank|0));
+    t.priority = priorities[w.priority] || 'first';
+    t.remotePurse = {attune:{[w.raceId]:Math.max(0,Math.min(500,w.power|0))}};
+    t.ward = Object.hasOwn(WARD_BY_ID,w.ward) ? w.ward : null;
+    t.bulwarkRank = Math.max(0,w.bulwarkRank|0);
+    t.bulwarkCore = Array.isArray(w.core) ? w.core.filter(k=>Object.hasOwn(WARD_BY_ID,k)) : [];
+  }
   let changed = false;
   for (const t of [...towers.values()]) {
     if (t.remoteSeat !== key) continue;
@@ -22536,12 +22855,23 @@ function mpSyncTeammateTowers(key, rows) {
     // a teammate's upgraded tower keeps its real hit points here (this set 4 + tier, a sliver of them)
     if (w.tier !== t.tier) { const ratio = Math.max(0, t.blockHp || 0) / (t.blockMaxHp || 1); t.tier = w.tier; t.tierAt = simTime; t.blockMaxHp = towerMaxHp(towerDef(t.raceId, w.tier), w.tier, w.level || 0); t.blockHp = Math.round(ratio * t.blockMaxHp); }
     t.level = w.level; t.bolt = w.bolt; if (w.recipe >= 0) t.recipe = w.recipe;
+    syncUpgrades(t,w);
     want.delete(t.key); stat.kept++;
   }
   want.forEach((w, k) => {
+    const conflict = towers.get(k);
+    if (coopGuest() && isMine(conflict)) {
+      removeTower(k);
+      player.gold += conflict.invested || 0;
+      const lumber = towerDef(conflict.raceId,conflict.tier).lumber || 0;
+      player.lumber += lumber; player.lumberSpent=Math.max(0,player.lumberSpent-lumber);
+      if (lastPlaced?.key===k) lastPlaced=null;
+      showToast('<b>Your teammate built on that tile</b><span>Your tower cost was refunded.</span>');
+    }
     if (towers.has(k) || terrainAt(w.r, w.c) !== T.FLOOR || protectedCells.has(k)) return;
     const t = makeTower(w.r, w.c, w.raceId, w.tier, 'player');
     t.allyHalf = PLAYER_HALF; t.allySeat = seat.index; t.remoteSeat = key;
+    syncUpgrades(t,w);
     t.level = w.level; t.bolt = w.bolt; t.invested = 0; if (w.recipe >= 0) t.recipe = w.recipe;
     t.buildTime = w.buildTime; t.buildUntil = w.buildLeft > 0 ? simTime + w.buildLeft : simTime - 1;
     // Their board let it through; defer this copy until it is safe on this board.
@@ -22717,7 +23047,7 @@ function renderCommandBar() {
     const wagerReady = wager.tokens > 0 && simTime >= wager.cooldownUntil && !wager.pending;
     sendBody.innerHTML = `
       <button id="bar-auto" class="bar-card ${autoSend.on ? 'toggle-on' : ''}"><span>🔁</span><small>AUTO</small><b>${autoSend.on ? 'ON' : 'off'}</b></button>
-      ${!hasNeutralWaves() ? '' : `<button id="bar-wager" class="bar-card ${wagerReady ? '' : 'poor'}"><span>⏩</span><small>Rush</small><b>×${wager.tokens}</b></button>`}
+      ${!hasNeutralWaves() || mpCoop() ? '' : `<button id="bar-wager" class="bar-card ${wagerReady ? '' : 'poor'}"><span>⏩</span><small>Rush</small><b>×${wager.tokens}</b></button>`}
       ${orderedSends(SENDS.filter((send) => player.shrine >= send.shrine)).map((send) => `
       <button class="bar-card has-stats ${sendAffordable(send) ? '' : 'poor'}" data-bar-send="${send.id}">
         <span>${sendGlyph(send)}</span><small>${send.name.split(' ')[0]}</small><b>${sendPriceText(send)}${send.income ? ` +${send.income}` : ''}</b><i class="bar-stats">${sendStatLine(send)}</i></button>`).join('')}`;
@@ -23505,7 +23835,7 @@ function recordsContent() {
     <div class="learn-list">${recent.map((m) => {
       const race = races.find((x) => x.id === m.race);
       const when = new Date(m.at).toLocaleDateString(undefined, { month:'short', day:'numeric' });
-      return `<div class="learn-row"><span style="color:${race?.color || '#fff'}">${m.result === 'victory' ? '★' : '☠'} ${race?.name || m.race}</span><small>${when} · ${m.mode} ${m.team}v${m.team}${m.mode === 'survival' ? '' : ` vs ${m.rival || '?'}`} · wave ${m.wave} · ${m.kills} kills · ${m.livesLost} leaked · ${fmt(m.goldEarned)}g earned / ${fmt(m.goldSpent)}g spent · peak income ${fmt(m.peakIncome)}${m.bolts ? ` · ${m.bolts} bolts` : ''}</small></div>`;
+      return `<div class="learn-row"><span style="color:${race?.color || '#fff'}">${m.result === 'victory' ? '★' : '☠'} ${race?.name || m.race}</span><small>${when} · ${m.mode} ${m.mode === 'survival' ? (m.team === 1 ? 'solo' : m.team+' players') : m.team+'v'+m.team}${m.mode === 'survival' ? '' : ` vs ${m.rival || '?'}`} · wave ${m.wave} · ${m.kills} kills · ${m.livesLost} leaked · ${fmt(m.goldEarned)}g earned / ${fmt(m.goldSpent)}g spent · peak income ${fmt(m.peakIncome)}${m.bolts ? ` · ${m.bolts} bolts` : ''}</small></div>`;
     }).join('')}</div>
     ${actions}`;
 }
@@ -23551,7 +23881,7 @@ function learnContent() {
       ${row('Maze', 'Build towers on your half to lengthen the creeps\' path. You can never seal the lane completely, or build a tower that would wall in a creep already walking it.')}
       ${row('Waves', 'In modes with waves, creeps walk your maze each wave, and every one that gets through costs a life. Sends from the rival walk it too.')}
       ${MATCH_CLOCK.end <= 0 ? row('Clock', 'No time limit: the match runs until a side is out of lives. Set a length in the lobby\'s Match settings.') : row('Clock', `Against a rival a match lasts at most ${MATCH_CLOCK.end / 60} minutes (set in the lobby). Overtime starts at ${MATCH_CLOCK.overtime / 60}:00: new creeps gain +${Math.round(MATCH_CLOCK.hpPerMin * 100)}% HP a minute and every leak costs double. At ${MATCH_CLOCK.end / 60}:00 the side with more lives wins.`)}
-      ${row('Survival', 'No sends or rival. Wave pay arrives when the next wave starts. Each clear adds 10 gold per 10s and pays (10 + twice the wave) rounded down after grading. S / A / B / C pay 100 / 75 / 50 / 25% for 0 / 1–2 / 3–5 / 6+ leaks. Upgrade your Shrine for 0.125 lumber per 10s per upgrade. Set Missions in the lobby and check them in the game menu.')}
+      ${row('Survival', 'Play solo or select With a friend and host Survival for two. One large map, shared lives and individual build budgets. No sends or rival. Wave pay arrives when the next wave starts. Each clear adds 10 gold per 10s and pays (10 + twice the wave) rounded down after grading. S / A / B / C pay 100 / 75 / 50 / 25% for 0 / 1–2 / 3–5 / 6+ leaks. Upgrade your Shrine for 0.125 lumber per 10s per upgrade. Set Missions in the lobby and check them in the game menu.')}
       ${row('Pacing', `Sends march at up to ${SEND_PACE_TICKS} income ticks\' worth of your income each tick (at least ${SEND_PACE_MIN}g). Buy more and the rest queue, then march in order and start paying their income as they go — so a banked fortune arrives as a stream, not all at once.`)}
       ${row('Sends', 'Spend gold to send creeps down the rival\'s lanes. Every send raises your income for the rest of the match.')}
       ${row('Lumber', `Buy it with gold (${hudNum(lumberPrice())}g right now; the price rises with your income). It levels your shrine for bigger sends, buys a second element, fits tower wards, or pays for attackers that break the rival's towers.`)}
@@ -23628,7 +23958,7 @@ function renderCommandSheet() {
     const wagerLine = wager.pending ? 'waiting for the answer…'
       : wager.tokens < 1 ? 'no proposals left this match'
       : wagerReady ? `both bank +${wagerBonus()}g if accepted` : `ready in ${Math.max(1, Math.ceil(wager.cooldownUntil - simTime))}s`;
-    body = `${!hasNeutralWaves() ? '' : `<button id="sheet-wager" class="wager-chip ${wagerReady ? '' : 'cooling'}"><span>⏩</span><b>Rush the wave</b><small>${wagerLine}</small><i>×${wager.tokens}</i></button>`}
+    body = `${!hasNeutralWaves() || mpCoop() ? '' : `<button id="sheet-wager" class="wager-chip ${wagerReady ? '' : 'cooling'}"><span>⏩</span><b>Rush the wave</b><small>${wagerLine}</small><i>×${wager.tokens}</i></button>`}
       <div class="sheet-grid">${sendTierMarkup(SENDS, (send) => { const inc = sendIncomeLabel(send); const gain = send.attacker ? `+${send.woodIncome || 0}${LUMBER_ICON}` : inc.text; return `<button class="sheet-chip ${player.shrine < send.shrine ? 'locked' : ''} ${sendAffordable(send) ? '' : 'poor'}" data-sheet-send="${send.id}" title="${attrText(`${send.name} — Shrine ${send.shrine}, ROI ${sendRoiLabel(send)}, ${sendTypeLabel(send)}, ${sendPriceText(send)}, ${send.attacker ? `${gain} per cycle` : `ladder +${send.income} income${inc.cut ? `, ${inc.text} after diminishing returns` : ''}`}`)}">
         <span>${sendGlyph(send)}</span><small>${send.name.split(' ')[0]}</small><b>${sendPriceText(send)}<i class="${!send.attacker && inc.cut ? 'inc-cut' : ''}">${gain}</i></b></button>`; })}</div>
       <p class="sheet-hint"><b>↗ Income</b> sends raise gold income, <b>▲ Flying</b> sends cross the maze, and <b>⚒ Attackers</b> cost lumber to break towers. Shrine tier is first; highest income ROI within that tier is first. ROI is income per cycle divided by its price, using lumber for attackers. You are paid <b>${goldIncomePerCycle(player.income)}g</b> every ${currentIncomePeriod()}s.${player.shrine < SHRINE_MAX ? 'Higher shrine levels unlock the elite tiers.' : 'Shrine is maxed.'}</p>`;
@@ -24163,9 +24493,9 @@ function renderSetupSummary() {
   const el = $('setup-summary'); if (!el) return;
   const pick = (id) => { const s = $(id); const o = s && s.options[s.selectedIndex]; return o ? o.textContent.split('•')[0].trim() : ''; };
   const lives = pick('lives-select');
-  el.textContent = [pick('mode-select'), $('mode-select')?.value === 'survival' ? '' : roster && !mp.active ? `${seatsOn(PLAYER_HALF)}v${seatsOn(ENEMY_HALF)}` : pick('team-select'), pick('ai-select'), lives ? `${lives} lives` : '', buildersRule() === 'rotate' ? 'Random builders' : '', elementsRule() === 'one' ? '1 element' : elementsRule() === 'two' ? '2 elements free' : ''].filter(Boolean).join(' · ');
+  el.textContent = [pick('mode-select'), mapSizeLabel(), $('mode-select')?.value === 'survival' ? '' : roster && !mp.active ? `${seatsOn(PLAYER_HALF)}v${seatsOn(ENEMY_HALF)}` : pick('team-select'), selectedMatchMode() === 'survival' ? '' : pick('ai-select'), lives ? `${lives} lives` : '', buildersRule() === 'rotate' ? 'Random builders' : '', elementsRule() === 'one' ? '1 element' : elementsRule() === 'two' ? '2 elements free' : ''].filter(Boolean).join(' · ');
 }
-['mode-select', 'team-select', 'ai-select', 'lives-select', 'builders-select', 'elements-select'].forEach((id) => $(id)?.addEventListener('change', renderSetupSummary));
+['mode-select', 'map-size-select', 'team-select', 'ai-select', 'lives-select', 'builders-select', 'elements-select'].forEach((id) => $(id)?.addEventListener('change', renderSetupSummary));
 $('setup-toggle')?.addEventListener('click', () => {
   const box = $('setup-options'); if (!box) return;
   const open = !box.classList.toggle('hidden');
@@ -24177,7 +24507,11 @@ const foldOut = (buttonId, panelId) => $(buttonId)?.addEventListener('click', ()
   $(buttonId).setAttribute('aria-expanded', String(open));
   if (open) panel.scrollIntoView({ block:'nearest', behavior:'smooth' });
 });
-foldOut('home-mp', 'mp-panel');
+$('home-mp').addEventListener('click', () => {
+  if ($('mp-panel').classList.contains('hidden')) return mpShowRoomPanel();
+  $('mp-panel').classList.add('hidden');
+  $('home-mp').setAttribute('aria-expanded','false');
+});
 foldOut('home-daily', 'daily-quests');
 $('undo-slot')?.addEventListener('click', undoAction);
 function syncMapToggles() {
@@ -24898,17 +25232,63 @@ $('ui-mode-select')?.addEventListener('change', (event) => {
   applyUiMode();
 });
 window.addEventListener('resize', applyUiMode);
-function mpInviteLink(code) { return `${location.origin}${location.pathname}?room=${code}`; }
+function mpInviteLink(code) {
+  const url = new URL(location.pathname,location.origin);
+  url.searchParams.set('room',code);
+  if (mp.roomMode==='survival') { url.searchParams.set('mode','survival'); url.searchParams.set('size',mapSizeChoice()); }
+  return url.href;
+}
+for (const o of $('mode-select').options) {
+  $('mp-mode').add(new Option(o.value === 'survival' ? 'Survival · 2-player co-op' : o.textContent.split('•')[0].trim(), o.value));
+}
+$('mp-mode').value = selectedMatchMode();
+for (const k of Object.keys(SURVIVAL_DIFFICULTY)) {
+  $('mp-waves').add(new Option(k === 'normal' ? 'Standard' : k[0].toUpperCase()+k.slice(1), k));
+}
+for (const o of $('lives-select').options) $('mp-lives').add(new Option(o.value, o.value));
+$('mp-waves').value = survivalDiffKey();
+$('mp-lives').value = String(startingLives());
+$('mp-mode').addEventListener('change', () => {
+  $('mp-size').value = $('mp-mode').value==='survival' ? 'large' : 'normal';
+  mpFormatNote();
+});
+$('mode-select').addEventListener('change', () => {
+  $('mp-mode').value = selectedMatchMode();
+  setRoomSize(selectedMatchMode()==='survival' ? 'large' : 'normal');
+  $('mp-size').value=mapSizeChoice(); mpFormatNote(); renderSetupSummary();
+});
+$('map-size-select').addEventListener('change',()=>{ $('mp-size').value=mapSizeChoice(); });
+mpFormatNote();
 $('mp-create').addEventListener('click', () => mpOpenRoom(false));
 $('mp-join').addEventListener('click', () => mpOpenRoom(true));
 $('mp-name').value = profile.name || '';
+if (liveSurvivalPage) {
+  document.title='Rimewall · Survival co-op';
+  document.body.classList.add('coop-entry');
+  $('mode-select').value='survival';
+  const size = new URLSearchParams(location.search).get('size');
+  setRoomSize(size==='normal'?'normal':'large');
+  const panel=$('mp-panel');
+  $('race-screen').insertBefore(panel,$('race-grid-wrap'));
+  panel.querySelector('.selection-kicker').textContent='TWO PLAYERS';
+  panel.querySelector('strong').textContent='Survival co-op';
+  panel.insertAdjacentHTML('beforeend','<a class="coop-home" href="./">Back to Rimewall</a>');
+  if (!$('mp-name').value) {
+    try { $('mp-name').value=String(JSON.parse(localStorage.getItem('wmw-profile-v1')||'{}').name||'').slice(0,16); } catch {}
+  }
+  mpShowRoomPanel();
+}
 // arrive via an invite link (?room=CODE): prefill the code and drop straight into the room
 try {
   const room = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   if (room) {
+    const invite=new URLSearchParams(location.search);
+    if (invite.get('mode')==='survival') {
+      $('mode-select').value='survival'; setRoomSize(invite.get('size')==='normal'?'normal':'large');
+    }
     const codeInput = $('mp-code'); if (codeInput) codeInput.value = room;
-    document.querySelector('.mp-panel')?.scrollIntoView({ behavior:'smooth', block:'center' });
-    if ((profile.name || '').trim()) window.setTimeout(() => mpOpenRoom(true), 500);
+    mpShowRoomPanel();
+    if (($('mp-name').value || '').trim()) window.setTimeout(() => mpOpenRoom(true), 500);
     else { $('mp-name')?.focus(); mpStatus(`Enter your commander name, then tap Join to enter room <b>${room}</b>.`); }
   }
 } catch (e) { /* no URL / SSR-safe */ }
@@ -24919,7 +25299,7 @@ try {
    store build (ios-app/build-www.js turns the flag off) still unlocked all 18 elements and showed the dev
    tools. With the flag off the page is a STORE build: no test pill, dev buttons, map builder or build hub. */
 try {
-  if (SITE_DEV_BUILD) { profile.devUnlockAll = true; document.body.classList.add('dev'); }
+  if (SITE_DEV_BUILD) { profile.devUnlockAll = true; document.body.classList.toggle('dev', !liveSurvivalPage); }
   else { profile.devUnlockAll = false; document.body.classList.remove('dev'); document.body.classList.add('store'); applyStoreSetup(); }
   applyStoreScopeClasses();
 } catch (e) {}
