@@ -6053,7 +6053,7 @@ function leakDiagnostic() {
   const w = matchLeak.west, e = matchLeak.east, tot = w + e;
   if (!tot) return '';
   const where = w > e * 1.5 ? 'the west lane' : e > w * 1.5 ? 'the east lane' : 'both lanes';
-  return `${tot} creep${tot > 1 ? 's' : ''} leaked through ${where} — lengthen the maze there.`;
+  return `${tot} creep${tot > 1 ? 's' : ''} leaked · West ${w} · East ${e}<br>💡 Lengthen the maze in ${where}.`;
 }
 /* SENDS DO NOT SCALE WITH THE CLOCK. THE SHRINE IS THE LADDER.
 
@@ -13950,6 +13950,7 @@ function endMatch(result, broadcast = true, reason = '') {
 function showMatchSummary(result, earnedBefore, prog = {}) {
   const box = $('match-summary');
   if (!box) return;
+  const diagnostic = leakDiagnostic();
   const earnedNow = Object.entries(profile.achievements).sort((a, b) => b[1] - a[1]).slice(0, Math.max(0, Object.keys(profile.achievements).length - earnedBefore));
   const newBadges = earnedNow.map(([id]) => ACHIEVEMENTS.find((a) => a.id === id)).filter(Boolean);
   box.classList.remove('hidden');
@@ -13977,7 +13978,7 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
     ${prog.daily ? `<p class="summary-best">🗓 DAILY GAUNTLET — Wave ${wave}${profile.dailyStreak > 1 ? ` · 🔥 ${profile.dailyStreak}-day streak` : ''}</p>` : ''}
     ${prog.newBest ? `<p class="summary-best">🏆 NEW BEST — Wave ${wave}</p>` : ''}
     ${prog.xpGain != null ? `<div class="summary-xp"><div class="xp-line"><span>${prog.nowLevel > prog.prevLevel ? `⭐ LEVEL UP → Lv ${prog.nowLevel}` : `Commander Lv ${cl.level}`}</span><b>+${prog.xpGain} XP</b></div><div class="xp-bar"><i style="width:${Math.round(cl.into / cl.need * 100)}%"></i></div></div>` : ''}
-    ${leakDiagnostic() ? `<p class="summary-diag">💡 ${leakDiagnostic()}</p>` : ''}
+    ${diagnostic ? `<p class="summary-diag">${diagnostic}</p>` : ''}
     ${nextUnlockHint() ? `<p class="summary-next">${nextUnlockHint()}</p>` : ''}
     ${(profile.streak > 1 || profile.bestStreak > 1) ? `<p class="summary-streak">🔥 streak ${profile.streak} · best ${profile.bestStreak} · ${profile.wins} wins</p>` : ''}
     ${newBadges.length ? `<div class="summary-badges">${newBadges.map((a) => `<span>${a.icon} ${a.name}</span>`).join('')}</div>` : ''}

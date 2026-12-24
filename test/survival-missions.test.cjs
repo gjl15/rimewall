@@ -126,3 +126,19 @@ test('other modes retain their ordinary payout and shrine',()=>{
     return player.gold===goldIncomePerCycle(0)&&player.woodIncome===0&&!Missions.button();
   })`),true);
 });
+
+test('the summary separates actual wave leaks by lane from the maze tip',()=>{
+  const run=boot();
+  for (const [west,east,tip] of [[19,31,'the east lane'],[31,19,'the west lane'],
+      [2,3,'both lanes'],[4,4,'both lanes'],[1,0,'the west lane'],[0,1,'the east lane']]) {
+    const total=west+east;
+    const summary=run(`start();
+      wave=1; waveBoards[wave]={spawned:${total},gone:0,leaked:0};
+      for (let i=0;i<${total};i++) waveBoardRetire({waveIdx:wave,side:i<${west}?'west':'east'},true);
+      showMatchSummary('defeat',0);
+      $('match-summary').innerHTML`);
+    assert.ok(summary.includes(`${total} creep${total===1?'':'s'} leaked · West ${west} · East ${east}`));
+    assert.ok(summary.includes(`Lengthen the maze in ${tip}.`));
+  }
+  assert.equal(run(`start(); showMatchSummary('victory',0); $('match-summary').innerHTML.includes('summary-diag')`),false);
+});
