@@ -11,7 +11,7 @@ Newest changes appear first. Dates use America/Los_Angeles time.
 
 ## December 25, 2026 — Sculpted towers and the tower strip (Claude)
 
-- **New tower art** for Ice, Fire, Earth, Poison, Electricity and Beam, and the Bulwark for every element. All 37 are modelled in 3D. Fire used to vanish into the ground and Earth was line icons. A line's last tower now covers 2.3x to 3.5x the area of its first. *Settings > generated art* still switches back to the classic look.
+- **New tower art** for Ice, Fire, Earth, Poison, Electricity and Beam, and the Bulwark for every element. All 37 are modelled in 3D. Fire used to vanish into the ground and Earth was line icons. A line's last tower now covers 2.3x to 3.5x the area of its first. Turning off *New art* in Settings still switches back to the classic look.
 - **The tower strip.** On a phone held upright, your towers sit above the bottom bar during a match. Tap one, tap the board. It was three taps and a menu over your maze.
 - **Drag a wall.** Drag a tower up onto the board, rest for a moment, then keep going to lay a line. Lift without resting to place one. Hold a tower for its stats.
 - With two elements, the first key on the strip switches between them.
