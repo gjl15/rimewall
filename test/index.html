@@ -14666,6 +14666,17 @@ const GFX = (() => {
         life:0, max:.9 + Math.random() * .9, col, a:.42 + Math.random() * .2, hard:false, seed:Math.random() * 9 + .1 });
     }
   }
+  /* a reaction's wisp: thin, in the reaction's own colour, starting outside the creature and moving away from
+     it. One per spot at a time, because a chain of reactions used to stack into a solid grey cloud. */
+  function wisp(x, y, tint) {
+    if (!enabled()) return;
+    if (parts.some((p) => p.wisp && p.life < .45 && Math.abs(p.ox - x) < 1.1 && Math.abs(p.oy - y) < 1.1)) return;
+    const c = hexRGB(tint), a0 = Math.random() * 6.3;
+    for (let i = 0; i < 4; i += 1) {
+      const a = a0 + i * 1.57 + Math.random() * .5, ux = Math.cos(a), uy = Math.sin(a);
+      add({ x:x + ux * .75, y:y + uy * .6, z:0, vx:ux * 1.5, vy:uy * 1.1, vz:.5, r:.22, gr:.5, life:0, max:.55 + Math.random() * .35, col:c.map((v) => v * .75), a:.26, hard:false, seed:Math.random() * 9 + .1, wisp:true, ox:x, oy:y });
+    }
+  }
   function debris(x, y, n, tint) {
     if (!enabled()) return;
     const c = tint ? hexRGB(tint) : RUBBLE;
@@ -14734,7 +14745,7 @@ const GFX = (() => {
     gl.bindTexture(gl.TEXTURE_2D, texA);
     gl.useProgram(progBlur);
     gl.uniform1i(gl.getUniformLocation(progBlur, 't'), 0); gl.uniform2f(gl.getUniformLocation(progBlur, 'px'), 1 / W, 1 / H);
-    gl.uniform1f(gl.getUniformLocation(progBlur, 'gain'), 1.25);
+    gl.uniform1f(gl.getUniformLocation(progBlur, 'gain'), .8);
     drawQuad(progBlur);
     // 2. smoke and rubble
     let n = 0;
@@ -14775,8 +14786,8 @@ const GFX = (() => {
   function onEffect(e) {
     if (!ok || !enabled() || !e) return;
     const mine = typeof PLAYER_HALF !== 'undefined' && typeof halfOfRow === 'function' && halfOfRow(Math.floor(e.y)) === PLAYER_HALF;
-    if (e.kind === 'impact' && e.big) { puff(e.x, e.y, 5, .55, e.color, .5); if (mine) shake(1.6, .18); }
-    else if (e.kind === 'rx') puff(e.x, e.y, 4, .5, e.color, .6);
+    if (e.kind === 'impact' && e.big) { wisp(e.x, e.y, e.color); if (mine) shake(1.6, .18); }
+    else if (e.kind === 'rx') wisp(e.x, e.y, e.color);
     else if (e.kind === 'breath') puff(e.tx, e.ty, 3, .45, '#ff8a3a', .5);
     else if (e.kind === 'death' && e.size >= 9) { puff(e.x, e.y, 6, .6, null, .4); debris(e.x, e.y, 5); }
   }
@@ -16433,11 +16444,12 @@ function drawCreep(ctx, creep) {
     creep.spriteDrawn = true;
     /* HIT FLASH (art pass): the body itself flares for 0.1 s, where a white dot used to be
        painted over it */
-    const since = creep.hitAt ? simTime - creep.hitAt : 1;
+    if (creep.hitAt && creep.hitAt !== creep.flashAt && !(simTime - creep.flashAt < .3)) creep.flashAt = creep.hitAt;   // three a second at most: under heavy fire it was on all the time
+    const since = creep.flashAt ? simTime - creep.flashAt : 1;
+    creep.flashDrawn = true;
     if (since < .1 && creep.hp > 0) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .7 * (1 - since / .1);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55 * (1 - since / .1);
       drawGenCreep(ctx, genFrame, gs, fy, creep, reduced); ctx.restore();
-      creep.flashDrawn = true;
     }
   } else creep.spriteDrawn = drawSprite(ctx, pose, csid, 0, footY - gs * SHEET_CREEP_FOOT + gs / 2, gs);
   if (creep.spriteDrawn && onWater) {
@@ -17558,30 +17570,47 @@ function drawSandstorms(ctx,storms){
     ctx.restore();
   }
 }
-/* Every live effect, once: Sandstorms share one sand field, matching trio pulses draw once, and
-   overlapping Seismic Waves outline each cell once (the painted set). */
-function drawEffects(ctx){
-  const storms=[],seen=new Set(),painted=new Set();
-  for(const e of effects){
-    if(e.startAt>simTime||e.until<=simTime)continue;
-    if(e.kind==='trio'){
-      if(e.shape==='sandstorm'){storms.push(e);continue}
-      const key=[e.shape,e.x,e.y,e.x2,e.y2,e.radius,e.color,e.bend,e.shape==='front'?e.until:''].join('/');
-      if(seen.has(key))continue;
-      seen.add(key);
-    }
+/* LIGHT GOES BEHIND THE SUBJECT (2026-12-25). Bursts used to be painted over the creature they hit, so
+   in a busy fight the wave was a row of white discs. These kinds are now drawn before the creeps: the
+   burst lights the ground around a creature and leaves its shape in front. The rest (names, numbers,
+   bolts) stays on top. */
+const FX_UNDER = new Set(['impact', 'rx', 'venomcloud', 'death', 'watermist', 'pulse']);
+/* Added light has a ceiling: thirty hits on one creature used to sum to solid white. The newest few on a
+   spot are drawn, the rest are skipped; numbers likewise, or they print over each other. */
+function fxNewest(max, test) {
+  const seen = new Map(), skip = new Set();
+  for (let i = effects.length - 1; i >= 0; i -= 1) {
+    const e = effects[i];
+    if (!test(e) || e.startAt > simTime) continue;
+    const key = Math.round(e.x * 1.4) * 4096 + Math.round(e.y * 1.4), n = (seen.get(key) || 0) + 1;
+    seen.set(key, n); if (n > max) skip.add(e);
   }
-  drawSandstorms(ctx,storms);
-  seen.clear();
-  for(const e of effects){
-    if(e.kind==='trio'){
-      if(e.shape==='sandstorm'||e.startAt>simTime||e.until<=simTime)continue;
-      const key=[e.shape,e.x,e.y,e.x2,e.y2,e.radius,e.color,e.bend,e.shape==='front'?e.until:''].join('/');
-      if(seen.has(key))continue;
-      seen.add(key);
-    }
-    drawEffect(ctx,e,painted);
+  return skip;
+}
+/* Sandstorms share one sand field, matching Earth/Wood/Metal pulses draw once, and overlapping Seismic
+   Waves outline each cell once (the painted set). */
+function drawEffectsUnder(ctx) {
+  const skip = fxNewest(3, (e) => e.kind === 'impact' || e.kind === 'venomcloud' || e.kind === 'pulse');
+  const storms = [], seen = new Set(), painted = new Set();
+  for (const e of effects) {
+    if (e.kind === 'trio') {
+      if (e.startAt > simTime || e.until <= simTime) continue;
+      if (e.shape === 'sandstorm') { storms.push(e); continue; }
+      const key = [e.shape, e.x, e.y, e.x2, e.y2, e.radius, e.color, e.bend, e.shape === 'front' ? e.until : ''].join('/');
+      if (seen.has(key)) continue;
+      seen.add(key); drawEffect(ctx, e, painted);
+    } else if (FX_UNDER.has(e.kind) && !skip.has(e)) drawEffect(ctx, e);
   }
+  drawSandstorms(ctx, storms);
+}
+function drawEffects(ctx) {
+  const crowded = fxNewest(2, (e) => e.kind === 'num' && !e.rx && !e.big), names = [];
+  for (let i = effects.length - 1; i >= 0; i -= 1) {   // one reaction, one name: a chain of the same one printed it four deep
+    const e = effects[i];
+    if (e.kind !== 'num' || !(e.rx || e.big) || !/^[A-Z !]+$/.test(e.text)) continue;
+    if (names.some((n) => n.text === e.text && Math.abs(n.x - e.x) < 4 && Math.abs(n.y - e.y) < 3)) crowded.add(e); else names.push(e);
+  }
+  for (const e of effects) if (e.kind !== 'trio' && !FX_UNDER.has(e.kind) && !crowded.has(e)) drawEffect(ctx, e);
 }
 function drawEffect(ctx, effect, painted) {
   if(effect.startAt>simTime)return;
@@ -18094,6 +18123,8 @@ function renderFrame() {
   if (!mpCoop()) drawOpponentMirror(fxCtx);
   drawWaterPuddles(fxCtx);
   towers.forEach((tower) => drawTower(fxCtx, tower));
+  drawEffectsUnder(fxCtx);
+  projectiles.forEach((projectile) => drawProjectile(fxCtx, projectile));   // a shot lands behind its target's outline, not over its face
   creeps.forEach((creep) => {
     drawCreep(fxCtx, creep);
     if (creep.hitAt && simTime - creep.hitAt < .1 && creep.hp > 0 && !creep.flashDrawn) {
@@ -18103,7 +18134,6 @@ function renderFrame() {
       fxCtx.restore();
     }
   });
-  projectiles.forEach((projectile) => drawProjectile(fxCtx, projectile));
   drawEffects(fxCtx);
   drawCreepReadPass(fxCtx);   // the wave must survive its own light show
   if (marquee) {

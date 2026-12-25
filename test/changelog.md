@@ -9,6 +9,13 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 25, 2026 — See what you are hitting (Claude)
+
+- **Bursts and shots are drawn behind the creatures**, so a hit lights a creature's outline instead of covering it. In four test fights the light used to cover about 70% of each creature; now it is about a third.
+- Smoke from reactions is thin, takes the reaction's colour and drifts outward. It used to stack into a pale cloud on top of the wave.
+- Many hits on one spot no longer add up to solid white, and the hit flash fires at most three times a second.
+- A chain of the same reaction prints its name once. Damage numbers show the newest two per spot. Damage itself is unchanged.
+
 ## December 25, 2026 — Creatures that walk (Claude)
 
 - **Every creature moves its own way.** Legs step in turn, dragons and hornets beat their wings, robes glide with a trailing hem, wheels roll. They were still pictures that hopped.
