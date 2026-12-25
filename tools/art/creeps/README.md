@@ -15,3 +15,10 @@ next to these scripts, then
 
 Needs ImageMagick, and Playwright for measure.js. Names are the creep's name in lower case with
 everything but letters and digits removed.
+
+## How a frame moves
+
+The game moves each single frame in pieces (`drawGenCreep` in `test/index.html`). A new or changed creep needs its
+entry in `GEN_CREEP_GAIT`, in the same order as the names: a number is the hip line of something with legs, as a share
+of the frame height; `'f'` flies, `'g'` glides on a robe, `'r'` rolls, `'h'` hovers, `'j'` hops. If it is painted facing
+left, add it to `GEN_CREEP_LEFT`. `patch-atlas.py` does not write either list.

@@ -8207,7 +8207,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     }
     if (tower) tower.kills += 1;
     pushFx({ kind:'death', x:creep.x, y:creep.y, color:roleColors[creep.role] || '#ff9faf', until:simTime + .35,
-      frame:genCreepFrame(creep), size:(roleStyle[creep.role] || roleStyle.standard).size + (creep.sent ? 1 : 0), air:!!creep.air });
+      frame:genCreepFrame(creep), face:creep.faceTo, size:(roleStyle[creep.role] || roleStyle.standard).size + (creep.sent ? 1 : 0), air:!!creep.air });
     /* DEATH PAYLOADS: killing one of these is not purely good news — it mends or
        armours whatever was walking beside it, so the order you focus a pack in
        starts to matter. The radius is small enough that a strung-out lane defuses it. */
@@ -15639,6 +15639,44 @@ const GEN_CREEP_FOOT = [.98, .98, .98, .96, .98, .98, .96, .98, .97, .98, .92, .
 const SHEET_CREEP_FOOT = .97;
 GEN_CREEPS.img.onload = () => { GEN_CREEPS.ready = true; };
 GEN_CREEPS.img.src = 'creeps-gen.webp';
+/* HOW EACH ONE MOVES (2026-12-25). One painted frame per creature, moved in pieces: a number is
+   the hip line of something with legs (each side below it swings and lifts in turn), 'f' beats
+   its wings, 'g' glides on a robe whose hem trails, 'r' rolls, 'h' hovers, 'j' hops. GEN_CREEP_LEFT
+   lists the frames painted facing left; a creature turns to face the way it is going. */
+const GEN_CREEP_GAIT = [.66, .8, .62, 'f', .68, 'g', 'r', .76, .66, .62, 'f', .66, .62, .6, 'f', .66, .62, .7, .68, .74, .66, 'f', 'h', .8, .64, .74, .72, .76, .66, .66, .62, .6, .64, .68, .62, .72, 'j', .6, .64, .68, .72, 'r', 'h', 'h', 'f', 'f', .72, .58, 'f', 'g', .66, 'g', .74, 'g'];
+const GEN_CREEP_LEFT = new Set(['ancientdrake', 'glacierbasilisk', 'gorillabruiser', 'gorillawarhammer', 'siegehauler', 'siegehulk', 'stormdrake', 'thornsprinter', 'tideskimmer', 'wraithlord'].map((n) => GEN_CREEP_NAMES.indexOf(n)));
+function creepStride(creep) { return ((creep.walked || 0) + (creep.id || 0) * .37) * 2.4; }
+function creepFacing(creep, frame, still) {
+  const want = Math.abs(creep.dirX || 0) > .35 ? Math.sign(creep.dirX) : (creep.faceTo || 1);
+  creep.faceTo = want;
+  if (still || creep.face === undefined) creep.face = want;
+  else { const d = Math.max(0, Math.min(.1, simTime - (creep.faceT || 0))) * 11; creep.face += Math.max(-d, Math.min(d, want - creep.face)); }
+  creep.faceT = simTime;
+  const f = creep.face * (GEN_CREEP_LEFT.has(frame) ? -1 : 1);
+  return Math.abs(f) < .3 ? (f < 0 ? -.3 : .3) : f;   // never edge-on
+}
+/* gs: drawn size, fy: top of the frame. The top of every moving piece stays where it was cut, so nothing comes apart. */
+function drawGenCreep(ctx, frame, gs, fy, creep, still) {
+  const img = GEN_CREEPS.img, sx = (frame % GEN_CREEPS.cols) * 96, sy = Math.floor(frame / GEN_CREEPS.cols) * 96, gait = GEN_CREEP_GAIT[frame];
+  const part = (x0, y0, x1, y1) => ctx.drawImage(img, sx + x0 * 96, sy + y0 * 96, (x1 - x0) * 96, (y1 - y0) * 96, (x0 - .5) * gs, fy + y0 * gs, (x1 - x0) * gs, (y1 - y0) * gs);
+  ctx.save(); ctx.scale(creepFacing(creep, frame, still), 1);
+  if (still || gait === 'r' || gait === 'h' || gait === 'j' || creeps.length > 150) part(0, 0, 1, 1);   // a huge crowd goes back to one piece each: three draws cost more than anyone can see
+  else if (gait === 'f') {
+    const beat = Math.sin(simTime * 9 + (creep.id || 0) * 1.3), sc = .86 + beat * .14;
+    [[0, .375, 1], [.625, 1, -1]].forEach(([a, b, side]) => {
+      const hinge = ((side > 0 ? b : a) - .5) * gs;
+      ctx.save(); ctx.transform(sc, side * beat * .34, 0, 1, hinge * (1 - sc), -side * beat * .34 * hinge); part(a, 0, b, 1); ctx.restore();
+    });
+    part(.365, 0, .635, 1);
+  } else {
+    const robe = gait === 'g', hip = robe ? .7 : gait, top = fy + hip * gs, ph = creepStride(creep);
+    const limb = (a, b, swing, lift) => { const k = 1 - lift; ctx.save(); ctx.transform(1, 0, swing, k, -swing * top, top * (1 - k)); part(a, hip - .01, b, 1); ctx.restore(); };
+    if (robe) limb(0, 1, Math.sin(simTime * 3.4 + (creep.id || 0)) * .2 - .1, 0);
+    else { const a = Math.sin(ph), c = Math.cos(ph); limb(0, .51, -c * .26, Math.max(0, a) * .36); limb(.49, 1, c * .26, Math.max(0, -a) * .36); }
+    part(0, 0, 1, hip);
+  }
+  ctx.restore();
+}
 function genCreepFrame(creep) {
   if (!GEN_CREEPS.ready || (typeof profile !== 'undefined' && profile && profile.classicArt)) return -1;
   const n = String(creep.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -16250,6 +16288,7 @@ function drawCreepReadPass(ctx) {
     const top = creep.spriteDrawn ? (size * .95 - size * 3.4 * .97) : -size;   // the head, not the centre
     // and the health pip, which is the other thing you actually track
     const frac = Math.max(0, Math.min(1, creep.hp / Math.max(1, creep.maxHp)));
+    if (frac >= 1 && !creep.shieldMax && creep.role !== 'boss') return;   // unhurt: show the creature, not a full bar
     const w = Math.max(14, size * 2.2);
     ctx.globalAlpha = .9; ctx.fillStyle = '#0a1120';
     ctx.fillRect(x - w / 2 - 1, y + top - 6, w + 2, 4);
@@ -16314,6 +16353,7 @@ function drawCreep(ctx, creep) {
      off the ground on every stride and waddles with it, landing with a squash; a flier beats
      its wings and banks into its turns; anything hit is knocked back a step along its path.
      Drawing only: the simulation never sees any of it. */
+  ctx.save();   // the body moves; the bars and pips after it stay level
   if (!reduced) {
     const since = creep.hitAt ? simTime - creep.hitAt : 1;
     if (since < .14) { const kb = (1 - since / .14) * size * .28; ctx.translate(-(creep.dirX || 0) * kb, -(creep.dirY || 0) * kb); }
@@ -16323,41 +16363,19 @@ function drawCreep(ctx, creep) {
       ctx.rotate((creep.dirX || 0) * .14);
       ctx.scale(1 - beat * .05, 1 + beat * .07);
     } else {
-      const ph = ((creep.walked || 0) + (creep.id || 0) * .37) * 2.4;
+      const gf = genCreepFrame(creep), gait = gf >= 0 ? GEN_CREEP_GAIT[gf] : 'j', legs = typeof gait === 'number';
+      const ph = creepStride(creep);
       const lean = (creep.dirX || 0) * .16;
-      const step = Math.abs(Math.sin(ph));                 // 0 on the ground, 1 at the top of the stride
+      if (gait === 'g' || gait === 'h') ctx.translate(0, -size * .14 - Math.sin(simTime * 3 + (creep.id || 0)) * size * .1);   // glides, never touches down
+      else if (gait === 'r') { ctx.translate(0, Math.sin(ph * 5) * size * .035); ctx.rotate(Math.sin(ph * 2.3) * .025); }   // wheels rattle
+      else {
+      const step = Math.abs(Math.sin(ph)) * (legs ? .4 : 1);   // 0 on the ground, 1 at the top of a hop; legs carry most of it now
       const land = Math.pow(1 - step, 6);                  // a squash only in the instant of landing
       ctx.translate(0, -step * size * .24);
       ctx.rotate(Math.sin(ph) * .07);
-      ctx.transform(1, 0, -lean, 1, 0, 0); ctx.scale(1 + land * .07, 1 - land * .08);
+      ctx.transform(1, 0, -lean, 1, 0, 0); if (!legs) ctx.scale(1 + land * .07, 1 - land * .08);
+      }
     }
-  }
-  const csid = spriteIdForCreep(creep);
-  /* Half a cell a stride reads as walking at 21px without strobing, and the
-     per-creep offset stops a pack marching in step with itself. Reduced motion
-     holds pose one: the animation is decoration, the creature is not. */
-  const stride = Math.floor(((creep.walked || 0) + (creep.id || 0) * .21) / SPRITE_STRIDE) % 2;
-  const pose = (stride && !reduced && SPRITE_SHEETS.creep2.ready) ? 'creep2' : 'creep';
-  const genFrame = genCreepFrame(creep);
-  const gs = size * 3.4, footY = size * .95;
-  creep.flashDrawn = false;
-  if (genFrame >= 0) {
-    const fsx = (genFrame % GEN_CREEPS.cols) * 96, fsy = Math.floor(genFrame / GEN_CREEPS.cols) * 96, fy = footY - gs * GEN_CREEP_FOOT[genFrame];
-    ctx.drawImage(GEN_CREEPS.img, fsx, fsy, 96, 96, -gs / 2, fy, gs, gs);
-    creep.spriteDrawn = true;
-    /* HIT FLASH (art pass): the body itself flares for 0.1 s, where a white dot used to be
-       painted over it */
-    const since = creep.hitAt ? simTime - creep.hitAt : 1;
-    if (since < .1 && creep.hp > 0) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .7 * (1 - since / .1);
-      ctx.drawImage(GEN_CREEPS.img, fsx, fsy, 96, 96, -gs / 2, fy, gs, gs); ctx.restore();
-      creep.flashDrawn = true;
-    }
-  } else creep.spriteDrawn = drawSprite(ctx, pose, csid, 0, footY - gs * SHEET_CREEP_FOOT + gs / 2, gs);
-  if (creep.spriteDrawn && onWater) {
-    // the waterline: the river closes over the feet
-    ctx.fillStyle = 'rgba(28,92,122,.62)';
-    ctx.beginPath(); ctx.ellipse(0, footY, gs * .3, size * .34, 0, 0, Math.PI * 2); ctx.fill();
   }
   /* GRAVITY HAS TO MOVE THE BODY, NOT PRINT A GLYPH.
      Measured: impulses fire 65-156 times a wave and land on EVERY creep in it
@@ -16400,6 +16418,33 @@ function drawCreep(ctx, creep) {
     }
   }
   if (knockScaleX !== 1 || knockScaleY !== 1) ctx.scale(knockScaleX, knockScaleY);
+  const csid = spriteIdForCreep(creep);
+  /* Half a cell a stride reads as walking at 21px without strobing, and the
+     per-creep offset stops a pack marching in step with itself. Reduced motion
+     holds pose one: the animation is decoration, the creature is not. */
+  const stride = Math.floor(((creep.walked || 0) + (creep.id || 0) * .21) / SPRITE_STRIDE) % 2;
+  const pose = (stride && !reduced && SPRITE_SHEETS.creep2.ready) ? 'creep2' : 'creep';
+  const genFrame = genCreepFrame(creep);
+  const gs = size * 3.4, footY = size * .95;
+  creep.flashDrawn = false;
+  if (genFrame >= 0) {
+    const fy = footY - gs * GEN_CREEP_FOOT[genFrame];
+    drawGenCreep(ctx, genFrame, gs, fy, creep, reduced);
+    creep.spriteDrawn = true;
+    /* HIT FLASH (art pass): the body itself flares for 0.1 s, where a white dot used to be
+       painted over it */
+    const since = creep.hitAt ? simTime - creep.hitAt : 1;
+    if (since < .1 && creep.hp > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .7 * (1 - since / .1);
+      drawGenCreep(ctx, genFrame, gs, fy, creep, reduced); ctx.restore();
+      creep.flashDrawn = true;
+    }
+  } else creep.spriteDrawn = drawSprite(ctx, pose, csid, 0, footY - gs * SHEET_CREEP_FOOT + gs / 2, gs);
+  if (creep.spriteDrawn && onWater) {
+    // the waterline: the river closes over the feet
+    ctx.fillStyle = 'rgba(28,92,122,.62)';
+    ctx.beginPath(); ctx.ellipse(0, footY, gs * .3, size * .34, 0, 0, Math.PI * 2); ctx.fill();
+  }
   /* The vector body below is the fallback, so it only draws when the sheet did
      not. Everything after it — health bar, shield, venom, status pips — draws
      either way, because those are readouts rather than the creature. */
@@ -16491,6 +16536,8 @@ function drawCreep(ctx, creep) {
     ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, wob * .4 - size * .2, 1.3, 0, Math.PI * 2); ctx.fill();
   }
   }   // end of the vector fallback body
+  ctx.restore();
+  const barY = (creep.spriteDrawn ? size * .95 - size * 3.4 * .97 : -size) - 6;   // where drawCreepReadPass puts the health bar, over the head
   // status pips: DoT (green), frost (cyan ring), regen (mint +), stasis/stun (gold ✦)
   if ((creep.dots && creep.dots.length) || creep.venom > 0) { ctx.fillStyle = '#a7e36e'; ctx.beginPath(); ctx.arc(size, -size, 2.4, 0, Math.PI * 2); ctx.fill(); }
   // STONE COMPRESSION: a grey band closes up around the creep from below; white when the next heavy hit collapses it
@@ -16528,7 +16575,7 @@ function drawCreep(ctx, creep) {
     const knocked = creep.knockUntil > simTime ? creep.knockKind : null;
     ctx.fillStyle = knocked === 'up' ? '#d9b8ff' : knocked === 'down' ? '#c58fd8' : knocked === 'root' ? '#8fe6b8' : '#ffd86b';
     ctx.font = '8px "DM Mono", monospace'; ctx.textAlign = 'center';
-    ctx.fillText(knocked === 'up' ? '▲' : knocked === 'down' ? '▼' : knocked === 'root' ? '⩗' : '✦', 0, -size - 6);
+    ctx.fillText(knocked === 'up' ? '▲' : knocked === 'down' ? '▼' : knocked === 'root' ? '⩗' : '✦', 0, barY - 5);
   }
   /* REACTION STATE ON THE CREEP (2026-11-25, from the GIF audit): what has primed it, and what a
      reaction left on it, used to be invisible once the flash was over. */
@@ -16563,17 +16610,12 @@ function drawCreep(ctx, creep) {
     for (let i = 0; i < 4; i += 1) { const a0 = i * Math.PI / 2 + .25; ctx.beginPath(); ctx.arc(0, 0, size + 2, a0, a0 + Math.PI / 2 - .55); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
-  const width = Math.max(16, size * 2.4);
-  // shield bar (cyan) sits just above the HP bar when present
-  if (creep.shieldMax) {
+  const width = Math.max(14, size * 2.2);   // the health bar itself is drawCreepReadPass's: a second one here used to lie across the face
+  if (creep.shieldMax) {   // shield bar (cyan) sits just above the health bar
     const sf = Math.max(0, creep.shield / creep.shieldMax);
-    ctx.fillStyle = '#0b1f38'; ctx.fillRect(-width / 2 - 1, -size - 12, width + 2, 3.4);
-    ctx.fillStyle = '#77d6ff'; ctx.fillRect(-width / 2, -size - 11.3, width * sf, 2.2);
+    ctx.fillStyle = '#0b1f38'; ctx.fillRect(-width / 2 - .8, barY - 3.2, width + 1.6, 3);
+    ctx.fillStyle = '#77d6ff'; ctx.fillRect(-width / 2, barY - 2.6, width * sf, 1.8);
   }
-  const frac = Math.max(0, creep.hp / creep.maxHp);
-  ctx.fillStyle = '#1b0d18'; ctx.fillRect(-width / 2 - 1, -size - 8, width + 2, 4.5);
-  ctx.fillStyle = frac > .5 ? '#8ee89f' : frac > .25 ? '#ffd86b' : '#ff8a9a';
-  ctx.fillRect(-width / 2, -size - 7.2, width * frac, 3);
   ctx.restore();
 }
 // Per-element signature body for the common (non-trajectory-special) projectiles.
@@ -17651,7 +17693,7 @@ function drawEffect(ctx, effect, painted) {
       const sx = (effect.frame % cols) * 96, sy = Math.floor(effect.frame / cols) * 96;
       const top = sz * .95 - gs * GEN_CREEP_FOOT[effect.frame] - (effect.air ? 4 : 0) - (reduced ? 0 : k * 7);
       const w = gs * (1 + (reduced ? 0 : k * .18));
-      ctx.save(); ctx.translate(cx, cy); ctx.scale(1 / FX_SCALE, 1 / FX_SCALE);
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(((effect.face || 1) * (GEN_CREEP_LEFT.has(effect.frame) ? -1 : 1)) / FX_SCALE, 1 / FX_SCALE);
       ctx.globalAlpha = clamp01(1 - k) ** 1.4;
       ctx.drawImage(GEN_CREEPS.img, sx, sy, 96, 96, -w / 2, top, w, gs);
       if (!particlesOff()) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp01(1 - k * 1.6) * .6; ctx.drawImage(GEN_CREEPS.img, sx, sy, 96, 96, -w / 2, top, w, gs); }
@@ -22728,7 +22770,7 @@ function coopFollowCreeps(rows) {
   for (const c of old.values()) {
     c.hp=0;
     pushFx({kind:'death',x:c.x,y:c.y,color:roleColors[c.role]||'#ff9faf',until:simTime+.35,
-      frame:genCreepFrame(c),size:(roleStyle[c.role]||roleStyle.standard).size,air:!!c.air});
+      frame:genCreepFrame(c),face:c.faceTo,size:(roleStyle[c.role]||roleStyle.standard).size,air:!!c.air});
   }
   creeps.splice(0,creeps.length,...current);
 }

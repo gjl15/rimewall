@@ -9,6 +9,14 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 25, 2026 — Creatures that walk (Claude)
+
+- **Every creature moves its own way.** Legs step in turn, dragons and hornets beat their wings, robes glide with a trailing hem, wheels roll. They were still pictures that hopped.
+- **They face where they are going**, and turn when the path turns.
+- **One health bar, over the head.** There were two, and one lay across the face. A creature at full health shows no bar, except bosses and shielded ones.
+- Knock-ups now lift the creature and slams flatten it. With the painted art, neither had been moving it.
+- Crowds of more than 150 go back to one piece per creature, to keep the frame rate up. Reduced motion still holds everything still.
+
 ## December 25, 2026 — Sculpted towers and the tower strip (Claude)
 
 - **New tower art** for Ice, Fire, Earth, Poison, Electricity and Beam, and the Bulwark for every element. All 37 are modelled in 3D. Fire used to vanish into the ground and Earth was line icons. A line's last tower now covers 2.3x to 3.5x the area of its first. Turning off *New art* in Settings still switches back to the classic look.
