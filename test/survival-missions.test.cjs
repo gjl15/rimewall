@@ -7,10 +7,10 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const VM_TIMEOUT=Number(process.env.RIMEWALL_TEST_TIMEOUT_MS)||10000;
-const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 
-function boot() {
+function boot(file = 'index.html') {
+  const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
   const elements = new Map();
   const noop = () => {};
   const classes = () => {
@@ -54,7 +54,7 @@ function boot() {
   };
   sandbox.window = sandbox; sandbox.self = sandbox;
   const context = vm.createContext(sandbox);
-  for (const source of scripts) new vm.Script(source, { filename:'index.html' }).runInContext(context, { timeout:10000 });
+  for (const source of scripts) new vm.Script(source, { filename:file }).runInContext(context, { timeout:10000 });
   const run = (source) => vm.runInContext(source, context, { timeout:VM_TIMEOUT });
   run(`SFX.play=()=>{};
     function start(mode='survival', plan) {
@@ -142,3 +142,33 @@ test('the summary separates actual wave leaks by lane from the maze tip',()=>{
   }
   assert.equal(run(`start(); showMatchSummary('victory',0); $('match-summary').innerHTML.includes('summary-diag')`),false);
 });
+
+for (const file of ['index.html', '../survival.html', '../index.html']) {
+  test(`${file} mirrors Large flags and restores Small after a size switch`, () => {
+    const run = boot(file);
+    const small = [[5,19], [21,18], [37,19]];
+    const large = [[3,36], [31,28], [59,36]];
+    for (const [size, expected] of [['normal',small], ['large',large], ['normal',small]]) {
+      const lanes = run(`
+        setRoomSize('${size}');
+        rebuildBoard(wantedBoardSize());
+        ['south','north'].map(half => {
+          const {west, east} = ROUTES[half];
+          const flags = [west[1], west[2], east[1]];
+          return {
+            positions: flags.map(({r,c}) => [c+1, half === 'south' ? r-RIVER_BOT : RIVER_TOP-r]),
+            shared: west[2].r === east[2].r && west[2].c === east[2].c,
+            protected: flags.every(({r,c}) => terrainAt(r,c) === T.FLOOR && !isBuildableCell(r,c,half)),
+            west: routeLength(half,'west'), east: routeLength(half,'east')
+          };
+        })`);
+      for (const lane of lanes) {
+        assert.deepEqual(lane.positions, expected);
+        assert.ok(lane.shared && lane.protected);
+        assert.ok(lane.west > 0);
+        assert.equal(lane.west, lane.east);
+      }
+      assert.equal(lanes[0].west, lanes[1].west);
+    }
+  });
+}
