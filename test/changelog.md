@@ -9,6 +9,14 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 25, 2026 — Sculpted towers and the tower strip (Claude)
+
+- **New tower art** for Ice, Fire, Earth, Poison, Electricity and Beam, and the Bulwark for every element. All 37 are modelled in 3D. Fire used to vanish into the ground and Earth was line icons. A line's last tower now covers 2.3x to 3.5x the area of its first. *Settings > generated art* still switches back to the classic look.
+- **The tower strip.** On a phone held upright, your towers sit above the bottom bar during a match. Tap one, tap the board. It was three taps and a menu over your maze.
+- **Drag a wall.** Drag a tower up onto the board, rest for a moment, then keep going to lay a line. Lift without resting to place one. Hold a tower for its stats.
+- With two elements, the first key on the strip switches between them.
+- A tower's own card shows its picture.
+
 ## December 23, 2026 — Relaxed is where a first match is won (Claude)
 
 - **Relaxed** used to end in a loss after a good game. In simulated matches a sensible player (60 maxed towers, one maze) kept nearly every life for 12 minutes, then lost them to waves 23–28 in overtime, while the rival coasted behind 200 cheap towers. Now, on Relaxed only: waves on your side have 65% health, there is no overtime, the rival earns half (it was 85%) and stops at 70 towers, and **if your wall still stands when the clock runs out, you win**. Standard, Hard and Brutal are unchanged.

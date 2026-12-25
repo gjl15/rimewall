@@ -1692,7 +1692,7 @@ body.dev #set-dev, body.dev #set-mpdiag, body.dev #dev-unlock-toggle { display:b
    builder, send, tower and enemy surfaces as bottom trays. The battlefield is
    still the same canvas and the board model is not resized or rewritten.
    ================================================================== */
-.mobile-tactical-nav { display:none; }
+.mobile-tactical-nav, .tower-strip { display:none; }
 
 @media (max-width:900px) {
   body.playing.arena .app-shell { padding:0; }
@@ -1735,6 +1735,29 @@ body.dev #set-dev, body.dev #set-mpdiag, body.dev #dev-unlock-toggle { display:b
     border-top:1px solid #314264; background:#080e1cf5;
     box-shadow:0 -10px 28px #000a; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
   }
+  /* THE TOWER STRIP (2026-12-25). Changing tower took three taps (BUILD, the tower, "Place selected
+     tower") and covered the maze each time. The line sits above the nav in a match: tap one and
+     tap the board, or drag one up onto the board and keep going to lay a wall. Hold for stats. */
+  body.playing.arena .tower-strip {
+    position:fixed; left:0; right:0; bottom:calc(58px + env(safe-area-inset-bottom)); z-index:160; box-sizing:border-box; height:62px;
+    display:flex; gap:4px; padding:4px max(5px,env(safe-area-inset-right)) 4px max(5px,env(safe-area-inset-left)); overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+    border-top:1px solid #26385a; background:#0a1222f2; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  }
+  body.playing.arena .tower-strip::-webkit-scrollbar { display:none; }
+  .tower-strip button {
+    flex:1 0 48px; max-width:76px; min-width:48px; padding:1px 0 2px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+    border:1.5px solid #25344f; border-radius:9px; background:#0f1a2e; color:#ffd86b; font:700 11px 'DM Mono',monospace; touch-action:var(--strip-touch,pan-x);
+  }
+  .tower-strip .build-emblem { width:36px; height:36px; min-width:0; margin:0; padding:0; border:0; background:none; display:grid; place-items:center; pointer-events:none; }
+  .tower-strip .build-emblem img { width:40px; height:40px; }
+  .tower-strip button.selected { border-color:var(--race,#77d6ff); background:#17304d; box-shadow:0 0 0 1px var(--race,#77d6ff); }
+  .tower-strip button.poor .build-emblem { opacity:.42; filter:saturate(.5); }
+  .tower-strip button.poor b { color:#8d99b5; }
+  .td-rune.td-portrait .build-emblem { width:100%; height:100%; min-width:0; margin:0; padding:0; border:0; background:none; display:grid; place-items:center; }
+  .td-rune.td-portrait img { width:40px; height:40px; max-width:none; }
+  .tower-strip .strip-swap { color:#cfe0ff; border-style:dashed; justify-content:center; gap:3px; font-size:11px; }
+  .tower-strip .strip-swap span { font-size:17px; line-height:1; }
+  @media (max-height:500px) { body.playing.arena .tower-strip { display:none; } }   /* a phone on its side needs the height for the board */
   .mobile-tactical-button {
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
     min-width:0; min-height:48px; padding:4px 2px; border:1px solid transparent;
@@ -2599,6 +2622,7 @@ body.coop-entry .lb-map-seat { grid-column:auto !important; }
               <div id="selected-enemy-details" class="selected-enemy-details"></div>
             </div>
           </section>
+          <div id="tower-strip" class="tower-strip" role="toolbar" aria-label="Towers: tap one, then tap the board. Hold for stats."></div>
           <nav id="mobile-tactical-nav" class="mobile-tactical-nav" aria-label="Mobile match panels">
             <button class="mobile-tactical-button active" data-mobile-panel="map" aria-pressed="true"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></span><small>MAP</small></button>
             <button class="mobile-tactical-button" data-mobile-panel="build" aria-pressed="false"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21h12M8 21V9M16 21V9M6 9h12M6 9V5h3v2h2V5h2v2h2V5h3v4"/></svg></span><small>BUILD</small></button>
@@ -15581,20 +15605,23 @@ Object.values(SPRITE_SHEETS).forEach((s) => {
 /* A tower's sprite id is race, tier and name — the same key the generator used,
    built the same way, so a renamed tower misses its sprite and falls back to
    its vector rather than quietly wearing the wrong art. */
-const GEN_TOWER_IDS = [];
-/* GENERATED TOWER ART (art pass, 2026-11-14). Towers redrawn in the creeps' painted style, each
-   standing on its own base, keyed by the same sprite id as the classic sheet, so a line that has
-   not been redrawn yet falls back to the classic frame and then to the vector. */
-const GEN_TOWERS = { img:new Image(), ready:false, cols:8, index:{} };
+const GEN_TOWER_IDS = ["ice-0-frostflick", "ice-1-snowballlauncher", "ice-2-whiteoutspire", "ice-3-meltjet", "ice-4-shatterfrost", "ice-5-absolutezero", "fire-0-kindler", "fire-1-emberwhirl", "fire-2-skyfallbrazier", "fire-3-slagworks", "fire-4-ashmaker", "fire-5-pyroclastrod", "earth-0-seismicwave", "earth-1-fissure", "earth-2-quicksand", "earth-3-sandstorm", "earth-4-seismiceruption", "earth-5-quake", "poison-0-venombarb", "poison-1-blightspire", "poison-2-mirelobber", "poison-3-toxincreeper", "poison-4-carriontotem", "poison-5-miasmavent", "electricity-0-staticpost", "electricity-1-stormcrown", "electricity-2-arcweaver", "electricity-3-thunderspike", "electricity-4-coildynamo", "electricity-5-capacitorbank", "beam-0-spotlamp", "beam-1-arclight", "beam-2-prismlance", "beam-3-focalarray", "beam-4-starcutter", "beam-5-auroralance", "bulwark"];
+/* SCULPTED TOWER ART (2026-12-25). The App Store elements' towers, modelled and rendered in Blender
+   (tools/art/towers3d), each standing on its own base, keyed by the same sprite id as the classic
+   sheet, so a line that has not been sculpted falls back to the classic frame and then to the
+   vector. Every element's Bulwark is the one 'bulwark' frame. */
+const GEN_TOWERS = { img:new Image(), ready:false, cols:8, cell:128, index:{} };
 GEN_TOWER_IDS.forEach((id, i) => { GEN_TOWERS.index[id] = i; });
 GEN_TOWERS.img.onload = () => { GEN_TOWERS.ready = true; };
 if (GEN_TOWER_IDS.length) GEN_TOWERS.img.src = 'towers-gen.webp';   // nothing to fetch until a line is done
-function drawGenTower(ctx, sid) {
-  if (!GEN_TOWERS.ready || (typeof profile !== 'undefined' && profile && profile.classicArt)) return false;
-  const i = GEN_TOWERS.index[sid];
-  if (i === undefined) return false;
+function genTowerFrame(sid) {
+  if (!GEN_TOWERS.ready || (typeof profile !== 'undefined' && profile && profile.classicArt)) return -1;
+  return GEN_TOWERS.index[sid] ?? (/-bulwarkstake$/.test(sid) ? GEN_TOWERS.index.bulwark : undefined) ?? -1;
+}
+function drawGenTower(ctx, frame) {
+  const c = GEN_TOWERS.cell;
   // a little larger than the classic frame, feet on the plinth line, centred on the cell
-  ctx.drawImage(GEN_TOWERS.img, (i % GEN_TOWERS.cols) * 96, Math.floor(i / GEN_TOWERS.cols) * 96, 96, 96, -11, -13.2, 22, 22);
+  ctx.drawImage(GEN_TOWERS.img, (frame % GEN_TOWERS.cols) * c, Math.floor(frame / GEN_TOWERS.cols) * c, c, c, -11.5, -14.2, 23, 23);
   return true;
 }
 function spriteIdForTower(raceId, tier, name) {
@@ -15893,7 +15920,11 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
   const race = tower.raceId;
   const hex = RW_ELEMENT[race] || stats.color;
   ctx.save(); ctx.scale(s, s);
-  const slabs = RW_SLABS[Math.max(0, Math.min(RW_SLABS.length - 1, tier))];
+  // a synergy tower stands on its lead element's art (one rung for control, one for damage), with a crest
+  const art = stats.synergy && stats.repTier != null ? towerDef(race, stats.repTier) : stats;
+  const sid = art === stats ? spriteIdForTower(race, stats.spriteTier ?? tier, stats.spriteName || stats.name) : spriteIdForTower(race, art.spriteTier ?? art.tier, art.spriteName || art.name);
+  const gen = genTowerFrame(sid);
+  const slabs = gen >= 0 ? [] : RW_SLABS[Math.max(0, Math.min(RW_SLABS.length - 1, tier))];
   /* A CONTACT SHADOW, SO IT SITS ON THE GROUND. Gene: "do the walk cycles and
      contact shadows". Without one a sprite is a decal floating over the board —
      the eye has nothing telling it the thing is ON the cell rather than above
@@ -15906,7 +15937,8 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
      six rungs and the top rungs overhang the cell a little, which is the point.
      The key light sits top-left for everything on the board: the contact shadow
      falls down-right and grows with the mass. */
-  const mass = 1 + Math.min(5, tier) * .12;
+  // sculpted art fills its frame, so the first rung starts under a cell and the last overhangs it; the wall piece is not a top rung
+  const mass = gen < 0 ? 1 + Math.min(5, tier) * .12 : art.special === 'bulwark' ? .92 : .84 + Math.min(5, tier) * .1;
   ctx.fillStyle = 'rgba(0,0,0,.34)';
   ctx.beginPath(); ctx.ellipse(1.1 * mass, 7.4 + .6 * (mass - 1), 7.6 * mass, 2.5 * mass, 0, 0, Math.PI * 2); ctx.fill();
   rwOwnerMark(ctx, laneColor, Math.max(10, slabs[0] ? slabs[0][0] : 0));
@@ -15924,9 +15956,6 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
      top of, so the sprite is drawn here, on the cell's own centre, with the
      plinth behind it. A hair above true centre because a top-down three-quarter
      view reads as grounded when its mass sits slightly low. */
-  // a synergy tower stands on its lead element's art (one rung for control, one for damage), with a crest
-  const art = stats.synergy && stats.repTier != null ? towerDef(race, stats.repTier) : stats;
-  const sid = art === stats ? spriteIdForTower(race, stats.spriteTier ?? tier, stats.spriteName || stats.name) : spriteIdForTower(race, art.spriteTier ?? art.tier, art.spriteName || art.name);
   ctx.save(); ctx.scale(mass, mass);
   /* BREATHE AND KICK (motion pass 2). Idle, a tower rises and settles a little out of step
      with its neighbours; when it fires it squashes into its base and springs back over 0.16s.
@@ -15937,11 +15966,11 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
     const kick = since < .16 ? Math.sin(since / .16 * Math.PI) * (1 - since / .16) : 0;
     ctx.translate(0, 7); ctx.scale(1 + kick * .1, 1 + breathe - kick * .14); ctx.translate(0, -7);
   }
-  const drew = race === 'sports' && SPORTS_KIT[art.name] ? drawSportsStructure(ctx, art)
+  const drew = gen >= 0 ? drawGenTower(ctx, gen) : race === 'sports' && SPORTS_KIT[art.name] ? drawSportsStructure(ctx, art)
     : race === 'water' && art.special !== 'bulwark' ? drawWaterStructure(ctx, art)
     : (BUILDER_ICON_ART[art.name] || (race === 'wind' && WIND_ICON_ART[art.special])) ? drawWindTowerStructure(ctx, art)
     : race === 'ninja' && art.weaponKind ? drawNinjaWeaponStructure(ctx, art)
-    : art.special === 'bola' ? drawTechBolaStructure(ctx) : (drawGenTower(ctx, sid) || drawSprite(ctx, 'tower', sid, 0, -1.2, 19));
+    : art.special === 'bola' ? drawTechBolaStructure(ctx) : drawSprite(ctx, 'tower', sid, 0, -1.2, 19);
   if (!drew) {
     ctx.save(); ctx.translate(0, bottom);
     ctx.fillStyle = hex; ctx.strokeStyle = '#0c122099'; ctx.lineWidth = .9; ctx.lineJoin = 'round';
@@ -15951,11 +15980,13 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
   }
   if (stats.synergy) drawSynergyCrest(ctx, stats);
   // the key light: a rim on the lit side, a shade on the far side, same for every piece on the board
+  if (gen < 0) {   // the sculpted towers carry their own light
   ctx.lineWidth = 1.1; ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(255,255,255,.30)';
   ctx.beginPath(); ctx.arc(0, -1.5, 6.8, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
   ctx.strokeStyle = 'rgba(0,0,0,.28)';
   ctx.beginPath(); ctx.arc(0, -1.5, 7.2, Math.PI * .05, Math.PI * .55); ctx.stroke();
+  }
   ctx.restore();
   ctx.restore();
 }
@@ -18551,6 +18582,7 @@ function hudContractReport() {
   return bad;
 }
 function renderHud() {
+  renderTowerStrip();
   if (matchMode==='survival') Missions.hud();
   $('gold-label').textContent = hudNum(player.gold);
   $('income-label').textContent = hudSigned(playerTickGold());   // what you are actually paid, after diminishing returns
@@ -18705,8 +18737,34 @@ function renderBuilderTabs() {
   if ($('battle-race')) $('battle-race').textContent = active.name;
   if ($('battle-builder')) $('battle-builder').textContent = active.builder;
 }
+/* The strip is rebuilt only when the line changes and otherwise just restyled, so a tick never
+   replaces a button under a finger. */
+let towerStripKey = '';
+function renderTowerStrip() {
+  const el = $('tower-strip');
+  if (!el || !player || !document.body.classList.contains('arena')) return;
+  const raceId = currentBuildRaceId(), list = buildableListFor(raceId), two = (player.races || []).length > 1;
+  const key = [raceId, list.map(({ tier }) => tier).join(), two ? player.races.join() : '', GEN_TOWERS.ready, SPRITE_SHEETS.tower.ready, !!profile.classicArt].join('|');
+  if (key !== towerStripKey) {
+    towerStripKey = key;
+    const other = two ? races.find((r) => r.id === player.races[(buildRaceIdx + 1) % player.races.length]) : null;
+    el.innerHTML = (other ? `<button type="button" class="strip-swap" aria-label="Switch to ${escapeHTML(other.name)} towers"><span style="color:${other.color}">${other.symbol}</span>⇄</button>` : '')
+      + list.map(({ tier }) => { const def = towerDef(raceId, tier); return `<button type="button" data-bar-tower="${tier}" aria-label="${escapeHTML(def.name)}, ${def.cost} gold${def.lumber ? `, ${def.lumber} lumber` : ''}">${buildEmblemHtml(def)}<b>${def.cost}g</b></button>`; }).join('');
+    el.querySelectorAll('[data-bar-tower]').forEach((b) => wireTowerCard(b, true));
+    el.querySelector('.strip-swap')?.addEventListener('click', () => { buildRaceIdx = (buildRaceIdx + 1) % player.races.length; selectedTowerTier = 0; SFX.play('tap'); renderTowerList(); });
+    el.scrollLeft = 0;
+    // when the whole line fits there is nothing to scroll, so no direction of drag is given to the browser
+    requestAnimationFrame(() => { el.style.setProperty('--strip-touch', el.scrollWidth > el.clientWidth + 2 ? 'pan-x' : 'none'); fitBoardToViewport(); });
+  }
+  el.querySelectorAll('[data-bar-tower]').forEach((b) => {
+    const tier = Number(b.dataset.barTower), def = towerDef(raceId, tier), on = tier === selectedTowerTier;
+    b.classList.toggle('selected', on); b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('poor', player.gold < def.cost || (player.lumber || 0) < (def.lumber || 0));
+  });
+}
 function renderTowerList() {
   const raceId = currentBuildRaceId();
+  renderTowerStrip();
   renderBuilderTabs();
   renderBuildExtras();
   /* THE BUILD MENU IS A PICKER, NOT A MANUAL (Abdy, sites-test 0fbda53, "Show tower emblems and names
@@ -18736,7 +18794,7 @@ function renderTowerList() {
    see on the cell (a sprite, a ninja's weapon, a water jet), not a glyph that stands in for it. */
 const buildEmblemCache = new Map();
 function buildEmblemHtml(def) {
-  const key = `${def.raceId}|${def.tier}|${GEN_TOWERS?.ready ? 1 : 0}|${SPRITE_SHEETS?.tower?.ready ? 1 : 0}`;
+  const key = `${def.raceId}|${def.tier}|${GEN_TOWERS?.ready ? 1 : 0}${profile?.classicArt ? 'c' : ''}|${SPRITE_SHEETS?.tower?.ready ? 1 : 0}`;
   let url = buildEmblemCache.get(key);
   if (url === undefined) {
     url = '';
@@ -19441,7 +19499,7 @@ function renderTowerDetails() {
   }
   panel._sig = sig; panel._built = true;
   panel.innerHTML = `
-    <div class="td-head"><span class="td-rune" style="--race:${stats.color}">${stats.symbol}</span>
+    <div class="td-head">${genTowerFrame(spriteIdForTower(stats.raceId, stats.spriteTier ?? stats.tier, stats.spriteName || stats.name)) >= 0 ? `<span class="td-rune td-portrait" style="--race:${stats.color}">${buildEmblemHtml(stats)}</span>` : `<span class="td-rune" style="--race:${stats.color}">${stats.symbol}</span>`}
       <div><strong>${many ? `${group.length} × ` : ''}${stats.name}</strong><small>${isYours ? (many ? 'Batch selection — actions apply to all' : `Rank ${towerTotalRank(tower)} • ${tower.kills} kills`) : towerOwnerLabel(tower)}</small></div>
       <button id="td-close" class="ghost-button" aria-label="Close tower details">${icon('close')}</button></div>
     ${/* THE ACTIONS SIT DIRECTLY UNDER THE HEAD, ABOVE EVERY VARIABLE-HEIGHT
@@ -20164,7 +20222,7 @@ function fitBoardToViewport() {
       ? dock.offsetHeight + 8 : 0;
     const mobileNav = $('mobile-tactical-nav');
     const mobileNavH = document.body.classList.contains('arena') && mobileNav && getComputedStyle(mobileNav).display !== 'none'
-      ? mobileNav.offsetHeight : 0;
+      ? mobileNav.offsetHeight + ($('tower-strip')?.offsetHeight || 0) : 0;
     const room = Math.round(winH - top - barH - dockH - mobileNavH - 10);
     if (room >= 220) viewport.style.height = `${room}px`;
     else viewport.style.height = '';
@@ -22950,6 +23008,7 @@ function applyUiMode() {
   document.body.classList.toggle('mp-live', mp.active);   // rival income only shows in a live match
   const bar = $('command-bar');
   if (bar) { bar.classList.toggle('hidden', !arena); if (arena) renderCommandBar(); }
+  renderTowerStrip();
   const modeSel = $('ui-mode-select');
   if (modeSel) modeSel.value = uiMode();
   const setMode = $('set-uimode');
@@ -23242,16 +23301,31 @@ function cellsBetween(a, b) {
   }
   return out;
 }
-function wireTowerCard(card) {
+function wireTowerCard(card, strip = false) {   // strip: the picture and the price are the card, so a tap opens nothing over the board
   // single tap = select + show its detail above the card; drag UP = place on the board
   const tier = Number(card.dataset.barTower);
-  let start = null, painted = null, lastCell = null;
+  let start = null, painted = null, lastCell = null, dwell = null, over = null;
+  /* A WALL STARTS WITH A PAUSE (2026-12-25). The cards sit under the board, so the finger crosses
+     cells on its way up and every one of them was built. The ghost follows the finger until it rests
+     on a cell for a moment; from there the drag lays towers. Lifting without the pause builds one. */
+  const paint = (c) => {
+    const key = idx(c.r, c.c);
+    if (painted.has(key)) return;
+    painted.add(key);
+    if (player.gold < towerDef(currentBuildRaceId(), tier).cost) return;
+    const wasTier = selectedTowerTier; selectedTowerTier = tier;
+    buildAt(c);
+    selectedTowerTier = wasTier;
+  };
+  // clearly up onto the board: more up than across, or (from the strip) already above the cards, so a slanted drag counts too
+  const lifted = (event, dx, dy, min) => dy < -min && (Math.abs(dy) > Math.abs(dx) || (strip && event.clientY < card.getBoundingClientRect().top - 6));
+  const rest = () => { clearTimeout(dwell); dwell = null; over = null; };
   card.addEventListener('pointerdown', (event) => { start = { x:event.clientX, y:event.clientY }; dragGhost = null; painted = null; lastCell = null; try { card.setPointerCapture(event.pointerId); } catch (e) {} });
   card.addEventListener('pointermove', (event) => {
     if (!start) return;
     const dx = event.clientX - start.x, dy = event.clientY - start.y;
     // once the finger is clearly dragging up onto the board, show a live ghost tower + range at the target cell
-    if (dy < -20 && Math.abs(dy) > Math.abs(dx)) {
+    if (lifted(event, dx, dy, 20)) {
       const cell = cellFromEvent(event);
       dragGhost = cell ? { r:cell.r, c:cell.c, tier, valid: terrainAt(cell.r, cell.c) === T.FLOOR && isPlayerBuildRow(cell.r) && !towers.has(idx(cell.r, cell.c)) && !protectedCells.has(idx(cell.r, cell.c)) } : null;
       /* DRAG A LINE OF TOWERS. Gene asked for it, and the board itself cannot
@@ -23262,21 +23336,19 @@ function wireTowerCard(card) {
          sweep skips half of them. buildAt refuses a lane-sealing cell without
          charging, so the wall can never seal your own maze. */
       if (cell && painted) {
-        const line = lastCell ? cellsBetween(lastCell, cell) : [cell];
-        line.forEach((c) => {
-          const key = idx(c.r, c.c);
-          if (painted.has(key)) return;
-          painted.add(key);
-          if (player.gold < towerDef(currentBuildRaceId(), tier).cost) return;
-          const wasTier = selectedTowerTier; selectedTowerTier = tier;
-          buildAt(c);
-          selectedTowerTier = wasTier;
-        });
+        (lastCell ? cellsBetween(lastCell, cell) : [cell]).forEach(paint);
+        lastCell = cell;
+      } else {
+        const key = cell ? idx(cell.r, cell.c) : null;
+        if (key !== over) {
+          rest(); over = key;
+          if (cell && buildMode() !== 'confirm') dwell = setTimeout(() => { if (!start) return; painted = new Set(); lastCell = cell; paint(cell); haptic(12); }, 230);
+        }
       }
-      if (cell) { if (!painted) painted = new Set(); lastCell = cell; }
     } else dragGhost = null;
   });
   card.addEventListener('pointerup', (event) => {
+    rest();
     if (!start) return;
     if (towerInfoSuppressClick) { start = null; dragGhost = null; painted = null; lastCell = null; return; }
     const dx = event.clientX - start.x, dy = event.clientY - start.y; start = null; dragGhost = null;
@@ -23284,9 +23356,11 @@ function wireTowerCard(card) {
     selectedTowerTier = tier; SFX.play('tap');
     card.parentNode.querySelectorAll('.bar-card.on').forEach((c) => c.classList.remove('on'));
     card.classList.add('on');
+    if (strip) { selectedTowerKey = null; selectedGroupKeys = []; }
     renderTowerList();
-    showCardInfo(towerDef(currentBuildRaceId(), tier), currentBuildRaceId(), card);
-    if (dy < -30 && Math.abs(dy) > Math.abs(dx)) {
+    if (!strip) showCardInfo(towerDef(currentBuildRaceId(), tier), currentBuildRaceId(), card);
+    else if (mobileTacticalPanel !== 'map') setMobileTacticalPanel('map', true);
+    if (lifted(event, dx, dy, 30)) {
       const cell = cellFromEvent(event);
       if (cell && terrainAt(cell.r, cell.c) === T.FLOOR && isPlayerBuildRow(cell.r) && !towers.has(idx(cell.r, cell.c)) && !protectedCells.has(idx(cell.r, cell.c))) {
         if (buildMode() === 'confirm') {
@@ -23302,7 +23376,7 @@ function wireTowerCard(card) {
       }
     }
   });
-  card.addEventListener('pointercancel', () => { start = null; dragGhost = null; });
+  card.addEventListener('pointercancel', () => { rest(); start = null; dragGhost = null; painted = null; lastCell = null; });
 }
 let wispParked = null;   // where the wisp was before docking onto the open sheet
 function dockWisp() {

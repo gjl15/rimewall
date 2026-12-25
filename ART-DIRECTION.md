@@ -74,6 +74,10 @@ what reads at 21px. This is the cheapest big win on the list.
 
 ---
 
+> **2026-12-25:** item 1 is done for the six App Store elements with sculpted sprites (`tools/art/towers3d`): 2.3x to 3.5x
+> the ink from first rung to last, measured without clipping to the cell. `readability.js` clips to the cell, so it
+> under-reports towers that overhang it. The other elements still use the classic sheet, vectors or icons.
+
 ## Direction, in order
 
 **1. Make upgrades occupy more cell.** Scale the drawn body with tier — roughly

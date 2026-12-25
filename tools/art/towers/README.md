@@ -1,4 +1,6 @@
-# Generated tower art (in progress)
+# Generated tower art (superseded)
+
+`test/towers-gen.webp` is now built by `../towers3d`. Do not run `atlas.sh` or `patch.py` here: they would overwrite it.
 
 `todo.txt` lists every tower by sprite id (`race-tier-name`, the same key as the classic
 `towers.webp`) with its subject and palette. Prompt: "Game sprite of <subject>, tier N of 6 defense
