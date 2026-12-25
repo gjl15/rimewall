@@ -23,7 +23,7 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap');
 
-:root { color-scheme: dark; --ink:#e9edff; --muted:#8e98b7; --deep:#080c19; --panel:#11182b; --panel-2:#151f37; --line:#273252; --ice:#8adcff; --fire:#ff9068; --earth:#d9b070; --tech:#98acff; --crystal:#cf9dff; --poison:#b4e870; --stone:#bcc6da; --electric:#ffd65e; --gravity:#dc94e4; --beam:#7ff0cf; --ninja:#eef1f8; --water:#45b9ed; }
+:root { color-scheme: dark; --ink:#e9edff; --muted:#8e98b7; --deep:#080c19; --panel:#11182b; --panel-2:#151f37; --line:#273252; --ice:#74d0ff; --fire:#ff6f31; --earth:#e2a350; --tech:#98acff; --crystal:#cf9dff; --poison:#9fe43c; --stone:#bcc6da; --electric:#f5e93f; --gravity:#dc94e4; --beam:#4fe6c2; --ninja:#eef1f8; --water:#45b9ed; }
 * { box-sizing: border-box; }
 /* ONE ICON LANGUAGE (2026-11-09, redesign phase 4): original inline SVG on a 24 px
    grid, 2 px round stroke, drawn in the control's own colour. Emoji in controls
@@ -2024,7 +2024,7 @@ body.mode-survival [data-mobile-panel="sends"], body.mode-survival [data-dock-ta
 .el-rx header { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12px; }
 .el-rx strong { font-size:13px; letter-spacing:.06em; margin-right:4px; }
 .el-rx .pill { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; background:#0b1120; color:#dfe6f7; }
-.el-rx .arr { color:#5f6f93; }
+.el-rx .arr { color:#9aa6c4; }
 .el-rx .yours { margin-left:auto; font-size:10px; letter-spacing:.08em; color:#9fe8ff; }
 .el-rx p { margin:0; font-size:12.5px; line-height:1.4; color:#a6b5d2; }
 .el-fine { margin:14px 0 0; font-size:12px; line-height:1.5; color:#8494b6; }
@@ -2265,6 +2265,22 @@ body.coop-entry .lb-map-row { grid-template-columns:1fr 1fr; }
 body.coop-entry .lb-map-seat { grid-column:auto !important; }
 @media(max-width:480px){body.coop-entry .mp-format label:nth-child(3) { flex-basis:100%; }}
 
+
+/* EMBER MEANS NEXT (2026-12-25). Blue was the logo, the Play button, whatever was selected and the Ice
+   element at once. Ember orange, the title dragon's own colour, now marks only the one button that moves you
+   on: Play, Start, Resume and Rematch. Blue stays for selection and Ice. Do not spend ember
+   on anything else, or it stops meaning "press this". */
+.primary-button, .lb-ready-primary:not(:disabled), .gm-btn.gm-primary, .summary-rematch { background:linear-gradient(180deg,#ffa257,#f4701f); color:#1d0a02; border-color:#ffb071; box-shadow:0 8px 24px #ff7a2a3d; }
+/* A GUIDE WEARS ITS ELEMENT (2026-12-25). renderElementsModal sets --el on the card. The tints mix into a
+   neutral near-black, not navy: orange into navy goes plum. */
+.el-themed { --base:#0b0c11; background:color-mix(in oklab, var(--el) 9%, var(--base)) !important; border-color:color-mix(in oklab, var(--el) 50%, var(--base)) !important; }
+.el-themed .el-head, .el-themed .eg-nav { background:color-mix(in oklab, var(--el) 9%, var(--base)); border-color:color-mix(in oklab, var(--el) 26%, var(--base)); }
+.el-themed h5, .el-themed .eg-sec h5, .el-themed .el-h, .el-themed .eg-tag, .el-themed .yours, .el-themed .el-syn > b:first-child, .el-themed .el-syn small { color:var(--el) !important; }
+.el-themed .eg-nav button, .el-themed .eg-tower, .el-themed .eg-match, .el-themed .eg-steps li, .el-themed .el-rx article, .el-themed .eg-back { background:color-mix(in oklab, var(--el) 14%, var(--base)); border-color:color-mix(in oklab, var(--el) 30%, var(--base)); }
+.el-themed .el-rx article.mine { background:color-mix(in oklab, var(--el) 22%, var(--base)); border-color:color-mix(in oklab, var(--el) 75%, var(--base)); }
+.el-themed .eg-sec p, .el-themed .eg-sec li, .el-themed .el-rx p, .el-themed .eg-tower p { color:#d9d5d6; }
+.el-themed .eg-sub { color:#aaa4a6 !important; }
+.el-themed #el-close { background:color-mix(in oklab, var(--el) 14%, var(--base)); border-color:color-mix(in oklab, var(--el) 60%, var(--base)); outline-color:var(--el); box-shadow:none; }
 </style>
 </head>
 <body>
@@ -2669,16 +2685,16 @@ const ICONS = {gear:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><cir
 function icon(name, cls) { return (ICONS[name] || '').replace('class="ic"', `class="ic${cls ? ' ' + cls : ''}"`); }
 const LUMBER_ICON = icon('log', 'ic-lumber');
 const races = [
-  { id:'ice', name:'Ice', title:'Ice Freezer', builder:'Ice Former', symbol:'❄', color:'#8adcff', desc:'Frost attacks slow everything they touch.', trait:'Slow / control' },
-  { id:'fire', name:'Fire', title:'Forge of Fire', builder:'Fire Minion', symbol:'✹', color:'#ff9068', desc:'Splash damage that punishes crowded waves.', trait:'Splash damage' },
-  { id:'earth', name:'Earth', title:'Earth Gate', builder:"Gaia's Servant", symbol:'◒', color:'#d9b070', desc:'Seismic control: pulses that shove and stun, fissures that quake where three cross, quicksand, eruptions, Quake fronts and a Sandstorm that lands fliers.', trait:'Seismic control' },
+  { id:'ice', name:'Ice', title:'Ice Freezer', builder:'Ice Former', symbol:'❄', color:'#74d0ff', desc:'Frost attacks slow everything they touch.', trait:'Slow / control' },
+  { id:'fire', name:'Fire', title:'Forge of Fire', builder:'Fire Minion', symbol:'✹', color:'#ff6f31', desc:'Splash damage that punishes crowded waves.', trait:'Splash damage' },
+  { id:'earth', name:'Earth', title:'Earth Gate', builder:"Gaia's Servant", symbol:'◒', color:'#e2a350', desc:'Seismic control: pulses that shove and stun, fissures that quake where three cross, quicksand, eruptions, Quake fronts and a Sandstorm that lands fliers.', trait:'Seismic control' },
   { id:'tech', name:'Tech', title:'Tech Center', builder:'Scientist', symbol:'⌁', color:'#98acff', desc:'Extreme range artillery against heavy armor.', trait:'Range / artillery' },
   { id:'crystal', name:'Crystal', title:'Crystal Castle', builder:'Crystal Molder', symbol:'◇', color:'#cf9dff', desc:'Expensive chaos-damage towers with brutal scaling.', trait:'Late-game power' },
-  { id:'poison', name:'Poison', title:'Poison Pool', builder:'Alchemist', symbol:'☣', color:'#b4e870', desc:'Weak bolts that stack a burn. The burn ignores armour entirely.', trait:'Stacking burn' },
+  { id:'poison', name:'Poison', title:'Poison Pool', builder:'Alchemist', symbol:'☣', color:'#9fe43c', desc:'Weak bolts that stack a burn. The burn ignores armour entirely.', trait:'Stacking burn' },
   { id:'stone', name:'Stone', title:'Stone Sanctuary', builder:'Stone Summoner', symbol:'⬟', color:'#bcc6da', desc:'Short-range crushers that crit for double damage.', trait:'Burst / crits' },
-  { id:'electricity', name:'Electricity', title:'Power Plant', builder:'Spark', symbol:'ϟ', color:'#ffd65e', desc:'Fast attacks, chain lightning, and area shocks.', trait:'Fast / chain' },
+  { id:'electricity', name:'Electricity', title:'Power Plant', builder:'Spark', symbol:'ϟ', color:'#f5e93f', desc:'Fast attacks, chain lightning, and area shocks.', trait:'Fast / chain' },
   { id:'gravity', name:'Gravity', title:'Gravity Generator', builder:'Gravity Lord', symbol:'◉', color:'#dc94e4', desc:'Reality-bending towers that crush percentages of HP.', trait:'Gimmicks / AoE' },
-  { id:'beam', name:'Beam', title:'Lumen Array', builder:'Lightwright', symbol:'⌖', color:'#7ef0d4', desc:'Continuous light at long reach. Tiny damage, never stops.', trait:'Sustained / reach' },
+  { id:'beam', name:'Beam', title:'Lumen Array', builder:'Lightwright', symbol:'⌖', color:'#4fe6c2', desc:'Continuous light at long reach. Tiny damage, never stops.', trait:'Sustained / reach' },
   { id:'ninja', name:'Ninja', title:'Shadow Dojo', builder:'Shadow', symbol:'刃', color:'#eef1f8', desc:'Melee only. Enormous damage inside one or two squares, and nothing at all outside them. Every blade takes an elemental imbuing.', trait:'Melee / imbued' },
   { id:'wind', name:'Wind', title:'Wind Spire', builder:'Wind Weaver', symbol:'〰', color:'#a6ecd9', desc:'Piercing gusts slow waves and grow stronger in maze corridors.', trait:'Wind tunnels / anti-air' },
   /* WATER, Abdy's thirteenth builder (sites-test d198d91, 2026-12-03), ported 2026-12-04 at Gene's
@@ -14811,6 +14827,8 @@ const GFX = (() => {
 
    The halves separate by HUE now rather than brightness — aubergine north, jade
    south, deliberately matched in value so neither side reads as the "real" one —
+   (2026-12-25: now cold blue stone south and warm plum north, for the same reason. An ember north was
+   tried and dropped: the brown creatures sank into it.)
    and the river is muted back to being a divider. It stays a night field: the
    ground is still the darkest thing in the frame and every creep, tower and
    projectile is brighter than what it stands on, which was always the intent
@@ -14824,15 +14842,15 @@ const GFX = (() => {
    boil and a screenshot test sees the same frame twice. */
 const RW_BOARD = {
   ground: '#0c1220', // Base beneath terrain and any unrecognized cells.
-  northFloor: '#24132f', // Rival ground: saturated aubergine at night-field value.
-  southFloor: '#07201e', // Player ground: deep jade, matched to the rival's value.
-  northTile: 'rgba(150, 106, 181, 0.14)', // Fine violet joints on buildable tiles.
-  southTile: 'rgba(91, 167, 151, 0.14)', // Equally weighted jade joints on buildable tiles.
-  northGrain: 'rgba(173, 126, 199, 0.13)', // Sparse, fixed mineral grains in rival tiles.
-  southGrain: 'rgba(112, 187, 163, 0.13)', // Sparse, fixed mineral grains in player tiles.
-  cliff: '#141a26', // Smooth, desaturated rock without a buildable grid.
-  cliffLayer: '#161c29', // Quiet alternating rock strata, continuous across cells.
-  cliffLight: '#303b50', // Restrained light on exposed upper rock edges.
+  northFloor: '#2a1028', // Rival ground: saturated aubergine at night-field value.
+  southFloor: '#0e1a2a', // Player ground: deep jade, matched to the rival's value.
+  northTile: 'rgba(214, 112, 158, 0.13)', // Fine violet joints on buildable tiles.
+  southTile: 'rgba(150, 188, 226, 0.14)', // Equally weighted jade joints on buildable tiles.
+  northGrain: 'rgba(255, 140, 120, 0.15)', // Sparse, fixed mineral grains in rival tiles.
+  southGrain: 'rgba(216, 236, 250, 0.17)', // Sparse, fixed mineral grains in player tiles.
+  cliff: '#1b1d24', // Smooth, desaturated rock without a buildable grid.
+  cliffLayer: '#1e2028', // Quiet alternating rock strata, continuous across cells.
+  cliffLight: '#434b5c', // Restrained light on exposed upper rock edges.
   cliffShadow: '#090f19', // Recessed lower and right rock edges.
   cliffGrain: 'rgba(111, 125, 152, 0.12)', // Occasional cool inclusions in rock.
   riverBank: '#23404d', // Muted blue-green water at both banks.
@@ -14841,8 +14859,8 @@ const RW_BOARD = {
   riverShimmer: 'rgba(154, 204, 204, 0.12)', // Low-contrast, time-driven water glints.
   gate: '#2b414b', // Desaturated slate passage through the water.
   gateEdge: 'rgba(165, 187, 189, 0.26)', // Quiet passage seams; no selection decoration.
-  harbor: '#302542', // Muted plum harbor surface, subordinate to units.
-  harborEdge: 'rgba(146, 126, 177, 0.23)', // Low-contrast joints between harbor tiles.
+  harbor: '#33202c', // Muted plum harbor surface, subordinate to units.
+  harborEdge: 'rgba(206, 130, 160, 0.20)', // Low-contrast joints between harbor tiles.
   snowDrift: 'rgba(204, 223, 230, 0.16)', // Rare, fixed frost dust on rock, never a bright blanket.
 };
 
@@ -15124,6 +15142,18 @@ function rwTerrainDetail(ctx) {
           ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x + CELL * px + .6 * u, y + CELL * py + .8 * u, pr * u, pr * .7 * u, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = 'rgba(190,215,210,.22)'; ctx.beginPath(); ctx.ellipse(x + CELL * px, y + CELL * py, pr * u, pr * .7 * u, 0, 0, Math.PI * 2); ctx.fill();
         });
+      }
+      const south = y > BOARD_H / 2;
+      if ((h & 31) === 13) {   // your side has frost on the stone; the rival's has a cooling ember seam
+        ctx.lineWidth = .7 * u; ctx.beginPath();
+        if (south) { ctx.strokeStyle = 'rgba(206,232,252,.2)'; for (let k = 0; k < 3; k += 1) { const a = k * Math.PI / 3 + (h >>> 7 & 3) * .2, R = CELL * .26; ctx.moveTo(x + CELL * .5 - Math.cos(a) * R, y + CELL * .5 - Math.sin(a) * R); ctx.lineTo(x + CELL * .5 + Math.cos(a) * R, y + CELL * .5 + Math.sin(a) * R); } }
+        else { ctx.strokeStyle = 'rgba(255,122,66,.3)'; ctx.moveTo(x + CELL * .15, y + CELL * .6); ctx.lineTo(x + CELL * .42, y + CELL * .42); ctx.lineTo(x + CELL * .6, y + CELL * .56); ctx.lineTo(x + CELL * .88, y + CELL * .36); }
+        ctx.stroke();
+      }
+      if (south) {   // drifted frost where the stone meets rock below or to the right
+        const drift = (x0, y0, x1, y1) => { const gr = ctx.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(196,224,248,.15)'); gr.addColorStop(1, 'rgba(196,224,248,0)'); ctx.fillStyle = gr; ctx.fillRect(x, y, CELL, CELL); };
+        if (at(r + 1, c) === T.CLIFF) drift(0, y + CELL, 0, y + CELL * .35);
+        if (at(r, c + 1) === T.CLIFF) drift(x + CELL, 0, x + CELL * .35, 0);
       }
       const rockN = at(r - 1, c) === T.CLIFF, rockW = at(r, c - 1) === T.CLIFF;
       if (rockN) { const gr = ctx.createLinearGradient(0, y, 0, y + CELL * .55); gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(x, y, CELL, CELL * .55); }
@@ -25218,6 +25248,7 @@ function renderElementsModal(view, keepScroll) {
   body.innerHTML = elementsView ? elementGuideHTML(elementsView) : elementsChartHTML();
   const title = $('el-title'); if (title) title.textContent = r ? `${r.name} guide` : 'Elements';
   $('el-close')?.setAttribute('aria-label', r ? `Close the ${r.name} guide` : 'Close the elements chart');
+  if (card) { card.classList.toggle('el-themed', !!r); if (r) card.style.setProperty('--el', r.color); else card.style.removeProperty('--el'); }
   if (card) card.scrollTop = keepScroll ? keepScroll : elementsView ? 0 : elementsChartScroll;
 }
 function openElementGuide(id) { openElementsChart(id); }

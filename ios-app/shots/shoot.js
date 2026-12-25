@@ -7,12 +7,14 @@ const WWW = path.join(__dirname, '..', 'www'), OUT = process.env.OUT || path.joi
 const W = 390, H = 845;
 const SHOTS = [
   { n:1, file:'1-hold-the-wall', title:'Hold the wall.', sub:'Tower defense where towers are the maze', tint:'#29557a', home:true },
-  { n:2, file:'2-build-the-maze', title:'Build the maze.', sub:'Every tower you place bends their path', tint:'#1f5f86', races:['ice', 'fire'], want:'SHATTER', wave:8 },
-  { n:3, file:'3-reactions', title:'Mix fire and earth.', sub:'Two elements, one explosive reaction', tint:'#7a4128', races:['fire', 'earth'], want:'MAGMA', wave:11, zoom:3 },
+  { n:2, file:'2-build-the-maze', title:'Build the maze.', sub:'Every tower you place bends their path', tint:'#1f5f86', races:['ice', 'fire'], want:'SHATTER', wave:8, left:true },
+  { n:3, file:'3-reactions', title:'Mix fire and earth.', sub:'Two elements, one explosive reaction', tint:'#7a4128', races:['fire', 'earth'], want:'MAGMA', wave:11, lane:true, after:17000, zoom:3 },
   { n:4, file:'4-combine', title:'Focus the frost.', sub:'Every pair of elements opens its own towers', tint:'#1f6a66', races:['ice', 'beam'], want:'FROST LENS', wave:12, zoom:2.7 },
+  // after: skip to a later moment (AFTER=steps on the command line to try others)
   { n:5, file:'5-fight-back', title:'Send your own army.', sub:'Attack your rival and grow your income', tint:'#6b5323', races:['poison', 'electricity'], wave:9, sends:true },
   { n:6, file:'6-learn', title:'Learn every trick.', sub:'A full guide to every element, inside the game', tint:'#3d3470', guide:'fire' },
 ];
+SHOTS.forEach((s) => { if (s.races) s.walls = require('./maze.js')(); if (process.env.AFTER) s.after = +process.env.AFTER; });
 const only = process.argv.slice(2).map(Number);
 
 async function screen(browser, s) {
@@ -40,35 +42,36 @@ async function screen(browser, s) {
       try { Coach.finish(); } catch (e) {}
       document.querySelectorAll('.coach-card').forEach((c) => c.remove()); showToast = () => {}; awardToast = () => {};
       player.races = s.races.slice(); player.gold = 1e6; player.lumber = 3;
-      // the maze: three walls either side of the flag, open at alternate ends, two bars up the middle, a row at its feet
-      const cells = [], mid = 20, col = (c, r0, r1) => { for (let r = r0; r <= r1; r += 1) cells.push([r, c]); }, row = (r, c0, c1) => { for (let c = c0; c <= c1; c += 1) cells.push([r, c]); };
-      [-1, 1].forEach((k) => { col(mid + 10 * k, 45, 52); col(mid + 8 * k, 46, 54); col(mid + 6 * k, 44, 52); col(mid + 4 * k, 46, 54); });
-      row(43, 17, 22); row(41, 18, 23); row(51, 18, 22); row(53, 18, 22);
       const syn = synergyListFor(s.races[0]).filter(({ def }) => !comboLocked(def)); let n = 0;
-      cells.forEach(([R, c], i) => {
+      // each wall is one element, alternating, so the maze reads as walls; its ends carry the bigger towers
+      s.walls.forEach((cells, w) => cells.forEach(([R, c], i) => {
         if (terrainAt(R, c) !== T.FLOOR || protectedCells.has(idx(R, c)) || towers.has(idx(R, c))) return;
-        const special = syn.length && i % 9 === 4 ? syn[i % syn.length] : null;
-        const t = makeTower(R, c, special ? s.races[0] : s.races[(i + (i / 5 | 0)) % 2], special ? special.tier : [0, 2, 1, 3, 5, 1, 4, 2][(i * 3) % 8], 'player');
-        const p = probeTowerPlacement(t, PLAYER_HALF); if (p.seals || p.traps) return;
+        const end = i === 0 || i === cells.length - 1, special = end && syn.length && w % 2 ? syn[(w + i) % syn.length] : null;
+        const t = makeTower(R, c, special ? s.races[0] : s.races[w % 2], special ? special.tier : end ? 5 : [0, 1, 0, 2][i % 4], 'player');
+        const p = probeTowerPlacement(t, PLAYER_HALF); if (p.seals || p.traps) throw new Error('the maze is sealed at ' + R + ',' + c);
         t.buildUntil = 0; addTower(t); t.born = -1000; n += 1;
-      });
-      return { towers:n };
+      }));
+      const walk = ['west', 'east'].map((side) => routeLength(PLAYER_HALF, side));
+      if (walk.some((x) => !(x > 200))) throw new Error('not a maze: the walk is ' + walk);
+      return { towers:n, walk };
     }, s);
     // play on to the wave, with the creeps tough enough to reach the maze, and stop where the reaction shows best
     const got = await page.evaluate((s) => {
       const midX = COLS / 2, fresh = new WeakSet(); let best = null, steps = 0;
-      const real = spawnCreep; spawnCreep = function (...a) { const r = real.apply(this, a), c = creeps[creeps.length - 1]; if (c && !fresh.has(c)) { fresh.add(c); c.hp = c.maxHp = c.maxHp * (s.tough || 14); } return r; };
+      const real = spawnCreep; spawnCreep = function (...a) { const r = real.apply(this, a), c = creeps[creeps.length - 1]; if (c && !c.air && !fresh.has(c)) { fresh.add(c); c.hp = c.maxHp = c.maxHp * (s.tough || 70); } return r; };
       while (steps < 30000 && !matchOver) {
         simulate(1 / 30); steps += 1; if (steps % 90 === 0) document.querySelectorAll('.wave-grade').forEach((e) => e.remove()); player.lives = 100; if (enemy) enemy.lives = 100; if (steps % 30 === 0) { effects.length > 400 && effects.splice(0, effects.length - 400); }
-        if (wave < s.wave) continue;
-        const mine = creeps.filter((c) => c.half === PLAYER_HALF && c.hp > 0), inMaze = mine.filter((c) => c.y > RIVER_BOT + 15 && Math.abs(c.x - midX) < 11).length;
-        if (s.sends ? inMaze >= 5 : inMaze >= 5 && !document.querySelector('.wave-grade') && effects.some((e) => e.rx && e.text === s.want && e.until - simTime < .85 && e.until - simTime > .6 && Math.abs(e.x - midX) < 8 && e.y > RIVER_BOT + 15)) { const e = effects.find((x) => x.rx && x.text === s.want && x.until - simTime > .6 && Math.abs(x.x - midX) < 8); best = { wave, inMaze, steps, at:e && [e.x, e.y] }; break; }
+        if (wave < s.wave || steps < (s.after || 0) || creeps.some((c) => c.air && c.half === PLAYER_HALF) || /leak/.test(document.getElementById('arena-log').textContent) || [0, 1].some((k) => (WAVES[wave - 1 + k] || {}).air)) continue;   // a flying wave ignores the maze and badges the towers that cannot reach it
+        const mine = creeps.filter((c) => c.half === PLAYER_HALF && c.hp > 0), inMaze = mine.filter((c) => s.lane ? c.y > RIVER_BOT + 3 : c.y > RIVER_BOT + 15 && Math.abs(c.x - midX) < 11).length;
+        if (s.sends ? inMaze >= 5 && mine.length >= 14 : inMaze >= 5 && mine.length >= (s.zoom ? 8 : 18) && !document.querySelector('.wave-grade') && effects.some((e) => e.rx && e.text === s.want && e.until - simTime < .85 && e.until - simTime > .6 && (s.lane ? e.y > RIVER_BOT + 5 && e.y < RIVER_BOT + 20 : Math.abs(e.x - midX) < 8 && e.y > RIVER_BOT + 15))) { const e = effects.find((x) => x.rx && x.text === s.want && x.until - simTime > .6 && (s.lane ? x.y > RIVER_BOT + 5 && x.y < RIVER_BOT + 20 : Math.abs(x.x - midX) < 8)); best = { wave, inMaze, steps, at:e && [e.x, e.y] }; break; }
       }
       player.gold = 1840 + s.wave * 97; player.lumber = 3; if (s.sends) { player.shrine = 2; player.gold = 6200; }
       simulate = () => {}; renderHud(); renderFrame();
+      for (const e of effects.slice()) if (/^R\d+$/.test(e.text || '')) effects.splice(effects.indexOf(e), 1);   // rank-up numbers left over from the fast-forward
+      if (s.left) { const v = document.getElementById('map-viewport'); camAnim = null; mapZoomScale = 1.42; mapOffsetX = 2 - frameBase.left; mapOffsetY = v.clientHeight - 26 - frameBase.top - frameBase.height * 1.42; applyMapTransform(); renderFrame(); }   // one whole route, river to flag
       if (s.zoom && best && best.at) {   // closer on the reaction
         const v = document.getElementById('map-viewport'); camAnim = null; mapZoomScale = s.zoom;
-        const cx = best.at[0] < midX ? Math.min(best.at[0] + 3, midX) : Math.max(best.at[0] - 3, midX);
+        const cx = s.lane ? Math.max(best.at[0], 7) : best.at[0] < midX ? Math.min(best.at[0] + 3, midX) : Math.max(best.at[0] - 3, midX);
         mapOffsetX = v.clientWidth / 2 - frameBase.left - cx / COLS * frameBase.width * s.zoom;
         mapOffsetY = v.clientHeight * .5 - frameBase.top - (best.at[1] + 1) / ROWS * frameBase.height * s.zoom;
         applyMapTransform(); renderFrame();

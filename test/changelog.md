@@ -9,6 +9,14 @@
 
 Newest changes appear first. Dates use America/Los_Angeles time.
 
+## December 25, 2026 — Ice against ember (Claude)
+
+- **Orange now means "press this next"**: Play, Start match, Resume and Rematch. Blue is left for Ice and for whatever is selected.
+- **Each element's guide wears its own colour.** They were all blue.
+- **The ground is cold blue stone on your side**, with frost against the rock, and warm plum with cooling ember seams on the rival's. Creatures and towers stand out from it about as well as before.
+- Element colours are deeper, to match the towers. Electricity is lemon, so it no longer looks like gold.
+- The App Store pictures show a real maze: 327 towers, one connected wall, about 260 steps to walk instead of 62.
+
 ## December 25, 2026 — See what you are hitting (Claude)
 
 - **Bursts and shots are drawn behind the creatures**, so a hit lights a creature's outline instead of covering it. In four test fights the light used to cover about 70% of each creature; now it is about a third.
