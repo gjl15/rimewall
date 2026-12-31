@@ -76,7 +76,7 @@ html, body { touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; }
    should be visible where someone edits them */
 .hud, .command-bar, .wisp-panel, .wisp-radial, .map-toggles, .settings-modal,
 .settings-card, .quick-send, .log-strip { touch-action:pan-x pan-y; }
-.map-viewport, .map-viewport canvas { user-select:none; -webkit-user-select:none; }
+.map-viewport, .map-viewport canvas { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 /* iOS Safari force-zooms the whole page when you focus a control smaller than
    16px and never zooms back out — and it has ignored user-scalable=no and
    maximum-scale since iOS 10, so the viewport meta does not protect against it.
@@ -464,6 +464,11 @@ h2 span { color:#7583a6; }
 .map-frame { position:absolute; left:0; top:0; overflow:hidden; border:2px solid #d4f2ef; border-radius:10px; background:#7fc6d5; box-shadow:0 12px 30px #0006; transform-origin:0 0; will-change:transform; }
 #board-canvas,#fx-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
 #fx-canvas { z-index:2; touch-action:none; }
+#line-readout { position:absolute; z-index:34; left:50%; bottom:12px; transform:translateX(-50%); pointer-events:none;
+  width:max-content; max-width:94%; padding:6px 12px; border:1px solid #73cfb0; border-radius:10px;
+  color:#d4ffec; background:#081625f5; font:600 12px/1.4 system-ui,sans-serif; text-align:center; white-space:pre-line; }
+#line-readout:empty { display:none; }
+#line-readout.above { top:12px; bottom:auto; }
 #gfx-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:2; pointer-events:none; }
 .board-overlay { position:absolute; inset:0; z-index:3; pointer-events:none; }
 .ov { position:absolute; transform:translate(-50%,-50%) scale(var(--ovz,1)); white-space:nowrap; color:#17325a; font:700 8px 'DM Mono',monospace; letter-spacing:.06em; text-transform:uppercase; }
@@ -2320,7 +2325,8 @@ body.coop-entry .lb-map-seat { grid-column:auto !important; }
           <span>Build mode</span>
           <select id="set-buildmode"><option value="quick">Quick — tap to place</option><option value="confirm">Precision — tap twice to place</option></select>
         </label>
-        <p class="set-hint">Quick builds the instant you tap a cell (undo within 8s for a full refund). Precision shows the spot and its range first: tap the same cell again to build, another cell to move it, or the river to cancel.</p>
+        <p class="set-hint">Quick builds on tap. Undo within 8 seconds for a full refund. Precision shows the range first. Tap again to build, another cell to move, or the river to cancel.</p>
+        <p class="set-hint">For a straight line, hold or press firmly on an open tile, then drag in any direction. Drag back to the start to cancel. Release to build in Quick mode. In Precision, tap the highlighted line to confirm.</p>
         <label class="set-toggle"><input type="checkbox" id="set-routes"> <span>Show creep routes</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-ranges"> <span>Show tower ranges</span></label>
         <label class="set-toggle"><input type="checkbox" id="set-sound" checked> <span>Sound effects</span></label>
@@ -2569,10 +2575,11 @@ body.coop-entry .lb-map-seat { grid-column:auto !important; }
                 <div id="wave-banner" class="wave-banner">FIRST WAVE INBOUND</div>
               </div>
               <div id="arena-log" class="arena-log" aria-live="polite"></div>
+              <div id="line-readout" role="status"></div>
               <div id="action-ring" class="action-ring hidden"></div>
               <div class="map-toggles collapsed" aria-label="Map indicators"><button id="mt-more" title="View options — routes, ranges, inspect, targeting, zoom" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="mt-routes" title="Show creep routes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-2 5-5 2 2-5z"/></svg></button><button id="mt-ranges" title="Show tower ranges"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="4"/><circle class="f" cx="12" cy="12" r="1.3"/></svg></button><button id="mt-inspect" title="Inspect — tap a tower or creep to read its stats" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M21 21l-6-6"/></svg></button><button id="mt-target" title="Targeting for ALL your towers — tap to switch first / last"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><i id="mt-target-tag">1st</i></button></div>
               <div class="map-zoom-controls" aria-label="Map zoom controls"><button id="zoom-out-button" aria-label="Zoom out">−</button><span id="zoom-label">100%</span><button id="zoom-in-button" aria-label="Zoom in">+</button><button id="zoom-reset-button" aria-label="Reset map zoom">reset</button></div>
-              <div class="zoom-hint">PINCH TO ZOOM • DRAG WHEN ZOOMED<span class="hotkey-hint"> • 1–9 SEND • Q–U TOWERS • ESC = UNDO • RIGHT-CLICK / HOLD = SELL</span></div>
+              <div class="zoom-hint">PINCH TO ZOOM • DRAG TO PAN • HOLD &amp; DRAG TO BUILD<span class="hotkey-hint"> • 1–9 SEND • Q–U TOWERS • ESC = UNDO • RIGHT-CLICK = SELL</span></div>
             </div>
             <div id="rail-right" class="rail rail-right" aria-label="Options"></div>
             </div>
@@ -5303,7 +5310,9 @@ function isBuildableCell(r, c, forHalf = PLAYER_HALF) {
 function cellOpen(r, c, ignoredTowerKey, ignoreAllTowers, goalKey) {
   if (!inBounds(r, c) || !isWalkable(r, c)) return false;
   const key = idx(r, c);
-  return ignoreAllTowers || !towers.has(key) || key === ignoredTowerKey || key === goalKey;
+  // A trap check compares reachability with and without the proposed tile(s).
+  return ignoreAllTowers || !towers.has(key) || key === ignoredTowerKey || key === goalKey
+    || (ignoredTowerKey instanceof Set && ignoredTowerKey.has(key));
 }
 /* PATHFINDING THAT SCALES WITH THE MAZE (2026-11-14). Gene: "the game gets super laggy ...
    basically freezes after 10 minutes". Profiled on a 16-minute match: A* was the top cost of
@@ -6836,6 +6845,7 @@ let selectMode = null, marquee = null;   // ▭ box / ➰ lasso tower selection 
 let actionChips = [];   // floating sell/info chips beside the selected tower
 let ghost = null, ghostChips = [];   // staged placement preview (tap → preview → confirm)
 let dragGhost = null;   // live preview tower + range that follows the finger during a drag-to-deploy
+let buildLine = null;   // anchored on the map, separate from freehand drags from the tower strip
 let wager = { tokens:3, cooldownUntil:0, pending:null };   // rush-the-wave wager: accept rewards BOTH sides
 let chipAutoHideAt = 0;   // placement auto-select retires its chips after a beat; manual selection persists
 let buildSeq = 0;   // monotonic placement order — same-tick placements still undo newest-first
@@ -7256,6 +7266,7 @@ function rng() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 function resetMatchState() {
+  cancelMapGesture();
   trio.reset();
   waterReset();
   aiRemoteAttacks.clear();
@@ -18199,7 +18210,8 @@ function renderFrame() {
   }
   // staged ghost: translucent tower + dashed range preview (ring handles confirm/cancel)
   ghostChips = [];
-  if (ghost && battleRunning) {
+  if (buildLine) drawBuildLine(fxCtx);
+  if (ghost && battleRunning && !buildLine) {
     const raceId = currentBuildRaceId();
     const def = towerDef(raceId, selectedTowerTier);
     const race = races.find((item) => item.id === raceId) || selectedRace;
@@ -18888,7 +18900,7 @@ function renderTowerList() {
     selectedTowerTier = Number(button.dataset.tower);
     selectedTowerKey = null;
     renderTowerList(); renderTowerDetails();
-    log(`Selected ${towerDef(currentBuildRaceId(), selectedTowerTier).name}. Tap an open tile on your half (south) to build. Hold a tower for its stats.`);
+    log(`Selected ${towerDef(currentBuildRaceId(), selectedTowerTier).name}. Tap an open tile to build one, or hold and drag to build a line. Hold a tower for stats.`);
   }));
 }
 /* A tower's own board art as a picture for the menu: drawn once per race, rung and art state into a
@@ -20017,6 +20029,11 @@ function sellTowerAt(cell) {
 function handleBoardTap(event) {
   if (!battleRunning && !matchOver) return;
   const cell = cellFromEvent(event);
+  if (buildLine?.staged) {
+    if (cell && buildLine.cells.some(p => p.r === cell.r && p.c === cell.c)) commitBuildLine();
+    else clearBuildLine();
+    return;
+  }
   if (!cell) return;
   let key = idx(cell.r, cell.c);
   if (!towers.has(key)) {
@@ -20170,7 +20187,7 @@ function handleBoardTap(event) {
   closeWispMenus();
   barStructKey = ''; renderCommandBar();
 }
-function buildAt(cell) {
+function buildAt(cell, checkedLine = null) {
   const key = idx(cell.r, cell.c);
   if (towers.has(key)) return log('That spot is taken.');
   if (terrainAt(cell.r, cell.c) !== T.FLOOR || !isPlayerBuildRow(cell.r) || protectedCells.has(key)) return log('That spot cannot hold a tower.');
@@ -20187,8 +20204,10 @@ function buildAt(cell) {
      what Gene hit. The rival AI has always tested this before committing (it
      lays a tower, checks its lanes, and pulls it back if they closed); the
      person playing had no such check. Probe first, refuse before charging. */
-  const probe = makeTower(cell.r, cell.c, raceId, selectedTowerTier, 'player');
-  const { seals, traps } = probeTowerPlacement(probe, PLAYER_HALF);
+  // Line placement already probed this entire prefix in the same input event.
+  const inLine = checkedLine?.has(cell);
+  const { seals, traps } = inLine ? {} : probeTowerPlacement(
+    makeTower(cell.r, cell.c, raceId, selectedTowerTier, 'player'), PLAYER_HALF);
   if (traps) {
     pushFx({ kind:'num', x:cell.c + .5, y:cell.r + .25, text:'wait', until:simTime + 1, color:'#ff6b81' });
     showToast(`<b>That would trap a ${escapeHTML(traps.name || 'creep')}</b><span>It would be walled in and break a tower to get out — build it once it has walked past</span>`);
@@ -20203,7 +20222,11 @@ function buildAt(cell) {
   }
   player.gold -= def.cost;
   pushFx({ kind:'num', x:cell.c + .5, y:cell.r + .25, text:`-${def.cost}g`, until:simTime + .8, color:'#ff9f6e' });
-  if (lumberCost) { player.lumber -= lumberCost; player.lumberSpent += lumberCost; if (player.lumberSpent >= 3) award('lumberjack'); renderTowerList(); }
+  if (lumberCost) {
+    player.lumber -= lumberCost; player.lumberSpent += lumberCost;
+    if (player.lumberSpent >= 3) award('lumberjack');
+    if (!inLine) renderTowerList();
+  }
   questEvent('architect');
   const placed = makeTower(cell.r, cell.c, raceId, selectedTowerTier, 'player');
   placed.seq = ++buildSeq;
@@ -20212,10 +20235,180 @@ function buildAt(cell) {
   Coach.notify('build');
   lastPlaced = { key, r:cell.r, c:cell.c, at:simTime, name:def.name, cost:def.cost };
   if (!touchUI() || raceId === 'crystal') { selectedTowerKey = key; selectedGroupKeys = [selectedTowerKey]; chipAutoHideAt = performance.now() + 2600; }
+  if (inLine) return true;   // refresh the HUD and announce the purchase once per gesture
   // Ground paths already invalidate via towersVersion; air paths need not be discarded.
   log(`${def.name} placed. ${cachedRouteText}.`);
   if(raceId==='crystal') log('Adjacent crystal links unlock +15% damage, +15% attack speed, or +1 range. Chaos ignores armor; no armor reduction. Tap a connected crystal to choose freely.');
   renderHud();
+}
+
+/* Hold a free tile to anchor a line. Recompute from that tile every time:
+   changing direction or shortening the line must never leave a trail. */
+const LINE_HOLD_MS = 350, LINE_PRESSURE = .75;
+function clearBuildLine() {
+  buildLine = null;
+  $('line-readout').textContent = '';
+}
+function lineSelectionMatches(line) {
+  return battleRunning && !matchOver && !selectMode && line.mode === buildMode()
+    && line.raceId === currentBuildRaceId() && line.tier === selectedTowerTier;
+}
+function armBuildLine(tap) {
+  if (tapCandidate !== tap || !tap.line || activeMapPointers.size !== 1 || !lineSelectionMatches(tap.line)) return;
+  const { start } = tap.line;
+  if (!isBuildableCell(start.r, start.c) || creepOverlapsCell(start.r, start.c)) return;
+  window.clearTimeout($('map-viewport')._holdTimer);
+  tapCandidate = panStart = lastPanSample = flingV = null;
+  buildLine = tap.line;
+  positionLineReadout(tap.y);
+  previewBuildLine(start);
+  haptic(12);
+}
+// A whole row can seal a lane even if each tile alone would be legal. Test
+// the whole row first, then narrow down the first unsafe tile only if needed.
+function openLineLength(cells) {
+  const open = (n) => {
+    // Test the whole prefix against the original board, including creeps
+    // already past a flag. Never remove a real tower during cleanup.
+    const trial = new Set();
+    try {
+      for (let i = 0; i < n; i++) {
+        const key = idx(cells[i].r, cells[i].c);
+        if (towers.has(key)) return false;
+        trial.add(key);
+        towers.set(key, cells[i]);
+      }
+      return routeLength(PLAYER_HALF, 'west') != null && routeLength(PLAYER_HALF, 'east') != null
+        && !towerTrapsCreep(trial, PLAYER_HALF);
+    } finally {
+      for (const key of trial) towers.delete(key);
+    }
+  };
+  let lo = 0, hi = cells.length;
+  if (!hi || open(hi)) return hi;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (open(mid)) lo = mid; else hi = mid;
+  }
+  return lo;
+}
+// Custom Survival's optional price increase uses each player's prior purchases
+// of this type. Round each tower separately just as the shop does.
+function linePrice({ def, raceId, tier }, offset) {
+  if (typeof sv === 'undefined' || !sv?.inflate || def.special === 'bulwark') return def.cost;
+  const bought = player.svCounts?.[raceId + '/' + tier] || 0;
+  return Math.round(def.cost * (10 + bought + offset) / 10);
+}
+function previewBuildLine(end) {
+  const line = buildLine, { start, def } = line;
+  const hint = $('line-readout');
+  line.end = end;
+  line.cells = [];
+  line.blocked = null;
+  const atStart = end && end.r === start.r && end.c === start.c;
+  if (!atStart) { line.dragged = true; ghost = null; }
+  if (!end || (atStart && line.dragged)) { hint.textContent = 'Release to cancel'; return; }
+  const path = atStart ? [start] : [start, ...cellsBetween(start, end)];
+  const totals = [0];
+  let stop = '';
+  for (const cell of path) {
+    const n = line.cells.length + 1;
+    const price = totals[n - 1] + linePrice(line, n - 1);
+    if (!isBuildableCell(cell.r, cell.c) || creepOverlapsCell(cell.r, cell.c)) stop = 'Blocked';
+    else if (comboLocked(def)) stop = 'Locked';
+    else if (price > player.gold) stop = 'Gold limit';
+    else if (n * (def.lumber || 0) > player.lumber) stop = 'Lumber limit';
+    if (stop) break;
+    totals.push(price);
+    line.cells.push(cell);
+  }
+  const n = openLineLength(line.cells);
+  if (n < line.cells.length) { line.cells.length = n; stop = 'Leave a path'; }
+  line.blocked = path[n];
+  line.gold = totals[n];
+  const cost = `${line.gold}g${def.lumber ? ' + ' + n * def.lumber + ' lumber' : ''}`;
+  const caption = n ? `${n} × ${def.name} · ${cost}` : def.name;
+  const text = caption + (stop ? ' · ' + stop : atStart ? ' · Drag for a line' : '');
+  if (text !== hint.textContent) hint.textContent = text;
+}
+function drawBuildLine(ctx) {
+  const line = buildLine;
+  if (!lineSelectionMatches(line) || (line.staged && ghost)) { clearBuildLine(); return; }
+  const s = CELL;
+  ctx.save();
+  ctx.lineWidth = Math.max(1, s * .08);
+  for (const cell of line.cells) {
+    ctx.save();
+    ctx.translate((cell.c + .5) * s, (cell.r + .5) * s);
+    ctx.fillStyle = '#38d9aa55';
+    ctx.fillRect(-s/2, -s/2, s, s);
+    ctx.strokeStyle = cell === line.start ? '#fff6be' : '#87ffda';
+    ctx.strokeRect(-.45*s, -.45*s, .9*s, .9*s);
+    ctx.scale(.7, .7); ctx.globalAlpha = .75;
+    drawTowerStructure(ctx, line, line.def, true, null);
+    ctx.restore();
+  }
+  if (line.blocked) {
+    ctx.translate((line.blocked.c + .5) * s, (line.blocked.r + .5) * s);
+    ctx.fillStyle = '#b61c42aa'; ctx.fillRect(-s/2, -s/2, s, s);
+    ctx.strokeStyle = '#fff0f0'; ctx.beginPath();
+    ctx.moveTo(-.26*s, -.26*s); ctx.lineTo(.26*s, .26*s);
+    ctx.moveTo(.26*s, -.26*s); ctx.lineTo(-.26*s, .26*s); ctx.stroke();
+  }
+  ctx.restore();
+}
+function commitBuildLine() {
+  const line = buildLine;
+  clearBuildLine();
+  if (!lineSelectionMatches(line)) return;
+  if (line.cells.reduce((sum, cell, i) => sum + linePrice(line, i), 0) > line.gold) {
+    return log('Prices changed. Draw the line again to see the new cost.');
+  }
+  // Never trust a previous frame's preview. A teammate or a creep can move
+  // between staging and confirmation. Test the group once, synchronously.
+  // If routes stay open with all these cells blocked, any shorter prefix is safe.
+  const obstruction = line.cells.findIndex(({r,c}) => !isBuildableCell(r,c) || creepOverlapsCell(r,c));
+  if (obstruction >= 0) line.cells.length = obstruction;
+  const checked = new Set(line.cells.slice(0, openLineLength(line.cells)));
+  if (!checked.size) return log('The line is blocked. Nothing spent.');
+  lastTapKey = selectedTowerKey = inspectEntity = null;
+  selectedGroupKeys = [];
+  const before = player.gold;
+  let count = 0;
+  for (const cell of checked) {
+    // Purchases still use the current price and resources on every tile.
+    if (!buildAt(cell, checked)) break;
+    count++;
+  }
+  if (count) {
+    const lumber = line.def.lumber ? ' + ' + count * line.def.lumber + ' lumber' : '';
+    log(`Built ${count} × ${line.def.name} for ${before - player.gold}g${lumber}.`);
+  }
+  if (line.def.lumber) renderTowerList();
+  closeWispMenus(); railClose();
+  renderTowerDetails(); renderHud(); renderCommandBar();
+}
+function positionLineReadout(y) {
+  const rect = $('map-viewport').getBoundingClientRect();
+  $('line-readout').classList.toggle('above', y > rect.top + rect.height * .65);
+  return rect;
+}
+function moveBuildLine(event) {
+  const rect = positionLineReadout(event.clientY);
+  const inside = event.clientX >= rect.left && event.clientX < rect.right && event.clientY >= rect.top && event.clientY < rect.bottom;
+  const end = inside ? cellFromEvent(event) : null;
+  if (end?.r !== buildLine.end?.r || end?.c !== buildLine.end?.c) previewBuildLine(end);
+}
+function finishBuildLine(event) {
+  moveBuildLine(event);   // quick swipes can skip the last pointermove
+  const line = buildLine;
+  if (!lineSelectionMatches(line)) { clearBuildLine(); return; }
+  if (!line.dragged) { clearBuildLine(); handleBoardTap(event); return; }
+  if (!line.cells.length) { clearBuildLine(); return; }
+  if (line.mode === 'confirm') {
+    line.staged = true;
+    $('line-readout').textContent += '\nTap the line to build or tap elsewhere to cancel';
+  } else commitBuildLine();
 }
 
 /* ---------------- Zoom / pan (pinch on touch, ctrl+wheel on desktop) ---------------- */
@@ -20520,6 +20713,7 @@ function resetPageZoom() {
    own top — undone in one call. The zoom-reset button ran only part of this and
    sits inside the map, which is exactly what you cannot reach when stuck. */
 function resetEverything(reason) {
+  cancelMapGesture();
   try { document.activeElement?.blur?.(); } catch (e) {}
   closeCommandSheet?.();
   closeWispMenus?.();
@@ -20552,19 +20746,30 @@ function setupPanicReset() {
     else lastChromeTap = now;
   }, { passive:true });
 }
+function cancelMapGesture() {
+  window.clearTimeout($('map-viewport')._holdTimer);
+  activeMapPointers.clear();
+  pinchStartDistance = 0;
+  tapCandidate = panStart = lastPanSample = marquee = null;
+  if (buildLine) clearBuildLine();
+}
 function setupMapZoom() {
   const viewport = $('map-viewport');
   if (!viewport) return;
   viewport.addEventListener('contextmenu', (event) => {
     // right-click sells your tower under the cursor
     event.preventDefault();
-    if (!battleRunning) return;
+    if (!battleRunning || event.button !== 2 || event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents || activeMapPointers.size || buildLine) return;
     const cell = cellFromEvent(event);
     if (cell) sellTowerAt(cell);
   });
   viewport.addEventListener('pointerdown', (event) => {
-    if (event.target.closest && event.target.closest('.action-ring, .map-toggles, .map-zoom-controls')) return;
-    if ((selectMode || event.shiftKey) && battleRunning && event.button !== 2) {
+    if (event.button !== 0 || event.target.closest?.('.action-ring, .map-toggles, .map-zoom-controls, #rival-strip')) {
+      if (tapCandidate?.line || (buildLine && !buildLine.staged)) cancelMapGesture();
+      return;
+    }
+    if (buildLine && (!buildLine.staged || selectMode || event.shiftKey)) clearBuildLine();
+    if ((selectMode || event.shiftKey) && battleRunning) {
       const rect = $('fx-canvas').getBoundingClientRect();
       const px = (event.clientX - rect.left) / rect.width * COLS;
       const py = (event.clientY - rect.top) / rect.height * ROWS;
@@ -20581,11 +20786,17 @@ function setupMapZoom() {
     camAnim = null; flingV = null;   // a finger on the glass stops the board on the spot, not a frame later
     lastMapTouchAt = performance.now();
     tapCandidate = { x:event.clientX, y:event.clientY, id:event.pointerId };
-    // touch: press-and-hold a tower to sell it
+    // The initial tile chooses the gesture. A tower keeps hold-to-inspect.
     window.clearTimeout(viewport._holdTimer);
-    if (event.pointerType !== 'mouse' && battleRunning && activeMapPointers.size === 1) {
+    if (battleRunning && !buildLine && activeMapPointers.size === 1) {
       const cell = cellFromEvent(event);
-      if (cell && isMine(towers.get(idx(cell.r, cell.c)))) {
+      if (cell && isBuildableCell(cell.r, cell.c) && !creepOverlapsCell(cell.r, cell.c)
+          && !(touchUI() && (mobileTacticalPanel === 'tower' || mobileTacticalPanel === 'enemy'))) {
+        const tap = tapCandidate, raceId = currentBuildRaceId(), tier = selectedTowerTier;
+        tap.line = { id:tap.id, start:cell, key:idx(cell.r, cell.c), raceId, tier, def:towerDef(raceId, tier), mode:buildMode() };
+        if (event.pressure >= LINE_PRESSURE) armBuildLine(tap);
+        else viewport._holdTimer = window.setTimeout(() => armBuildLine(tap), LINE_HOLD_MS);
+      } else if (event.pointerType !== 'mouse' && cell && isMine(towers.get(idx(cell.r, cell.c)))) {
         /* A HOLD OPENS THE RING; IT NO LONGER SELLS ON ITS OWN. Resting a
            thumb on your own tower for 0.65s used to sell it outright, with
            nothing but a 3s undo between you and a lost tower — and a tap held a
@@ -20604,14 +20815,15 @@ function setupMapZoom() {
         }, 650);
       }
     }
+    if (activeMapPointers.size > 1) tapCandidate = null;
     if (activeMapPointers.size === 2) {
       const points = [...activeMapPointers.values()];
       pinchStartDistance = pointerDistance(points[0], points[1]);
       pinchStartScale = mapZoomScale;
       pinchStartOffset = { x:mapOffsetX, y:mapOffsetY };
       pinchStartAt = performance.now(); pinchMaxDelta = 0;
-      panStart = null; tapCandidate = null;
-    } else if (activeMapPointers.size === 1 && mapZoomScale > 1) {
+      panStart = null;
+    } else if (activeMapPointers.size === 1 && tapCandidate && mapZoomScale > 1) {
       panStart = { x:event.clientX, y:event.clientY, offsetX:mapOffsetX, offsetY:mapOffsetY };
     }
   });
@@ -20631,7 +20843,14 @@ function setupMapZoom() {
     }
     if (!activeMapPointers.has(event.pointerId)) return;
     activeMapPointers.set(event.pointerId, { x:event.clientX, y:event.clientY });
+    if (tapCandidate?.line && tapCandidate.id === event.pointerId && event.pressure >= LINE_PRESSURE) armBuildLine(tapCandidate);
+    if (buildLine && !buildLine.staged && buildLine.id === event.pointerId) {
+      moveBuildLine(event);
+      event.preventDefault();
+      return;
+    }
     if (tapCandidate && tapCandidate.id === event.pointerId && Math.hypot(event.clientX - tapCandidate.x, event.clientY - tapCandidate.y) > 7) { tapCandidate = null; window.clearTimeout(viewport._holdTimer); }
+    if (tapCandidate?.line) return;   // a resting thumb must not nudge the camera
     if (activeMapPointers.size === 2 && pinchStartDistance) {
       const points = [...activeMapPointers.values()];
       const rect = viewport.getBoundingClientRect();
@@ -20654,6 +20873,10 @@ function setupMapZoom() {
     }
   });
   const endPointer = (event) => {
+    if (event.type !== 'pointerup') {
+      if (activeMapPointers.has(event.pointerId) || marquee?.id === event.pointerId) cancelMapGesture();
+      return;
+    }
     if (marquee && marquee.id === event.pointerId) {
       let picked = [];
       if (marquee.mode === 'lasso' && marquee.points.length > 2) {
@@ -20685,9 +20908,12 @@ function setupMapZoom() {
       }
       return;
     }
+    if (!activeMapPointers.has(event.pointerId)) return;
     window.clearTimeout(viewport._holdTimer);
-    if (tapCandidate && tapCandidate.id === event.pointerId) {
-      handleBoardTap(event);
+    const drawing = buildLine && !buildLine.staged && buildLine.id === event.pointerId;
+    if (drawing || tapCandidate?.id === event.pointerId) {
+      if (drawing) finishBuildLine(event);
+      else if (!tapCandidate.line || lineSelectionMatches(tapCandidate.line)) handleBoardTap(event);
       if (event.pointerType !== 'mouse') swallowTapClick(event.clientX, event.clientY);
     }
     tapCandidate = null;
@@ -20713,6 +20939,12 @@ function setupMapZoom() {
   };
   viewport.addEventListener('pointerup', endPointer);
   viewport.addEventListener('pointercancel', endPointer);
+  viewport.addEventListener('lostpointercapture', endPointer);
+  // A second touch on a HUD control cannot leave a purchase armed underneath it.
+  document.addEventListener('pointerdown', (event) => {
+    if ((tapCandidate?.line || buildLine) && !viewport.contains(event.target)) cancelMapGesture();
+  }, true);
+  window.addEventListener('blur', cancelMapGesture);
   // two-finger gestures over the map belong to the board, never to Safari's page zoom
   const blockNativePinch = (event) => { if (event.touches && event.touches.length > 1) event.preventDefault(); };
   viewport.addEventListener('touchstart', blockNativePinch, { passive:false });
@@ -20761,10 +20993,16 @@ function frameBody(now) {
   lastFrame = now;
   if (battleRunning && !battlePaused && !Coach.holding()) {
     // fixed-step accumulator keeps combat deterministic-ish across frame rates
-    let acc = dt * (ghost && !mp.active ? 0.5 : 1);   // solo: time slows to 50% while a tower is staged
+    let acc = dt * ((ghost || buildLine?.staged) && !mp.active ? 0.5 : 1);   // solo: time slows to 50% while a tower is staged
     while (acc > 0) { const step = Math.min(1 / 30, acc); simulate(step); acc -= step; }
     hudClock -= dt;
-    if (hudClock <= 0) { hudClock = .2; renderHud(); drawRivalStrip(); if (selectedTowerKey !== null) renderTowerDetails(); renderCommandBar(); }   // renderHud already calls renderCommandSheet
+    if (hudClock <= 0) {
+      hudClock = .2;
+      // Income, moving creeps and teammates can change a stationary preview.
+      // Once staged, never add extra towers while waiting for confirmation.
+      if (buildLine?.end && !buildLine.staged) previewBuildLine(buildLine.end);
+      renderHud(); drawRivalStrip(); if (selectedTowerKey !== null) renderTowerDetails(); renderCommandBar();
+    }
   }
   if (!$('battle-screen').classList.contains('hidden')) {
     const viewport = $('map-viewport');
@@ -20807,7 +21045,7 @@ function frameBody(now) {
 const Coach = {
   active: false, idx: 0,
   steps: [
-    { on:'build',     html:"👋 <b>Welcome, commander.</b> Your ship sits at the bottom — don't let creeps reach it.<br><b>Tap a cell on your half (below the river) to build your first tower.</b> The creeps wait until you do." },
+    { on:'build',     html:"👋 <b>Welcome, commander.</b> Protect your ship at the bottom.<br><b>Tap an open tile below the river to build one tower. Hold and drag to build a line.</b> The creeps wait until you build." },
     { on:'build3',    html:"Towers <b>block the path</b>, forcing creeps to weave. <b>Build 2–3 more</b> to bend the path into a maze — a longer path = more time to shoot." },
     { on:'send',      html:"Now grow your economy. Tap <b>SENDS</b> at the bottom and send a creep at your rival — every send <b>permanently raises your income</b>." },
     { on:'waveClear', html:"🌊 <b>Wave 1 is inbound.</b> Defend your ship — watch them wind through your maze." },
@@ -23430,13 +23668,8 @@ function wireTowerCard(card, strip = false) {   // strip: the picture and the pr
     if (lifted(event, dx, dy, 20)) {
       const cell = cellFromEvent(event);
       dragGhost = cell ? { r:cell.r, c:cell.c, tier, valid: terrainAt(cell.r, cell.c) === T.FLOOR && isPlayerBuildRow(cell.r) && !towers.has(idx(cell.r, cell.c)) && !protectedCells.has(idx(cell.r, cell.c)) } : null;
-      /* DRAG A LINE OF TOWERS. Gene asked for it, and the board itself cannot
-         host the gesture — a bare drag there already means pan, and with a
-         modifier it means box-select. This card drag is free: you are already
-         dragging from the card onto the board to place one, so keep going and
-         it lays a wall. Cells are interpolated between move events, or a quick
-         sweep skips half of them. buildAt refuses a lane-sealing cell without
-         charging, so the wall can never seal your own maze. */
+      // Card drags paint freehand. A hold on the board instead previews
+      // a straight line from its anchor and waits for release to spend.
       if (cell && painted) {
         (lastCell ? cellsBetween(lastCell, cell) : [cell]).forEach(paint);
         lastCell = cell;
@@ -24584,6 +24817,7 @@ $('pause-button').addEventListener('click', toggleBattlePause);
    so the first frame back is not one enormous step. Multiplayer cannot pause; the room keeps running. */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    cancelMapGesture();
     if (battleRunning && !battlePaused && !mp.active) { battlePaused = true; renderHud(); log('Paused while the app was in the background. Tap ▶ to carry on.'); }
   } else {
     lastFrame = performance.now();
@@ -24592,7 +24826,7 @@ document.addEventListener('visibilitychange', () => {
 });
 $('restart-button').addEventListener('click', restartMatch);
 $('build-mode-button').addEventListener('click', () => {
-  log('Tap any open tile on your half (south of the river) to place the selected tower.');
+  log('Tap an open tile on your half to build one tower. Hold and drag to build a line.');
   if (document.body.classList.contains('arena')) setMobileTacticalPanel('map', true);
 });
 $('td-prose-toggle')?.addEventListener('click', () => {
@@ -24649,6 +24883,7 @@ document.addEventListener('keydown', (event) => {
   }
   if (key === 'escape') {
     // layered escape: staged ghost → newest scaffold (full-refund undo) → sheet → selection
+    if (buildLine || tapCandidate?.line) { cancelMapGesture(); event.preventDefault(); return; }
     if (ghost) { ghost = null; ghostChips = []; event.preventDefault(); return; }
     // fullRefund, not underConstruction: the grace runs 8s past the build finishing
     const building = [...towers.values()].filter((t) => isMine(t) && fullRefund(t)).sort((a, b) => (b.seq || 0) - (a.seq || 0) || b.placedAt - a.placedAt)[0];
