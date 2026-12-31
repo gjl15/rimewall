@@ -2287,6 +2287,23 @@ body.coop-entry .lb-map-seat { grid-column:auto !important; }
 .el-themed .eg-sub { color:#aaa4a6 !important; }
 .el-themed #el-close { background:color-mix(in oklab, var(--el) 14%, var(--base)); border-color:color-mix(in oklab, var(--el) 60%, var(--base)); outline-color:var(--el); box-shadow:none; }
 </style>
+<style>
+#sv-dialog{background:#102033;color:#f1f6ff;border:1px solid #54718e;border-radius:14px;padding:0;width:min(30rem,96vw);max-height:90dvh;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;color-scheme:dark}
+#sv-dialog::backdrop{background:#020b17bc}
+#sv-dialog header,#sv-dialog footer{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#19324a;padding:10px;color:#ffe09b;z-index:1}
+#sv-dialog footer{top:auto;bottom:0;justify-content:end}
+#sv-dialog details,#sv-shop:not(:empty){margin:10px;border:1px solid #36536d;border-radius:9px;padding:10px}
+#sv-dialog summary{cursor:pointer;color:#ffda90;font-weight:bold;padding:6px}
+#sv-dialog label:not([hidden]){display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:12px 2px;border-top:1px solid #334b61;font-size:14px}
+#sv-dialog small{grid-column:1/-1;color:#abc3da;font-size:12px;line-height:1.5}
+#sv-dialog input[type=range]{width:100%;accent-color:#8bcffe;touch-action:pan-y}
+#sv-dialog output{color:#ffdc93}
+#sv-dialog select,#sv-dialog button{background:#23425f;color:white;border:1px solid #517493;border-radius:7px;padding:9px;min-height:40px}
+#sv-dialog button:disabled{opacity:.6}
+#sv-dialog input[type=checkbox]{width:24px;height:24px}
+#sv-shop button{display:block;width:100%;margin:5px 0}
+body:not(.mode-survival) #gm-custom{display:none!important}
+</style>
 </head>
 <body>
     <main class="app-shell">
@@ -2303,7 +2320,7 @@ body.coop-entry .lb-map-seat { grid-column:auto !important; }
       <div class="settings-card game-menu-card">
         <div class="settings-head"><h3>Game menu</h3><button id="gm-close" class="gm-x" aria-label="Close menu">✕</button></div>
         <p id="gm-status" class="set-hint"></p>
-        <button id="gm-missions" data-missions="live" class="gm-btn" aria-haspopup="dialog">★ Missions <b data-mission-count></b></button>
+        <button id="gm-custom" data-sv-open="live" class="gm-btn">Custom Difficulty · Upgrades</button>
         <button id="gm-resume" class="gm-btn gm-primary">▶ Resume</button>
         <button id="gm-learn" class="gm-btn">🎓 How to play</button>
         <button id="gm-elements" class="gm-btn">◈ Elements chart</button>
@@ -2411,7 +2428,7 @@ body.coop-entry .lb-map-seat { grid-column:auto !important; }
           <p id="mp-status" class="mp-status" aria-live="polite"></p>
         </div>
 
-        <div class="home-foot"><div class="version-pill">TEST BUILD · SURVIVAL CO-OP</div></div>
+        <div class="home-foot"><div class="version-pill">TEST BUILD · CUSTOM SURVIVAL</div></div>
 
 
       </section>
@@ -2679,7 +2696,252 @@ body.coop-entry .lb-map-seat { grid-column:auto !important; }
           </footer>
         </form>
       </dialog>
+<dialog id="sv-dialog"></dialog>
 <script>
+/* Custom Survival. Keep the lobby draft, current match and in-flight waves separate. */
+const SV_GROUPS = [
+ ['Waves',[
+ ['army','Wave Type','Use the normal rotation or Goldguards and flying Gold Dragons.',['Survival','Roster Wars'],'Survival'],
+ ['period','Wave Timer','Seconds between waves.',[10,25,30],30],
+ ['hp','Mob Health','Health multiplier in percent.',[50,300,5],125],
+ ['armor','Mob Armor','Extra armor on each mob.',[0,20,1],1],
+ ['speed','Movement Speed','Movement speed in percent.',[50,200,5],100],
+ ['growth','HP Growth','Percent growth per wave after 13 for ordinary mobs.',[0,15,.5],4],
+ ['late','Endless HP Growth','Additional percent growth per wave after 25.',[0,20,.5],8],
+ ['interval','Dragon Growth Interval','Completed waves per extra pair of Gold Dragons.',[1,30,1],10]]],
+ ['Economy',[
+ ['eco','Eco Timer','Seconds between Gold Eco and Lumber Eco payouts.',[10,15,25,30],10],
+ ['pool','Shared Eco','Keep personal income, split a percentage or draw from a shared bank.',['Individual','Shared Eco','Shared Bank'],'Individual'],
+ ['share','Shared Eco Percentage','Portion of Gold Eco divided evenly in Shared Eco mode.',[0,100,5],50],
+ ['wood','Shared Lumber Eco','Split new lumber production equally in co-op.',null,false],
+ ['prod','Shrine Lumber Eco','Lumber earned each cycle per rank above 1.',[0,.5,.025],.125],
+ ['threshold','Shrine Cost Threshold','Last shrine rank that costs one lumber.',[1,20,1],5],
+ ['step','Shrine Cost Increase','Extra lumber per rank after the threshold.',[0,5,1],1],
+ ['bank','Stockpile Gold Eco','Gold per whole lumber held before the payout.',[0,5,.25],1],
+ ['clear','Wave Clear Gold Eco','Permanent Gold Eco per resolved wave.',[0,30,1],10]]],
+ ['Upgrades',[
+ ['team','Shared Upgrades','Combine both players’ ranks. Off uses the attacking player’s ranks for synergy and host ranks for mobs.',null,true],
+ ['base','Base HP Reduction','Subtract before wave growth. Off subtracts from final HP.',null,true],
+ ['income','Upgrade Gold Eco','Permanent personal Gold Eco per rank.',[0,20,1],5],
+ ['price','Upgrade Cost Increase','Additional lumber for each rank in the same line.',[0,5,1],1],
+ ['H','Withering','HP removed per rank.',[0,10,.25],1],
+ ['A','Corrosion','Armor removed per rank.',[0,2,.05],1],
+ ['V','Hindrance','Cells per second removed per rank.',[0,.01,.0001],.0001],
+ ['S','Synergy Effect','Percent increase to the active synergy damage bonus per rank.',[0,.1,.005],.005]]],
+ ['Towers',[
+ ['inflate','Increasing Tower Prices','Each purchase adds 10% of base price for you and this type only. Selling keeps the count. Stakes and tier upgrades are exempt.',null,false]]]
+];
+const svFields=SV_GROUPS.flatMap(g=>g[1]);
+const svList=k=>['army','pool','period','eco'].includes(k);
+function svClean(input){
+  const out={};
+  for(const [k,,,range,def] of svFields){
+    const x=input?.[k];
+    if(!range) out[k]=typeof x==='boolean'?x:def;
+    else if(svList(k)) out[k]=range.includes(x)?x:def;
+    else out[k]=Number.isFinite(x)&&x>=range[0]&&x<=range[1]?Number((range[0]+Math.round((x-range[0])/range[2])*range[2]).toFixed(6)):def;
+  }
+  return out;
+}
+let svLobby=null,svGuestLobby=null,sv=null,svPending=null,svOther=null;
+const svKeys=['H','A','V','S'];
+const svRound=n=>Number(n.toFixed(6));
+function svReset(){
+  sv=null; svPending=null; svOther=null;
+  if(matchMode!=='survival'||pendingDaily)return;
+  const preset=coopGuest()?svGuestLobby:svLobby;
+  if(preset)sv=svClean(preset);
+  player.svRanks={H:0,A:0,V:0,S:0}; player.svCounts={}; player.svSerial=0;
+  player.svAsk=0; player.svAnswered=0; player.svSent=0; player.svReceived=0;
+}
+function svApply(next){
+  sv=svClean(next);
+  player.woodIncome=svRound((player.shrine-1)*sv.prod);
+  player.svSerial++;
+  incomeClock=Math.min(incomeClock,sv.eco);
+  renderTowerList();renderSendPanel();
+}
+function svCost(){return sv?1+Math.max(0,player.shrine+1-sv.threshold)*sv.step:1}
+function svShop(id,tier){
+  const def=towerDef(id,tier);
+  if(!sv?.inflate||def.special==='bulwark')return def;
+  const bought=player.svCounts?.[id+'/'+tier]||0;
+  return {...def,cost:Math.round(def.cost*(10+bought)/10)};
+}
+function svBought(tower,paid){
+  if(!sv?.inflate||towerDefRaw(tower.raceId,tower.tier).special==='bulwark')return;
+  const key=tower.raceId+'/'+tower.tier;
+  player.svCounts[key]=(player.svCounts[key]||0)+1;
+  tower.invested=paid;
+  player.svSerial++; renderTowerList();
+}
+function svEffect(k,remote=false){
+  if(!sv)return 0;
+  const own=player.svRanks[k], ally=svOther?.ranks?.[k]||0;
+  return sv[k]*(sv.team?own+ally:remote?ally:own);
+}
+function svBuy(k){
+  if(!sv||!battleRunning||matchOver||!svKeys.includes(k))return;
+  const cost=1+sv.price*player.svRanks[k];
+  if(player.lumber<cost)return;
+  player.lumber-=cost; player.lumberSpent+=cost; player.svRanks[k]++;
+  renderHud();renderTowerList();
+}
+function svBonus(ranks,held){
+  return Math.floor(held)*sv.bank+sv.income*svKeys.reduce((s,k)=>s+(ranks?.[k]||0),0);
+}
+function svGold(guest=false){
+  const own=svBonus(player.svRanks,player.lumber);
+  if(!mpCoop())return player.income+own;
+  const other=svBonus(svOther?.ranks,svOther?.held??START_LUMBER);
+  const fraction=sv.pool==='Shared Eco'?sv.share/100:sv.pool==='Shared Bank'?1:0;
+  return svRound(player.income+(guest?other:own)*(1-fraction)+(other+own)*fraction/2);
+}
+function svWood(){
+  return sv?.wood&&mpCoop()?svRound((player.woodIncome+((svOther?.shrine||1)-1)*sv.prod)/2):player.woodIncome;
+}
+// Split spendable reserves. Transfer on demand via cumulative counters so dropped
+// or duplicate snapshots cannot spend the same gold twice.
+function svWire(){
+  return {ranks:player.svRanks,held:player.lumber,shrine:player.shrine,
+    gold:player.gold,ask:player.svAsk,sent:player.svSent,answered:player.svAnswered};
+}
+function svReceive(o){
+  if(!o||!player.svRanks||!svKeys.every(k=>Number.isSafeInteger(o.ranks?.[k])&&o.ranks[k]>=0)||
+     ![o.held,o.shrine,o.gold,o.ask,o.sent,o.answered].every(x=>Number.isFinite(x)&&x>=0))return;
+  svOther=o;
+  if(o.sent>player.svReceived){player.gold+=o.sent-player.svReceived;player.svReceived=o.sent}
+  if(o.ask>player.svAnswered){
+    player.svAnswered=o.ask;
+    if(sv?.pool==='Shared Bank'){player.svSent+=player.gold;player.gold=0}
+  }
+}
+function svArmy(n){
+  const guards=n+5, pairs=1+Math.floor((n-1)/sv.interval);
+  return {guards,pairs,label:guards+' Goldguards + '+pairs*2+' Gold Dragons'};
+}
+function svFormation(n,def){
+  const {guards,pairs}=svArmy(n), result=[];
+  const start=n%4===0?1:0;
+  const add=(dragon,side,slot)=>result.push({
+    at:simTime+slot*.45,half:PLAYER_HALF,side:side?'east':'west',waveIdx:n,
+    waveDef:{...def,name:dragon?'Gold Dragon':'Goldguard',air:dragon,svArmy:dragon?2:1}
+  });
+  for(let i=0;i<guards;i++)add(false,(i+start)%2,Math.floor(i/2));
+  for(let j=0;j<pairs;j++)for(let lane=0;lane<2;lane++)add(true,lane,Math.ceil(guards/2)+j);
+  return result;
+}
+function svWave(n){
+  const u=WAVES[(n-1)%WAVES.length], weight=u.role==='juggernaut'?2.4:1;
+  let hp=n<=25||u.boss?u.hp:Math.max(u.hp,WAVE_LADDER_TOP_LOAD/((u.count||6)*weight));
+  if(sv.base)hp=Math.max(1,hp-svEffect('H'));
+  if(n>25)hp=Math.round(hp*(1+sv.late/100)**(n-25)*(u.boss?waveHpMult(n)/waveHpMult(25):1));
+  return {...u,hp,bounty:u.bounty+Math.floor((n-1)/25)*(u.boss?50:3),svWave:n,
+    svRamp:waveHpMult(n),svRules:sv,svCuts:[sv.base?0:svEffect('H'),svEffect('A'),svEffect('V')]};
+}
+
+function svOpen(live){
+  if(live && (!battleRunning||matchIsDaily||matchMode!=='survival'))return;
+  const dialog=$('sv-dialog'), locked=coopGuest();
+  const draft=svClean(live?(svPending||sv):(locked?svGuestLobby:svLobby));
+  const host=!locked;
+  dialog.innerHTML='<header><b>Survival · Custom Difficulty</b><button type="button" aria-label="Close">✕</button></header><div id="sv-shop"></div><form></form><footer></footer>';
+  const form=dialog.querySelector('form'), foot=dialog.querySelector('footer');
+  dialog.querySelector('header button').onclick=()=>dialog.close();
+  function button(parent,label,fn){
+    const el=document.createElement('button');el.type='button';el.textContent=label;el.onclick=fn;parent.append(el);return el;
+  }
+  function shop(){
+    const box=$('sv-shop');box.replaceChildren();
+    if(!live||!sv)return;
+    const summary=document.createElement('p');
+    summary.textContent='Lumber '+player.lumber+' · Gold Eco +'+svGold()+' · Lumber Eco +'+svWood();
+    box.append(summary);
+    if(mpCoop()&&sv.pool==='Shared Bank'){
+      const reserve=Math.floor(svOther?.gold||0);
+      button(box,'Draw ally reserve · '+reserve+'g',()=>{player.svAsk++;shop()}).disabled=!reserve||player.svAsk>(svOther?.answered||0);
+    }
+    button(box,'Shrine '+player.shrine+' → '+(player.shrine+1)+' · '+svCost()+' lumber',()=>{upgradeShrine();shop()}).disabled=player.lumber<svCost();
+    for(const [k,name] of svFields.filter(f=>svKeys.includes(f[0]))){
+      const rank=player.svRanks[k], price=1+rank*sv.price;
+      button(box,name+' · '+rank+' → '+(rank+1)+' · '+price+' lumber',()=>{svBuy(k);shop()}).disabled=player.lumber<price;
+    }
+    const note=document.createElement('small');
+    note.textContent='Each upgrade rank adds '+sv.income+' Gold Eco. Changes to modifiers start next wave.';
+    box.append(note);
+  }
+  shop();
+  const rows={};
+  function visible(){
+    rows.interval.hidden=draft.army!=='Roster Wars';
+    rows.share.hidden=draft.pool!=='Shared Eco';
+  }
+  for(const [section,fields] of SV_GROUPS){
+    const details=document.createElement('details');
+    details.open=section==='Waves'&&!live;
+    details.innerHTML='<summary>'+section+'</summary>';form.append(details);
+    for(const [k,name,help,range] of fields){
+      const row=rows[k]=document.createElement('label');
+      row.innerHTML='<strong>'+name+'</strong><small>'+help+'</small>';
+      const el=document.createElement(svList(k)?'select':'input');
+      el.disabled=locked;
+      if(svList(k))for(const value of range)el.add(new Option(value+(typeof value==='number'?'s':''),value));
+      else if(range){
+        el.type='range';[el.min,el.max,el.step]=range;
+      }else{el.type='checkbox';el.checked=draft[k]}
+      el.value=draft[k];row.append(el);
+      const number=document.createElement('output');
+      if(range&&!svList(k)){number.textContent=draft[k];row.append(number)}
+      el.oninput=()=>{
+        draft[k]=!range?el.checked:typeof draft[k]==='number'?Number(el.value):el.value;
+        number.textContent=draft[k];visible();
+      };
+      details.append(row);
+    }
+  }
+  visible();
+  if(host){
+    if(!live)button(foot,'Use preset',()=>{svLobby=null;dialog.close();if(mp.active)mpBroadcastRoster();renderLobby(true)});
+    button(foot,live?'Apply next wave':'Use Custom',()=>{
+      if(live){if(!battleRunning||matchOver)return;svPending=svClean(draft);log('Custom difficulty queued for next wave.')}
+      else {svLobby=svClean(draft);if(mp.active)mpBroadcastRoster();renderLobby(true)}
+      dialog.close();
+    });
+  }else foot.textContent='Host controls the match settings.';
+  dialog.showModal();
+  if(live){
+    let previous='';
+    const id=setInterval(()=>{
+      if(!dialog.open||matchOver||!battleRunning){clearInterval(id);if(dialog.open)dialog.close();return}
+      const key=JSON.stringify([player.lumber,player.shrine,player.svSerial,player.income,svOther?.gold,svOther?.answered]);
+      if(previous!==key){previous=key;shop()}
+    },350);
+    dialog.onclose=()=>clearInterval(id);
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-sv-open]');
+  if(b){e.preventDefault();svOpen(b.dataset.svOpen==='live')}
+});
+
+function svDraw(ctx,size,kind){
+  ctx.save();ctx.scale(size/10,size/10);ctx.lineWidth=1.4;ctx.strokeStyle='#402316';
+  function shape(color,points){
+    ctx.fillStyle=color;ctx.beginPath();
+    for(const [x,y] of points)ctx.lineTo(x,y);
+    ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  if(kind===2)for(const dir of [-1,1]){
+    ctx.save();ctx.scale(dir,1);
+    shape('#d86e30',[[1,0],[8,-9],[17,-11],[13,-2],[15,3],[9,2],[7,6]]);
+    ctx.restore();
+  }
+  shape('#e99d2d',[[-7,-6],[0,-10],[7,-6],[6,4],[0,10],[-6,4]]);
+  shape('#763618',[[-6,-3],[6,-3],[4,1],[0,3],[-4,1]]);
+  ctx.fillStyle='#fff4ae';ctx.fillRect(-4,-2,3,2);ctx.fillRect(1,-2,3,2);ctx.fillRect(-1,3,2,4);
+  ctx.restore();
+}
+
 /* Rimewall — authoritative board model + fixed-step simulation.
    One source of truth: MAP terrain cells + ROUTES checkpoints drive rendering,
    placement rules, A* pathfinding, hard blocks, and the creep simulation. */
@@ -4178,7 +4440,8 @@ function buildableListFor(raceId) {
   // SYNERGY towers this player can build go just before the Bulwark Stake
   const syn = synergyListFor(raceId).filter(({ def }) => !comboLocked(def)); // contiguous synergy section, primary + specialist per partner
   const wall = base.findIndex(({ def }) => def.special === 'bulwark');
-  return wall < 0 ? [...base, ...syn] : [...base.slice(0, wall), ...syn, ...base.slice(wall)];
+  const list=wall < 0 ? [...base, ...syn] : [...base.slice(0, wall), ...syn, ...base.slice(wall)];
+  return sv?.inflate?list.map(({tier})=>({tier,def:svShop(raceId,tier)})):list;
 }
 /* A combo tower (Water Polo) needs its second element licensed by whoever is building. */
 function comboLocked(def, who) {
@@ -6737,7 +7000,7 @@ function renderRosterPanel(root) {
   if (head) head.textContent = `${(player.rosterSlots || []).filter(Boolean).length}/${rosterUnlocked(player)} slots · deploys every ${ROSTER_PERIOD}s · next in ${Math.max(0, Math.ceil(incomeClock))}s`;
   refreshRosterButtons(root);
 }
-function currentIncomePeriod() { return isRosterWars() ? ROSTER_PERIOD : matchMode === 'classic' ? CLASSIC_INCOME_PERIOD : INCOME_PERIOD; }
+function currentIncomePeriod() { if(sv)return sv.eco; return isRosterWars() ? ROSTER_PERIOD : matchMode === 'classic' ? CLASSIC_INCOME_PERIOD : INCOME_PERIOD; }
 const BOUNTY_MULT = 1;   // was 2 — kill-gold was the fattest early faucet (defense out-damaged threat ~5.7x)
 /* CREEP HP RIDES THE SAME SCALE AS GOLD.
    ECON_SCALE exists because a wider board needs a longer wall, and it doubled
@@ -6808,7 +7071,7 @@ function sendIncomeLabel(send) {
   return { gain, text: `+${incomeGainText(gain)}`, cut: gain < send.income - .05 };
 }
 // late-wave HP multiplier: waves past hpLateFrom compound so the endgame can actually be lost
-function waveHpMult(n) { return Math.pow(TRAIT.hpLateRamp, Math.max(0, (n || 0) - TRAIT.hpLateFrom)); }
+function waveHpMult(n) { return Math.pow(sv?1+sv.growth/100:TRAIT.hpLateRamp, Math.max(0, (n || 0) - TRAIT.hpLateFrom)); }
 function startingLives() { return Number(document.getElementById('lives-select')?.value) || 100; }
 let selectedRace = races[0];
 /* 🎲 RANDOM ELEMENT. Computers have always been able to play a random element;
@@ -6945,7 +7208,7 @@ const Missions = (() => {
   let opening, pendingTowers = false;
   function reset() {
     close();
-    active = matchMode==='survival' ? plan() : [];
+    active = []; // Missions paused until the redesign.
     seen = active.map(()=>null);
     opening = player.races[0];
     pendingTowers = active.some(g=>g.kind==='tower');
@@ -7155,13 +7418,13 @@ function survivalClear(n, grade, leaked) {
     mp.shared.cash += gold;
   }
   if (!coopGuest()) player.gold+=gold;
-  player.income+=10;
+  const gain=sv?.clear??10; player.income+=gain;
   Missions.clear(player,n);
   hudTick('gold-label');
   hudTick('income-label');
-  log(`Wave ${n} · ${grade} · +${gold}g · +10 income (now ${player.income}g / 10s).`);
+  log(`Wave ${n} · ${grade} · +${gold}g · +${gain} income (now ${playerTickGold()}g / ${currentIncomePeriod()}s).`);
   renderHud();
-  return `<br>+${gold}g · +10g / 10s`;
+  return `<br>+${gold}g · +${gain}g / ${currentIncomePeriod()}s`;
 }
 function showWaveGrade(waveIdx, leaked) {
   Coach.notify('waveClear');
@@ -7308,7 +7571,8 @@ function resetMatchState() {
     enemy.playbook = pb;
     if (pb && matchMode !== 'survival') log(`The rival has studied ${pb.games} of your ${races.find((r) => r.id === rivalRace)?.name || rivalRace} games and is trying your maze against you.`);
   }
-  wave = 0; waveClock = FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false; clockAnnounced = 0; applyMatchLength(); sendQueueToastAt = incomingToastAt = -1e9;
+  svReset();
+  wave = 0; waveClock = sv?.period ?? FIRST_WAVE_DELAY; incomeClock = currentIncomePeriod(); levelPayDue = 0; simTime = 0; battlePaused = false; matchOver = false; clockAnnounced = 0; applyMatchLength(); sendQueueToastAt = incomingToastAt = -1e9;
   waveBoards = {}; matchGrades = [];
   mp.shared = mpCoop() ? { cash:0, ticks:0, clears:[], cleared:0, tx:0, rx:0 } : null;
   if (mp.shared) { mp.snapClock = 0; mp.snap = { towers:[], creeps:[] }; mp.lastRecv = performance.now(); mp.dropped = false; }
@@ -7412,22 +7676,25 @@ function refreshRouteDebug() {
 function spawnCreep(waveDef, half, side, sent = false) {
   const spawn = SPAWNS[half][side];
   const role = waveDef.role || 'standard';
-  const hpScale = waveDef.boss ? 1 : (sent ? TRAIT.hpScaleSend : TRAIT.hpScaleNeutral * waveHpMult(wave));
+  const hpScale = waveDef.boss ? 1 : (sent ? TRAIT.hpScaleSend : TRAIT.hpScaleNeutral * (waveDef.svRamp??waveHpMult(wave)));
   const jugg = role === 'juggernaut' && !sent;   // sends carry their own tuned stats; don't multiply them again
   // CREEP_HP_SCALE keeps HP in step with the purse at any board width, and
   // applies to bosses and sends too so nothing drifts out of proportion.
   const sDiff = matchMode === 'survival' && !sent ? survivalDifficulty() : null;   // Survival's WAVES difficulty
   // the big Survival board gives a longer maze than its width alone pays for (Poison reached wave 42): +10% health there
   const bigBoard = sDiff && boardSizeNow === 'survival' ? 1.1 : 1;
-  const baseHp = Math.round((waveDef.hp || 1) * hpScale * (jugg ? 2.4 : 1) * CREEP_HP_SCALE * overtimeHpMult() * (sDiff ? sDiff.hp : 1) * bigBoard * (!sent && half === PLAYER_HALF && relaxedMatch() ? RELAXED.waveHp : 1));
-  const spd = waveDef.spd * (jugg ? .6 : 1);
-  const armor = (waveDef.armor || 0) + (waveDef.boss ? 0 : TRAIT.armorBonus) + (jugg ? 4 : 0) + (sDiff ? sDiff.armor : 0);
+  const tune=waveDef.svRules, factor=waveDef.svArmy ? .69 : 1, [cutH,cutA,cutV]=waveDef.svCuts||[0,0,0];
+  const unscaledHp = Math.round((waveDef.hp || 1) * hpScale * (jugg ? 2.4 : 1) * CREEP_HP_SCALE * overtimeHpMult() * (tune?tune.hp/100:sDiff ? sDiff.hp : 1) * bigBoard * (!sent && half === PLAYER_HALF && relaxedMatch() ? RELAXED.waveHp : 1));
+  const baseHp=Math.max(1,Math.round(unscaledHp*factor)-Math.round(cutH));
+  const spd = Math.max(.1,waveDef.spd*(jugg ? .6 : 1)*factor*(tune?tune.speed/100:1)-cutV);
+  const armor = Math.max(0,((waveDef.armor || 0) + (waveDef.boss ? 0 : TRAIT.armorBonus) + (jugg ? 4 : 0) + (tune?tune.armor:sDiff ? sDiff.armor : 0))*factor-cutA);
   const aClass = jugg ? 'fortified' : (waveDef.aClass || 'medium');
-  const shieldMax = role === 'shieldbearer' ? Math.round(baseHp * .38) : 0;
+  const shieldMax = role === 'shieldbearer' ? Math.round(Math.round(unscaledHp * .38)*factor) : 0;
   const onDeath = role === 'deathheal' ? 'heal' : (role === 'deathshield' ? 'shield' : null);
-  const regen = role === 'regenerator' ? .02 : (role === 'warden' ? .01 : 0);
+  const regen = factor * (role === 'regenerator' ? .02 : (role === 'warden' ? .01 : 0));
   const creep = {
     id:creepSerial += 1, half, side, sent, role,
+    svArmy:waveDef.svArmy||0,
     name:waveDef.name, hp:baseHp, maxHp:baseHp, spd, armor,
     aClass, air:Boolean(waveDef.air), boss:Boolean(waveDef.boss),
     bounty:Math.round((waveDef.bounty || 0) * (jugg ? 2.2 : 1) * (sent ? 1 : hpScale * .8 + .2)), livesCost:waveDef.lives || 1,
@@ -7559,6 +7826,7 @@ function defendersPerHalf() {
   return seatsOn(PLAYER_HALF);
 }
 function queueWaveSpawns(waveDef) {
+  if(sv?.army==='Roster Wars'){for(const queued of svFormation(wave,waveDef))pendingSpawns.push(queued);return}
   const count = Math.round((waveDef.count || 6) * (waveDef.boss ? 1 : 1.3));   // ~30% more bodies
   const gap = (waveDef.role === 'swarm' ? .26 : .45) * (waveDef.boss ? 4 : 1); // arrive in overlapping packs, not a trickle
   // survival has no rival, so spawning a north wave would just tick down a
@@ -8123,7 +8391,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     raw *= 1 + Math.min(.15, count * .03);
   }
   if ((creep.exposedUntil || 0) > simTime) raw *= 1 + (creep.exposedPct || 0);   // RESONANCE
-  if (tower && !isDot && tower.r !== undefined) raw *= synergyDamageMult(creep, tower);   // SYNERGY: setup and rally
+  if (tower && !isDot && tower.r !== undefined) { const mult=synergyDamageMult(creep,tower); raw*=sv&&mult>1?1+(mult-1)*(1+svEffect("S",!!tower.remoteSeat)/100):mult; }   // SYNERGY: setup and rally
   // shields absorb first at raw value — armor and the matrix do NOT apply to the shield layer
   if (creep.shield > 0 && !(opts && opts.bypassShield)) {
     creep.shieldHitAt = simTime;
@@ -13800,10 +14068,17 @@ function waveTags(def) {
   return t;
 }
 function waveStatLine(def, n) {
+  if(sv?.army==='Roster Wars')return 'WAVE '+Math.max(1,wave)+' · '+svArmy(Math.max(1,wave)).label;
   // CREEP_HP_SCALE was applied at spawn and nowhere else, so every number the
   // game showed you was about half of what actually walked out of the gate
-  const hp = Math.round((def.hp || 0) * (def.boss ? 1 : TRAIT.hpScaleNeutral * waveHpMult(n)) * (def.role === 'juggernaut' ? 2.4 : 1) * CREEP_HP_SCALE);
-  const arm = (def.armor || 0) + (def.boss ? 0 : TRAIT.armorBonus) + (def.role === 'juggernaut' ? 4 : 0);
+  let hp = Math.round((def.hp || 0) * (def.boss ? 1 : TRAIT.hpScaleNeutral * waveHpMult(n)) * (def.role === 'juggernaut' ? 2.4 : 1) * CREEP_HP_SCALE);
+  let arm = (def.armor || 0) + (def.boss ? 0 : TRAIT.armorBonus) + (def.role === 'juggernaut' ? 4 : 0);
+  if(def.svRules){
+    const [hpCut,armorCut]=def.svCuts;
+    hp=Math.max(1,Math.round(def.hp*(def.boss?1:TRAIT.hpScaleNeutral*def.svRamp)*(def.role==='juggernaut'?2.4:1)*CREEP_HP_SCALE*overtimeHpMult()*def.svRules.hp/100*(boardSizeNow==='survival'?1.1:1)*(relaxedMatch()?RELAXED.waveHp:1))-Math.round(hpCut));
+    arm=Math.max(0,svRound(arm+def.svRules.armor-armorCut));
+    n=def.svWave;
+  }
   const cls = def.role === 'juggernaut' ? 'fortified' : (def.aClass || 'medium');
   const tags = waveTags(def);
   return `WAVE ${String(n).padStart(2,'0')} — ${def.name.toUpperCase()} · ${hp} HP · ${arm} armor · ${cls}${tags.length ? ' · ' + tags.join(' · ') : ''}`;
@@ -13826,6 +14101,7 @@ const WAVE_LADDER_TOP_LOAD = (() => {
   return top.hp * (top.count || 6) * (top.role === 'juggernaut' ? 2.4 : 1);
 })();
 function waveDefFor(waveNumber) {
+  if(sv)return svWave(waveNumber);
   const base = WAVES[(waveNumber - 1) % WAVES.length];
   const loop = Math.floor((waveNumber - 1) / WAVES.length);
   if (!loop) return base;
@@ -13844,6 +14120,7 @@ function launchNextWave() {
     pushFx({ kind:'num', x:DOOR_C + .5, y:S_GATE_R - 1.5, text:`+${pay}`, until:simTime + 1.6, color:'#f5d36d', big:true });
     log(`Wave ${wave} pays +${pay}g${leaked === 0 ? ' (+25%, nothing leaked)' : ''}.`);
   }
+  if(svPending){svApply(svPending);svPending=null}
   wave += 1;
   // the source map's per-level defender payout, alongside the Wars income clock
 
@@ -13857,8 +14134,8 @@ function launchNextWave() {
   if (wave >= 8 && player.lives === player.startLives) questEvent('untouchable');
   const def = waveDefFor(wave);
   queueWaveSpawns(def);
-  waveClock = WAVE_PERIOD;
-  log(`Wave ${wave} — ${def.name}${def.air ? ' (AIR — flies over the maze!)' : ''} (${def.count} per side) entered the Creep Gate.`);
+  waveClock = sv?.period??WAVE_PERIOD;
+  log(`Wave ${wave} — ${sv?.army==="Roster Wars"?svArmy(wave).label:def.name}${sv?.army!=='Roster Wars'&&def.air ? ' (AIR — flies over the maze!)' : ''} entered the Creep Gate.`);
   renderHud();
 }
 /* RIVAL DIFFICULTY = the rival's income multiplier, because gold is the only
@@ -13886,18 +14163,19 @@ function rivalGoldMult() {
   return RIVAL_DIFFICULTY[pick] ?? RIVAL_DIFFICULTY.hard;
 }
 function payWoodIncome(purse) {
-  if (!(purse.woodIncome>0)) return;
-  purse.woodBank=(purse.woodBank || 0)+purse.woodIncome;
+  const rate=purse===player&&sv?svWood():purse.woodIncome; if (!(rate>0)) return;
+  purse.woodBank=(purse.woodBank || 0)+rate;
   const whole=Math.floor(purse.woodBank+1e-9);
   if(whole>0){purse.lumber+=whole;purse.woodBank=Math.max(0,purse.woodBank-whole);}
 }
 function playerTickGold() {
+  if(sv)return svGold();
   return matchMode==='survival' ? player.income : goldIncomePerCycle(player.income);
 }
 function payIncome() {
   const due = levelPayDue; levelPayDue = 0;   // wave pay rides this tick
   const paid = playerTickGold() + due;
-  if (mpCoop()) { mp.shared.cash += paid; mp.shared.ticks++; }
+  if (mpCoop()) { mp.shared.cash += sv?svGold(true)+due:paid; mp.shared.ticks++; }
   player.gold += paid;
   hudTick('gold-label');
   /* LUMBER PAYS ITSELF BACK, SLOWLY. Lumber had exactly one faucet — 500 gold —
@@ -13981,7 +14259,7 @@ function endMatch(result, broadcast = true, reason = '') {
   }
   if (result !== 'victory') profile.streak = 0;
   const prevBest = profile.bestWave, prevLevel = commanderLevel().level;
-  profile.bestWave = Math.max(profile.bestWave, wave);
+  if(!sv)profile.bestWave = Math.max(profile.bestWave, wave);
   const xpGain = wave * 8 + player.kills + (result === 'victory' ? 150 : 0);   // XP for progress, win OR loss
   profile.xp = (profile.xp || 0) + xpGain;
   const nowLevel = commanderLevel().level;
@@ -14036,7 +14314,7 @@ function showMatchSummary(result, earnedBefore, prog = {}) {
     ${(profile.streak > 1 || profile.bestStreak > 1) ? `<p class="summary-streak">🔥 streak ${profile.streak} · best ${profile.bestStreak} · ${profile.wins} wins</p>` : ''}
     ${newBadges.length ? `<div class="summary-badges">${newBadges.map((a) => `<span>${a.icon} ${a.name}</span>`).join('')}</div>` : ''}
     ${matchGrades.length ? `<div class="summary-grades">${matchGrades.map((g) => `<span class="grade-${g}">${g}</span>`).join('')}</div>` : ''}
-    ${matchMode==='survival' ? Missions.button() : ''}
+
     <button id="summary-again" class="action-button summary-rematch">${mpCoop() ? 'Play together again' : '↻ Rematch'}</button>
     <div class="summary-actions"><button id="summary-copy" class="ghost-button">🔗 Copy result</button><button id="summary-share" class="ghost-button">📸 Share</button><button id="summary-back" class="ghost-button">⌂ Home</button></div>
   </div>`;
@@ -14364,6 +14642,7 @@ function commitMatchStats(result) {
      on, the handicap it ran at, and who played it. Without these two runs are
      not comparable and a board is just a list. */
   matchStats.seed = lastMatchSeed ?? null;
+  if(sv)matchStats.customSurvival=true;
   matchStats.startLives = player.startLives || startingLives();
   matchStats.difficulty = matchMode === 'survival' ? survivalDiffKey() : (document.getElementById('ai-select')?.value || 'normal');
   matchStats.daily = !!matchIsDaily;
@@ -16479,7 +16758,7 @@ function drawCreep(ctx, creep) {
   const genFrame = genCreepFrame(creep);
   const gs = size * 3.4, footY = size * .95;
   creep.flashDrawn = false;
-  if (genFrame >= 0) {
+  if(creep.svArmy){svDraw(ctx,size,creep.svArmy);creep.spriteDrawn=true;} else if (genFrame >= 0) {
     const fy = footY - gs * GEN_CREEP_FOOT[genFrame];
     drawGenCreep(ctx, genFrame, gs, fy, creep, reduced);
     creep.spriteDrawn = true;
@@ -18081,7 +18360,7 @@ function renderRing() {
     : { right:[RAD, 0], left:[-RAD, 0], top:[0, -RAD], bottom:[0, RAD], topleft:[-DIAG, -DIAG], bottomright:[DIAG, DIAG] };
   let btns = [], label = '';
   if (mode === 'ghost') {
-    const def = towerDef(currentBuildRaceId(), selectedTowerTier);
+    const def = svShop(currentBuildRaceId(), selectedTowerTier);
     btns = [
       { slot:'right', glyph:'✓', tag:'BUILD', color:'#8fe6b8', act:'g-build' },
       { slot:'left', glyph:'✖', tag:'', color:'#ff9faf', act:'g-cancel' },
@@ -18507,7 +18786,7 @@ function railBody(tab) {
   if (tab === 'build') {
     const raceId = currentBuildRaceId();
     return `<div class="rl-head">BUILD — tap, then tap the board</div>` + buildableListFor(raceId).map(({ def, tier }) => {
-      const d = towerDef(raceId, tier);
+      const d = svShop(raceId, tier);
       const woodCost = d.lumber || 0;
       /* The rail was the thinnest build surface of the three — damage, range and
          nothing else, so on a phone you picked a tower without being told what
@@ -18562,7 +18841,7 @@ function railBody(tab) {
         ? card('data-rail-tool="license"', '#c9b6ff', '⚗ 2nd element', licenseCost() ? `${player.lumber}/${licenseCost()} lumber — adds a second tower line` : 'free this match — adds a second tower line', licenseCost() ? licenseCost() + LUMBER_ICON : 'FREE', false, player.lumber < licenseCost())
         : player.races.length < 2 ? ''
         : card('data-rail-tool="swaprace"', '#c9b6ff', `⚗ ${races.find((r) => r.id === currentBuildRaceId())?.name || ''}`, `tap to switch build line (${player.races.length} licensed)`, '', false, false))
-    + (player.shrine < SHRINE_MAX ? card('data-rail-tool="shrine"', '#d9b8ff', `⛩ Shrine L${player.shrine}`, matchMode==='survival' ? '+0.125 lumber / 10s' : 'unlocks bigger sends', '1' + LUMBER_ICON + '', false, player.lumber < 1) : '')
+    + ((sv||player.shrine < SHRINE_MAX) ? card('data-rail-tool="shrine"', '#d9b8ff', `⛩ Shrine L${player.shrine}`, matchMode==='survival' ? '+'+(sv?.prod??.125)+' lumber / '+currentIncomePeriod()+'s' : 'unlocks bigger sends', svCost() + LUMBER_ICON + '', false, player.lumber < svCost()) : '')
     + card('data-rail-tool="pause"', '#a5afd0', battlePaused ? '▶ Resume' : '⏸ Pause', '', '', battlePaused, false)
     + card('data-rail-tool="learn"', '#9fb0d2', `${icon('book')} Learn`, 'towers, waves, sends', '', false, false)
     + card('data-rail-tool="records"', '#9fb0d2', '📈 Records', 'race audit & playbook', '', false, false);
@@ -18719,8 +18998,8 @@ function renderHud() {
   if (lumberLabel) lumberLabel.textContent = String(player.lumber);
   const woodIncomeLabel = $('wood-income-label');
   if (woodIncomeLabel) {
-    woodIncomeLabel.textContent = '+'+(matchMode==='survival' ? player.woodIncome : (player.woodIncome || 0).toFixed(1));
-    if (woodIncomeLabel.parentElement) woodIncomeLabel.parentElement.title = matchMode==='survival' ? 'Each Shrine upgrade earns 0.125 lumber per 10 seconds' : 'Lumber earned over time by attacker sends';
+    woodIncomeLabel.textContent = '+'+(matchMode==='survival' ? svWood() : (player.woodIncome || 0).toFixed(1));
+    if (woodIncomeLabel.parentElement) woodIncomeLabel.parentElement.title = matchMode==='survival' ? 'Each Shrine upgrade earns '+(sv?.prod??.125)+' lumber per '+currentIncomePeriod()+' seconds' : 'Lumber earned over time by attacker sends';
   }
   const playerCountLabel = $('player-count-label');
   if (playerCountLabel) playerCountLabel.textContent = matchMode==='survival' ? String(seatsOn(PLAYER_HALF)) : `${seatsOn(PLAYER_HALF)}/${seatsOn(PLAYER_HALF) + seatsOn(ENEMY_HALF)}`;
@@ -18781,12 +19060,12 @@ function renderHud() {
       : (arenaHud ? `WAVE ${wave}∞` : `WAVE ${wave} ∞`);
     const upcoming = waveDefFor(wave + 1);
     if (!matchOver) {
-      const cur = wave === 0 ? WAVES[0] : waveDefFor(wave);
+      const cur = waveDefFor(Math.max(1,wave));
       const curN = wave === 0 ? 1 : (wave > WAVES.length ? ((wave - 1) % WAVES.length) + 1 : wave);
       if (bannerShownWave !== wave) {
         bannerShownWave = wave;
         const b = $('wave-banner');
-        b.innerHTML = `<b>${waveStatLine(cur, curN)}${wave > WAVES.length ? ' · ENDLESS' : ''}</b><small>next: ${upcoming.name} · ${upcoming.aClass}${upcoming.air ? ' · air' : ''}</small>`;
+        b.innerHTML = `<b>${waveStatLine(cur, curN)}${wave > WAVES.length ? ' · ENDLESS' : ''}</b><small>next: ${sv?.army==="Roster Wars"?svArmy(wave+1).label:upcoming.name} · ${upcoming.aClass}${sv?.army!=='Roster Wars'&&upcoming.air ? ' · air' : ''}</small>`;
         b.classList.remove('banner-fade'); void b.offsetWidth; b.classList.add('banner-fade');
       }
       // persistent threat chip in the HUD — always shows THIS wave's armor + special
@@ -18796,6 +19075,7 @@ function renderHud() {
         const icon = { 'AIR — flies over the maze':'🐦', 'JUGGERNAUT — very tanky, slow':'◆', 'REGEN — heals unless frozen':'✚', 'SHIELDED — burst it down':'⛨', 'WARDEN — heals its allies':'⚕', 'SWARM — many small':'∴' };
         const chips = tags.map((t) => `${icon[t] || '⚠'} ${t.split(' —')[0]}`);
         th.innerHTML = `<span class="wt-arm">${cur.aClass}${cur.boss ? ' · BOSS' : ''}</span>` + chips.map((c) => `<span class="wt-tag">${c}</span>`).join('');
+        if(sv?.army==='Roster Wars')th.textContent=svArmy(Math.max(1,wave)).label;
       }
     }
     const clock = Math.max(0, Math.ceil(waveClock));
@@ -18858,12 +19138,12 @@ function renderTowerStrip() {
   const el = $('tower-strip');
   if (!el || !player || !document.body.classList.contains('arena')) return;
   const raceId = currentBuildRaceId(), list = buildableListFor(raceId), two = (player.races || []).length > 1;
-  const key = [raceId, list.map(({ tier }) => tier).join(), two ? player.races.join() : '', GEN_TOWERS.ready, SPRITE_SHEETS.tower.ready, !!profile.classicArt].join('|');
+  const key = [player.svSerial,raceId, list.map(({ tier }) => tier).join(), two ? player.races.join() : '', GEN_TOWERS.ready, SPRITE_SHEETS.tower.ready, !!profile.classicArt].join('|');
   if (key !== towerStripKey) {
     towerStripKey = key;
     const other = two ? races.find((r) => r.id === player.races[(buildRaceIdx + 1) % player.races.length]) : null;
     el.innerHTML = (other ? `<button type="button" class="strip-swap" aria-label="Switch to ${escapeHTML(other.name)} towers"><span style="color:${other.color}">${other.symbol}</span>⇄</button>` : '')
-      + list.map(({ tier }) => { const def = towerDef(raceId, tier); return `<button type="button" data-bar-tower="${tier}" aria-label="${escapeHTML(def.name)}, ${def.cost} gold${def.lumber ? `, ${def.lumber} lumber` : ''}">${buildEmblemHtml(def)}<b>${def.cost}g</b></button>`; }).join('');
+      + list.map(({ tier }) => { const def = svShop(raceId, tier); return `<button type="button" data-bar-tower="${tier}" aria-label="${escapeHTML(def.name)}, ${def.cost} gold${def.lumber ? `, ${def.lumber} lumber` : ''}">${buildEmblemHtml(def)}<b>${def.cost}g</b></button>`; }).join('');
     el.querySelectorAll('[data-bar-tower]').forEach((b) => wireTowerCard(b, true));
     el.querySelector('.strip-swap')?.addEventListener('click', () => { buildRaceIdx = (buildRaceIdx + 1) % player.races.length; selectedTowerTier = 0; SFX.play('tap'); renderTowerList(); });
     el.scrollLeft = 0;
@@ -18871,7 +19151,7 @@ function renderTowerStrip() {
     requestAnimationFrame(() => { el.style.setProperty('--strip-touch', el.scrollWidth > el.clientWidth + 2 ? 'pan-x' : 'none'); fitBoardToViewport(); });
   }
   el.querySelectorAll('[data-bar-tower]').forEach((b) => {
-    const tier = Number(b.dataset.barTower), def = towerDef(raceId, tier), on = tier === selectedTowerTier;
+    const tier = Number(b.dataset.barTower), def = svShop(raceId, tier), on = tier === selectedTowerTier;
     b.classList.toggle('selected', on); b.setAttribute('aria-pressed', String(on));
     b.classList.toggle('poor', player.gold < def.cost || (player.lumber || 0) < (def.lumber || 0));
   });
@@ -18888,7 +19168,7 @@ function renderTowerList() {
      sight. Now each tower is its own art, its name and its price, two to a row; a tap arms it, and
      holding it (or F2, or a right-click) opens everything the rows used to say, until dismissed. */
   $('tower-list').innerHTML = buildableListFor(raceId).map(({ tier }) => {
-    const def = towerDef(raceId, tier);
+    const def = svShop(raceId, tier);
     const lum = def.lumber || 0;
     const poor = player && (player.gold < def.cost || (player.lumber || 0) < lum);
     return `<button type="button" class="tower-row build-choice ${tier === selectedTowerTier ? 'selected' : ''}${poor ? ' poor' : ''}" data-tower="${tier}" aria-pressed="${tier === selectedTowerTier}" aria-haspopup="dialog" aria-keyshortcuts="F2" title="Hold for stats" style="--race:${def.color}">
@@ -18992,7 +19272,7 @@ function showTowerInfo(raceId, tier) {
     document.body.appendChild(el);
     el.addEventListener('click', (e) => { if (e.target.closest('[data-ti-close]')) hideTowerInfo(); });
   }
-  const def = towerDef(raceId, tier);
+  const def = svShop(raceId, tier);
   el.style.setProperty('--race', def.color);
   el.innerHTML = towerInfoHtml(def, raceId);
   el.classList.remove('hidden');
@@ -19041,13 +19321,13 @@ function buyLumber() {
   return true;
 }
 function upgradeShrine() {
-  if (!player || player.shrine >= SHRINE_MAX) return false;
-  if (player.lumber < 1) { log('A shrine upgrade costs 1 lumber — buy lumber first.'); return false; }
-  player.lumber -= 1; player.shrine += 1; player.lumberSpent += 1; if (player.lumberSpent >= 3) award('lumberjack');
+  if (!player || (!sv&&player.shrine >= SHRINE_MAX)) return false;
+  const cost=svCost(); if(player.lumber<cost){log('A shrine upgrade costs '+cost+' lumber.');return false}
+  player.lumber -= cost; player.shrine += 1; player.lumberSpent += cost; if (player.lumberSpent >= 3) award('lumberjack');
   if (matchMode==='survival') {
-    player.woodIncome=(player.shrine-1)*.125;
+    player.woodIncome=svRound((player.shrine-1)*(sv?.prod??.125));
     Missions.income(player);
-    log(`Shrine L${player.shrine} · +${player.woodIncome} lumber / 10s.`);
+    log(`Shrine L${player.shrine} · +${player.woodIncome} lumber / ${currentIncomePeriod()}s.`);
   } else log(`Shrine upgraded to level ${player.shrine}! Stronger attackers are now for sale.`);
   renderHud(); renderSendPanel(); renderTowerList();
   return true;
@@ -19075,7 +19355,7 @@ function renderBuildExtras() {
      at once. It sits under the lumber button now, on the same column, and says
      what the next level actually buys rather than only its number. */
   if (matchMode==='survival') {
-    html += `<div class="shrine-row"><span>⛩ Shrine L${player.shrine} · +${player.woodIncome} lumber / 10s</span>${player.shrine<SHRINE_MAX ? `<button id="shrine-upgrade-build" class="ghost-button" ${player.lumber<1?'disabled':''}>+0.125 / 10s · 1${LUMBER_ICON}</button>` : 'MAX'}</div>`;
+    html += `<div class="shrine-row"><span>⛩ Shrine L${player.shrine} · +${svWood()} lumber / ${currentIncomePeriod()}s</span>${sv||player.shrine<SHRINE_MAX ? `<button id="shrine-upgrade-build" class="ghost-button" ${player.lumber<svCost()?"disabled":""}>${svCost()}${LUMBER_ICON}</button>` : "MAX"}</div>${sv?'<button class="ghost-button" data-sv-open="live">Survival upgrades</button>':""}`;
   } else if (player.shrine >= SHRINE_MAX) {
     html += `<div class="shrine-row maxed"><span>⛩ Shrine <b>L${SHRINE_MAX}</b> — every send unlocked</span></div>`;
   } else {
@@ -19115,12 +19395,14 @@ function elementsRule() { return document.getElementById('elements-select')?.val
 function rulesWire() {
   const rules = { builders:buildersRule(), elements:elementsRule(), mapSize:mapSizeChoice() };
   if (mp.roomMode === 'survival') rules.waves = mp.waveDifficulty;
+  if (mp.roomMode==='survival') rules.custom=coopGuest()?svGuestLobby:svLobby;
   return rules;
 }
 function applyRulesWire(r) {
   if (!r) return;
   setRoomSize(r.mapSize);
   if (Object.hasOwn(SURVIVAL_DIFFICULTY, r.waves)) mp.waveDifficulty = r.waves;
+  if (mp.role==='guest') svGuestLobby=r.custom?svClean(r.custom):null;
   [['builders-select', r.builders], ['elements-select', r.elements]].forEach(([id, v]) => { const sel = document.getElementById(id); if (sel && v && [...sel.options].some((o) => o.value === v)) sel.value = v; });
 }
 function licenseAllowed() { return elementsRule() !== 'one' && buildersRule() !== 'rotate'; }
@@ -19536,7 +19818,7 @@ function renderTowerDetails() {
   if (!tower) {
     const raceId = currentBuildRaceId();
     const race = races.find((item) => item.id === raceId) || selectedRace;
-    const def = towerDef(raceId, selectedTowerTier);
+    const def = svShop(raceId, selectedTowerTier);
     const sig = `preview|${raceId}|${selectedTowerTier}|${player.gold}|${player.lumber}`;
     panel.classList.remove('hidden');
     if (panel._sig === sig && panel._built) return;
@@ -19681,8 +19963,8 @@ function renderTowerDetails() {
 function renderSendPanel() {
   const shrineBox = $('shrine-status');
   if (shrineBox && player) {
-    shrineBox.innerHTML = `<span class="panel-heading">SHRINE LEVEL ${player.shrine}${player.shrine >= SHRINE_MAX ? ' • MAX' : ''}</span>
-      ${player.shrine < SHRINE_MAX ? `<button id="shrine-upgrade" class="ghost-button" ${player.lumber < 1 ? 'disabled' : ''}>Upgrade to L${player.shrine + 1} • 1${LUMBER_ICON}</button>` : ''}`;
+    shrineBox.innerHTML = `<span class="panel-heading">SHRINE LEVEL ${player.shrine}${!sv&&player.shrine >= SHRINE_MAX ? ' • MAX' : ''}</span>
+      ${(sv||player.shrine < SHRINE_MAX) ? `<button id="shrine-upgrade" class="ghost-button" ${player.lumber < svCost() ? 'disabled' : ''}>Upgrade to L${player.shrine + 1} • ${svCost()}${LUMBER_ICON}</button>` : ''}`;
     $('shrine-upgrade')?.addEventListener('click', upgradeShrine);
   }
   // Mixed menus retain shrine order across income, flying, and attacker types.
@@ -20193,7 +20475,7 @@ function buildAt(cell, checkedLine = null) {
   if (terrainAt(cell.r, cell.c) !== T.FLOOR || !isPlayerBuildRow(cell.r) || protectedCells.has(key)) return log('That spot cannot hold a tower.');
   if (creepOverlapsCell(cell.r, cell.c)) return log('A creep is standing there — wait for it to pass.');
   const raceId = currentBuildRaceId();
-  const def = towerDef(raceId, selectedTowerTier);
+  const def = svShop(raceId, selectedTowerTier);
   if (comboLocked(def)) return log(`${def.name} needs ${races.find((r) => r.id === def.needs)?.name || def.needs} as well.`);
   if (player.gold < def.cost) return log(`Not enough gold — ${def.name} costs ${def.cost}g.`);
   const lumberCost = def.lumber || 0;
@@ -20231,6 +20513,7 @@ function buildAt(cell, checkedLine = null) {
   const placed = makeTower(cell.r, cell.c, raceId, selectedTowerTier, 'player');
   placed.seq = ++buildSeq;
   addTower(placed);
+  svBought(placed,def.cost);
   logBuild(cell.r, cell.c, selectedTowerTier);   // feeds the playbook
   Coach.notify('build');
   lastPlaced = { key, r:cell.r, c:cell.c, at:simTime, name:def.name, cost:def.cost };
@@ -21392,7 +21675,7 @@ function wireLobbySettings(box) {
   box.querySelectorAll('[data-lb-set]').forEach((b) => b.addEventListener('click', () => {
     const key = b.dataset.lbSet, v = b.dataset.v;
     if (key === 'length') { profile.matchLength = Number(v); saveProfile(); applyMatchLength(); }
-    else if (key === 'waves') { profile.survivalDiff = v; saveProfile(); }
+    else if (key === 'waves') { svLobby=null; profile.survivalDiff = v; saveProfile(); }
     else {
       const row = lobbySettingRows().find((r) => r.key === key), sel = row && document.getElementById(row.id);
       if (!sel || ![...sel.options].some((o) => o.value === v)) return;
@@ -21416,7 +21699,7 @@ function renderLobby(force) {
     s:roster.south.map((x) => [x.kind, x.sid, x.name]),
     n:roster.north.map((x) => [x.kind, x.sid, x.name]),
     p:Object.values(mp.peers).map((x) => [x.sid, x.name, x.raceId]),
-    m:matchMode, map:mapSizeChoice(), diff:mpCoop() ? survivalDiffKey() : null, r:randomRace ? 'random' : selectedRace.id, a:mp.active, role:mp.role, solo:soloRules, phase:lobbyPhase,
+    custom:coopGuest()?svGuestLobby:svLobby,m:matchMode, map:mapSizeChoice(), diff:mpCoop() ? survivalDiffKey() : null, r:randomRace ? 'random' : selectedRace.id, a:mp.active, role:mp.role, solo:soloRules, phase:lobbyPhase,
   });
   if (!force && sig === lobbyKey) { lobbyPatchReady(); return; }
   const focused = box.contains(document.activeElement) ? document.activeElement : null;
@@ -21446,12 +21729,12 @@ function renderLobby(force) {
       ${mp.active ? `<div class="lb-roomrow"><span><em>ROOM</em><b>${code}</b></span><span class="lb-conn"><i></i>${connected} connected · ${mp.role === 'host' ? 'you host' : 'the host starts'}</span></div>` : ''}
       ${lobbyBoardGuide(myHalf)}
       ${!duo && mp.active && mp.role==='host' && !mp.started && lobbyHumans().length>=2 ? `<button id="lb-team-up" class="lb-ready lb-ready-alt" ${mpHumansVsComputers()?'disabled':''}>${mpHumansVsComputers()?'Playing together vs computers':'Play together vs computers'}</button>` : ''}
-      <p class="lb-hint">${duo ? 'Defend both lanes together. Share lives and wave rewards. Spend your own gold and lumber.' : canEdit ? 'Tap a seat to change who sits there. Teammates share lives and build one board together, each in their own lane.' : 'Only the host changes seats. Tap an open seat to sit in it. Teammates share lives and build one board together.'}</p>
+      <p class="lb-hint">${duo ? 'Defend both lanes together. Share lives and wave rewards. Check Custom Difficulty for economy rules.' : canEdit ? 'Tap a seat to change who sits there. Teammates share lives and build one board together, each in their own lane.' : 'Only the host changes seats. Tap an open seat to sit in it. Teammates share lives and build one board together.'}</p>
       ${solo && matchMode !== 'survival' ? `<label class="lb-solo"><input type="checkbox" id="lb-solo" ${soloRules ? 'checked' : ''}>
         <span><b>Solo rules</b> — sends only, no neutral waves, and a brutal rival that builds the whole far side rather than a corner of it. One player, one very hard opponent.</span></label>` : ''}
       ${mp.active ? lobbyMapSize() : lobbySettingsHTML()}
       ${!mp.active && SITE_DEV_BUILD && selectedMatchMode()==='survival' ? '<button id="lb-coop" class="lb-ready lb-ready-alt">Play Survival with a friend</button>' : ''}
-      ${selectedMatchMode()==='survival' ? '<button class="mission-link" data-missions="setup" aria-haspopup="dialog">★ Missions <small>Set targets and waves</small></button>' : ''}
+      ${selectedMatchMode()==='survival' ? `<button class="mission-link" data-sv-open="lobby">Custom Difficulty <small>${(coopGuest()?svGuestLobby:svLobby)?"Custom active":"Waves · Eco · Upgrades · Towers"}</small></button>` : ''}
       <div class="lb-elem-head"><span class="lb-map-label">YOUR ELEMENT</span><small>${randomPair ? 'Random pair' : randomRace ? 'Random' : selectedRace.name}</small></div>
       <div class="lb-races">${PLAY_RACES.filter((r) => raceUnlocked(r.id)).map((r) => `
         <button class="lb-race ${!randomRace && r.id === selectedRace.id ? 'on' : ''}" data-lb-race="${r.id}" style="--race:${r.color}" aria-label="${r.name}" aria-pressed="${!randomRace && r.id === selectedRace.id}" title="${r.name} — ${r.trait}">
@@ -22992,7 +23275,7 @@ window.addEventListener('beforeunload', () => { try { if (mp.transport) mp.trans
    Only the increases go into the guest's purse so local purchases stay local. */
 function coopOutcome() {
   const {cash,ticks,clears} = mp.shared;
-  return {cash,ticks,clears,wave,clock:waveClock,incomeClock,income:player.income,
+  return {custom:sv,cash,ticks,clears,wave,clock:waveClock,incomeClock,income:player.income,
     kills:player.kills,lost:mp.myLeaks,west:matchLeak.west,east:matchLeak.east};
 }
 function coopReceiveOutcome(o) {
@@ -23001,9 +23284,10 @@ function coopReceiveOutcome(o) {
       || !Number.isSafeInteger(o.wave) || o.wave < wave || o.cash < state.cash || o.ticks < state.ticks
       || !Number.isSafeInteger(o.ticks) || !Array.isArray(o.clears)) return false;
   if (wave !== o.wave) {
+  if(o.custom&&(!sv||wave!==o.wave))svApply(o.custom);
     wave = o.wave;
     const def = waveDefFor(wave);
-    log(`Wave ${wave} — ${escapeHTML(def.name)}${def.air ? ' (AIR)' : ''}`);
+    log(`Wave ${wave} — ${escapeHTML(sv?.army==='Roster Wars'?svArmy(wave).label:def.name)}${sv?.army!=='Roster Wars'&&def.air ? ' (AIR)' : ''}`);
   }
   waveClock = o.clock;
   incomeClock = o.incomeClock;
@@ -23045,17 +23329,18 @@ function coopCreeps() {
   return creeps.filter(c => c.hp > 0 && c.waveIdx).map(c => [
     c.id,c.waveIdx,c.side==='west'?0:1,Math.round(c.x*100),Math.round(c.y*100),
     Math.max(.01,Math.round(c.hp*100)/100),c.maxHp,c.cpIndex,Math.round(c.shield||0),
-    left(c.frozenUntil),left(c.stunUntil),left(c.rootUntil),left(c.slowUntil),c.slowPct||0
+    left(c.frozenUntil),left(c.stunUntil),left(c.rootUntil),left(c.slowUntil),c.slowPct||0,...(sv?[c.svArmy||0,c.armor,c.spd]:[])
   ]);
 }
 function coopFollowCreeps(rows) {
   const old = new Map(creeps.map(c=>[c.id,c]));
   const current = [];
   for (const row of rows.slice(0,280)) {
-    if (!Array.isArray(row) || row.length!==14 || !row.every(Number.isFinite)) continue;
+    if (!Array.isArray(row) || (row.length!==14&&row.length!==17) || !row.every(Number.isFinite)) continue;
     const [id,n,east,x100,y100,hp,maxHp,checkpoint,shield,frozen,stun,root,slow,slowPct] = row;
     if (!Number.isSafeInteger(n) || n<1 || n>wave || hp<=0 || maxHp<=0) continue;
     const c = old.get(id) || spawnCreep(waveDefFor(n),PLAYER_HALF,east?'east':'west');
+    if(row.length===17){c.armor=row[15];c.spd=row[16];if(row[14]){c.svArmy=row[14];c.air=row[14]===2;c.name=c.air?'Gold Dragon':'Goldguard'}}
     old.delete(id);
     const x=x100/100, y=y100/100;
     if (checkpoint!==c.cpIndex || Math.hypot(c.x-x,c.y-y)>.55) {
@@ -23081,6 +23366,7 @@ function coopReceiveSnap(msg) {
     if (seat.sid !== mp.hostSid || !Array.isArray(msg.creeps) || !coopReceiveOutcome(msg.shared)) return;
     coopFollowCreeps(msg.creeps);
   }
+  if(sv)svReceive(msg.customPlayer);
   mp.shared.rx = msg.seq;
   if (Array.isArray(msg.towers)) mpSyncTeammateTowers(seat.key,msg.towers);
   if (coopGuest() && player.lives <= 0) endMatch('defeat',false);
@@ -23134,6 +23420,7 @@ function mpTick(dt) {
     const msg = { t:'snap', sid:mp.sid, seat:mpMySeatKey(), creeps:mine.creeps, fx };
     if (mpCoop()) {
       msg.match = mp.matchId; msg.seq = ++mp.shared.tx;
+      if(sv)msg.customPlayer=svWire();
       if (!coopGuest()) msg.shared = coopOutcome();
     }
     if (towersChanged) msg.towers = mine.towers;
@@ -23414,7 +23701,7 @@ function renderCommandBar() {
   // (selectedTowerTier is deliberately NOT in the signature — the tap handler toggles .on live,
   //  so selecting a card never triggers a rebuild that would snap the carousel back to the start.)
   const lastT = lastPlaced ? towers.get(lastPlaced.key) : null;
-  const sig = [raceId, ghost ? `g${ghost.r},${ghost.c}` : '', barBuildCollapsed ? 'bc' : '', barSendCollapsed ? 'sc' : '',
+  const sig = [player.svSerial,raceId, ghost ? `g${ghost.r},${ghost.c}` : '', barBuildCollapsed ? 'bc' : '', barSendCollapsed ? 'sc' : '',
     player.shrine, autoSend.on ? 'a' : '', matchMode, wager.tokens,
     (lastT && underConstruction(lastT)) ? 'u' : '', towerListFor(raceId).length].join('|');
   if (sig === barStructKey) { barRefreshAffordable(); return; }
@@ -23423,7 +23710,7 @@ function renderCommandBar() {
   setCbCollapsed('cb-send', barSendCollapsed);
   // ---- BUILD bar (or the ghost confirm while staging) ----
   if (ghost) {
-    const def = towerDef(raceId, selectedTowerTier);
+    const def = svShop(raceId, selectedTowerTier);
     buildBody.innerHTML = `<button id="bar-ghost-build" class="bar-card bar-wide toggle-on ${player.gold < def.cost ? 'poor' : ''}"><span>✓</span><small>BUILD ${def.name}</small><b>−${def.cost}g</b></button>
       <button id="bar-ghost-cancel" class="bar-card bar-wide"><span>✖</span><small>CANCEL</small><b>free</b></button>`;
     setCbCollapsed('cb-build', false);
@@ -23435,7 +23722,7 @@ function renderCommandBar() {
     const undoChip = (lastT && fullRefund(lastT))
       ? `<button id="bar-undo" class="bar-card toggle-on"><span>${icon('undo')}</span><small>UNDO</small><b>+${lastT.invested}g</b></button>`
       : sellUndoLive() ? `<button id="bar-undo" class="bar-card toggle-on"><span>${icon('undo')}</span><small>UNSELL</small><b>−${lastSold.refund}g</b></button>` : '';
-    const econ = `<button id="cb-lumber" class="bar-card ${player.gold < lumberPrice() ? 'poor' : ''}"><span>${LUMBER_ICON}</span><small>Lumber</small><b>${hudNum(lumberPrice())}g</b></button>${player.shrine < SHRINE_MAX ? `<button id="cb-shrine" class="bar-card ${player.lumber < 1 ? 'poor' : ''}"><span>⛩</span><small>Shrine L${player.shrine}</small><b>1${LUMBER_ICON}</b></button>` : `<span class="bar-card locked"><span>⛩</span><small>Shrine</small><b>MAX</b></span>`}`;
+    const econ = `<button id="cb-lumber" class="bar-card ${player.gold < lumberPrice() ? 'poor' : ''}"><span>${LUMBER_ICON}</span><small>Lumber</small><b>${hudNum(lumberPrice())}g</b></button>${(sv||player.shrine < SHRINE_MAX) ? `<button id="cb-shrine" class="bar-card ${player.lumber < svCost() ? 'poor' : ''}"><span>⛩</span><small>Shrine L${player.shrine}</small><b>${svCost()}${LUMBER_ICON}</b></button>` : `<span class="bar-card locked"><span>⛩</span><small>Shrine</small><b>MAX</b></span>`}`;
     buildBody.innerHTML = undoChip + econ + buildableListFor(raceId).map(({ def, tier }) => `
       <button class="bar-card ${tier === selectedTowerTier ? 'on' : ''} ${player.gold < def.cost ? 'poor' : ''}" data-bar-tower="${tier}">
         <span>${towerDef(raceId, tier).symbol}</span><small>${def.name.split(' ')[0]}</small><b>${def.cost}g</b><i class="bar-stats">${towerStatLine(towerDef(raceId, tier))}</i></button>`).join('');
@@ -23460,7 +23747,7 @@ function renderCommandBar() {
 }
 function barRefreshAffordable() {
   document.querySelectorAll('#cb-build-body [data-bar-tower]').forEach((el) => {
-    const def = towerListFor(currentBuildRaceId())[Number(el.dataset.barTower)];
+    const def = svShop(currentBuildRaceId(),Number(el.dataset.barTower));
     if (def) el.classList.toggle('poor', player.gold < def.cost);
   });
   document.querySelectorAll('#cb-send-body [data-bar-send]').forEach((el) => {
@@ -23757,9 +24044,9 @@ const RELEASE_NOTES = [
     'Allied Quakes on the same bank share a cooldown. New towers join the next volley. Attack speed upgrades shorten the shared cooldown.',
     'Place two Quakes directly opposite each other at equal distances from a path cell. Their waves collide on that cell.'
   ]},
-  { date:'2026-12-19', title:'Survival · Wave rewards and missions', items:[
+  { date:'2026-12-19', title:'Survival · Wave rewards and Custom Difficulty', items:[
     'Each clear adds 10 gold every 10 seconds for the rest of the run. You also get 10 gold plus twice the wave number immediately, scaled by grade. Regular wave pay stays.',
-    'Set your goals in Lobby → Missions. Check Game menu → Missions during play. Earn one star per goal. Shrine upgrades now earn 0.125 lumber every 10 seconds each.'
+    'Missions are paused. Survival hosts can tune waves, Eco and upgrades in Custom Difficulty.'
   ]},
   { date:'2026-12-19', title:'Light and Dark are now Twilight', items:[
     'Light and Dark had two towers each and were the weakest elements in the game. They are now one element, Twilight ◐, with six towers: Dawn Spark, Dusk Thorn, Sun Lance, Grave Bell, Daystar Lantern and Equinox.',
@@ -24173,7 +24460,7 @@ function renderWhatsNew() {
    from another device — so it needs no storage of its own and no server. A run
    from a build before scoring existed is scored on the spot from its row. */
 function leaderboardHtml(log, limit = 8) {
-  const scored = (log || []).filter((m) => m && typeof m.wave === 'number')
+  const scored = (log || []).filter((m) => m && !m.customSurvival && typeof m.wave === 'number')
     .map((m) => ({ ...m, points:m.points ?? matchPoints(m) }));
   if (!scored.length) return '';
   const brackets = {};
@@ -24293,7 +24580,7 @@ function learnContent() {
       ${row('Maze', 'Build towers on your half to lengthen the creeps\' path. You can never seal the lane completely, or build a tower that would wall in a creep already walking it.')}
       ${row('Waves', 'In modes with waves, creeps walk your maze each wave, and every one that gets through costs a life. Sends from the rival walk it too.')}
       ${MATCH_CLOCK.end <= 0 ? row('Clock', 'No time limit: the match runs until a side is out of lives. Set a length in the lobby\'s Match settings.') : row('Clock', `Against a rival a match lasts at most ${MATCH_CLOCK.end / 60} minutes (set in the lobby). Overtime starts at ${MATCH_CLOCK.overtime / 60}:00: new creeps gain +${Math.round(MATCH_CLOCK.hpPerMin * 100)}% HP a minute and every leak costs double. At ${MATCH_CLOCK.end / 60}:00 the side with more lives wins.`)}
-      ${row('Survival', (SITE_DEV_BUILD ? 'Play solo or select With a friend and host Survival for two. One large map, shared lives and individual build budgets. ' : '') + 'No sends or rival. Wave pay arrives when the next wave starts. Each clear adds 10 gold per 10s and pays (10 + twice the wave) rounded down after grading. S / A / B / C pay 100 / 75 / 50 / 25% for 0 / 1–2 / 3–5 / 6+ leaks. Upgrade your Shrine for 0.125 lumber per 10s per upgrade. Set Missions in the lobby and check them in the game menu.')}
+      ${row('Survival', (SITE_DEV_BUILD ? 'Play solo or select With a friend and host Survival for two. Shared lives and independent tower prices. ' : '') + 'No sends or rival. Wave pay arrives when the next wave starts. By default each clear adds 10 gold per 10s and pays (10 + twice the wave) rounded down after grading. S / A / B / C pay 100 / 75 / 50 / 25% for 0 / 1–2 / 3–5 / 6+ leaks. Upgrade your Shrine for 0.125 lumber per 10s per upgrade. Choose Custom Difficulty in Survival to adjust waves, Eco, upgrades and tower prices. Changes during play take effect next wave.')}
       ${row('Pacing', `Sends march at up to ${SEND_PACE_TICKS} income ticks\' worth of your income each tick (at least ${SEND_PACE_MIN}g). Buy more and the rest queue, then march in order and start paying their income as they go — so a banked fortune arrives as a stream, not all at once.`)}
       ${row('Sends', 'Spend gold to send creeps down the rival\'s lanes. Every send raises your income for the rest of the match.')}
       ${row('Lumber', `Buy it with gold (${hudNum(lumberPrice())}g right now; the price rises with your income). It levels your shrine for bigger sends, buys a second element, fits tower wards, or pays for attackers that break the rival's towers.`)}
@@ -24352,12 +24639,12 @@ function renderCommandSheet() {
   const sheet = $('command-sheet');
   if (!sheet || sheet.classList.contains('hidden') || !player) return;
   const raceId = currentBuildRaceId();
-  const key = [sheetTab, raceId, player.shrine, player.lumber, selectedTowerTier, Math.floor(player.gold / 5), player.income, wave, wager.tokens, wager.pending ? 1 : 0, Math.max(0, Math.ceil(wager.cooldownUntil - simTime)), sheetTab==='tower' ? batchStateKey(selectionTowers()) : ''].join('|');
+  const key = [player.svSerial,sheetTab, raceId, player.shrine, player.lumber, selectedTowerTier, Math.floor(player.gold / 5), player.income, wave, wager.tokens, wager.pending ? 1 : 0, Math.max(0, Math.ceil(wager.cooldownUntil - simTime)), sheetTab==='tower' ? batchStateKey(selectionTowers()) : ''].join('|');
   if (key === sheetKey) return;
   sheetKey = key;
   let body = '';
   if (sheetTab === 'towers') {
-    const sel = towerDef(raceId, selectedTowerTier);
+    const sel = svShop(raceId, selectedTowerTier);
     body = `<div class="sheet-grid">${buildableListFor(raceId).map(({ def, tier }) => `
       <button class="sheet-chip ${tier === selectedTowerTier ? 'on' : ''} ${player.gold < def.cost ? 'poor' : ''}" data-sheet-tower="${tier}">
         <span>${towerDef(raceId, tier).symbol}</span><small>${def.name.split(' ')[0]}</small><b>${def.cost}g</b></button>`).join('')}</div>
@@ -24427,7 +24714,7 @@ function renderCommandSheet() {
     </div>
     <div class="sheet-econ">
       <button id="sheet-lumber" class="econ-chip" ${player.gold < lumberPrice() ? 'disabled' : ''}>${LUMBER_ICON} ×${player.lumber} <i>buy • ${hudNum(lumberPrice())}g</i></button>
-      ${player.shrine < SHRINE_MAX ? `<button id="sheet-shrine" class="econ-chip" ${player.lumber < 1 ? 'disabled' : ''}>⛩ Shrine L${player.shrine} <i>upgrade • 1${LUMBER_ICON}</i></button>` : `<span class="econ-chip econ-max">⛩ Shrine MAX</span>`}
+      ${(sv||player.shrine < SHRINE_MAX) ? `<button id="sheet-shrine" class="econ-chip" ${player.lumber < svCost() ? 'disabled' : ''}>⛩ Shrine L${player.shrine} <i>upgrade • ${svCost()}${LUMBER_ICON}</i></button>` : `<span class="econ-chip econ-max">⛩ Shrine MAX</span>`}
       <button id="sheet-boxsel" class="econ-chip ${selectMode === 'box' ? 'econ-on' : ''}">▭ <i>box</i></button>
       <button id="sheet-lasso" class="econ-chip ${selectMode === 'lasso' ? 'econ-on' : ''}">➰ <i>lasso</i></button>
       <button id="sheet-exit" class="econ-chip">✕ <i>close</i></button>
@@ -24810,7 +25097,7 @@ $('drawpad-battle-button')?.addEventListener('click', () => openDrawpad('battle-
 $('drawpad-back-button').addEventListener('click', closeDrawpad);
 $('back-button').addEventListener('click', leaveMatch);
 $('push-wave-button').addEventListener('click', pushWaveForTesting);
-Missions.setup();
+// Missions.setup() paused along with tracking and rewards.
 $('pause-button').addEventListener('click', toggleBattlePause);
 /* THE APP GOES TO THE BACKGROUND. iOS suspends a backgrounded app's web view outright, so a solo match pauses
    itself rather than coming back to a board that has jumped or leaked, and the clock is re-based on return
