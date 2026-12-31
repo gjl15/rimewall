@@ -2304,6 +2304,18 @@ body.coop-entry .lb-map-seat { grid-column:auto !important; }
 #sv-shop button{display:block;width:100%;margin:5px 0}
 body:not(.mode-survival) #gm-custom{display:none!important}
 </style>
+<style>
+body.mode-survival .sendup-panel.sv-upgrades {display:grid!important;align-content:start;box-sizing:border-box}
+body.mode-survival.playing .desktop-send-list {overflow-y:auto;scroll-snap-type:none;min-height:0}
+body.mode-survival .sv-upgrades .sendup-row {grid-template-columns:minmax(0,1fr) 78px 52px}
+body.mode-survival .sv-upgrades button {touch-action:manipulation}
+body.mode-survival .sv-upgrades .sendup-info span {font-size:12px}
+body.mode-survival [data-econ="mult"],body.mode-survival .send-dock-tabs {display:none!important}
+body.playing.mode-survival:not(.arena) .send-dock {overflow-y:auto}
+body.playing.mode-survival:not(.arena) .desktop-send-list {flex:1 0 auto;display:block;overflow:visible}
+body.playing.mode-survival.arena.mobile-panel-econ .send-dock {overflow-y:auto}
+body.playing.mode-survival.arena.mobile-panel-econ .desktop-send-list {flex:1 0 auto;overflow:visible}
+</style>
 </head>
 <body>
     <main class="app-shell">
@@ -2775,26 +2787,59 @@ function svBought(tower,paid){
   tower.invested=paid;
   player.svSerial++; renderTowerList();
 }
-function svEffect(k,remote=false){
-  if(!sv)return 0;
-  const own=player.svRanks[k], ally=svOther?.ranks?.[k]||0;
-  return sv[k]*(sv.team?own+ally:remote?ally:own);
+// Presets use the same upgrade shop without enabling custom wave or stockpile rules.
+const svPresetRanks={...svClean(null),bank:0};
+function svRankRules(){
+  return matchMode==='survival' && player?.svRanks ? (sv||svPresetRanks) : null;
 }
-function svBuy(k){
-  if(!sv||!battleRunning||matchOver||!svKeys.includes(k))return;
-  const cost=1+sv.price*player.svRanks[k];
+function svRankPrice(k){return 1+svRankRules().price*player.svRanks[k]}
+function svHostOnly(k){return k!=='S' && !svRankRules().team && coopGuest()}
+function svEffect(k,remote=false){
+  const rules=svRankRules();
+  if(!rules)return 0;
+  const mine=player.svRanks[k], peer=svOther?.ranks?.[k]||0;
+  const own=svHostOnly(k)?peer:mine, ally=svHostOnly(k)?mine:peer;
+  return rules[k]*(rules.team?own+ally:remote?ally:own);
+}
+function svBuy(k,max=false){
+  const rules=svRankRules();
+  if(!rules||!battleRunning||matchOver||!svKeys.includes(k)||svHostOnly(k))return;
+  const cost=svRankPrice(k);
   if(player.lumber<cost)return;
-  player.lumber-=cost; player.lumberSpent+=cost; player.svRanks[k]++;
+  // Sum the arithmetic series for this line. MAX spends only lumber in stock.
+  const total=n=>n*cost+rules.price*n*(n-1)/2;
+  let n=1, high=max?Math.floor(player.lumber/cost):1;
+  while(n<high){
+    const mid=n+Math.ceil((high-n)/2);
+    if(total(mid)<=player.lumber)n=mid;else high=mid-1;
+  }
+  player.lumber-=total(n); player.lumberSpent+=total(n); player.svRanks[k]+=n;
   renderHud();renderTowerList();
 }
+function svUpgradeRows(){
+  const rules=svRankRules();
+  if(!rules)return '<p class="sendup-intro">Survival upgrades are unavailable in the daily challenge.</p>';
+  const units={H:rules.base?'base HP':'final HP',A:'armor',V:'speed',S:'% synergy bonus'};
+  const rows=svFields.filter(([k])=>svKeys.includes(k)).map(([k,name])=>{
+    const locked=svHostOnly(k),rank=player.svRanks[k],cost=svRankPrice(k);
+    const current=svEffect(k), next=svRound(current+rules[k]);
+    const sign=k==='S'?'+':'−', disabled=locked||player.lumber<cost?'disabled':'';
+    const detail=locked?'Host controls this debuff':sign+svRound(current)+' → '+sign+next+(k==='S'?'':' ')+units[k];
+    return `<div class="sendup-row"><div class="sendup-info"><strong>${name} <small>Rank ${rank}</small></strong><span>${detail}</span></div>
+      <button type="button" class="sendup-buy" data-sv-rank="${k}" aria-label="Upgrade ${name} for ${cost} lumber" ${disabled}><b>${cost} ${LUMBER_ICON}</b><small>+1 rank</small></button>
+      <button type="button" class="sendup-buy sendup-max" data-sv-rank="${k}" data-max="1" aria-label="Buy max ${name} with lumber" ${disabled}><b>MAX</b></button></div>`;
+  }).join('');
+  return `<div class="sendup-panel sv-upgrades"><p class="sendup-intro"><b>Survival upgrades · ${player.lumber} lumber</b><br>+${rules.income} Gold Eco per rank. Debuffs start next wave. MAX uses stored lumber only.</p>${rows}</div>`;
+}
 function svBonus(ranks,held){
-  return Math.floor(held)*sv.bank+sv.income*svKeys.reduce((s,k)=>s+(ranks?.[k]||0),0);
+  const rules=svRankRules();
+  return Math.floor(held)*rules.bank+rules.income*svKeys.reduce((s,k)=>s+(ranks?.[k]||0),0);
 }
 function svGold(guest=false){
   const own=svBonus(player.svRanks,player.lumber);
   if(!mpCoop())return player.income+own;
   const other=svBonus(svOther?.ranks,svOther?.held??START_LUMBER);
-  const fraction=sv.pool==='Shared Eco'?sv.share/100:sv.pool==='Shared Bank'?1:0;
+  const fraction=sv?.pool==='Shared Eco'?sv.share/100:sv?.pool==='Shared Bank'?1:0;
   return svRound(player.income+(guest?other:own)*(1-fraction)+(other+own)*fraction/2);
 }
 function svWood(){
@@ -2863,8 +2908,8 @@ function svOpen(live){
     }
     button(box,'Shrine '+player.shrine+' → '+(player.shrine+1)+' · '+svCost()+' lumber',()=>{upgradeShrine();shop()}).disabled=player.lumber<svCost();
     for(const [k,name] of svFields.filter(f=>svKeys.includes(f[0]))){
-      const rank=player.svRanks[k], price=1+rank*sv.price;
-      button(box,name+' · '+rank+' → '+(rank+1)+' · '+price+' lumber',()=>{svBuy(k);shop()}).disabled=player.lumber<price;
+      const rank=player.svRanks[k], price=svRankPrice(k);
+      button(box,name+' · '+rank+' → '+(rank+1)+' · '+price+' lumber',()=>{svBuy(k);shop()}).disabled=svHostOnly(k)||player.lumber<price;
     }
     const note=document.createElement('small');
     note.textContent='Each upgrade rank adds '+sv.income+' Gold Eco. Changes to modifiers start next wave.';
@@ -8391,7 +8436,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     raw *= 1 + Math.min(.15, count * .03);
   }
   if ((creep.exposedUntil || 0) > simTime) raw *= 1 + (creep.exposedPct || 0);   // RESONANCE
-  if (tower && !isDot && tower.r !== undefined) { const mult=synergyDamageMult(creep,tower); raw*=sv&&mult>1?1+(mult-1)*(1+svEffect("S",!!tower.remoteSeat)/100):mult; }   // SYNERGY: setup and rally
+  if (tower && !isDot && tower.r !== undefined) { const mult=synergyDamageMult(creep,tower); raw*=mult>1&&svRankRules()?1+(mult-1)*(1+svEffect("S",!!tower.remoteSeat)/100):mult; }   // SYNERGY: setup and rally
   // shields absorb first at raw value — armor and the matrix do NOT apply to the shield layer
   if (creep.shield > 0 && !(opts && opts.bypassShield)) {
     creep.shieldHitAt = simTime;
@@ -14102,7 +14147,12 @@ const WAVE_LADDER_TOP_LOAD = (() => {
 })();
 function waveDefFor(waveNumber) {
   if(sv)return svWave(waveNumber);
-  const base = WAVES[(waveNumber - 1) % WAVES.length];
+  let base = WAVES[(waveNumber - 1) % WAVES.length];
+  if(svRankRules()){
+    const diff=survivalDifficulty();
+    base={...base,hp:Math.max(1,base.hp-svEffect('H')),svWave:waveNumber,svRamp:waveHpMult(waveNumber),
+      svRules:{hp:diff.hp*100,armor:diff.armor,speed:100},svCuts:[0,svEffect('A'),svEffect('V')]};
+  }
   const loop = Math.floor((waveNumber - 1) / WAVES.length);
   if (!loop) return base;
   const late = Math.pow(WAVE_LATE_GROWTH, waveNumber - WAVES.length);
@@ -14169,13 +14219,13 @@ function payWoodIncome(purse) {
   if(whole>0){purse.lumber+=whole;purse.woodBank=Math.max(0,purse.woodBank-whole);}
 }
 function playerTickGold() {
-  if(sv)return svGold();
+  if(svRankRules())return svGold();
   return matchMode==='survival' ? player.income : goldIncomePerCycle(player.income);
 }
 function payIncome() {
   const due = levelPayDue; levelPayDue = 0;   // wave pay rides this tick
   const paid = playerTickGold() + due;
-  if (mpCoop()) { mp.shared.cash += sv?svGold(true)+due:paid; mp.shared.ticks++; }
+  if (mpCoop()) { mp.shared.cash += svRankRules()?svGold(true)+due:paid; mp.shared.ticks++; }
   player.gold += paid;
   hudTick('gold-label');
   /* LUMBER PAYS ITSELF BACK, SLOWLY. Lumber had exactly one faucet — 500 gold —
@@ -20044,6 +20094,7 @@ let desktopSendTab = 'sends';
 let tacticalDockKey = '';
 let tacticalDockBound = false;
 function sendUpgradesMarkup() {
+  if(matchMode==='survival')return svUpgradeRows();
   const price = lumberPrice();
   return `<div class="sendup-panel"><p class="sendup-intro">Every send you make carries these${SITE_DEV_BUILD ? ', Roster units too' : ''}. Paid in lumber${LUMBER_ICON}; what you lack is bought for you at ${hudNum(price)}g each.</p>${SEND_UPGRADES.map((u) => {
     const rank = sendUpRank(player, u.id), cost = sendUpCost(u, rank), need = lumberGoldNeed(player, cost), can = player.gold >= need;
@@ -20065,7 +20116,7 @@ function desktopSendPool() {
 function renderEconStrip() {
   const box = $('econ-strip');
   if (!box || !player) return;
-  const maxed = player.shrine >= SHRINE_MAX;
+  const maxed = !sv && player.shrine >= SHRINE_MAX;
   const second = player.races[1] ? races.find((r) => r.id === player.races[1]) : null;
   const options = races.filter((race) => race.id !== player.races[0] && raceUnlocked(race.id));
   const pick = box.querySelector('#econ-license')?.value || options[0]?.id || '';
@@ -20091,7 +20142,7 @@ function renderEconStrip() {
       <button class="econ-btn" data-econ="lumberall" ${player.gold < lumberPrice() ? 'disabled' : ''} aria-label="Spend all gold on lumber"><b>${LUMBER_ICON} Buy max</b><small>${Math.floor(player.gold / lumberPrice())} lumber · ${hudNum(lumberPrice())}g each</small></button>
       <button class="econ-btn" data-econ="lumber" ${player.gold < lumberPrice() ? 'disabled' : ''} aria-label="Buy one lumber for ${hudNum(lumberPrice())} gold"><b>${LUMBER_ICON} ${player.lumber} lumber</b><small>buy 1 · ${hudNum(lumberPrice())}g</small></button>
     </div>
-    <button class="econ-btn" data-econ="shrine" ${maxed || player.lumber < 1 ? 'disabled' : ''} aria-label="${maxed ? 'Shrine is at its top level' : `Upgrade the Shrine to level ${player.shrine + 1} for one lumber`}"><b>${icon('shrine')} Shrine ${player.shrine}</b><small>${maxed ? 'top level' : `to level ${player.shrine + 1} · 1 lumber`}</small></button>
+    <button class="econ-btn" data-econ="shrine" ${maxed || player.lumber < svCost() ? 'disabled' : ''} aria-label="${maxed ? 'Shrine is at its top level' : `Upgrade the Shrine to level ${player.shrine + 1} for ${svCost()} lumber`}"><b>${icon('shrine')} Shrine ${player.shrine}</b><small>${maxed ? 'top level' : `to level ${player.shrine + 1} · ${svCost()} lumber`}</small></button>
     ${!second && !licenseAllowed()
       ? `<div class="econ-btn econ-done" aria-label="No second element this match"><b>${buildersRule() === 'rotate' ? '🎲 random' : '1 element'}</b><small>${buildersRule() === 'rotate' ? 'builders rotate' : 'this match'}</small></div>`
       : second
@@ -20142,6 +20193,11 @@ function renderTacticalDock() {
       renderTacticalDock();
     });
     list.addEventListener('click', (event) => {
+      const rank=event.target.closest('[data-sv-rank]');
+      if(rank){
+        if(!rank.disabled)svBuy(rank.dataset.svRank,rank.dataset.max==='1');
+        return;
+      }
       const up = event.target.closest('[data-send-up]');
       if (up && !up.disabled) {
         const id = up.dataset.sendUp;
@@ -20168,8 +20224,9 @@ function renderTacticalDock() {
   }
   list.classList.remove('roster-dock-list');
   if (list.querySelector('.roster-panel')) { list.innerHTML = ''; list.dataset.rosterKey = ''; }
-  const pool = desktopSendPool();
-  const key = [desktopSendTab, player.shrine, Math.floor(player.gold), player.lumber, towersVersion,
+  if(matchMode==='survival')desktopSendTab='upgrades';
+  const pool = matchMode==='survival'?[]:desktopSendPool();
+  const key = [desktopSendTab,matchMode,player.svSerial,JSON.stringify(player.svRanks),JSON.stringify(svOther?.ranks), player.shrine, Math.floor(player.gold), player.lumber, towersVersion,
     Math.round(player.income), Math.round(sendGrowth() * 100), pool.map((send) => send.id).join(','), player.races.join('+'), sendMult, buildRaceIdx, JSON.stringify(player.attune || {}), JSON.stringify(player.sendUps || {}), lumberPrice(), isRosterWars() ? player.rosterRevision : ''].join('|');
   if (key !== tacticalDockKey) {
     tacticalDockKey = key;
@@ -23366,7 +23423,7 @@ function coopReceiveSnap(msg) {
     if (seat.sid !== mp.hostSid || !Array.isArray(msg.creeps) || !coopReceiveOutcome(msg.shared)) return;
     coopFollowCreeps(msg.creeps);
   }
-  if(sv)svReceive(msg.customPlayer);
+  if(svRankRules())svReceive(msg.customPlayer);
   mp.shared.rx = msg.seq;
   if (Array.isArray(msg.towers)) mpSyncTeammateTowers(seat.key,msg.towers);
   if (coopGuest() && player.lives <= 0) endMatch('defeat',false);
@@ -23420,7 +23477,7 @@ function mpTick(dt) {
     const msg = { t:'snap', sid:mp.sid, seat:mpMySeatKey(), creeps:mine.creeps, fx };
     if (mpCoop()) {
       msg.match = mp.matchId; msg.seq = ++mp.shared.tx;
-      if(sv)msg.customPlayer=svWire();
+      if(svRankRules())msg.customPlayer=svWire();
       if (!coopGuest()) msg.shared = coopOutcome();
     }
     if (towersChanged) msg.towers = mine.towers;
