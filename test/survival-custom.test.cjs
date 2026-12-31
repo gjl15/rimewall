@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const source = require('node:fs').readFileSync(__dirname+'/index.html','utf8').split('<script>')[1].split('</script>')[0];
 new Function(source); // Parse the complete game, including templates.
 const core = source.slice(source.indexOf('/* Custom Survival.'),source.indexOf('function svOpen('));
-const functions = ['spawnCreep','upgradeShrine','payWoodIncome','playerTickGold','waveDefFor','queueWaveSpawns','coopCreeps','coopFollowCreeps','launchNextWave'].map(name=>{
+const functions = ['sendUpgradesMarkup','spawnCreep','upgradeShrine','payWoodIncome','playerTickGold','waveDefFor','queueWaveSpawns','coopCreeps','coopFollowCreeps','launchNextWave'].map(name=>{
   const start=source.indexOf('function '+name+'(');
   assert.ok(start>=0,name);
   return source.slice(start,source.indexOf('\n}',start)+2);
@@ -98,6 +98,36 @@ assert.equal(player.svSent,100);
 assert.equal(player.gold,0);
 svReceive({...msg,ask:1,sent:20});svReceive({...msg,ask:1,sent:20});
 assert.equal(player.gold,20);
+const LUMBER_ICON='L';
+coop=false;svLobby=null;svReset();wave=1;boardSizeNow='normal';
+player.lumber=11;player.lumberSpent=0;
+const wallet=player.gold;
+assert.equal(sv,null);
+assert.equal(spawn().hp,100);
+assert.equal(playerTickGold(),10);
+for(const label of ['Withering','Corrosion','Hindrance','Synergy Effect']){
+  assert.ok(sendUpgradesMarkup().includes(label));
+}
+assert.ok(!sendUpgradesMarkup().includes('data-send-up'));
+svBuy('H',true);
+assert.equal(player.svRanks.H,4);
+assert.equal(player.lumber,1);
+assert.equal(player.lumberSpent,10);
+assert.equal(svRankPrice('H'),5);
+assert.equal(spawn().hp,96);
+assert.equal(playerTickGold(),30);
+assert.ok(sendUpgradesMarkup().includes('Rank 4'));
+svBuy('H');assert.equal(player.svRanks.H,4);
+svBuy('A');assert.equal(spawn().armor,2);
+assert.equal(player.lumber,0);assert.equal(player.gold,wallet);
+svLobby={price:0,income:7,base:false,H:2};svReset();player.lumber=4;
+svBuy('H',true);assert.equal(player.svRanks.H,4);
+assert.equal(spawn().hp,117);assert.equal(playerTickGold(),38);
+assert.equal(player.lumber,0);
+pendingDaily=true;svReset();player={lumber:8};
+svBuy('H');assert.equal(player.lumber,8);
+pendingDaily=false;
+
 matchMode='classic';svReset();assert.equal(sv,null);
 assert.equal(svShop('ice',0).cost,100);
 `].join('\n'));
