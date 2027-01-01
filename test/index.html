@@ -779,6 +779,7 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .weapon-chip em { grid-column:2; grid-row:1 / span 2; font-style:normal; font:600 12px/1 'DM Mono',monospace; color:#ffd86b; align-self:center; white-space:nowrap; }
 .weapon-chip.poor { opacity:.5; }
 .weapon-note { margin:6px 0 0; font-size:10.5px; color:#8590ae; line-height:1.45; }
+.dojo-info { padding:6px 8px; background:#112439; border-left:2px solid #79e0cd; color:#e3f4ff; font:500 12px/1.45 system-ui,sans-serif; overflow-wrap:anywhere; }
 .imbue-line { color:#c9b6ff !important; }
 .imbue-line b { color:#e6dcff; }
 .shrine-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;
@@ -2775,7 +2776,7 @@ function svApply(next){
 }
 function svCost(){return sv?1+Math.max(0,player.shrine+1-sv.threshold)*sv.step:1}
 function svShop(id,tier){
-  const def=towerDef(id,tier);
+  const def=id==='ninja'&&dojo.double(player)?dojo.base(towerDef(id,tier)):towerDef(id,tier);
   if(!sv?.inflate||def.special==='bulwark')return def;
   const bought=player.svCounts?.[id+'/'+tier]||0;
   return {...def,cost:Math.round(def.cost*(10+bought)/10)};
@@ -3009,7 +3010,7 @@ const races = [
   { id:'electricity', name:'Electricity', title:'Power Plant', builder:'Spark', symbol:'ϟ', color:'#f5e93f', desc:'Fast attacks, chain lightning, and area shocks.', trait:'Fast / chain' },
   { id:'gravity', name:'Gravity', title:'Gravity Generator', builder:'Gravity Lord', symbol:'◉', color:'#dc94e4', desc:'Reality-bending towers that crush percentages of HP.', trait:'Gimmicks / AoE' },
   { id:'beam', name:'Beam', title:'Lumen Array', builder:'Lightwright', symbol:'⌖', color:'#4fe6c2', desc:'Continuous light at long reach. Tiny damage, never stops.', trait:'Sustained / reach' },
-  { id:'ninja', name:'Ninja', title:'Shadow Dojo', builder:'Shadow', symbol:'刃', color:'#eef1f8', desc:'Melee only. Enormous damage inside one or two squares, and nothing at all outside them. Every blade takes an elemental imbuing.', trait:'Melee / imbued' },
+  { id:'ninja', name:'Ninja', title:'Shadow Dojo', builder:'Shadow', symbol:'刃', color:'#eef1f8', desc:'Melee and ranged weapons. Pick Ninja twice for Heroic training, random imbuements, Bow and Jutsu.', trait:'Melee / imbued' },
   { id:'wind', name:'Wind', title:'Wind Spire', builder:'Wind Weaver', symbol:'〰', color:'#a6ecd9', desc:'Piercing gusts slow waves and grow stronger in maze corridors.', trait:'Wind tunnels / anti-air' },
   /* WATER, Abdy's thirteenth builder (sites-test d198d91, 2026-12-03), ported 2026-12-04 at Gene's
      ask: "can you add Abdy's water element". Ported as he built it: a seven-rung ladder of jets,
@@ -4317,8 +4318,8 @@ const TOWERS = {
        race is supposed to be for.
        Reach is still the identity: 1.5 covers the eight cells around the blade,
        and nothing beyond them. */
-    { name:'Fist Master', spriteName:'Shadow Initiate', spriteTier:0, weaponKind:'fist', weaponGlyph:'拳', chassis:true, cost:5, levelCost:60, maxLevel:8, dmg:12, cd:.30, range:1.5, special:'fistcombo', doubleChance:.50, desc:'The base Ninja discipline. Every hit has a 50% chance to strike twice; the second hit also triggers its imbuement.' },
-    { name:'Dagger Master', spriteName:'Dagger Adept', spriteTier:1, weaponKind:'dagger', weaponGlyph:'†', weapon:true, cost:10, levelCost:60, maxLevel:8, dmg:20, cd:.25, range:2.0, special:'dagger', armorPierce:8, desc:'Fast and precise. More reach than Fist or Shadow, and ignores 8 armor on every stab.' },
+    { name:'Fist Master', spriteName:'Shadow Initiate', spriteTier:0, weaponKind:'fist', doubleStats:{cost:10,dmg:20,desc:'Each combo rolls one, two or three punches (25%, 50%, 25%). Each punch applies the imbuement.'}, weaponGlyph:'拳', chassis:true, cost:5, levelCost:60, maxLevel:8, dmg:12, cd:.30, range:1.5, special:'fistcombo', doubleChance:.50, desc:'The base Ninja discipline. Every hit has a 50% chance to strike twice; the second hit also triggers its imbuement.' },
+    { name:'Dagger Master', spriteName:'Dagger Adept', spriteTier:1, weaponKind:'dagger', doubleStats:{dmg:30}, weaponGlyph:'†', weapon:true, cost:10, levelCost:60, maxLevel:8, dmg:20, cd:.25, range:2.0, special:'dagger', armorPierce:8, desc:'Fast and precise. More reach than Fist or Shadow, and ignores 8 armor on every stab.' },
     { name:'Sword Master', spriteName:'Sword Ronin', spriteTier:2, weaponKind:'sword', weaponGlyph:'╱', weapon:true, cost:10, levelCost:60, maxLevel:8, dmg:34, cd:.40, range:2.5, special:'swordcrit', critChance:.30, critMult:2.5, desc:'A measured blade with a 30% chance to crit for 2.5× damage.' },
     { name:'Mace Master', spriteName:'Mace Breaker', spriteTier:3, weaponKind:'mace', weaponGlyph:'●', weapon:true, cost:10, levelCost:60, maxLevel:8, dmg:70, cd:1.1, range:2.7, special:'macepulse', armorShred:3, armorShredDur:4, desc:'A slow radial shockwave. It hits everything in reach, deals more damage near the outer edge, and reduces armor by 3 for 4 seconds.' },
     /* A SPEAR IS THROWN. Gene: "ninja spear shouldnt be the same as beam, it
@@ -4330,7 +4331,9 @@ const TOWERS = {
        that pierces past its mark on impact, which is what the card always said. */
     { name:'Spear Master', spriteName:'Spear Sentinel', spriteTier:4, weaponKind:'spear', weaponGlyph:'➤', weapon:true, cost:10, levelCost:60, maxLevel:8, dmg:75, cd:.85, range:3.4, special:'spearthrow', desc:'A thrown spear: full damage to its mark, then 45% through every creep lined up behind it for two more cells.' },
     { name:'Shadow Master', spriteTier:5, weaponKind:'shadow', weaponGlyph:'✚', weapon:true, cost:10, levelCost:84, maxLevel:8, dmg:32, cd:.48, range:1.8, special:'shadowcross', crossWidth:.55, desc:'No single-target strike. It pulses only north, south, east, and west; its damage pool is distributed across the creeps caught in that cross.' },
-    { name:'Shuriken Master', spriteName:'Shadow Master', spriteTier:5, weaponKind:'shuriken', weaponGlyph:'✣', weapon:true, cost:10, levelCost:72, maxLevel:8, dmg:38, cd:.55, range:4.4, special:'shurikenbounce', bounceMult:.70, desc:'The longest Ninja reach. Hits ground or air; only an air-first hit bounces to a second flier for 70% damage.' }
+    { name:'Shuriken Master', spriteName:'Shadow Master', spriteTier:5, weaponKind:'shuriken', weaponGlyph:'✣', weapon:true, cost:10, levelCost:72, maxLevel:8, dmg:38, cd:.55, range:4.4, special:'shurikenbounce', bounceMult:.70, desc:'Hits ground or air. An air-first hit bounces to a second flier for 70% damage.' },
+    { name:'Bow Master', weaponKind:'bow', weaponGlyph:'➶', weapon:true, doubleOnly:true, cost:10, levelCost:60, maxLevel:8, dmg:54, cd:.90, range:5.5, special:'longdraw', desc:'Double Ninja. Long Draw doubles every third primary hit on the same enemy. 30% chance for three extra arrows at 35% each. Extras never change focus or trigger passives.' },
+    { name:'Jutsu Master', weaponKind:'jutsu', weaponGlyph:'◎', weapon:true, doubleOnly:true, cost:10, levelCost:60, maxLevel:8, dmg:48, cd:.80, range:3.2, special:'dojocast', desc:'Double Ninja. Every three landed attacks automatically cast the technique of this tower’s imbuement. Other weapons use the passive only.' }
   ],
   gravity:[
     { name:'Gravity Well', cost:10, dmg:9, cd:.95, range:5.5, special:'warp', desc:'A single warped slug that drags its target to a crawl.' },
@@ -4486,10 +4489,11 @@ function buildableListFor(raceId) {
   const syn = synergyListFor(raceId).filter(({ def }) => !comboLocked(def)); // contiguous synergy section, primary + specialist per partner
   const wall = base.findIndex(({ def }) => def.special === 'bulwark');
   const list=wall < 0 ? [...base, ...syn] : [...base.slice(0, wall), ...syn, ...base.slice(wall)];
-  return sv?.inflate?list.map(({tier})=>({tier,def:svShop(raceId,tier)})):list;
+  return sv?.inflate||raceId==='ninja'&&dojo.double(player)?list.map(({tier})=>({tier,def:svShop(raceId,tier)})):list;
 }
 /* A combo tower (Water Polo) needs its second element licensed by whoever is building. */
 function comboLocked(def, who) {
+  if (def?.doubleOnly) return !dojo.double(who || player);
   if (!def || !def.needs) return false;
   const p = who || (typeof player === 'object' ? player : null);
   return !(p && (p.races || []).includes(def.needs));
@@ -4502,9 +4506,12 @@ function weaponsFor(tower) {
   const list = towerListFor(tower.raceId);
   const here = list[tower.tier];
   if (!here || !(here.chassis || here.weapon)) return [];
-  return list.map((def, tier) => ({ def, tier })).filter(({ def, tier }) => def.weapon && tier !== tower.tier);
+  const trained=dojo.active(tower);
+  return list.map((def,tier)=>({def:trained?dojo.base(def):def,tier}))
+    .filter(({def,tier})=>tier!==tower.tier && (def.weapon || (trained && def.chassis)) && (!def.doubleOnly || trained));
 }
 function weaponCost(tower, tier) {
+  if (dojo.active(tower)) return tower.tier===tier ? 0 : tower.tier===0 ? 0 : Math.round(dojo.base(towerDef('ninja',tier)).cost*.25);
   const to = towerDef(tower.raceId, tier);
   const from = towerDef(tower.raceId, tower.tier);
   if ((tower.raceId === 'wind' || BUILD_ALL_WEAPONS.has(tower.raceId)) && from.chassis) return Math.max(0, to.cost - from.cost);
@@ -4830,7 +4837,7 @@ function specialBlurb(sp) {
     bulwark:`No attack at all. It exists to be hit: ${BULWARK_TOWER.hpMult}x the hit points of an ordinary tower, so the front row can soak attackers while the towers behind keep firing.`,
     beam:`A continuous ray rather than a volley: damage lands every frame, so the rate holds at any framerate.`,
     beamline:`A continuous ray that PIERCES: full damage to its mark, and ${pct(TRAIT.beamLineMult)} to every creep the ray passes through on the way there.`,
-    fistcombo:`Every hit has a 50% chance to land a second full hit. Both hits trigger the fitted imbuement.`,
+    fistcombo:`Each punch can trigger the fitted imbuement.`,
     dagger:`Ignores 8 points of armor on every fast stab.`,
     swordcrit:`30% of hits crit for 2.5× damage. Crits print in gold.`,
     sportskick:`A kick at one target, with a 30% chance to knock a ground creep one cell back toward its last checkpoint. Shares Water's 3s push cooldown. Bosses resist.`,
@@ -4925,9 +4932,514 @@ const BOLT_BLURB = {
   lumen:  `+${BOLT.lumenRange} range on the tower itself — the one imbuing that lengthens a blade.`,
   pierce: `+${Math.round(BOLT.pierceRange * 100)}% range and fire rate, plus ${Math.round(BOLT.pierceFlat * 100)}% damage that ignores armour and the class matrix — identical against every armour type. Non-lethal, and it does not stack.`
 };
+/* DOUBLE NINJA. Progress lives on the individual tower. Only a committed
+   purchase draws a discipline. Path checks, previews and renders never roll. */
+const dojo = (() => {
+  const forms = ['Base','Super','Elite','Heroic'], payouts = [0,3,9,18];
+  const skills = [
+    'Thousand Strikes · Every tenth combo guarantees triples for 2s.',
+    'Assassination · 10% below 25% HP to execute. Bosses take an armor-bypassing stab instead.',
+    'Iaijutsu · Critical hits launch a widening half-damage crescent two cells past the mark.',
+    'Armor Shatter · Stack −3 armor five times. Fracture adds 10% physical damage for 3s.',
+    'Dragon Lance · Four extra cells. Secondary hits grow from 45% to 85% in steps of 10%.',
+    'Shadow Dominion · Link up to 12 for 4s. A fallen shadow passes to a nearby enemy.',
+    'Phantom Shuriken · Four air bounces, each retaining 70% of the previous hit.',
+    'Rain of Arrows · A volley on Long Draw fires six extra arrows at nearby enemies.',
+    'Forbidden Technique · Every third Heroic cast empowers the equipped element.'
+  ];
+  // id, name, colour, passive, ordinary cast, empowered cast, effect
+  const arts = [
+    ['fire','Fire','#ff8349','Burn for 20% over 3s. Unlimited stacks.','Cinder Fox','Nine-Tailed Inferno','Three seeking flames at 60% each. Inferno fires nine.'],
+    ['ice','Ice','#98e4ff','Slow 30% for 1.5s.','Winter Mirrors','Frozen Sanctuary','Two mirror strikes at 75% and a 40% slow. Sanctuary strikes nearby enemies too.'],
+    ['toxic','Toxic','#b2f66d','Nonlethal 16% venom over 4s. Three active stacks slow 15%.','Serpent Veil','Hydra Breath','120% bite and a 2s cloud of nonlethal venom. Hydra leaves three clouds.'],
+    ['storm','Storm','#ffe580','Arc 35% to one nearby enemy.','Thunder Step','Thunder God','100%, 65% and 40% chain. Missing hops return 15%. Thunder God hits nearby charged enemies.'],
+    ['quake','Quake','#d8a070','Every fifth hit staggers ground or deals +20% to air.','Buried Palm','Earth Burial','110% impact followed by a 70% palm ahead. Burial follows three path cells.'],
+    ['crush','Crush','#c3cde3','Every fourth hit on the same mob adds 60%.','Granite Fist','Mountain Crusher','140% plus 30% vs heavy or fortified. Prime the next Crush. Crusher also compresses and fragments.'],
+    ['wind','Wind','#82f5cc','Every third hit sends a 40% gust back one path cell or hits air directly.','Crescent Gale','Eye of the Tempest','Three 45% pulses. One 10% lift or grounding roll per mob. Tempest creates three cyclones.'],
+    ['water','Water','#46d5ff','Every third hit splashes for 25% and applies Mist.','Water Dragon','Twin Water Dragons','Alternate puddles and Mist. One 65% pass and one 45% emergence per enemy. Twins travel in opposite directions.'],
+    ['wood','Wood','#87db57','Plant seeds for 3s. The third sprouts for 30%.','Briar Prison','Forest of Thorns','100% plus 20% per seed on release. Roots for 0.6s. Forest also spreads thorns and spores.'],
+    ['metal','Metal','#ffc5a2','Embed up to three splinters. Each bleeds 8% per cell for two cells.','Magnetic Needles','Iron Maiden','90% plus 25% per splinter. Two needles ricochet for 35%. Iron Maiden pulls nearby fragments inward.'],
+    ['pierce','Piercing','#ffd86b','+10% reach and speed. Nonlethal 10% armor bypass.','Needle Thread','Thousand Needles','150% through 4 armor and 50% to one behind. Empowered needles barrage the target.'],
+    ['warp','Warp','#d9a6ff','Every fifth hit slows 35% for 1s without pushing.','Folded Space','Event Horizon','150% with a 30% slow nearby. Horizon suspends first and slams the area.']
+  ].map(([id,name,color,passive,cast,secret,detail])=>({id,name,color,passive,cast,secret,detail}));
+  const byId = Object.fromEntries(arts.map(a=>[a.id,a]));
+  // Keep legacy bolt indices for older peers and for Tech. New IDs are wire-only.
+  const wire = BOLT_MODS.concat(arts.filter(a=>!BOLT_BY_ID[a.id]));
+  const physical = new Set(['ninja','stone','earth','tech','metal','wood','sports']);
+  const draws = new Map(), puddles = new Map(), pending = [];
+  let links = new WeakMap(), groups = new WeakMap();
+  function reset() { draws.clear(); puddles.clear(); pending.length=0; links=new WeakMap(); groups=new WeakMap(); }
+  function double(p) { return p?.races?.[0]==='ninja' && p.races[1]==='ninja'; }
+  function active(t) { return t?.raceId==='ninja' && Number.isInteger(t.ninjaTicks) && t.ninjaTicks>=0 && !!TOWERS.ninja[t.tier]?.weaponKind; }
+  function stage(t) { return t.ninjaTicks>=18?3:t.ninjaTicks>=9?2:t.ninjaTicks>=3?1:0; }
+  function restart(t,ticks=0) {
+    t.ninjaTicks=ticks;
+    t.ninjaState={hits:0,combo:0,seals:0,casts:0,focus:0,chain:0};
+    t._stats=null;
+  }
+  function train(t) {
+    if (!isMine(t) || !double(player) || t.raceId!=='ninja' || !TOWERS.ninja[t.tier]?.weaponKind || active(t)) return;
+    if (t.bolt && !byId[t.bolt]) {
+      // One already-paid, now excluded fitting. Remove its resale value too.
+      const refund=Math.min(t.invested,boltCost(t));
+      player.gold+=refund; t.invested-=refund; t.bolt=null;
+      log('Retired Ninja imbuement refunded · '+refund+'g');
+    }
+    if (!t.bolt) {
+      const old=draws.get(t.key);
+      t.bolt=old?.until>=simTime ? old.id : arts[Math.floor(rng()*arts.length)].id;
+      draws.set(t.key,{id:t.bolt,until:simTime+REFUND_GRACE});
+    }
+    restart(t);
+  }
+  function payout(){
+    if(!double(player))return;
+    for(const t of towers.values()) {
+      if(!isMine(t)||!active(t)||underConstruction(t)||t.ninjaTicks>=18)continue;
+      const before=stage(t); t.ninjaTicks++;
+      if(stage(t)!==before){
+        t._stats=null;
+        pushFx({kind:'num',x:t.c+.5,y:t.r,text:forms[stage(t)],color:'#ffe090',until:simTime+1});
+      }
+    }
+  }
+  function sync(t,n) {
+    if(t.raceId!=='ninja'||!TOWERS.ninja[t.tier]?.weaponKind||!byId[t.bolt]||!Number.isInteger(n)||n<1||n>19){
+      if(t.ninjaTicks!=null){delete t.ninjaTicks;delete t.ninjaState;t._stats=null;}
+      return;
+    }
+    if(!active(t)||n-1<t.ninjaTicks)restart(t,n-1);
+    if(t.ninjaTicks!==n-1){t.ninjaTicks=n-1;t._stats=null;}
+  }
+  function base(def) {
+    return def.weaponKind ? {...def,...def.doubleStats,trained:true} : def;
+  }
+  function enhance(t,s) {
+    const n=stage(t);
+    s.ninjaStage=n; s.ninjaState=t.ninjaState;
+    s.spriteName ||= s.name;
+    s.name=forms[n]+' '+s.name;
+    if(t.tier===5)s.desc+=' Shadow Legion links up to '+(6+n*2)+' enemies. Each takes 1% of the direct damage dealt to every other linked enemy.';
+    if(n===3 && [3,4,6].includes(t.tier))s.desc=skills[t.tier];
+    s.dmg=Math.round(s.dmg*(1+.13*n)*1000)/1000;
+    s.cd/=1+.05*n;
+    s.color=byId[t.bolt]?.color || s.color;
+  }
+  function counters(t) {
+    const n=stage(t),a=byId[t.bolt],st=t.ninjaState;
+    let line=n===3?'Heroic':forms[n]+' · '+t.ninjaTicks+'/'+payouts[n+1]+' payouts to '+forms[n+1];
+    if(t.tier===8)line+=' · '+st.seals+'/3 seals'+(n===3?' · '+st.casts+'/3 casts to '+a.secret:'');
+    if(t.tier===7)line+=' · '+st.focus+'/3 Long Draw';
+    if(t.tier===0 && n===3)line+=st.until>simTime?' · Thousand Strikes active':' · '+st.combo+'/10 combos';
+    return line;
+  }
+  function details(t) {
+    if(!active(t))return '';
+    const a=byId[t.bolt];
+    const spell=t.tier===8 ? '<br><b>'+a.cast+'</b> · '+a.detail : '';
+    return '<div class="dojo-info"><b data-dojo="'+t.key+'">'+counters(t)+'</b><br><strong style="color:'+a.color+'">'+a.name+'</strong> · '+a.passive+spell+'<br>Heroic · '+skills[t.tier]+'</div>';
+  }
+  const near=(m,x,y,r,half)=>m.hp>0 && m.half===half && (m.x-x)**2+(m.y-y)**2<=r*r;
+  const dist=(m,x,y)=>(m.x-x)**2+(m.y-y)**2;
+  function around(c,r,skip=c) {
+    return creeps.filter(m=>m!==skip && near(m,c.x,c.y,r,c.half)).sort((a,b)=>dist(a,c.x,c.y)-dist(b,c.x,c.y));
+  }
+  function fx(shape,a,b,color,life=.28,rad=1) {
+    pushFx({kind:'dojo',shape,x:a.x,y:a.y,x2:b.x,y2:b.y,radius:rad,life,color,until:simTime+life});
+  }
+  function number(c,text,color) { pushFx({kind:'num',x:c.x,y:c.y-.6,text,color,until:simTime+.68}); }
+  function later(t,delay,run) { pending.push({t,token:t.ninjaState,at:simTime+delay,run}); }
+  function tick() {
+    for(let i=pending.length-1;i>=0;i--){
+      const job=pending[i];if(job.at>simTime)continue;
+      pending.splice(i,1);
+      if(towers.get(job.t.key)===job.t && job.token===job.t.ninjaState)job.run();
+    }
+    for(const [k,p] of puddles)if(p.until<=simTime)puddles.delete(k);
+  }
+  // Apply a single non-recursive copy of actual health damage. A mob belongs
+  // to at most one group, even where two Shadow crosses overlap.
+  function link(t,targets,s){
+    const src={x:t.c+.5,y:t.r+.5}, n=s.ninjaStage, limit=6+2*n;
+    const live=targets.filter(m=>m.hp>0).sort((a,b)=>dist(a,src.x,src.y)-dist(b,src.x,src.y));
+    if(live.length<2)return;
+    const last=groups.get(t.ninjaState);
+    const group=last?.until>simTime?last:{members:[],angles:new Map(),extended:false};
+    const members=[...new Set([...live,...group.members.filter(m=>m.hp>0&&links.get(m)===group)])].slice(0,limit);
+    for(const m of group.members)if(links.get(m)===group&&!members.includes(m))links.delete(m);
+    group.members=members;group.hero=n===3;
+    group.until=simTime+(group.hero?4:2)+(group.extended?1:0);
+    groups.set(t.ninjaState,group);
+    for(const m of members) {
+      links.set(m,group);direction(m,t,group);
+      fx('thread',src,m,'#be97ff',.44);
+    }
+  }
+  function direction(c,t,g){
+    if(g.extended||!active(t))return;
+    const bit=1<<(Math.round(Math.atan2(t.r+.5-c.y,t.c+.5-c.x)*4/Math.PI)&7);
+    const mask=(g.angles.get(c.id)||0)|bit;
+    g.angles.set(c.id,mask);
+    const two=mask&(mask-1);
+    if(two&(two-1)){g.extended=true;g.until+=1;number(c,'+1s','#d8abff');}
+  }
+  function share(c,t,loss,direct) {
+    const g=links.get(c);
+    if(!g||g.until<=simTime)return;
+    if(direct&&loss>0){
+      direction(c,t,g);
+      for(const m of g.members.slice())if(m!==c&&m.hp>0&&links.get(m)===g){
+        applyDamage(m,loss*.01,t,true,{shadowCopy:true});
+      }
+    }
+    if(c.hp<=0){
+      links.delete(c);g.angles.delete(c.id);
+      const i=g.members.indexOf(c);
+      if(i<0)return;
+      const next=g.hero && around(c,2).find(m=>!(links.get(m)?.until>simTime));
+      if(next){g.members[i]=next;links.set(next,g);fx('thread',c,next,'#cba6ff',.4);}
+      else g.members.splice(i,1);
+    }
+  }
+  function shatter(c,s){
+    const prior=c.maceArmorShredUntil>simTime?c.maceArmorShred:0;
+    c.maceArmorShred=s.ninjaStage===3?Math.min(15,prior+3):Math.max(prior,3);
+    c.maceArmorShredUntil=simTime+4;
+    if(s.ninjaStage===3&&c.maceArmorShred===15){
+      if(!(c.fractureUntil>simTime))number(c,'FRACTURE','#ffd05e');
+      c.fractureUntil=simTime+3;
+      fx('break',c,c,'#ffd05e');
+    }
+  }
+  function slow(c,pct,duration){
+    c.slowPct=Math.max(c.slowUntil>simTime?c.slowPct:0,pct);
+    c.slowUntil=Math.max(c.slowUntil||0,simTime+duration);
+  }
+  function mist(c,t) {
+    c.waterMistUntil=Math.max(c.waterMistUntil||0,simTime+2);
+    const marks=(c.waterMistMarks ||= new Map()),key=waterSeat(t);
+    marks.set(key,Math.max(marks.get(key)||0,simTime+2));
+  }
+  function move(c,dt) {
+    const p=puddles.size && !c.air && puddles.get(idx(Math.floor(c.y),Math.floor(c.x)));
+    if(p && p!==c.dojoPool)mist(c,p.t);
+    c.dojoPool=p||null;
+    if(c.needleBits?.length){
+      c.needleBits=c.needleBits.filter(v=>{
+        const walked=Math.min(2,(c.walked||0)-v.start);
+        if(v.until<simTime || c.hp<=0)return false;
+        if(walked>v.paid)applyDamage(c,v.dmg*(walked-v.paid),v.t,true);
+        v.paid=walked;return walked<2;
+      });
+    }
+    if(c.dojoDots?.length){
+      let burn=0,venom=0,count=0;
+      for(let i=c.dojoDots.length-1;i>=0;--i){
+        const dot=c.dojoDots[i],amount=dot.rate*Math.min(dt,dot.left);
+        if(dot.toxic){venom+=amount;if(dot.stack)count++;}else burn+=amount;
+        dot.left-=dt;if(dot.left<=0)c.dojoDots.splice(i,1);
+      }
+      c.dojoVenom=count>=3?15:0;
+      if(!c.dojoDots.length)c.dojoVenom=0;
+      if(burn)applyDamage(c,burn,null,true);
+      if(venom)applyDamage(c,venom,null,true,{nonLethal:true});
+    }
+  }
+  function dot(c,dmg,toxic,stack=true){
+    const left=toxic?4:3;
+    (c.dojoDots ||= []).push({rate:dmg/left,left,toxic,stack});
+  }
+  function passive(c,t,s){
+    const state=t.ninjaState, dmg=s.dmg;
+    state.hits++;
+    switch(s.bolt){
+      case 'fire':dot(c,dmg*.2,false);break;
+      case 'toxic':dot(c,dmg*.16,true);break;
+      case 'ice':slow(c,30,1.5);break;
+      case 'storm':{
+        c.dojoCharge=simTime+3;
+        const m=around(c,2.2)[0];
+        if(m){m.dojoCharge=simTime+3;fx('arc',c,m,s.color);applyDamage(m,dmg*.35,t);}
+        break;
+      }
+      case 'quake':
+        if(state.hits%5===0){
+          if(c.air)applyDamage(c,dmg*.2,t);
+          else if(!(c.dojoStagger>simTime)&&tryHold(c,simTime+.35))c.dojoStagger=simTime+2.35;
+        }break;
+      case 'warp':if(state.hits%5===0)slow(c,35,1);break;
+      case 'crush':
+        state.chain=c.id===state.chainId?state.chain+1:1; state.chainId=c.id;
+        if(state.chain%4===0){
+          const ready=c.dojoCrack>simTime;c.dojoCrack=0;
+          applyDamage(c,dmg*(ready?1.2:.6),t,false,{waterCritHandled:true});
+        }break;
+      case 'pierce':applyDamage(c,dmg*.10,t,true,{nonLethal:true});break;
+      case 'wind':
+        if(state.hits%3===0){
+          const last=c.path?.[Math.max(0,c.pathStep-1)];
+          if(c.air)applyDamage(c,dmg*.4,t);
+          else if(last){
+            const a={x:last.c+.5,y:last.r+.5};
+            fx('arc',c,a,s.color);
+            for(const o of creeps)if(near(o,a.x,a.y,.7,c.half))applyDamage(o,dmg*.4,t);
+          }
+        }break;
+      case 'water':
+        if(state.hits%3===0){
+          for(const o of around(c,1,null)){mist(o,t);applyDamage(o,dmg*.25,t);}
+          fx('ring',c,c,s.color);
+        }break;
+      case 'wood':{
+        const list=c.dojoSeeds=(c.dojoSeeds||[]).filter(v=>v>simTime);
+        if(list.length<3){list.push(simTime+3);if(list.length===3)applyDamage(c,dmg*.3,t);}
+        break;
+      }
+      case 'metal':{
+        const bits=c.needleBits=(c.needleBits||[]).filter(v=>v.until>simTime);
+        if(bits.length<3)bits.push({until:simTime+3,start:c.walked||0,paid:0,dmg:dmg*.08,t});
+        break;
+      }
+    }
+  }
+
+  function ray(t,c) {
+    const x=t.c+.5,y=t.r+.5, len=Math.hypot(c.x-x,c.y-y)||1;
+    return {x,y,dx:(c.x-x)/len,dy:(c.y-y)/len,len};
+  }
+  function lineTargets(t,c,reach,width,min=0){
+    const {x,y,dx,dy,len}=ray(t,c);
+    const row=[];
+    for(const m of creeps){
+      if(m===c||m.hp<=0||m.half!==c.half)continue;
+      const a=(m.x-x)*dx+(m.y-y)*dy;
+      if(a<min||a>len+reach||Math.abs((m.x-x)*dy-(m.y-y)*dx)>width(a-len))continue;
+      row.push({m,a});
+    }
+    return row.sort((a,b)=>a.a-b.a).map(v=>v.m);
+  }
+  function lance(t,c,s){
+    const r=ray(t,c);
+    const targets=lineTargets(t,c,4,()=>TRAIT.beamLineR);
+    fx('lance',c,{x:c.x+r.dx*4,y:c.y+r.dy*4},'#58ffcf',.24);
+    targets.forEach((m,i)=>{
+      const part={...s,dmg:s.dmg*(45+10*Math.min(4,i))/100};
+      applyDamage(m,part.dmg,t);applyHitEffects(m,t,part);
+    });
+  }
+  function crescent(t,c,dmg){
+    const r=ray(t,c);
+    fx('crescent',c,{x:c.x+r.dx*2,y:c.y+r.dy*2},'#ffe88a',.28);
+    for(const m of lineTargets(t,c,2,a=>.38+a*.42,r.len))
+      applyDamage(m,dmg*.5,t,false,{waterCritHandled:true});
+  }
+  function bow(t,c,s){
+    const st=t.ninjaState;
+    st.focus=c.id===st.focusId?(st.focus+1)%3:1;st.focusId=c.id;
+    const drawn=st.focus===0;
+    if(rng()<.30){
+      const rain=drawn&&s.ninjaStage===3;
+      const others=rain?around(c,2):[], n=rain?6:3;
+      for(let i=0;i<n;i++){
+        const other=others.length?others[i%others.length]:c;
+        projectiles.push({tower:t,stats:s,target:other,half:c.half,style:'dojoArrow',
+          x:t.c+.5,y:t.r+.5,sx:t.c+.5,sy:t.r+.5,tx:other.x,ty:other.y,
+          t:0,dur:.21+Math.abs(i-(n-1)/2)*.045,bend:(i-(n-1)/2)*.38});
+      }
+    }
+    if(drawn)number(c,'LONG DRAW','#bdff90');
+    return drawn?2:1;
+  }
+  function fist(t,c,s) {
+    const state=t.ninjaState;
+    if(s.ninjaStage===3 && !(state.until>simTime) && ++state.combo>=10){
+      state.combo=0;state.until=simTime+2;number(c,'FLURRY','#ffb052');
+    }
+    const roll=state.until>simTime?0:rng();
+    const hits=roll<.25?3:roll<.75?2:1;
+    for(let i=1;i<hits && c.hp>0;i++){
+      applyDamage(c,s.dmg,t);applyHitEffects(c,t,s);
+    }
+    if(hits>1)fx('flurry',{x:t.c+.5,y:t.r+.5},c,'#ffb052',.18,hits);
+  }
+  // A spell is one landed Jutsu attack's result. Spells never call the basic
+  // hit pipeline, earn seals/XP, or roll weapon passives on their extra hits.
+  function dragon(t,c,s,twins){
+    const r=ray(t,c), pass=new Set(),rise=new Set(),half=c.half;
+    const length=Math.max(6,Math.ceil(r.len));
+    for(const sign of twins?[1,-1]:[1]){
+      const seen=new Set();
+      let step=0,prev=r;
+      for(let i=.5;i<=length+.01;i+=.25){
+        const row=Math.floor(r.y+i*r.dy*sign),col=Math.floor(r.x+i*r.dx*sign);
+        if(!inBounds(row,col)||halfOfRow(row)!==half)break;
+        const k=idx(row,col);
+        if(k===t.key||seen.has(k))continue;
+        seen.add(k);
+        const n=++step,a={x:col+.5,y:row+.5},from=prev;
+        prev=a;
+        later(t,n*.085,()=>{
+          fx('dragon',from,a,'#5cdaff',.18,n%2);
+          if(n%2 && waterTerrain(row,col,half)){
+            puddles.set(k,{t,until:simTime+3});
+            waterTrail.set(k,Math.max(waterTrail.get(k)||0,simTime+3));
+          }
+          if(n%2===0)fx('mist',a,a,'#8cefff',.52,2);
+          for(const m of creeps){
+            if(!near(m,a.x,a.y,2,half))continue;
+            if(dist(m,a.x,a.y)<=.72 && !pass.has(m)){
+              pass.add(m);applyDamage(m,s.dmg*.65,t);
+            }
+            if(n%2===0){
+              mist(m,t);
+              if(dist(m,a.x,a.y)<=1 && !rise.has(m)){rise.add(m);applyDamage(m,s.dmg*.45,t);}
+            }
+          }
+        });
+      }
+    }
+  }
+  function cast(t,c,s){
+    const st=t.ninjaState;
+    if(++st.seals<3)return;
+    st.seals=0;
+    const full=s.ninjaStage===3 && ++st.casts===3;
+    if(full)st.casts=0;
+    const a=byId[s.bolt],origin={x:t.c+.5,y:t.r+.5},at={x:c.x,y:c.y,half:c.half};
+    const hit=(m,v,opts)=>{if(m?.hp>0)applyDamage(m,s.dmg*v,t,false,{waterCritHandled:true,...opts});};
+    const circle=(p,r)=>around(p,r,null);
+    if(full)number(tPoint(t),a.secret,a.color);
+    switch(s.bolt){
+      case 'fire':{
+        const pack=[c,...around(c,2)];
+        for(let i=0;i<(full?9:3);i++)later(t,.05*i,()=>{
+          const m=(full&&pack[i%pack.length].hp>0?pack[i%pack.length]:pack.find(o=>o.hp>0))||circle(at,2)[0];
+          if(m){fx('flame',origin,m,a.color,.22,(i%3)-1);hit(m,.6);}
+        });
+        break;
+      }
+      case 'ice':
+        for(const m of full?circle(at,2):[c]){
+          for(const sign of [-1,1]){fx('needle',{x:m.x+sign,y:m.y-.5},m,a.color);hit(m,.75);}
+          slow(m,40,1.5);
+        }break;
+      case 'toxic':
+        hit(c,1.2);
+        for(const off of full?[-1,0,1]:[0]){
+          const center={...at,x:at.x+off},seen=new Set();
+          fx('mist',center,center,a.color,2,1.5);
+          for(let i=0;i<10;i++)later(t,i*.2,()=>{
+            if(seen.size>=4)return;
+            for(const m of circle(center,1.5)){
+              if(seen.has(m))continue;
+              seen.add(m);dot(m,s.dmg*.3,true,false);
+              if(seen.size===4)break;
+            }
+          });
+        }break;
+      case 'storm':{
+        const touched=[c];hit(c,1);
+        for(const v of [.65,.4]){
+          const prev=touched[touched.length-1],next=around(prev,2).find(o=>!touched.includes(o));
+          if(next){fx('arc',prev,next,a.color);hit(next,v);touched.push(next);}
+          else hit(touched.find(m=>m.hp>0),.15);
+        }
+        if(full)for(const m of circle(at,3))if(m.dojoCharge>simTime){
+          fx('arc',{x:m.x,y:m.y-2},m,a.color);hit(m,.65);
+        }
+        break;
+      }
+      case 'quake':{
+        hit(c,1.1);
+        for(let i=0;i<(full?3:1);i++){
+          const node=c.path?.[c.pathStep+i];
+          const p=node?{...at,x:node.c+.5,y:node.r+.5}:{...at,x:c.x+(c.dirX||0)*(i+1),y:c.y+(c.dirY||0)*(i+1)};
+          later(t,.4+.18*i,()=>{fx('break',p,p,a.color,.35,1);for(const m of circle(p,1))if(!m.air)hit(m,.7);});
+        }break;
+      }
+      case 'crush':
+        c.dojoCrack=simTime+2;
+        hit(c,(c.aClass==='heavy'||c.aClass==='fortified')?1.7:1.4);
+        fx('break',at,at,a.color,.32,full?2:1);
+        if(full){
+          stoneCompress(c,t,false,2);
+          for(const m of around(c,2)){fx('needle',c,m,a.color);hit(m,.4);}
+        }break;
+      case 'wind':{
+        const rolled=new Set();
+        for(const offset of full?[-1.35,0,1.35]:[0]){
+          const p={...at,x:at.x+offset};
+          fx('cyclone',p,p,a.color,1.5,2);
+          for(let i=0;i<3;i++)later(t,i*.5,()=>{
+            for(const m of circle(p,2)){
+              hit(m,.45);
+              if(rolled.has(m)||m.hp<=0)continue;
+              rolled.add(m);
+              if(m.boss||m.holdGate>simTime||rng()>=.10)continue;
+              if(m.air){
+                const cell=creepCell(m);
+                if(m.waterGroundReady>simTime||!waterTerrain(cell.r,cell.c,m.half)||!cellOpen(cell.r,cell.c,null,false,-1))continue;
+                groundFlyingMob(m,1.5);m.waterGroundReady=simTime+WATER.groundCooldown;m.holdGate=simTime+1.5+TRAIT.holdCD;
+              }else if(tryHold(m,simTime+.35)){m.knockKind='up';m.knockUntil=m.stunUntil;}
+            }
+          });
+        }break;
+      }
+      case 'water':dragon(t,c,s,full);break;
+      case 'wood':
+        for(const m of full?circle(at,2):[c]){
+          const n=(m.dojoSeeds||[]).filter(v=>v>simTime).length;m.dojoSeeds=[];
+          hit(m,1);
+          const held=m.hp>0&&(full||n)&&!m.air&&!(m.rootImmuneUntil>simTime)&&tryHold(m,simTime+.6);
+          if(held){m.knockKind='root';m.knockUntil=m.stunUntil;}
+          fx('break',m,m,a.color,.6,.7);
+          if(held)later(t,.6,()=>hit(m,n*.2));else if(n)hit(m,n*.2);
+          if(full)later(t,.75,()=>{
+            hit(m,.3);
+            const next=around(m,1.5)[0];if(next){fx('arc',m,next,a.color);hit(next,.15);}
+          });
+        }break;
+      case 'metal':{
+        const extract=m=>{const n=(m.needleBits||[]).filter(v=>v.until>simTime).length;m.needleBits=[];return n;};
+        const n=extract(c),pack=around(c,2);
+        hit(c,.9+.25*n);
+        for(const m of pack.slice(0,Math.min(2,n))){fx('needle',c,m,a.color);hit(m,.35);}
+        if(full)for(const m of pack){
+          const count=extract(m);if(count){fx('needle',m,c,a.color);hit(c,count*.25);}
+        }
+        break;
+      }
+      case 'pierce':{
+        const reach=ray(t,c).len;
+        const behind=lineTargets(t,c,2,()=>.45,reach)[0];
+        const count=full?5:1;
+        for(let i=0;i<count;i++){
+          fx('needle',{x:origin.x,y:origin.y+(i-(count-1)/2)*.42},c,a.color);
+          hit(c,full?.6:1.5,{extraPierce:4});
+        }
+        if(behind){fx('needle',c,behind,a.color);hit(behind,.5);}
+        break;
+      }
+      case 'warp':
+        fx('ring',at,at,a.color,.55,full?1.6:1);
+        for(const m of circle(at,full?1.6:1)){
+          slow(m,30,1);
+          if(full&&tryHold(m,simTime+.45)){m.knockKind='up';m.knockUntil=m.stunUntil;}
+        }
+        if(full)later(t,.45,()=>{for(const m of circle(at,1.6))hit(m,1.5);});else hit(c,1.5);
+        break;
+    }
+  }
+  function tPoint(t){return {x:t.c+.5,y:t.r+.5};}
+  return {double,train,restart,active,stage,base,enhance,details,counters,forms,skills,arts,byId,wire,
+    sync,payout,reset,tick,link,share,shatter,physical,move,passive,lance,crescent,bow,fist,cast,fx,number};
+})();
+
+
 /* Tech's whole line, and every ninja blade (it is the
    last entry of every race's list). */
 function boltEligible(tower) {
+  if (dojo.active(tower)) return false;
   if (!tower) return false;   // owner-agnostic: the rival fits bolts too
   /* Ninja blades take an imbuing at every rung — that IS the race. Bolts were
      already a per-tower elemental fitting with a working picker in all three
@@ -4948,7 +5460,7 @@ function boltEligible(tower) {
    are what you buy when you are out of CELLS rather than out of gold — which is
    the whole late game — so they have to undercut a level upgrade, not a tower. */
 function boltCost(tower) { const d = towerDef(tower.raceId, tower.tier); return Math.max(10, Math.round((d.boltBase || d.cost) * .4)); }
-function boltOf(tower) { return tower && tower.bolt ? BOLT_BY_ID[tower.bolt] : null; }
+function boltOf(tower) { return dojo.active(tower) ? dojo.byId[tower.bolt] : tower && tower.bolt ? BOLT_BY_ID[tower.bolt] : null; }
 /* A RACE CAN SET WHAT A LEVEL IS WORTH, the way it already sets how many levels
    it gets and what they cost. +15% is right for a ladder race, where levels are
    a top-up on a rung you paid real money for. It is wrong for Ninja, whose rungs
@@ -5103,7 +5615,7 @@ function towerLiveStats(tower) {
 // the cached stats object itself: read it, never change it or hand it to a projectile
 function towerStatsRO(tower) { const stats=towerLiveStats(tower); return tower.raceId==='water'||tower.raceId==='wood'||tower.pollenUntil>simTime?stats:tower._stats; }
 function towerLiveStatsCompute(tower) {
-  const def = towerDef(tower.raceId, tower.tier);
+  const def = dojo.active(tower) ? dojo.base(towerDef(tower.raceId,tower.tier)) : towerDef(tower.raceId, tower.tier);
   const level = Math.min(MAX_LEVEL, tower.level || 0);
   const stats = { ...def, dmg:Math.round(def.dmg * (1 + levelDmgStep(tower.raceId) * level + RANK_DMG * towerRank(tower)) * raceLevelMult(tower.raceId, level) * bannerBonus(tower) * attuneMult(tower) * 1000) / 1000, range:def.range + .5 * level, cd:1 / (1 / def.cd + .1 * level) };
   if (tower.bolt) {
@@ -5113,6 +5625,7 @@ function towerLiveStatsCompute(tower) {
     // the one imbuing that changes the blade rather than what it leaves behind
     if (tower.bolt === 'lumen') stats.range += BOLT.lumenRange;
   }
+  if (dojo.active(tower)) dojo.enhance(tower,stats);
   const formation = tower.raceId === 'crystal' ? crystalFormation(tower) : null;
   if (formation && formation.members.length > 1) {
     if (formation.bonus === 'damage') stats.dmg = Math.round(stats.dmg * 1.15 * 1000) / 1000;
@@ -5286,7 +5799,7 @@ function towerLevelCost(tower) {
 }
 function towerTierUp(tower) {
   const list = towerListFor(tower.raceId);
-  if (tower.tier >= list.length - 1) return null;
+  if (dojo.active(tower) || tower.tier >= list.length - 1) return null;
   const next = towerDef(tower.raceId, tower.tier + 1);
   /* A WEAPON IS FITTED, NOT CLIMBED. On a rack line the next index is a
      different gun rather than a bigger one, so walking the tier button up it
@@ -5344,7 +5857,7 @@ function undoSell() {
   if (!sellUndoLive()) return false;
   const { list, refund, name } = lastSold;
   player.gold -= refund;
-  list.forEach((t) => towers.set(t.key, { ...t }));
+  list.forEach((t) => {const restored={...t}; dojo.train(restored); towers.set(t.key,restored);});
   towersVersion += 1; refreshRouteDebug();
   lastSold = null;
   const n = list.length;
@@ -6163,7 +6676,8 @@ function reactionInPlay(rx) { return [rx.trigger, ...rx.primer].every(elementInP
    wire order. liveRaceId / liveTowerAt turn a retired element (and its rungs) into the one it merged into. */
 const PLAY_RACES = races.filter((r) => !r.retired);
 function liveRaceId(id) { const r = races.find((x) => x.id === id); return r && r.retired ? r.mergedInto : id; }
-function liveTowerAt(raceIdx, tier) {
+function liveTowerAt(raceIdx, tier, training) {
+  if(races[raceIdx]?.id==="ninja" && tier===7 && !training)tier=TOWERS.ninja.length;
   const r = races[raceIdx] || races[0];
   if (!r.retired) return { raceId:r.id, tier:tier || 0 };
   return { raceId:r.mergedInto, tier:tier >= 100 ? 0 : ((r.tierMap || [])[tier || 0] ?? 0) };   // its synergy towers are gone: the base rung
@@ -7574,6 +8088,7 @@ function rng() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 function resetMatchState() {
+  dojo.reset();
   cancelMapGesture();
   trio.reset();
   waterReset();
@@ -8048,6 +8563,7 @@ function updateCreep(creep, dt) {
   const now = simTime;
   if (creep.hp <= 0) return;
   trio.sand(creep, dt); trio.grow(creep, dt); if (creep.hp <= 0) return;
+  dojo.move(creep,dt); if(creep.hp<=0)return;
   waterRestoreFlight(creep);
   if (creep.waterLanding && creep.waterLanding.until <= now) waterLand(creep);
   // stacking damage-over-time (poison stacks + fire ignite) — bypasses armor, still hits shield
@@ -8252,11 +8768,11 @@ function moveAlong(creep, node, dt) {
   if (creep.windSlows) {
     for (const slow of creep.windSlows) if (slow.until > simTime) windPct = Math.max(windPct,slow.pct);
   }
-  let speed = creep.spd * (1 + ((creep.auraHasteUntil || 0) > simTime ? creep.auraHaste : 0)) * (1 - Math.min(92, Math.max(frostPct, otherPct, windPct, waterMoveSlow(creep))) / 100 * (1 - (creep.slowResistance || 0)));
+  let speed = creep.spd * (1 + ((creep.auraHasteUntil || 0) > simTime ? creep.auraHaste : 0)) * (1 - Math.min(92, Math.max(frostPct, otherPct, windPct, creep.dojoVenom||0, waterMoveSlow(creep))) / 100 * (1 - (creep.slowResistance || 0)));
   // VINEWEAVER: a linked pack walks at its slowest member's pace
   const v = creep._vine;
   if (v?.until > simTime) for (const m of v.list) if (m.hp > 0 && m._vine === v && m !== creep) {
-    const slow = Math.max(m.frostUntil > simTime ? m.frostPct || 0 : 0, m.slowUntil > simTime ? m.slowPct || 0 : 0, waterMoveSlow(m), ...(m.windSlows || []).filter((a) => a.until > simTime).map((a) => a.pct));
+    const slow = Math.max(m.frostUntil > simTime ? m.frostPct || 0 : 0, m.slowUntil > simTime ? m.slowPct || 0 : 0, m.dojoVenom||0, waterMoveSlow(m), ...(m.windSlows || []).filter((a) => a.until > simTime).map((a) => a.pct));
     speed = Math.min(speed, m.spd * (1 - Math.min(92, slow) / 100 * (1 - (m.slowResistance || 0))));
   }
   const tx = node.c + .5, ty = node.r + .5;
@@ -8418,11 +8934,12 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
   if (creep.hp <= 0 || !Number.isFinite(amount)) return;
   let raw = amount;
   if (!isDot) {   // EARTH/WOOD/METAL: gilding (+3% a stack from every tower), pollen (+10% Wood), fatigue (+3% a stack Metal), silver (20% to double)
+    if(creep.fractureUntil>simTime && dojo.physical.has(tower?.raceId))raw*=1.10;
     if (creep.gild) raw *= 1 + creep.gild * .03;
     if (tower?.raceId === 'wood' && creep.pollinated > simTime) raw *= 1.1;
     if (tower?.raceId === 'metal') { raw *= 1 + (creep.fatigue || 0) * .03; if (creep.silverUntil > simTime && rng() < .2) raw *= 2; }
   }
-  if (tower?.raceId === 'light') raw *= twilightMult(creep, tower);   // TWILIGHT: dawn, dusk and Gloam
+  if (!opts?.shadowCopy && tower?.raceId === 'light') raw *= twilightMult(creep, tower);   // TWILIGHT: dawn, dusk and Gloam
   if(tower && tower.raceId!=='water' && !isDot && !opts?.waterCritHandled && raw>0 && waterMistActive(creep,tower) && rng()<WATER.otherCrit){
     raw*=2;
     if(raw>=6)pushFx({kind:'num',x:creep.x,y:creep.y-.65,text:'CRIT',color:'#ffd86b',until:simTime+.55});
@@ -8435,12 +8952,12 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     const count = Object.values(weapons).filter(t => simTime - t < 2.5).length;
     raw *= 1 + Math.min(.15, count * .03);
   }
-  if ((creep.exposedUntil || 0) > simTime) raw *= 1 + (creep.exposedPct || 0);   // RESONANCE
+  if (!opts?.shadowCopy && (creep.exposedUntil || 0) > simTime) raw *= 1 + (creep.exposedPct || 0);   // RESONANCE
   if (tower && !isDot && tower.r !== undefined) { const mult=synergyDamageMult(creep,tower); raw*=mult>1&&svRankRules()?1+(mult-1)*(1+svEffect("S",!!tower.remoteSeat)/100):mult; }   // SYNERGY: setup and rally
   // shields absorb first at raw value — armor and the matrix do NOT apply to the shield layer
   if (creep.shield > 0 && !(opts && opts.bypassShield)) {
     creep.shieldHitAt = simTime;
-    const sMult = tower && tower.raceId === 'crystal' ? TRAIT.crystalShieldMult : 1;
+    const sMult = !opts?.shadowCopy && tower && tower.raceId === 'crystal' ? TRAIT.crystalShieldMult : 1;
     const sdmg = raw * sMult;
     trackRosterShieldDamage(creep, Math.min(creep.shield, sdmg));
     if (sdmg < creep.shield) { creep.shield -= sdmg; creep.hitAt = simTime; return; }
@@ -8464,7 +8981,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     if (creep.air && stats.airBonus) dmg *= stats.airBonus;
     if (!chaos) {
       // gravity warps through some plate — see gravArmorPierce
-      const pierce = (stats.armorPierce || 0) + (painter && painter.painterMode !== 'focus' ? 6 : 0) + (tower.raceId === 'gravity' ? TRAIT.gravArmorPierce : 0);
+      const pierce = (opts?.extraPierce || 0) + (stats.armorPierce || 0) + (painter && painter.painterMode !== 'focus' ? 6 : 0) + (tower.raceId === 'gravity' ? TRAIT.gravArmorPierce : 0);
       const bulwarkShred = (creep.bulwarkArmorShredUntil || 0) > simTime ? (creep.bulwarkArmorShredPct || 0) : 0;
       const maceShred = (creep.maceArmorShredUntil || 0) > simTime ? (creep.maceArmorShred || 0) : 0;
       const effectiveArmor = Math.max(0, (creep.armor + ((creep.auraArmorUntil || 0) > simTime ? creep.auraArmor : 0)) * (tower.raceId === 'metal' ? 1 - (creep.fatigue || 0) * .05 : 1) * (1 - bulwarkShred) - (creep.armorShred || 0) - maceShred - pierce);
@@ -8488,6 +9005,7 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
   // never steals a bounty or a kill credit from the tower that earned it.
   if (opts && opts.nonLethal) dmg = Math.min(dmg, Math.max(0, creep.hp - 1));
   if (coopGuest()) dmg = Math.min(dmg, Math.max(0, creep.hp - .01));   // predicted hits cannot pay a second bounty
+  const hpLoss = Math.max(0,Math.min(creep.hp,dmg));
   creep.hp -= dmg;
   if (!isDot) creep.hitAt = simTime;
   /* §6: a damage numeral is set in the serif at max(9, cell*.62), rises 14px
@@ -8571,7 +9089,8 @@ function applyDamage(creep, amount, tower, isDot = false, opts) {
     }
     if (creep.splitCount) splitRosterCreep(creep);
   }
-  if (creep._root || creep._vine || creep.catalyst) trio.afterDamage(creep, tower, dmg, isDot);   // root breaks, vine shares, catalytic echoes
+  if (!isDot || creep.hp<=0) dojo.share(creep,tower,hpLoss,!isDot && !!tower && !opts?.noLink);
+  if (!opts?.shadowCopy && (creep._root || creep._vine || creep.catalyst)) trio.afterDamage(creep, tower, dmg, isDot);   // root breaks, vine shares, catalytic echoes
 }
 /* One frost application: the ramp, the freeze, and the frostbite proc.
    Every Ice tower and the frost nova splash route through here, so the ramp is
@@ -12050,6 +12569,10 @@ function applyHitEffects(creep, tower, stats) {
    Poison's venom pool stacks without limit and can kill. A bolt buys the
    flavour, not the race. */
 function applyBoltEffects(creep, tower, stats) {
+  if (stats.ninjaState) {
+    if(tower.ninjaState===stats.ninjaState)dojo.passive(creep,tower,stats);
+    return;
+  }
   const bolt = stats.bolt;
   if (!bolt) return;
   if (bolt === 'ice') {
@@ -12435,6 +12958,11 @@ function poloSoak(creep) {
 function resolveProjectileHit(projectile) {
   const { tower, stats } = projectile;
   const target = projectile.target;
+  if (stats?.ninjaState && (tower.ninjaState!==stats.ninjaState || towers.get(tower.key)!==tower))return;
+  if (projectile.style==='dojoArrow') {
+    if(target?.hp>0)applyDamage(target,stats.dmg*.35,tower,false,{waterCritHandled:true});
+    return;
+  }
   if (stats && stats.syn) return resolveSynergyShot(projectile);
   if (tower?.raceId === 'wind') return resolveWindShot(projectile);
   if (tower?.raceId === 'water') return resolveWaterShot(projectile);
@@ -12510,7 +13038,9 @@ function resolveProjectileHit(projectile) {
        resolved once on impact instead of every frame, because this is one throw
        and not a channel. t is allowed past 1 so the line extends BEHIND the
        mark — creeps in front of it were never the thing the card promised. */
-    if (stats.special === 'spearthrow') {
+    if (stats.special === 'longdraw') dmg*=dojo.bow(tower,target,stats);
+    if (stats.special === 'spearthrow' && stats.ninjaStage===3) dojo.lance(tower,target,stats);
+    else if (stats.special === 'spearthrow') {
       projectile.struck = [target];
       const tx = projectile.sx, ty = projectile.sy;
       const dx = impactX - tx, dy = impactY - ty;
@@ -12570,7 +13100,14 @@ function resolveProjectileHit(projectile) {
       target.hp = Math.min(target.hp, TRAIT.petrifyHp);
       pushFx({ kind:'num', x:target.x, y:target.y - .6, text:`${TRAIT.petrifyHp}!`, until:simTime + .9, color:'#a9b3c6' });
     }
-    applyDamage(target, dmg, tower,false,{waterCritHandled:isStone||stats.special==='swordcrit'||stats.special==='golfcrit'});
+    const execute=stats.special==='dagger' && stats.ninjaStage===3 && target.hp<target.maxHp*.25 && rng()<.10;
+    if(execute){
+      const lethal=!target.boss;
+      applyDamage(target,lethal?target.hp+(target.shield||0):dmg,tower,true);
+      dojo.fx('slash',target,target,'#ff5576',.25);
+      if(lethal && target.hp<=0){tower.cooldown=0;dojo.number(target,'EXECUTE','#ff8b9c');}
+    } else applyDamage(target,dmg,tower,false,{waterCritHandled:isStone||stats.special==='swordcrit'||stats.special==='golfcrit'});
+    if(crit && stats.ninjaStage===3 && stats.special==='swordcrit')dojo.crescent(tower,target,dmg);
     if (collapse) {
       for (const o of creeps) if (o !== target && o.hp > 0 && o.half === target.half && Math.hypot(o.x - target.x, o.y - target.y) <= 1) applyDamage(o, dmg * STONE_CMP.collapseSplash, tower);
       pushFx({ kind:'num', x:target.x, y:target.y - 1.1, text:'COLLAPSE', until:simTime + 1, color:'#d9e1f0', big:true, rx:true });
@@ -12580,6 +13117,7 @@ function resolveProjectileHit(projectile) {
     if (tower && tower.raceId === 'gravity' && target.hp > 0 && rng() < TRAIT.gravSlowChance * tierPot(tower)) gravityImpulse(target, tower, stats);
     if (crit) pushFx({ kind:'num', x:target.x, y:target.y - .6, text:`${Math.round(dmg)}!`, until:simTime + .9, color:'#ffc93d', big:true });
     applyHitEffects(target, tower, stats);
+    if(stats.special==='dojocast' && stats.ninjaState)dojo.cast(tower,target,stats);
     // BOWLING: three or more down at once is a strike, and every one of them is stunned
     if (stats.strike && (projectile.struck || []).length >= SPORTS.strikeMin) {
       projectile.struck.forEach((o) => { if (o.hp > 0 && !o.air) tryHold(o, simTime + SPORTS.strikeStun); });
@@ -12612,7 +13150,8 @@ function resolveProjectileHit(projectile) {
     if (tower && tower.raceId === 'sports' && stats.special === 'meteor' && projectile.half === PLAYER_HALF) SFX.play('dunk');
     /* Fist Master really lands two HITS, not one hit with a damage multiplier:
        the second strike runs the complete on-hit path, including imbuements. */
-    if (stats.special === 'fistcombo' && target.hp > 0 && rng() < (stats.doubleChance || .5)) {
+    if (stats.special==='fistcombo' && stats.ninjaState)dojo.fist(tower,target,stats);
+    else if (stats.special === 'fistcombo' && target.hp > 0 && rng() < (stats.doubleChance || .5)) {
       applyDamage(target, stats.dmg, tower);
       applyHitEffects(target, tower, stats);
       pushFx({ kind:'num', x:target.x, y:target.y - .5, text:'×2', until:simTime + .6, color:'#f3f5ff' });
@@ -12689,13 +13228,15 @@ function resolveProjectileHit(projectile) {
     }
   }
   /* Either type can be the primary target; chaining is exclusively air to air. */
-  if (stats.special === 'shurikenbounce' && target && target.air && !projectile.bounced) {
-    const near = creeps.filter((other) => other !== target && other.hp > 0 && other.air && other.half === projectile.half
+  if (stats.special === 'shurikenbounce' && target && target.air && (projectile.hops||0)<(stats.ninjaStage===3?4:1)) {
+    const visited=projectile.visited||new Set();
+    visited.add(target.id);
+    const near = creeps.filter((other) => !visited.has(other.id) && other !== target && other.hp > 0 && other.air && other.half === projectile.half
       && Math.hypot(other.x - impactX, other.y - impactY) <= Math.min(3.5, stats.range))
       .sort((a, b) => Math.hypot(a.x - impactX, a.y - impactY) - Math.hypot(b.x - impactX, b.y - impactY))[0];
     if (near) {
-      const bounceStats = { ...stats, dmg:Math.round(stats.dmg * (stats.bounceMult || .7)) };
-      projectiles.push({ tower, stats:bounceStats, target:near, half:projectile.half, style:'shurikenbounce', bounced:true,
+      const bounceStats = { ...stats, dmg:stats.ninjaStage===3?stats.dmg*.70:Math.round(stats.dmg * (stats.bounceMult || .7)) };
+      projectiles.push({ tower, stats:bounceStats, target:near, half:projectile.half, style:'shurikenbounce', bounced:true, visited,hops:(projectile.hops||0)+1,
         x:impactX, y:impactY, sx:impactX, sy:impactY, tx:near.x, ty:near.y, t:0, dur:.15 });
     }
   }
@@ -12888,6 +13429,7 @@ function fireNinjaPulse(tower, stats) {
     const pool = stats.dmg * Math.min(2.5, 1 + Math.max(0, eligible.length - 1) * .45);
     const each = pool / eligible.length;
     eligible.forEach((creep) => { applyDamage(creep, each, tower); if (creep.hp > 0) applyHitEffects(creep, tower, stats); });
+    if(stats.ninjaState)dojo.link(tower,eligible,stats);
     pushFx({ kind:'shadowcross', x:cx, y:cy, radius:stats.range, color:stats.color, until:simTime + .45 });
     return true;
   }
@@ -13292,6 +13834,7 @@ function updateTower(tower, dt) {
 }
 function updateProjectile(projectile, dt) {
   projectile.t += dt;
+  if(projectile.stats?.ninjaState && (projectile.tower.ninjaState!==projectile.stats.ninjaState || towers.get(projectile.tower.key)!==projectile.tower))return false;
   if (projectile.style === 'macepulse') {
     const {tower,stats}=projectile;
     const radius=stats.range*Math.min(1,projectile.t/projectile.dur);
@@ -13308,8 +13851,7 @@ function updateProjectile(projectile, dt) {
         continue;
       }
       applyDamage(creep,stats.dmg*(.55+.65*fraction),tower);
-      creep.maceArmorShred=Math.max(creep.maceArmorShred||0,stats.armorShred||3);
-      creep.maceArmorShredUntil=simTime+(stats.armorShredDur||4);
+      dojo.shatter(creep,stats);
       if(creep.hp>0) applyHitEffects(creep,tower,stats);
     }
     return projectile.t<projectile.dur;
@@ -13318,6 +13860,11 @@ function updateProjectile(projectile, dt) {
   const k = Math.min(1, projectile.t / projectile.dur);
   projectile.x = projectile.sx + (projectile.tx - projectile.sx) * k;
   projectile.y = projectile.sy + (projectile.ty - projectile.sy) * k;
+  if(projectile.bend){
+    const dx=projectile.tx-projectile.sx,dy=projectile.ty-projectile.sy;
+    const scale=Math.sin(k*Math.PI)*projectile.bend/(Math.hypot(dx,dy)||1);
+    projectile.x-=dy*scale;projectile.y+=dx*scale;
+  }
   if (k >= 1) { resolveProjectileHit(projectile); return false; }
   return true;
 }
@@ -13878,7 +14425,7 @@ function aiVisibleDefenders(half) {
     mpSeatsInPlay(team).forEach((seat,i)=>{
       if(seat.kind!=='human' || mpSeatKey(team,seat.index)===mpMySeatKey())return;
       for(const row of mp.seatSnaps?.[mpSeatKey(team,seat.index)]?.towers || []){
-        const live=liveTowerAt(row[2],row[3]),raceId=live.raceId,def=towerDef(raceId,live.tier),level=Math.min(3,row[5] || 0);
+        const live=liveTowerAt(row[2],row[3],row[23]),raceId=live.raceId,def=towerDef(raceId,live.tier),level=Math.min(3,row[5] || 0);
         visible.push({raceId,stats:{...def,dmg:def.dmg*(1+.1*level),cd:1/(1/def.cd+.1*level)}});
       }
     });
@@ -14223,6 +14770,7 @@ function playerTickGold() {
   return matchMode==='survival' ? player.income : goldIncomePerCycle(player.income);
 }
 function payIncome() {
+  dojo.payout();
   const due = levelPayDue; levelPayDue = 0;   // wave pay rides this tick
   const paid = playerTickGold() + due;
   if (mpCoop()) { mp.shared.cash += svRankRules()?svGold(true)+due:paid; mp.shared.ticks++; }
@@ -14868,6 +15416,7 @@ function simulate(dt) {
   }
   buildCreepGrid();   // for the shove between walkers (positions as of the start of the tick)
   applyRosterAuras(dt);
+  dojo.tick();
   trio.tick(dt);   // networks, nutrients, fragments, fissures, quicksand, Quake fronts and delayed pulses
   creeps.forEach((creep) => updateCreep(creep, dt));
   for (let i = creeps.length - 1; i >= 0; i -= 1) if (creeps[i].hp <= 0) creeps.splice(i, 1);
@@ -16077,35 +16626,7 @@ function spriteIdForCreep(creep) {
   return SPRITE_CREEP_ALIAS[n] || own;
 }
 function drawNinjaWeaponMark(ctx, stats) {
-  const kind = stats.weaponKind;
-  if (!kind) return;
-  ctx.save();
-  ctx.translate(5.7, -6.2);
-  ctx.fillStyle = 'rgba(7,10,20,.86)'; ctx.strokeStyle = '#f4f6ff'; ctx.lineWidth = 1.15;
-  ctx.beginPath(); ctx.arc(0, 0, 3.8, 0, Math.PI * 2); ctx.fill();
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (kind === 'fist') {
-    ctx.fillStyle = '#f4f6ff';
-    [-1.8, -.6, .6, 1.8].forEach((x) => { ctx.beginPath(); ctx.arc(x, -1.2, .55, 0, Math.PI * 2); ctx.fill(); });
-    ctx.fillRect(-1.8, -.4, 3.6, 2.2);
-  } else if (kind === 'dagger' || kind === 'sword') {
-    ctx.rotate(-.72); ctx.beginPath(); ctx.moveTo(kind === 'sword' ? -3 : -2.4, 0); ctx.lineTo(kind === 'sword' ? 2.6 : 2, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(1.4, -1); ctx.lineTo(3.2, 0); ctx.lineTo(1.4, 1); ctx.closePath(); ctx.fillStyle = '#f4f6ff'; ctx.fill();
-    if (kind === 'sword') { ctx.beginPath(); ctx.moveTo(-1.3, -1.5); ctx.lineTo(-1.3, 1.5); ctx.stroke(); }
-  } else if (kind === 'mace') {
-    ctx.beginPath(); ctx.moveTo(-2.5, 2.3); ctx.lineTo(1.1, -1.1); ctx.stroke();
-    ctx.fillStyle = '#f4f6ff'; ctx.beginPath(); ctx.arc(1.8, -1.8, 1.35, 0, Math.PI * 2); ctx.fill();
-  } else if (kind === 'spear') {
-    ctx.rotate(-.72); ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(2, 0); ctx.stroke();
-    ctx.fillStyle = '#f4f6ff'; ctx.beginPath(); ctx.moveTo(3.3, 0); ctx.lineTo(1.3, -1.2); ctx.lineTo(1.3, 1.2); ctx.closePath(); ctx.fill();
-  } else if (kind === 'shadow') {
-    ctx.globalAlpha = .9; [-1, 0, 1].forEach((d) => { ctx.beginPath(); ctx.moveTo(-3, d); ctx.lineTo(3, d); ctx.moveTo(d, -3); ctx.lineTo(d, 3); ctx.stroke(); });
-  } else if (kind === 'shuriken') {
-    ctx.rotate(simTime * 2); ctx.fillStyle = '#f4f6ff'; ctx.beginPath();
-    for (let i = 0; i < 8; i += 1) { const a = i * Math.PI / 4, r = i % 2 ? 1 : 3.2; const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-    ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
+  ctx.save();ctx.translate(5.7,-6.2);drawNinjaWeaponStructure(ctx,stats,true);ctx.restore();
 }
 /* Returns false when there is nothing to draw, so every call site can fall back
    in one line. Draws centred on (x, y) at `size` px. */
@@ -16283,15 +16804,28 @@ const WIND_ATTACK_TINT = {
 const WIND_TUNNEL_FX_DURATION = .55;
 
 
-function drawNinjaWeaponStructure(ctx, stats) {
+function drawNinjaWeaponStructure(ctx, stats, badge=false) {
   const kind = stats.weaponKind;
   if (!kind) return;
   ctx.save();
-  ctx.translate(0, -1.2); ctx.scale(2.1, 2.1);
+  if(!badge){ctx.translate(0, -1.2); ctx.scale(2.1, 2.1);}
   ctx.fillStyle = 'rgba(7,10,20,.86)'; ctx.strokeStyle = '#f4f6ff'; ctx.lineWidth = 1.15;
   ctx.beginPath(); ctx.arc(0, 0, 3.8, 0, Math.PI * 2); ctx.fill();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (kind === 'fist') {
+  if (kind === 'bow') {
+    ctx.rotate(-.72);ctx.lineWidth=.55;
+    ctx.beginPath();ctx.moveTo(-1.4,-2.9);ctx.quadraticCurveTo(3.3,0,-1.4,2.9);
+    ctx.lineTo(-2.4,0);ctx.closePath();ctx.stroke();
+    ctx.strokeStyle='#bbff93';ctx.beginPath();ctx.moveTo(-2.7,0);ctx.lineTo(2.9,0);
+    ctx.moveTo(1.9,-.7);ctx.lineTo(2.9,0);ctx.lineTo(1.9,.7);ctx.stroke();
+  } else if(kind==='jutsu') {
+    ctx.lineWidth=.55;ctx.strokeStyle=stats.color;
+    ctx.beginPath();ctx.arc(0,0,2.9,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<3;i++){
+      ctx.rotate(2*Math.PI/3);ctx.fillStyle=i<(stats.ninjaState?.seals||0)?'#fff':stats.color;
+      ctx.beginPath();ctx.arc(0,-1.52,.87,0,Math.PI*2);ctx.fill();
+    }
+  } else if (kind === 'fist') {
     ctx.fillStyle = '#f4f6ff';
     [-1.8, -.6, .6, 1.8].forEach((x) => { ctx.beginPath(); ctx.arc(x, -1.2, .55, 0, Math.PI * 2); ctx.fill(); });
     ctx.fillRect(-1.8, -.4, 3.6, 2.2);
@@ -16559,6 +17093,14 @@ function drawTower(ctx, tower) {
     ctx.globalAlpha = 1; ctx.fillStyle = '#ff5f6e';
     ctx.font = '700 9px "DM Mono", monospace'; ctx.textAlign = 'center';
     ctx.fillText('⚠', 0, -half - 3);
+    ctx.restore();
+  }
+  if(stats.ninjaStage){
+    ctx.save();ctx.fillStyle=['','#92ebcf','#c1bbff','#ffd56f'][stats.ninjaStage];
+    for(let i=0;i<stats.ninjaStage;i++){
+      ctx.save();ctx.translate(-half+3.5,-half+3.5+i*4.5);ctx.rotate(Math.PI/4);
+      ctx.fillRect(-1.55,-1.55,3.1,3.1);ctx.restore();
+    }
     ctx.restore();
   }
   // bolt mod: a coloured pip in the top-right corner, so a fitted tower reads at a glance
@@ -16921,7 +17463,7 @@ function drawCreep(ctx, creep) {
   ctx.restore();
   const barY = (creep.spriteDrawn ? size * .95 - size * 3.4 * .97 : -size) - 6;   // where drawCreepReadPass puts the health bar, over the head
   // status pips: DoT (green), frost (cyan ring), regen (mint +), stasis/stun (gold ✦)
-  if ((creep.dots && creep.dots.length) || creep.venom > 0) { ctx.fillStyle = '#a7e36e'; ctx.beginPath(); ctx.arc(size, -size, 2.4, 0, Math.PI * 2); ctx.fill(); }
+  if ((creep.dots && creep.dots.length) || creep.dojoDots?.length || creep.venom > 0) { ctx.fillStyle = '#a7e36e'; ctx.beginPath(); ctx.arc(size, -size, 2.4, 0, Math.PI * 2); ctx.fill(); }
   // STONE COMPRESSION: a grey band closes up around the creep from below; white when the next heavy hit collapses it
   { const cv = stoneCmpNow(creep); if (cv > 4) { const full = cv >= STONE_CMP.collapseAt; ctx.strokeStyle = full ? '#ffffff' : '#bcc6da'; ctx.lineWidth = full ? 2.2 : 1.5; ctx.beginPath(); ctx.arc(0, 0, size + 2.5, Math.PI * .5 - Math.PI * cv / 100, Math.PI * .5 + Math.PI * cv / 100); ctx.stroke(); } }
   // live venom rate, so you can watch the pool build as more poison towers reach it
@@ -17761,6 +18303,9 @@ function drawProjectile(ctx, p) {
   const k = Math.min(1, p.t / p.dur);
   const race = p.tower ? p.tower.raceId : null;
   const reduced = rmReduced();
+  if (race==='ninja' && (p.stats.special==='longdraw'||p.stats.special==='dojocast')){
+    drawDojoShot(ctx,p,x,y,k,color,reduced);ctx.restore();return;
+  }
   if (race === 'wind' && (p.stats.special === 'windrazor' || p.stats.special === 'windvortex' || p.stats.special === 'windtempest')) {
     drawWindAttack(ctx, p, x, y, k, WIND_ATTACK_TINT[p.stats.special] || color, reduced);
     ctx.restore(); return;
@@ -17982,10 +18527,101 @@ function drawEffects(ctx) {
   }
   for (const e of effects) if (e.kind !== 'trio' && !FX_UNDER.has(e.kind) && !crowded.has(e)) drawEffect(ctx, e);
 }
+// Ninja effects share the board's effect budget, colour conventions and bank clipping.
+function drawDojoShot(ctx,p,x,y,k,color,reduced) {
+  const angle=Math.atan2(p.ty-p.sy,p.tx-p.sx);
+  ctx.translate(x,y);ctx.rotate(angle);
+  const extra=p.style==='dojoArrow', seal=p.stats.special==='dojocast';
+  ctx.strokeStyle=extra?'#b3ff78':color;ctx.lineWidth=1.6;ctx.lineCap='round';
+  if(seal){
+    ctx.rotate(reduced?0:k*4.2);
+    ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#fff';
+    for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);ctx.fillRect(1.1,-.9,2.6,1.8);}
+    return;
+  }
+  ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(3,0);
+  ctx.moveTo(-8,-2);ctx.lineTo(-5,0);ctx.lineTo(-8,2);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(0,-2.5);ctx.lineTo(1,0);ctx.lineTo(0,2.5);ctx.fill();
+}
+function drawDojoEffect(ctx,e,remain) {
+  const top=quakeBankTop(e.y);
+  if(top===null||remain<=0)return;
+  ctx.beginPath();ctx.rect(0,top*CELL,BOARD_W,HALF_ROWS*CELL);ctx.clip();
+  const reduced=rmReduced(),life=Math.min(1,remain/e.life),p=reduced?.64:1-life;
+  const r=e.radius, tau=2*Math.PI, d=Math.hypot(e.x2-e.x,e.y2-e.y);
+  ctx.scale(CELL,CELL);ctx.translate(e.x,e.y);
+  ctx.rotate(Math.atan2(e.y2-e.y,e.x2-e.x));
+  ctx.strokeStyle=ctx.fillStyle=e.color;ctx.lineCap='round';ctx.lineWidth=.065;
+  ctx.globalAlpha=Math.min(.88,life*2);
+  const line=(x,y,u,v)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();};
+  const oval=(x,y,a,b,fill=false)=>{
+    ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,tau);if(fill)ctx.fill();else ctx.stroke();
+  };
+  switch(e.shape) {
+    case 'thread':
+      ctx.lineWidth=.045;ctx.globalAlpha*=.65;line(0,0,d,0);oval(d*p,0,.075,.075,true);break;
+    case 'arc':
+      ctx.beginPath();ctx.moveTo(0,0);
+      for(let i=1;i<6;i++)ctx.lineTo(d*i/6,(i%2?1:-1)*.14*Math.sin(p*3+i));
+      ctx.lineTo(d,0);ctx.stroke();break;
+    case 'flurry':
+      for(let i=0;i<r;i++){
+        const x=d*Math.min(1,p*1.8-i*.14+.14),y=.19*(i-(r-1)/2);
+        line(x-.44,y*1.4,x,y);oval(x,y,.12,.08,true);
+      }break;
+    case 'slash':
+      ctx.rotate(-.9);ctx.lineWidth=.12;line(-.65,0,.2+p*.65,0);
+      ctx.strokeStyle='#fff';ctx.lineWidth=.035;line(-.42,-.07,.64,-.07);break;
+    case 'break':
+      ctx.lineWidth=.035;
+      for(let i=0;i<8;i++){
+        ctx.rotate(tau/8);
+        const x=r*(.16+p*.77);
+        line(x*.5,0,x,-.09);ctx.fillRect(x,-.11,.13,.08);
+      }break;
+    case 'ring':oval(0,0,r*p,r*p);break;
+    case 'mist':
+      ctx.globalAlpha*=.13;
+      for(let i=0;i<6;i++){
+        ctx.rotate(tau/6);oval(r*(.31+p*.25),0,r*.45,r*.37,true);
+      }break;
+    case 'cyclone':
+      ctx.lineWidth=.045;ctx.globalAlpha*=.75;
+      for(let i=0;i<6;i++){
+        const a=p*13+i,rx=r*(.16+i*.069);
+        ctx.beginPath();ctx.ellipse(.09*Math.sin(a),.53-i*.22,rx,rx*.21,-.2,a,a+4.55);ctx.stroke();
+      }break;
+    case 'crescent':
+      ctx.translate(d*p,0);
+      ctx.beginPath();ctx.arc(-.55,0,.75+p*.48,-1.15,1.15);
+      ctx.quadraticCurveTo(.28+p*.75,0,-.55+(.75+p*.48)*Math.cos(1.15),-(.75+p*.48)*Math.sin(1.15));
+      ctx.fill();break;
+    case 'dragon':
+      for(let i=4;i>=0;i--){
+        const q=Math.max(0,p-i*.12);
+        const h=(r?1:-1)*Math.sin(q*Math.PI)*.25;
+        oval(q*d,h,.11+.018*(4-i),.09+.016*(4-i),true);
+      }
+      ctx.fillStyle='#fff';oval(d*p+.05,(r?1:-1)*Math.sin(p*Math.PI)*.25-.04,.042,.035,true);break;
+    case 'needle':case 'lance':case 'flame':{
+      const x=p*d,y=e.shape==='flame'?r*Math.sin(Math.PI*p)*.5:0;
+      const size=e.shape==='lance'?1:.57;
+      ctx.translate(x,y);ctx.scale(size,size);
+      if(e.shape==='flame'){oval(0,0,.31,.18,true);ctx.fillStyle='#fff0b3';oval(0,0,.14,.09,true);}
+      for(const sign of [-1,1])line(-Math.min(1.6,x),.14*sign,0,0);
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(.24,0);ctx.lineTo(-.22,-.16);ctx.lineTo(-.12,0);ctx.lineTo(-.22,.16);ctx.fill();
+      break;
+    }
+  }
+}
+
+
 function drawEffect(ctx, effect, painted) {
   if(effect.startAt>simTime)return;
   const remain = Math.max(0, effect.until - simTime);
   ctx.save();
+  if(effect.kind==='dojo'){drawDojoEffect(ctx,effect,remain);ctx.restore();return;}
   if(effect.shape==='front'||effect.shape==='quakeImpact'){
     const top=quakeBankTop(effect.y);
     if(top===null){ctx.restore();return}
@@ -18824,6 +19460,10 @@ function railTool(id) {
   else if (id === 'records') { openCommandSheet('log'); railTab = null; }
   else if (id === 'lumber') buyLumber();
   else if (id === 'shrine') upgradeShrine();
+  else if (id === 'license' && player.races[0]==='ninja') {
+    railClose();setMobileTacticalPanel('econ',true);flashEconStrip();
+    $('econ-license')?.focus();
+  }
   else if (id === 'license') licenseSecondElement();
   else if (id === 'swaprace') { buildRaceIdx = (buildRaceIdx + 1) % player.races.length; selectedTowerTier = 0; renderTowerList(); log(`Building ${races.find((r) => r.id === currentBuildRaceId())?.name}.`); }
   else if (id === 'pause') toggleBattlePause();
@@ -18889,7 +19529,7 @@ function railBody(tab) {
        and no way to find out that you could. */
     + (player.races.length < 2 && licenseAllowed()
         ? card('data-rail-tool="license"', '#c9b6ff', '⚗ 2nd element', licenseCost() ? `${player.lumber}/${licenseCost()} lumber — adds a second tower line` : 'free this match — adds a second tower line', licenseCost() ? licenseCost() + LUMBER_ICON : 'FREE', false, player.lumber < licenseCost())
-        : player.races.length < 2 ? ''
+        : player.races.length < 2 || dojo.double(player) ? ''
         : card('data-rail-tool="swaprace"', '#c9b6ff', `⚗ ${races.find((r) => r.id === currentBuildRaceId())?.name || ''}`, `tap to switch build line (${player.races.length} licensed)`, '', false, false))
     + ((sv||player.shrine < SHRINE_MAX) ? card('data-rail-tool="shrine"', '#d9b8ff', `⛩ Shrine L${player.shrine}`, matchMode==='survival' ? '+'+(sv?.prod??.125)+' lumber / '+currentIncomePeriod()+'s' : 'unlocks bigger sends', svCost() + LUMBER_ICON + '', false, player.lumber < svCost()) : '')
     + card('data-rail-tool="pause"', '#a5afd0', battlePaused ? '▶ Resume' : '⏸ Pause', '', '', battlePaused, false)
@@ -19157,7 +19797,7 @@ function renderBuilderTabs() {
       <span>${first.symbol} ${first.name}</span><small>BUILDER 1</small>
     </button>
     <button class="${secondReady && buildRaceIdx === 1 ? 'active' : ''} ${secondReady ? '' : 'builder-locked'}" ${secondReady ? 'data-builder-index="1"' : 'data-builder-license="1"'} style="--tab-race:${second?.color || '#c9b6ff'}">
-      <span>${secondReady ? `${second.symbol} ${second.name}` : `${icon('lock')} LOCKED`}</span><small>${secondReady ? 'BUILDER 2' : '2 LUMBER'}</small>
+      <span>${secondReady ? `${second.symbol} ${second.name}` : `${icon('lock')} LOCKED`}</span><small>${dojo.double(player)?'HEROIC':secondReady ? 'BUILDER 2' : '2 LUMBER'}</small>
     </button>
 `;
   tabs.querySelectorAll('[data-builder-index]').forEach((button) => button.addEventListener('click', () => {
@@ -19169,7 +19809,7 @@ function renderBuilderTabs() {
     log(`${race?.name || 'Builder'} tower line selected.`);
   }));
   tabs.querySelector('[data-builder-license]')?.addEventListener('click', () => {
-    if (touchUI() && document.body.classList.contains('arena')) { setMobileTacticalPanel('sends', true); flashEconStrip(); return; }
+    if (touchUI() && document.body.classList.contains('arena')) { setMobileTacticalPanel('econ', true); flashEconStrip(); return; }
     const license = $('license-button');
     license?.scrollIntoView({ block:'nearest', behavior:rmReduced() ? 'auto' : 'smooth' });
     showToast(`<b>Second builder slot</b><span>License another element below for 2 lumber.</span>`);
@@ -19178,7 +19818,7 @@ function renderBuilderTabs() {
   if (tag) tag.textContent = `BUILDER ${buildRaceIdx + 1}`;
   document.documentElement.style.setProperty('--race', active.color);
   if ($('battle-icon')) $('battle-icon').textContent = active.symbol;
-  if ($('battle-race')) $('battle-race').textContent = active.name;
+  if ($('battle-race')) $('battle-race').textContent = dojo.double(player)?'Double Ninja':active.name;
   if ($('battle-builder')) $('battle-builder').textContent = active.builder;
 }
 /* The strip is rebuilt only when the line changes and otherwise just restyled, so a tick never
@@ -19187,7 +19827,7 @@ let towerStripKey = '';
 function renderTowerStrip() {
   const el = $('tower-strip');
   if (!el || !player || !document.body.classList.contains('arena')) return;
-  const raceId = currentBuildRaceId(), list = buildableListFor(raceId), two = (player.races || []).length > 1;
+  const raceId = currentBuildRaceId(), list = buildableListFor(raceId), two = (player.races || []).length > 1 && !dojo.double(player);
   const key = [player.svSerial,raceId, list.map(({ tier }) => tier).join(), two ? player.races.join() : '', GEN_TOWERS.ready, SPRITE_SHEETS.tower.ready, !!profile.classicArt].join('|');
   if (key !== towerStripKey) {
     towerStripKey = key;
@@ -19276,7 +19916,7 @@ const BUILD_ABILITY = {
   armorshred:'strips armour', paralyze:'finisher under 35%', chain:'chains to nearby', overcharge:'every 4th hit 2×',
   thunder:'area shock · may stun', skyhunter:'+60% vs air', discharge:'2.5× after a lull', beam:'nonstop ray',
   beamline:'ray pierces a line', fistcombo:'50% double hit', dagger:'ignores 8 armour', swordcrit:'30% crit for 2.5×',
-  macepulse:'radial pulse · shreds', spearthrow:'pierces a line', shadowcross:'hits a + cross', shurikenbounce:'hits air · bounces',
+  longdraw:'Long Draw', dojocast:'Three seals', macepulse:'radial pulse · shreds', spearthrow:'pierces a line', shadowcross:'hits a + cross', shurikenbounce:'hits air · bounces',
   warp:'heavy slow', gravslam:'pulls and slams', warppulse:'area warp pulse', repulse:'shoves them back', liftoff:'hurls into the air',
   blackhole:'slow · slam · lift · shove', windneedle:'pierces · tunnels', windgale:'15% shove back', windrazor:'pierces · 15% crit',
   windvortex:'ring slows 10–25%', windtempest:'+80% vs air · stuns air', windtornado:'charged lane funnel',
@@ -19297,6 +19937,7 @@ function buildCardAbility(def, raceId) {
   if (def.special === 'slow') return raceId === 'crystal' ? 'chills · splashes' : 'frost slow → freeze';
   if (raceId === 'light' && def.phase) return def.phase === 'both' ? 'dawn or dusk · Gloam' : `${def.phase === 'dawn' ? 'Dawn · +40% over' : 'Dusk · +40% under'} ½ health${def.special === 'basic' ? '' : ' · ' + (BUILD_ABILITY[def.special] || towerSpecialLabel(def))}`;
   if (def.special === 'basic') return 'single shot';
+  if(def.trained && def.special==='fistcombo')return '1 to 3 strikes';
   return BUILD_ABILITY[def.special] || towerSpecialLabel(def);
 }
 let towerInfoSuppressClick = false;
@@ -19306,7 +19947,7 @@ function towerInfoHtml(def, raceId) {
   const dps = effectiveDps(def, raceId);
   const rows = wall ? stat('Role', 'blocks and soaks') : stat('Damage', def.dmg) + stat('Attack speed', attackSpeedText(def)) + stat('Damage per second', Math.round(dps))
     + stat('Range', `${def.range.toFixed(1)} cells`) + stat('Targets', def.groundOnly ? (def.raceId==='water'?`ground; ${waterAirText()}`:'ground only') : def.airOnly ? 'air only' : 'ground and air');
-  const imbue = boltEligible({ raceId, tier:def.tier }) ? `<p class="ti-note">✧ Takes an imbuing for ${boltCost({ raceId, tier:def.tier })}g after it is placed${raceId === 'ninja' ? ', which is where a blade\'s damage comes from' : ''}.</p>` : '';
+  const imbue = raceId==='ninja' && def.weaponKind && dojo.double(player) ? '<p class="ti-note">One random imbuement included. '+dojo.skills[def.tier]+'</p>' : boltEligible({ raceId, tier:def.tier }) ? `<p class="ti-note">✧ Takes an imbuing for ${boltCost({ raceId, tier:def.tier })}g after it is placed${raceId === 'ninja' ? ', which is where a blade\'s damage comes from' : ''}.</p>` : '';
   const dpsHow = wall ? '' : dpsNote(def);
   return `<div class="ti-head">${buildEmblemHtml(def)}<div><h2 id="ti-title">${escapeHTML(def.name)}</h2><span class="ti-cost">${def.cost} gold${def.lumber ? ` + ${def.lumber} lumber` : ''}</span></div>
       <button type="button" class="ti-close" data-ti-close aria-label="Close tower stats">×</button></div>
@@ -19330,6 +19971,8 @@ function showTowerInfo(raceId, tier) {
 }
 /* 'watergeyser' and 'smallsplash' are ids, not words: the card names the ability in plain text */
 function towerSpecialLabel(def) {
+  if(def.special==='longdraw')return 'Long Draw';
+  if(def.special==='dojocast')return 'Three seals';
   const id = String(def.special || '');
   const bare = id.replace(/^(water|wind)(?=[a-z])/, '');
   const named = (typeof SPECIAL_NAME !== 'undefined' && SPECIAL_NAME[id]) || ({ smallsplash:'small splash', frostnova:'frost nova', machinegun:'machine gun', armorshred:'armour shred', warppulse:'warp pulse', gravslam:'grav slam', blackhole:'black hole', skyhunter:'sky hunter', deepfreeze:'deep freeze', beamline:'beam line', targetpainter:'target painter', spearthrow:'spear throw', shurikenbounce:'shuriken bounce', shadowcross:'shadow cross', macepulse:'mace pulse', swordcrit:'sword crit', fistcombo:'fist combo' })[id] || bare;
@@ -19387,13 +20030,14 @@ function renderBuildExtras() {
   const box = $('build-extras');
   if (!box || !player) return;
   let html = '';
-  if (player.races.length > 1) {
+  if (dojo.double(player)) html += '<p class="dojo-info">Double Ninja · Super 3 · Elite 9 · Heroic 18 payouts</p>';
+  else if (player.races.length > 1) {
     html += `<div class="race-chips">${player.races.map((id, i) => {
       const race = races.find((item) => item.id === id);
       return `<button class="race-chip ${i === buildRaceIdx ? 'active' : ''}" data-chip="${i}" style="--race:${race.color}">${race.symbol} ${race.name}</button>`;
     }).join('')}</div>`;
   } else {
-    const options = races.filter((race) => race.id !== player.races[0] && raceUnlocked(race.id)).map((race) => `<option value="${race.id}">${race.name}</option>`).join('');
+    const options = races.filter((race) => (race.id !== player.races[0] || race.id==='ninja') && raceUnlocked(race.id)).map((race) => `<option value="${race.id}">${race.id===player.races[0]?'Double Ninja':race.name}</option>`).join('');
     if (licenseAllowed()) html += `<div class="license-row"><select id="license-select" aria-label="Second element">${options}</select><button id="license-button" class="ghost-button" ${player.lumber < licenseCost() ? 'disabled' : ''}>License 2nd element • ${licenseCost() ? licenseCost() + LUMBER_ICON : 'free'}</button></div>`;
   }
   html += `<button id="buy-lumber" class="ghost-button lumber-button" ${player.gold < lumberPrice() ? 'disabled' : ''}>Buy 1 lumber — ${hudNum(lumberPrice())}g (you have ${player.lumber}${LUMBER_ICON})</button>`;
@@ -19502,8 +20146,16 @@ function licenseSecondElement(id) {
   if (player.lumber < cost) { log(`A second element costs ${cost} lumber (${hudNum(lumberPrice())}g each). You have ${player.lumber}.`); return false; }
   const pick = id || races.filter((r) => !player.races.includes(r.id) && raceUnlocked(r.id))[0]?.id;
   if (!pick) { log('No other element is unlocked yet.'); return false; }
+  if(!raceUnlocked(pick) || (pick===player.races[0] && pick!=='ninja'))return false;
   player.lumber -= cost; player.lumberSpent += cost; if (player.lumberSpent >= 3) award('lumberjack');
   player.races.push(pick);
+  if(dojo.double(player)){
+    towers.forEach(dojo.train);
+    buildRaceIdx=0; selectedTowerTier=0;
+    showToast('<b>Double Ninja</b><span>Bow and Jutsu unlocked · Super at 3 payouts</span>');
+    log('Double Ninja · Automatic imbuements. Super at 3, Elite at 9, Heroic at 18 payouts. A weapon change restarts training.');
+    renderTowerList();renderTowerDetails();renderHud();renderCommandBar();return true;
+  }
   buildRaceIdx = 1; selectedTowerTier = 0;
   log(`${races.find((race) => race.id === pick).name} licensed — switch build lines with the element tabs above the tower list.`);
   showToast(`<b>${races.find((race) => race.id === pick).name} licensed</b><span>switch with the element tabs above your towers</span>`);
@@ -19540,12 +20192,13 @@ function towerAction(kind) {
       const cost = weaponCost(t, tier);
       if (player.gold < cost) break;
       player.gold -= cost; spent += cost; t.invested = (t.invested || 0) + cost;
+      if (dojo.active(t)) dojo.restart(t);
       t.tier = tier; if (matchMode==='survival') Missions.built(t); t.cooldown = 0; t.paintedId = null; if (towerDef(t.raceId,tier).special === 'targetpainter') { t.priority = 'first'; t.priorityLocked = false; } done += 1;
     }
     if (!done) { log(`Not enough gold — fitting the ${towerDef(fits[0].raceId, tier).name} costs ${weaponCost(fits[0], tier)}g.`); return; }
     towersVersion += 1;
     SFX.play('build');
-    const def = towerDef(fits[0].raceId, tier);
+    const def = dojo.active(fits[0]) ? dojo.base(towerDef(fits[0].raceId,tier)) : towerDef(fits[0].raceId, tier);
     log(`${def.name} fitted to ${done} tower${done > 1 ? 's' : ''} for ${spent}g. ${def.desc}`);
     renderHud(); renderTowerDetails(); renderTowerList(); renderCommandBar();
     return;
@@ -19741,13 +20394,13 @@ const WEAPON_TRAIT = {
   spearthrow:'pierces behind', multishot:'3 targets', ion:'anti-healthy',
   snipe:'hits the leader', pierce:'ignores 4 armour', basic:'',
   fistcombo:'50% double hit', dagger:'ignores 8 armour', swordcrit:'30% · 2.5× crit',
-  macepulse:'edge pulse + shred', shadowcross:'orthogonal split', shurikenbounce:'2 air targets', bola:'every 3rd roots',
+  longdraw:'3rd hit doubles', dojocast:'3 seals per cast', macepulse:'edge pulse + shred', shadowcross:'orthogonal split', shurikenbounce:'2 air targets', bola:'every 3rd roots',
 };
 function weaponTrait(def) {
   const bits = [];
   if (def.groundOnly) bits.push(def.raceId==='water'?waterAirText(true):'NO AIR');
   if (def.airOnly) bits.push('AIR ONLY');
-  const t = WEAPON_TRAIT[def.special];
+  const t = def.trained && def.special==='fistcombo'?'1 to 3 strikes':WEAPON_TRAIT[def.special];
   if (t) bits.push(t);
   if (def.vs && def.vs.fortified > 1.2) bits.push('cracks plate');
   return bits.length ? ' · ' + bits.join(' · ') : '';
@@ -19760,7 +20413,7 @@ function weaponPanelHtml(group) {
   const options = weaponsFor(lead);
   const many = fits.length > 1;
   const total = (tier) => fits.reduce((sum, t) => sum + weaponCost(t, tier), 0);
-  return `<div class="weapon-rack">
+  return dojo.details(lead)+`<div class="weapon-rack">
     <span class="panel-heading">${lead.raceId === 'wind' ? 'WIND UPGRADES' : 'WEAPON'}${many ? ` • ${fits.length} TOWERS` : ''}${here.weapon ? ` • now ${here.name}` : ''}</span>
     <div class="weapon-row">${options.map(({ def, tier }) => {
       const cost = total(tier);
@@ -19779,7 +20432,7 @@ function weaponPanelHtml(group) {
         <b>${def.name}</b><i>${def.range.toFixed(1)} reach · ${(1 / def.cd).toFixed(1)}/s · ${effectiveDps(def).toFixed(0)} dps${weaponTrait(def)}</i><em>${cost}g</em>
         <u>${def.desc || specialBlurbs[def.special] || ''}</u></button>`;
     }).join('')}</div>
-    <p class="weapon-note">${here.weapon
+    <p class="weapon-note">${dojo.active(lead) ? 'Changing weapons resets training and seals. Keep rank, hits and imbuement.' : here.weapon
       ? `Fitted with the ${here.name}. Swapping charges the difference.`
       : lead.raceId === 'wind' ? 'Choose a Wind Needle upgrade.' : 'A chassis. Fit it with the weapon the wave in front of you is asking for.'}</p>
   </div>`;
@@ -19869,7 +20522,7 @@ function renderTowerDetails() {
     const raceId = currentBuildRaceId();
     const race = races.find((item) => item.id === raceId) || selectedRace;
     const def = svShop(raceId, selectedTowerTier);
-    const sig = `preview|${raceId}|${selectedTowerTier}|${player.gold}|${player.lumber}`;
+    const sig = `preview|${player.races.join('+')}|${raceId}|${selectedTowerTier}|${player.gold}|${player.lumber}`;
     panel.classList.remove('hidden');
     if (panel._sig === sig && panel._built) return;
     panel._sig = sig; panel._built = true;
@@ -19882,13 +20535,20 @@ function renderTowerDetails() {
       <div class="td-stats"><span>DMG <b>${def.dmg}</b></span><span>RANGE <b>${def.range.toFixed(1)}</b></span><span>SPEED <b>${attackSpeedText(def)}</b></span><span>DPS <b>${effectiveDps(def, raceId).toFixed(0)}</b></span></div>
       <p class="td-desc profile-line">${attackProfileText(raceId, def)}${def.groundOnly ? ' · cannot target air' : ''}</p>
       <div class="td-ability" style="--ability:${race.color}"><b>${ability}</b>${def.desc || ''}${specialBlurbs[def.special] ? ` ${specialBlurbs[def.special]}` : ''}</div>
-      ${boltEligible({ raceId, tier:selectedTowerTier }) ? `<p class="td-desc td-hint">✧ Accepts an elemental imbuing for ${boltCost({ raceId, tier:selectedTowerTier })}g after placement.</p>` : ''}`;
+      ${def.weaponKind && dojo.double(player) ? '<p class="td-desc td-hint">One random imbuement included. Heroic · '+dojo.skills[selectedTowerTier]+'</p>' : boltEligible({ raceId, tier:selectedTowerTier }) ? `<p class="td-desc td-hint">✧ Accepts an elemental imbuing for ${boltCost({ raceId, tier:selectedTowerTier })}g after placement.</p>` : ''}`;
     return;
   }
   const group = selectionTowers().filter((t) => t.owner === tower.owner);
   const many = group.length > 1;
   const stats = towerLiveStats(tower);
   const isYours = isMine(tower);
+  // Refresh counters in place. Replacing the weapon buttons mid-tap loses clicks.
+  if (dojo.active(tower)) {
+    const counters=dojo.counters(tower);
+    for(const el of document.querySelectorAll('[data-dojo="'+tower.key+'"]')){
+      if(el.textContent!==counters)el.textContent=counters;
+    }
+  }
   panel.classList.remove('hidden');
   const upgradable = group.filter((t) => canLevel(t));
   const levelCostAll = rankBatchCost(upgradable);
@@ -19932,7 +20592,7 @@ function renderTowerDetails() {
        upgrade all, it doesn't reflect when you click the towers"). Attunement changes the numbers
        without touching anything above, so the panel kept the old ones: the live stats ride the
        signature now, so anything that changes what the tower does redraws it. */
-    attuneLevel(towerPurse(tower), tower.raceId), Math.round(stats.dmg), stats.range.toFixed(1), (stats.cd || 0).toFixed(2), towerTotalRank(tower)].join('|');
+    stats.ninjaStage,attuneLevel(towerPurse(tower), tower.raceId), Math.round(stats.dmg), stats.range.toFixed(1), (stats.cd || 0).toFixed(2), towerTotalRank(tower)].join('|');
   if (panel._sig === sig && panel._built) {
     // still optional-chained: a rival's tower renders the readout with no actions
     const setBtn = (id, off, text) => { const b = $(id); if (!b) return; b.disabled = !!off; if (text != null && b.textContent !== text) b.textContent = text; };
@@ -19970,7 +20630,7 @@ function renderTowerDetails() {
       <button id="td-sell" class="ghost-button td-sell-danger ${sellArmed ? 'td-sell-armed' : ''}">${sellLabel}</button>
       ${alike > 1 ? `<button id="td-selectall" class="ghost-button td-wide">${icon('selectAll')} Select all ${alike}${many ? ` · ${group.length} selected` : ''}</button>` : ''}
     </div>` : ''}
-    <p class="td-desc">${many ? 'Double-tap selected every like tower.' : `${stats.desc} ${specialBlurbs[stats.special] || ''}`}${!many && dpsNote(stats) ? `<br><i>DPS: ${dpsNote(stats)}</i>` : ''}</p>
+    <p class="td-desc">${many ? 'Double-tap selected every like tower.' : `${stats.desc} ${stats.trained?'':(specialBlurbs[stats.special] || '')}`}${!many && dpsNote(stats) ? `<br><i>DPS: ${dpsNote(stats)}</i>` : ''}</p>
     ${/* WHAT THE NEXT RUNG WOULD BE, in words rather than two numbers. The tier
           button said "-> Snowball Launcher 40g" and the panel showed the CURRENT
           tower's rules, so the one thing you needed in order to decide — what
@@ -20118,14 +20778,14 @@ function renderEconStrip() {
   if (!box || !player) return;
   const maxed = !sv && player.shrine >= SHRINE_MAX;
   const second = player.races[1] ? races.find((r) => r.id === player.races[1]) : null;
-  const options = races.filter((race) => race.id !== player.races[0] && raceUnlocked(race.id));
+  const options = races.filter((race) => (race.id !== player.races[0] || race.id==='ninja') && raceUnlocked(race.id));
   const pick = box.querySelector('#econ-license')?.value || options[0]?.id || '';
   /* ONE ROW PER ELEMENT (Gene, 2026-11-28: "fix the menu where you can max all towers of beam or max
      all towers of the other element, not just the first one you have"). Attune used to act on
      whichever element the build panel happened to show; each element you hold has its own row now:
      attune once, attune as far as the gold goes, and level every tower of it (gold levels only:
      lumber ranks stay a choice made tower by tower, so this never spends the Shrine's lumber). */
-  const elRows = player.races.map((rid) => {
+  const elRows = [...new Set(player.races)].map((rid) => {
     const r = races.find((x) => x.id === rid); if (!r) return '';
     const lv = attuneLevel(player, rid), cost = attuneCost(player, rid), lvl = levelAllCost(rid);
     return `<div class="econ-el">
@@ -20146,8 +20806,8 @@ function renderEconStrip() {
     ${!second && !licenseAllowed()
       ? `<div class="econ-btn econ-done" aria-label="No second element this match"><b>${buildersRule() === 'rotate' ? '🎲 random' : '1 element'}</b><small>${buildersRule() === 'rotate' ? 'builders rotate' : 'this match'}</small></div>`
       : second
-      ? `<div class="econ-btn econ-done" aria-label="Second element licensed"><b style="color:${second.color}">${second.symbol} ${second.name}</b><small>2nd element</small></div>`
-      : `<div class="econ-license"><select id="econ-license" aria-label="Second element to license">${options.map((race) => `<option value="${race.id}" ${race.id === pick ? 'selected' : ''}>${race.symbol} ${race.name}</option>`).join('')}</select><button class="econ-btn" data-econ="license" ${player.lumber < licenseCost() ? 'disabled' : ''} aria-label="License the second element${licenseCost() ? ' for two lumber' : ', free this match'}"><b>${icon('flask')} 2nd element</b><small>${licenseCost() ? licenseCost() + ' lumber' : 'free'}</small></button></div>`}`;
+      ? `<div class="econ-btn econ-done" aria-label="Second element licensed"><b style="color:${second.color}">${second.symbol} ${dojo.double(player)?'Double Ninja':second.name}</b><small>${dojo.double(player)?'Heroic training':'2nd element'}</small></div>`
+      : `<div class="econ-license"><select id="econ-license" aria-label="Second element to license">${options.map((race) => `<option value="${race.id}" ${race.id === pick ? 'selected' : ''}>${race.symbol} ${race.id===player.races[0]?'Double Ninja':race.name}</option>`).join('')}</select><button class="econ-btn" data-econ="license" ${player.lumber < licenseCost() ? 'disabled' : ''} aria-label="License the second element${licenseCost() ? ' for two lumber' : ', free this match'}"><b>${icon('flask')} 2nd element</b><small>${licenseCost() ? licenseCost() + ' lumber' : 'free'}</small></button></div>`}`;
   if (!box._bound) {
     box._bound = true;
     box.addEventListener('click', (event) => {
@@ -20533,6 +21193,7 @@ function buildAt(cell, checkedLine = null) {
   if (creepOverlapsCell(cell.r, cell.c)) return log('A creep is standing there — wait for it to pass.');
   const raceId = currentBuildRaceId();
   const def = svShop(raceId, selectedTowerTier);
+  if (def.doubleOnly && !dojo.double(player)) return log('Choose Ninja twice to unlock this weapon.');
   if (comboLocked(def)) return log(`${def.name} needs ${races.find((r) => r.id === def.needs)?.name || def.needs} as well.`);
   if (player.gold < def.cost) return log(`Not enough gold — ${def.name} costs ${def.cost}g.`);
   const lumberCost = def.lumber || 0;
@@ -20569,6 +21230,8 @@ function buildAt(cell, checkedLine = null) {
   questEvent('architect');
   const placed = makeTower(cell.r, cell.c, raceId, selectedTowerTier, 'player');
   placed.seq = ++buildSeq;
+  if (raceId==="ninja" && dojo.double(player)) placed.invested=def.cost;
+  dojo.train(placed);
   addTower(placed);
   svBought(placed,def.cost);
   logBuild(cell.r, cell.c, selectedTowerTier);   // feeds the playbook
@@ -21133,7 +21796,7 @@ function setupMapZoom() {
       if (cell && isBuildableCell(cell.r, cell.c) && !creepOverlapsCell(cell.r, cell.c)
           && !(touchUI() && (mobileTacticalPanel === 'tower' || mobileTacticalPanel === 'enemy'))) {
         const tap = tapCandidate, raceId = currentBuildRaceId(), tier = selectedTowerTier;
-        tap.line = { id:tap.id, start:cell, key:idx(cell.r, cell.c), raceId, tier, def:towerDef(raceId, tier), mode:buildMode() };
+        tap.line = { id:tap.id, start:cell, key:idx(cell.r, cell.c), raceId, tier, def:raceId==='ninja'&&dojo.double(player)?dojo.base(towerDef(raceId,tier)):towerDef(raceId,tier), mode:buildMode() };
         if (event.pressure >= LINE_PRESSURE) armBuildLine(tap);
         else viewport._holdTimer = window.setTimeout(() => armBuildLine(tap), LINE_HOLD_MS);
       } else if (event.pointerType !== 'mouse' && cell && isMine(towers.get(idx(cell.r, cell.c)))) {
@@ -22404,7 +23067,7 @@ function mpSnapOf(rows, flip) {
         races.findIndex((race) => race.id === t.raceId), t.tier || 0,
         t.key,                                             // his key, so the motif jitter matches his screen
         t.level || 0,
-        BOLT_MODS.findIndex((b) => b.id === t.bolt) + 1,   // 0 = none
+        dojo.wire.findIndex((b) => b.id === t.bolt) + 1,   // 0 = none
         left(t.buildUntil), +(t.buildTime || 0).toFixed(1),
         left(t.underAttack),
         Math.max(0, Math.round((t.blockMaxHp || 0) - (t.blockHp || 0))),   // damage taken; full is 0 and trims away
@@ -22419,7 +23082,8 @@ function mpSnapOf(rows, flip) {
            computer ally's, a copy of a teammate's). Never 0, so it survives trim. */
         (t.owner === 'player' && t.allySeat == null && !t.remoteSeat) ? 1 : 2,
         t.raceId === 'metal' && t.tier === 5 && t.recipe >= 0 ? t.recipe + 1 : 0,   // a Forge's chosen alloy, 0 = none
-        ...(mpCoop() ? [towerRank(t), priorities.indexOf(t.priority), attuneLevel(player,t.raceId), t.ward||0, t.bulwarkRank||0, t.bulwarkCore?.length?t.bulwarkCore:0] : [])
+        ...(mpCoop() ? [towerRank(t), priorities.indexOf(t.priority), attuneLevel(player,t.raceId), t.ward||0, t.bulwarkRank||0, t.bulwarkCore?.length?t.bulwarkCore:0] : dojo.active(t) ? [0,0,0,0,0,0] : []),
+        dojo.active(t) ? t.ninjaTicks+1 : 0
       ]);
     }),
     creeps:mpCoop() ? (coopGuest() ? [] : coopCreeps()) : creeps.filter((c) => c.hp > 0 && (flip ? c.half === ENEMY_HALF : c.half === PLAYER_HALF))
@@ -23361,6 +24025,7 @@ function coopReceiveOutcome(o) {
   player.income = o.income;
   // Only lumber and builder rotation depend on the individual commander's choices.
   for (let i=state.ticks; i<Math.min(o.ticks,state.ticks+180); ++i) {
+    dojo.payout();
     payWoodIncome(player);
     builderRotationTick();
   }
@@ -23515,7 +24180,7 @@ function rebuildMirrorEntities() {
     if (!Array.isArray(e)) return;
     const [r, c, raceIdx, rawTier, srcKey, level, boltN, buildLeft, buildTime, atkLeft,
       blockDmg, blockLeft, beamX, beamY, laneMark] = e;
-    const { raceId:liveId, tier } = liveTowerAt(raceIdx, rawTier);   // a Dark row from an older build is a Twilight tower
+    const { raceId:liveId, tier } = liveTowerAt(raceIdx, rawTier,e[23]);   // a Dark row from an older build is a Twilight tower
     const race = races.find((x) => x.id === liveId) || races[0];
     const blockMax = 4 + (tier || 0);   // exactly how makeTower sets it, so it need not travel
     mirrorTowers.push({
@@ -23523,11 +24188,12 @@ function rebuildMirrorEntities() {
       mirrorIdx:i, mirror:true, owner:'mirror',
       mirrorLaneColor:/^#[0-9a-f]{6}$/i.test(laneMark) ? laneMark : null,
       r:(ROWS - 1) - r, c:c, raceId:race.id, tier:tier || 0, level:level || 0,
-      bolt:boltN ? (BOLT_MODS[boltN - 1] || {}).id || null : null,
+      bolt:boltN ? (dojo.wire[boltN - 1] || {}).id || null : null,
       buildUntil:at(buildLeft || 0), buildTime:buildTime || 1,
       underAttack:at(atkLeft || 0),
       blockMaxHp:blockMax, blockHp:Math.max(0, blockMax - (blockDmg || 0)), blockingAt:at(blockLeft || 0),
       beamTo:(beamX || beamY) ? { x:beamX, y:ROWS - beamY } : null, beamAt:(beamX || beamY) ? simTime : 0,
+      ...(race.id==="ninja" && dojo.byId[dojo.wire[boltN-1]?.id] && e[23]>0 && e[23]<=19 ? {ninjaTicks:e[23]-1,ninjaState:{}} : {}),
       invested:0, kills:0, priority:'first',
     });
   });
@@ -23580,10 +24246,11 @@ function mpSyncTeammateTowers(key, rows) {
     if (own != null ? own !== 1 : (seats > 1 && laneMark !== lane.color)) return;
     stat.theirs++;
     if (!inBounds(r, c) || !isPlayerBuildRow(r)) { stat.badRow++; return; }
-    want.set(idx(r, c), { r, c, ...liveTowerAt(raceIdx, tier), level:level || 0,
-      bolt:boltN ? (BOLT_MODS[boltN - 1] || {}).id || null : null, buildLeft:buildLeft || 0, buildTime:buildTime || 1, recipe:alloy ? alloy - 1 : -1, rank, priority, power, ward, bulwarkRank, core });
+    want.set(idx(r, c), { r, c, ...liveTowerAt(raceIdx, tier,e[23]), training:e[23], level:level || 0,
+      bolt:boltN ? (dojo.wire[boltN - 1] || {}).id || null : null, buildLeft:buildLeft || 0, buildTime:buildTime || 1, recipe:alloy ? alloy - 1 : -1, rank, priority, power, ward, bulwarkRank, core });
   });
   function syncUpgrades(t,w) {
+    dojo.sync(t,w.training);
     if (!mpCoop()) return;
     t.rank = Math.max(0,Math.min(RANK_MAX,w.rank|0));
     t.priority = priorities[w.priority] || 'first';
@@ -23598,6 +24265,8 @@ function mpSyncTeammateTowers(key, rows) {
     const w = want.get(t.key);
     if (!w) { removeTower(t.key); changed = true; continue; }
     // a teammate's upgraded tower keeps its real hit points here (this set 4 + tier, a sliver of them)
+    if (t.raceId!==w.raceId) {removeTower(t.key);changed=true;continue;}
+    if (w.tier!==t.tier && dojo.active(t)) dojo.restart(t);
     if (w.tier !== t.tier) { const ratio = Math.max(0, t.blockHp || 0) / (t.blockMaxHp || 1); t.tier = w.tier; t.tierAt = simTime; t.blockMaxHp = towerMaxHp(towerDef(t.raceId, w.tier), w.tier, w.level || 0); t.blockHp = Math.round(ratio * t.blockMaxHp); }
     t.level = w.level; t.bolt = w.bolt; if (w.recipe >= 0) t.recipe = w.recipe;
     syncUpgrades(t,w);
@@ -23616,8 +24285,8 @@ function mpSyncTeammateTowers(key, rows) {
     if (towers.has(k) || terrainAt(w.r, w.c) !== T.FLOOR || protectedCells.has(k)) return;
     const t = makeTower(w.r, w.c, w.raceId, w.tier, 'player');
     t.allyHalf = PLAYER_HALF; t.allySeat = seat.index; t.remoteSeat = key;
-    syncUpgrades(t,w);
-    t.level = w.level; t.bolt = w.bolt; t.invested = 0; if (w.recipe >= 0) t.recipe = w.recipe;
+    t.level = w.level; t.bolt = w.bolt; t.invested = 0;
+    syncUpgrades(t,w); if (w.recipe >= 0) t.recipe = w.recipe;
     t.buildTime = w.buildTime; t.buildUntil = w.buildLeft > 0 ? simTime + w.buildLeft : simTime - 1;
     // Their board let it through; defer this copy until it is safe on this board.
     if (creepOverlapsCell(w.r, w.c, PLAYER_HALF)) { stat.blocked++; return; }
@@ -23758,7 +24427,7 @@ function renderCommandBar() {
   // (selectedTowerTier is deliberately NOT in the signature — the tap handler toggles .on live,
   //  so selecting a card never triggers a rebuild that would snap the carousel back to the start.)
   const lastT = lastPlaced ? towers.get(lastPlaced.key) : null;
-  const sig = [player.svSerial,raceId, ghost ? `g${ghost.r},${ghost.c}` : '', barBuildCollapsed ? 'bc' : '', barSendCollapsed ? 'sc' : '',
+  const sig = [player.svSerial,raceId,player.races.join('+'), ghost ? `g${ghost.r},${ghost.c}` : '', barBuildCollapsed ? 'bc' : '', barSendCollapsed ? 'sc' : '',
     player.shrine, autoSend.on ? 'a' : '', matchMode, wager.tokens,
     (lastT && underConstruction(lastT)) ? 'u' : '', towerListFor(raceId).length].join('|');
   if (sig === barStructKey) { barRefreshAffordable(); return; }
@@ -23782,7 +24451,7 @@ function renderCommandBar() {
     const econ = `<button id="cb-lumber" class="bar-card ${player.gold < lumberPrice() ? 'poor' : ''}"><span>${LUMBER_ICON}</span><small>Lumber</small><b>${hudNum(lumberPrice())}g</b></button>${(sv||player.shrine < SHRINE_MAX) ? `<button id="cb-shrine" class="bar-card ${player.lumber < svCost() ? 'poor' : ''}"><span>⛩</span><small>Shrine L${player.shrine}</small><b>${svCost()}${LUMBER_ICON}</b></button>` : `<span class="bar-card locked"><span>⛩</span><small>Shrine</small><b>MAX</b></span>`}`;
     buildBody.innerHTML = undoChip + econ + buildableListFor(raceId).map(({ def, tier }) => `
       <button class="bar-card ${tier === selectedTowerTier ? 'on' : ''} ${player.gold < def.cost ? 'poor' : ''}" data-bar-tower="${tier}">
-        <span>${towerDef(raceId, tier).symbol}</span><small>${def.name.split(' ')[0]}</small><b>${def.cost}g</b><i class="bar-stats">${towerStatLine(towerDef(raceId, tier))}</i></button>`).join('');
+        <span>${towerDef(raceId, tier).symbol}</span><small>${def.name.split(' ')[0]}</small><b>${def.cost}g</b><i class="bar-stats">${towerStatLine(svShop(raceId, tier))}</i></button>`).join('');
     buildBody.querySelectorAll('[data-bar-tower]').forEach((c) => wireTowerCard(c));
     $('cb-lumber')?.addEventListener('click', () => { buyLumber(); renderCommandBar(); });
     $('cb-shrine')?.addEventListener('click', () => { upgradeShrine(); renderCommandBar(); });
@@ -23844,6 +24513,9 @@ function attackSpeedText(def) {
    - Forge: an alloy shot is a multiple of the hit, and a much smaller one when the store is short.
    Returns { perAttack: listed hits per attack, every: seconds per attack, note } or null. */
 function attackShape(def) {
+  if(def?.trained && def.special==='fistcombo')return {perAttack:2,every:def.cd,note:'Two punches on average before Thousand Strikes.'};
+  if(def?.trained && def.special==='swordcrit')return {perAttack:1.45,every:def.cd,note:'Includes the average critical hit bonus.'};
+  if(def?.trained && def.special==='longdraw')return {perAttack:4/3+.30*3*.35,every:def.cd,note:'Average on a single target over repeated Long Draw cycles before Heroic.'};
   const sp = def && def.special, T = trio.tuning;
   if (sp === 'windtornado') {
     const every = TORNADO_CHARGE_SECONDS + TORNADO_OPEN_SECONDS + def.cd;
@@ -23886,7 +24558,7 @@ function towerStatLine(def) {
      This needs a RESOLVED def: the tray mapped over towerListFor()'s raw
      entries, which carry no raceId and no tier, so boltEligible was handed
      undefined and answered false on every card. */
-  const imbue = boltEligible({ raceId:def.raceId, tier:def.tier })
+  const imbue = def.weaponKind&&def.raceId==="ninja"&&dojo.double(player) ? " · random imbuement" : boltEligible({ raceId:def.raceId, tier:def.tier })
     ? ` · ✧${boltCost({ raceId:def.raceId, tier:def.tier })}g` : '';
   return `${def.range.toFixed(1)} range · ${rate} dps · ${flag}${imbue}`;
 }
@@ -24097,6 +24769,10 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    new tag, then collapses and stays collapsed. */
 const RELEASE_TAG = '2026-12-21-quake-sync';
 const RELEASE_NOTES = [
+  { date:'2027-01-01', title:'Double Ninja · Heroic weapons', items:[
+    'Start with Ninja and choose Double Ninja for your second element. Bow and Jutsu join the rack. A new Master draws one of twelve imbuements.',
+    'Train at 3, 9 and 18 total payouts. Swapping resets training but keeps rank and imbuement. Only Jutsu Master casts, every three landed attacks.'
+  ]},
   { date:'2026-12-21', title:'Earth · Quakes fire together', items:[
     'Allied Quakes on the same bank share a cooldown. New towers join the next volley. Attack speed upgrades shorten the shared cooldown.',
     'Place two Quakes directly opposite each other at equal distances from a path cell. Their waves collide on that cell.'
@@ -24453,7 +25129,7 @@ const RELEASE_NOTES = [
     'Frost ramps 40% then +5% a hit — the 12th hit FREEZES a creep solid. Bosses get a deep slow instead.',
     'Frostbite: 14% of Ice hits bite for bonus damage.',
     'Hailslinger is now the Snowball Launcher — splash damage that frosts everything in the burst.',
-    'Imbuings: fit any of ten elements to a tech tower or a ninja blade.',
+    'Tech and single Ninja buy imbuements. Double Ninja draws one when built.',
     'Selling is undoable for 12 seconds, and the undo pill lasts the full 8s refund window.',
     'Double-tap anywhere off the board to reset a stuck zoom.',
     'Send cards on mobile now show the income you actually get, not the ladder number.',
@@ -24747,7 +25423,7 @@ function renderCommandSheet() {
               upgrade — new name, new description, new blurb — and anything above
               the action row moves that row while a finger is coming down on it.
               That is how a batch upgrade turned into a batch sell. */''}
-        <div class="sheet-detail">${stats.desc} ${specialBlurbs[stats.special] || ''}<br><em>${stats.dmg} dmg • ${stats.range.toFixed(1)} range • ${attackSpeedText(stats)} • ${effectiveDps(stats, t0.raceId).toFixed(0)} dps • ${attackProfileText(t0.raceId, stats)}</em>${many ? '' : ` • ${t0.kills} kills`}</div>${weaponPanelHtml(sel) + boltPanelHtml(sel) + wardPanelHtml(sel) + batchPanelHtml(sel)}`;
+        <div class="sheet-detail">${stats.desc} ${stats.trained?'':(specialBlurbs[stats.special] || '')}<br><em>${stats.dmg} dmg • ${stats.range.toFixed(1)} range • ${attackSpeedText(stats)} • ${effectiveDps(stats, t0.raceId).toFixed(0)} dps • ${attackProfileText(t0.raceId, stats)}</em>${many ? '' : ` • ${t0.kills} kills`}</div>${weaponPanelHtml(sel) + boltPanelHtml(sel) + wardPanelHtml(sel) + batchPanelHtml(sel)}`;
     }
   } else if (sheetTab === 'log') {
     body = recordsContent();
@@ -25054,7 +25730,7 @@ function renderWispInspect() {
           leaving it in the middle pushed the weapon rack past the bottom of the
           screen. What you came here to press goes first; what you came here to
           read goes after it. */''}
-    <div class="wp-detail">${stats.dmg} dmg · ${attackSpeedText(stats)} · ${effectiveDps(stats, t0.raceId).toFixed(0)} dps · ${attackProfileText(t0.raceId, stats)}<br>${specialBlurbs[stats.special]||stats.desc||''}${up?`<br><i>→ ${up.next.name}: ${up.next.dmg} dmg · ${up.next.range} range (full ${up.cost}g)</i>`:'<br><i>max tier</i>'}</div>`;
+    <div class="wp-detail">${stats.dmg} dmg · ${attackSpeedText(stats)} · ${effectiveDps(stats, t0.raceId).toFixed(0)} dps · ${attackProfileText(t0.raceId, stats)}<br>${(stats.trained?stats.desc:specialBlurbs[stats.special])||stats.desc||''}${up?`<br><i>→ ${up.next.name}: ${up.next.dmg} dmg · ${up.next.range} range (full ${up.cost}g)</i>`:'<br><i>max tier</i>'}</div>`;
 }
 function setupWisp() {
   const wisp = $('wisp');
@@ -25589,13 +26265,15 @@ const ELEMENT_GUIDE = {
     cross:[],
   }),
   ninja:() => ({
-    about:'Ninja is melee. Its towers deal enormous damage within one or two cells and nothing at all beyond that. You build a Fist Master and turn it into another master, and every blade takes an elemental imbuing.',
+    about:'Start Ninja and choose Double Ninja under Upgrades to spend the second slot on Heroic weapons. Keep one builder line and unlock Bow and Jutsu.',
     how:[
-      ['Masters', `${guideTower('ninja', 0)} is the base. Inspect it to change it into any other master for the price difference, or build one outright. Each has its own reach and attack, listed below.`],
-      ['Imbuings', `Every Ninja tower takes one imbuing after it is placed, at 40% of its price (at least 10g). An imbuing is where much of a blade's damage comes from: ${BOLT_MODS.map((m) => `<b>${m.name}</b>: ${BOLT_BLURB[m.id]}`).join(' ')}`],
-      ['Reach', `Most masters reach ${guideNum(TOWERS.ninja[0].range)} to ${guideNum(TOWERS.ninja[4].range)} cells; ${guideTower('ninja', 6)} reaches ${guideNum(TOWERS.ninja[6].range)}, and a hit on a flier bounces on to a second flier.`],
+      ['Training','Super at 3 total payouts, Elite at 9, Heroic at 18. Each adds 13% base damage and 5% attack speed. Only normal upgrades and Piercing affect reach. Bulwarks never train.'],
+      ['Imbuements','Single Ninja can buy an imbuement. Double Ninja rolls once per new weapon tower. Keep supported paid effects. Retired fittings refund and reroll. A swap restarts training, never the roll or ranks.'],
+      ['Shadow Legion','Cross hits link 6, 8, 10 or 12 survivors. Each other linked enemy takes 1% of direct HP damage. Hit the same enemy from three directions to add a second to the link.'],
+      ['Heroic abilities',dojo.skills.join(' ')],
+      ['Jutsu Master',dojo.arts.map(a=>'<b>'+a.name+' · '+a.cast+' / '+a.secret+'</b> '+a.passive+' '+a.detail).join(' ')]
     ],
-    tips:['Build Ninja right against the path, at corners where creeps pass on two sides.', 'Fit an imbuing to every master: it is a large part of the damage.', 'Ninja is weak against heavy (red) armour.'],
+    tips:['Set up a cross on a bend.', 'Keep Bow on one target to trigger Long Draw.', 'Only Jutsu Master casts. Try a different weapon to make the most of the roll.'],
     cross:[],
   }),
   wind:() => ({
