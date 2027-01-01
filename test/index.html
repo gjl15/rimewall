@@ -5552,6 +5552,26 @@ function rankCostText(cost) { return [cost.gold ? `${cost.gold}g` : '',cost.lumb
 function rankBatchCost(group) {
   return group.filter(canLevel).reduce((sum,t)=>{const c=towerRankCost(t);sum.gold+=c.gold;sum.lumber+=c.lumber;return sum;},{gold:0,lumber:0});
 }
+/* ONE PRESS TAKES A SELECTION TO ITS GOLD CAP. Gene, after the tap audit of 2027-01-01: "one press to gold
+   cap". Ranking a fresh kind to rank 3 was one press per rank. Ranks 1 to 3 cost gold and every rank after
+   them costs lumber, so the press now buys every gold rank the selection has left. That press never spends
+   lumber: once every selected tower is at rank 3 the button is one lumber rank per press, as it was. A mixed
+   selection that cannot afford a single gold rank falls back to the old press, so the button is never a dead
+   end while lumber ranks are there to buy. */
+function goldRanksCost(tower) {   // gold to finish every gold rank this tower has left
+  let gold = 0;
+  for (let n = towerTotalRank(tower), l = Math.min(MAX_LEVEL, tower.level || 0); n < MAX_LEVEL; n += 1, l += 1) gold += towerLevelCost({ raceId:tower.raceId, tier:tower.tier, level:l });
+  return gold;
+}
+function rankPress(group) {
+  const able = group.filter(canLevel), gold = able.filter((t) => towerTotalRank(t) < MAX_LEVEL);
+  if (gold.length && (gold.some((t) => canAffordRank(t)) || !able.some((t) => towerTotalRank(t) >= MAX_LEVEL && canAffordRank(t))))
+    return { toCap:true, list:gold, cost:{ gold:gold.reduce((sum, t) => sum + goldRanksCost(t), 0), lumber:0 } };
+  return { toCap:false, list:able, cost:rankBatchCost(able) };
+}
+function rankPressWords(press, many, tower) {
+  return press.toCap ? `${many ? 'All to' : 'To'} rank ${MAX_LEVEL}` : (many ? 'Finish ranks' : 'Finish rank ' + (towerTotalRank(tower) + 1));
+}
 function canAffordRank(tower, purse = player) {
   const cost=towerRankCost(tower);
   return canLevel(tower) && purse.gold>=cost.gold && (purse.lumber||0)>=cost.lumber;
@@ -21029,6 +21049,26 @@ function towerAction(kind) {
     }
     if (done) { SFX.play('build'); log(`${mod.glyph} ${mod.name} fitted to ${done} tower${done > 1 ? 's' : ''} for ${spent}g${swapped ? ` (${swapped} swapped off another bolt)` : ''}. ${BOLT_BLURB[id]}`); }
     else log(`Not enough gold — the ${mod.name} costs ${boltCost(eligible[0])}g on that tower.`);
+  } else if (kind === 'level' && rankPress(group).toCap) {
+    // every gold rank the selection has left: one rank a tower a pass, cheapest first, so a short purse spreads evenly
+    const list = rankPress(group).list, touched = new Set();
+    let done = 0, gold = 0;
+    for (let pass = 0; pass < MAX_LEVEL; pass += 1) {
+      let n = 0;
+      for (const t of list.filter((x) => towerTotalRank(x) < MAX_LEVEL).sort((x, y) => towerLevelCost(x) - towerLevelCost(y))) {
+        const cost = towerRankCost(t);
+        if (!boostTowerRank(t)) continue;
+        n += 1; gold += cost.gold; touched.add(t); logUpgrade(-1);
+      }
+      done += n; if (!n) break;
+    }
+    const rest = list.filter((t) => towerTotalRank(t) < MAX_LEVEL).reduce((sum, t) => sum + goldRanksCost(t), 0);
+    if (done) {
+      towersVersion++;
+      touched.forEach((t) => feedbackPulse(t.c + .5, t.r + .5, '#8fe6b8', 1.3, .35));
+      log(`${done} rank${done > 1 ? 's' : ''} finished on ${touched.size} tower${touched.size > 1 ? 's' : ''} for ${gold}g${rest ? '' : ` — rank ${MAX_LEVEL}, as far as gold goes`}. Hits keep earning ranks for free.`);
+      if (rest) showToast(`<b>${gold}g spent on ${done} rank${done > 1 ? 's' : ''}</b><span>Rank ${MAX_LEVEL} on the rest costs ${rest}g more; hits continue for free.</span>`);
+    } else log(`Rank ${MAX_LEVEL} costs ${rest}g. Hits continue to earn ranks for free.`);
   } else if (kind === 'level') {
     let done = 0;
     const spent={gold:0,lumber:0};
@@ -21342,7 +21382,7 @@ function renderTowerDetails() {
   const levelCostAll = rankBatchCost(upgradable);
   const bulwarkSelection = group.length > 0 && group.every(wardEligible);
   const levelLabel = bulwarkSelection ? `Expertise Rank ${bulwarkRank(tower)} • automatic`
-    : (!upgradable.length ? 'Max rank' : `${many?'Finish ranks':'Finish rank '+(towerTotalRank(tower)+1)} • ${rankCostText(levelCostAll)}`);
+    : (!upgradable.length ? 'Max rank' : `${rankPressWords(rankPress(upgradable), many, tower)} • ${rankCostText(rankPress(upgradable).cost)}`);
   const tierable = group.filter((t) => towerTierUp(t));
   const tierCostAll = tierable.reduce((sum, t) => sum + towerTierUp(t).cost, 0);
   const sellAll = group.reduce((sum, t) => sum + towerSellValue(t), 0);
@@ -26235,7 +26275,7 @@ function renderCommandSheet() {
       body = `
         <div class="sheet-title"><strong>${many ? `${sel.length} × ` : ''}${stats.name}</strong>${many ? ' — batch selection' : ` — Rank ${towerTotalRank(t0)}`}</div>
         <div class="sheet-grid sheet-actions">
-          <button class="sheet-chip ${!upgradable.some(t=>canAffordRank(t)) ? 'poor' : ''}" data-sheet-act="level"><span>⬆</span><small>Finish rank${many ? 's' : ''}</small><b>${upgradable.length ? rankCostText(levelCostAll) : 'MAX'}</b></button>
+          <button class="sheet-chip ${!upgradable.some(t=>canAffordRank(t)) ? 'poor' : ''}" data-sheet-act="level"><span>⬆</span><small>${rankPressWords(rankPress(upgradable), many, t0)}</small><b>${upgradable.length ? rankCostText(rankPress(upgradable).cost) : 'MAX'}</b></button>
           ${/* always present, greyed when there is nothing to buy — a chip that
                 vanishes shuffles Sell into the space Tier just left, which is
                 the same trap the side panel had */''}
@@ -26548,7 +26588,7 @@ function renderWispInspect() {
   const act = (kind, glyph, label, poor) =>
     `<button class="wp-act ${poor ? 'wp-poor' : ''}" data-wp-act="${kind}">${glyph} ${label}</button>`;
   const actions = [
-    act('level', icon('rankUp'), upgradable.length ? `Finish rank${many?'s':''} ${rankCostText(levelAll)}` : (sel.every(wardEligible)?'Expertise · auto':'Max rank'),
+    act('level', icon('rankUp'), upgradable.length ? `${rankPressWords(rankPress(upgradable), many, sel[0])} ${rankCostText(rankPress(upgradable).cost)}` : (sel.every(wardEligible)?'Expertise · auto':'Max rank'),
       !upgradable.some(t=>canAffordRank(t))),
     rackHere
       ? `<button class="wp-act wp-arm" data-wp-act="armhint">${icon('hammer')} Fit a weapon</button>`

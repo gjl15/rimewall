@@ -7,6 +7,25 @@ environment, so every entry here was live the moment it was pushed.
 
 ---
 
+## 2027-01-01 (evening) — one press ranks a selection to 3
+
+Gene: *"one press to gold cap"*. Ranks 1 to 3 cost gold; every rank after them costs lumber. The rank
+button bought one rank per press, so a fresh kind took five taps to reach rank 3. In `test/index.html` and
+`survival.html`:
+
+- **One press buys every gold rank the selection has left.** Tap a tower, Select all, press: 3 taps, was 5.
+  The button reads "To rank 3" (or "All to rank 3") with the whole price.
+- **A short purse spreads evenly**: one rank a tower a pass, cheapest first, and a toast says what the
+  rest costs.
+- **That press never spends lumber.** Once every selected tower is at rank 3 the button is one lumber rank
+  per press, as before. A mixed selection that cannot afford a single gold rank keeps the old press, so
+  the button is not a dead end while lumber ranks are there to buy.
+
+Measured at 390x844 on both pages: six fresh towers 000000 to 333333 for 150g with lumber untouched; 20g
+across three towers gives 111 with 5g left; the ring, the tray and the command sheet carry the same label.
+
+---
+
 ## 2027-01-01 (evening) — Kraken on the Survival co-op page
 
 Gene: *"yes add kraken to survival"*. `survival.html` now carries the Kraken element as the test build has
