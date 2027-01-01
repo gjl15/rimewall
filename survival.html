@@ -541,6 +541,10 @@ body.reduce-motion .map-toggles button.mt-alarm { animation:none; box-shadow:0 0
 .command-sheet { position:fixed; left:50%; top:max(74px, calc(env(safe-area-inset-top) + 66px)); transform:translateX(-50%); z-index:170; width:min(96vw, 560px); max-height:62vh; overflow-y:auto; padding:10px 10px 12px; border:1px solid #34497a; border-radius:16px; background:#0d1424f5; box-shadow:0 12px 40px #000a; transition:opacity .15s; }
 .command-sheet.ghost { opacity:.35; }
 .sheet-bar { display:flex; gap:6px; margin-bottom:8px; }
+/* The tabs, and Close with them, stay put while the sheet scrolls: after three swipes through Learn the
+   only way out was 850px above the screen (tap audit, 2027-01-01). */
+.command-sheet { overscroll-behavior:contain; }
+.command-sheet .sheet-bar { position:sticky; top:-10px; z-index:3; margin-top:-10px; padding-top:10px; background:#0d1424; }
 .sheet-tab { flex:1; min-height:40px; padding:8px; border:1px solid #2e3b5c; border-radius:9px; background:#131b30; color:#a5afd0; font-size:12px; }
 .sheet-tab.on { border-color:#77d6ff; color:#ecf0ff; background:#1c3050; }
 #sheet-ghost, #sheet-close { flex:0 0 44px; }
@@ -5229,7 +5233,7 @@ function batchPanelHtml(group) {
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-batch]'); if(!b) return;
   towerAction('batch:'+b.dataset.batch);
-  if(touchUI()) renderWispPanel('inspect');
+  if(touchUI() && !$('wisp-panel')?.classList.contains('hidden')) renderWispPanel('inspect');
 });
 
 function towerLevelCost(tower) {
@@ -18282,7 +18286,7 @@ function renderRing() {
     const rungHeld = rungSet.length && rungSet.every((t) => selectedGroupKeys.includes(t.key));
     const widens = rungHeld && elemSet.length > rungSet.length;   // next press takes the whole element
     const many = selectedGroupKeys.length > 1;
-    const armed = many && pendingSell && pendingSell.sig === selectionSig(selectionTowers().filter(isMine)) && simTime - pendingSell.at < SELL_CONFIRM_WINDOW;
+    const armed = many && pendingSell && pendingSell.sig === selectionSig(selectionTowers().filter(isMine)) && performance.now() / 1000 - pendingSell.at < SELL_CONFIRM_WINDOW;
     /* ON A RACK RACE THE TIER BUTTON LEADS NOWHERE, AND SAID SO.
        Gene: "thers a bug in upgrading tech and ninja." Measured, and it was
        worse than a wrong label: towerTierUp refuses to step onto a weapon, so a
@@ -19023,7 +19027,7 @@ function renderBuilderTabs() {
     log(`${race?.name || 'Builder'} tower line selected.`);
   }));
   tabs.querySelector('[data-builder-license]')?.addEventListener('click', () => {
-    if (touchUI() && document.body.classList.contains('arena')) { setMobileTacticalPanel('sends', true); flashEconStrip(); return; }
+    if (touchUI() && document.body.classList.contains('arena')) { setMobileTacticalPanel('econ', true); flashEconStrip(); return; }
     const license = $('license-button');
     license?.scrollIntoView({ block:'nearest', behavior:rmReduced() ? 'auto' : 'smooth' });
     showToast(`<b>Second builder slot</b><span>License another element below for 2 lumber.</span>`);
@@ -19472,14 +19476,18 @@ function towerAction(kind) {
        which is not a safety net, it is a race.
        One tower still sells on a single press: that one has the full-refund
        grace behind it. More than one arms, and says so. */
-    if (group.length > 1 && !(pendingSell && pendingSell.sig === selectionSig(group) && simTime - pendingSell.at < SELL_CONFIRM_WINDOW)) {
-      pendingSell = { sig:selectionSig(group), at:simTime };
+    if (group.length > 1 && !(pendingSell && pendingSell.sig === selectionSig(group) && performance.now() / 1000 - pendingSell.at < SELL_CONFIRM_WINDOW)) {
+      pendingSell = { sig:selectionSig(group), at:performance.now() / 1000 };   // wall-clock: the game's own clock stops while paused and runs at half speed while a tower is staged
       const worth = group.reduce((s, t) => s + towerSellValue(t), 0);
       log(`Sell ${group.length} towers for ${worth}g? Press sell again within ${SELL_CONFIRM_WINDOW}s to confirm.`);
       showToast(`<b>Sell ${group.length} towers?</b><span>Press sell again to confirm • +${worth}g</span>`);
       haptic(30);
       renderTowerDetails(); sheetKey = ''; renderCommandSheet();
-      if (touchUI()) renderWispPanel('inspect');
+      /* THE SECOND PANEL. Arming a batch sell used to raise the old Inspect panel over the tower tray on a
+         phone: it covered Pause and the tray's own buttons, and it stayed after the sale, so selling a kind
+         cost an extra tap just to clear the board (tap audit, 2027-01-01). It is only refreshed if it is
+         already open. */
+      if (touchUI() && !$('wisp-panel')?.classList.contains('hidden')) renderWispPanel('inspect');
       return;
     }
     pendingSell = null;
@@ -19728,7 +19736,7 @@ function renderTowerDetails() {
   const sellAll = group.reduce((sum, t) => sum + towerSellValue(t), 0);
   const graceNote = !many && fullRefund(tower) ? ' • undo, full refund' : many ? '' : ' • 75%';
   const alike = [...towers.values()].filter((t) => isMine(t) && t.raceId === tower.raceId && t.tier === tower.tier).length;
-  const sellArmed = many && pendingSell && pendingSell.sig === selectionSig(group) && simTime - pendingSell.at < SELL_CONFIRM_WINDOW;
+  const sellArmed = many && pendingSell && pendingSell.sig === selectionSig(group) && performance.now() / 1000 - pendingSell.at < SELL_CONFIRM_WINDOW;
   const sellLabel = sellArmed ? `${icon('warning')} Confirm — sell all ${group.length}` : `Sell${many ? ' all' : ''} ${sellAll}g${graceNote}`;
   const woodNext = towerTierUp(tower)?.next.lumber || 0;
   /* A rack race has no tier to take and is not "max" — it has five weapons
@@ -19763,7 +19771,7 @@ function renderTowerDetails() {
     attuneLevel(towerPurse(tower), tower.raceId), Math.round(stats.dmg), stats.range.toFixed(1), (stats.cd || 0).toFixed(2), towerTotalRank(tower)].join('|');
   if (panel._sig === sig && panel._built) {
     // still optional-chained: a rival's tower renders the readout with no actions
-    const setBtn = (id, off, text) => { const b = $(id); if (!b) return; b.disabled = !!off; if (text != null && b.textContent !== text) b.textContent = text; };
+    const setBtn = (id, off, text) => { const b = $(id); if (!b) return; b.disabled = !!off; if (text != null && b._label !== text) { b._label = text; b.innerHTML = text; } };   // these labels carry icon markup: as text it printed the SVG source on the button
     setBtn('td-level', levelBlocked, levelLabel);
     setBtn('td-tier', tierBlocked, rackInstead ? '\u2692 Fit a weapon below' : !tierable.length ? 'Max tier'
       : `→ ${towerTierUp(tower)?.next.name || 'next tier'}${many ? ` all • ${tierCostAll}g` : ` ${tierCostAll}g`}${woodNext ? ` +${woodNext}${LUMBER_ICON}` : ''}`);
@@ -19816,7 +19824,7 @@ function renderTowerDetails() {
 
     <p class="td-desc profile-line">${attackProfileText(tower.raceId, stats)}</p>
     ${isYours ? weaponPanelHtml(group) + boltPanelHtml(group) + wardPanelHtml(group) + batchPanelHtml(group) : ''}`;
-  $('td-close').addEventListener('click', () => { selectedTowerKey = null; selectedGroupKeys = []; renderTowerDetails(); });
+  $('td-close').addEventListener('click', () => { selectedTowerKey = null; selectedGroupKeys = []; renderTowerDetails(); if (touchUI() && mobileTacticalPanel === 'tower') setMobileTacticalPanel('map', true); });
   if (!isYours) return;
   panel.querySelectorAll('[data-bolt]').forEach((b) => b.addEventListener('click', () => towerAction(`${b.dataset.ward ? 'ward' : 'bolt'}:${b.dataset.bolt}`)));
   $('td-level')?.addEventListener('click', () => towerAction('level'));
@@ -20194,6 +20202,7 @@ function sellTowerAt(cell) {
   return true;
 }
 function handleBoardTap(event) {
+  lastBoardTap = { x:event.clientX, y:event.clientY, at:performance.now() };
   if (!battleRunning && !matchOver) return;
   const cell = cellFromEvent(event);
   if (!cell) return;
@@ -20233,7 +20242,7 @@ function handleBoardTap(event) {
       lastTapKey = null;
       selectedTowerKey = null; selectedGroupKeys = []; inspectEntity = null;
       renderTowerDetails(); renderRing(); railClose(); closeWispMenus();
-      if (touchUI()) closeCommandSheet();
+      if (touchUI()) { closeCommandSheet(); if (mobileTacticalPanel === 'tower') setMobileTacticalPanel('map', true); }   // letting go of the tower puts its tray away too
       return;
     } else {
       selectedGroupKeys = [key];
@@ -20304,7 +20313,7 @@ function handleBoardTap(event) {
      away. It used to drop the selection and close the rail drawer only, leaving
      the wisp panel and the command sheet covering the ground. */
   lastTapKey = null;
-  const hadPanel = touchUI() && (mobileTacticalPanel === 'tower' || mobileTacticalPanel === 'enemy');
+  const hadPanel = touchUI() && (mobileTacticalPanel === 'tower' || mobileTacticalPanel === 'enemy' || commandSheetOpen);
   selectedTowerKey = null; selectedGroupKeys = []; inspectEntity = null;
   renderTowerDetails(); renderRing();
   railClose();
@@ -20851,17 +20860,29 @@ function setupMapZoom() {
         const [ya, yb] = [Math.min(marquee.y0, marquee.y1), Math.max(marquee.y0, marquee.y1)];
         picked = [...towers.values()].filter((t) => isMine(t) && t.c + .5 >= xa && t.c + .5 <= xb && t.r + .5 >= ya && t.r + .5 <= yb);
       }
+      const tapOnly = marquee.mode === 'lasso' ? marquee.points.length <= 2 : Math.hypot(marquee.x1 - marquee.x0, marquee.y1 - marquee.y0) < .3;
+      if (tapOnly && !picked.length) {   // no drag at all: a tap on one of your towers selects it
+        const at = marquee.mode === 'lasso' ? marquee.points[0] : { x:marquee.x0, y:marquee.y0 }, under = towers.get(idx(Math.floor(at.y), Math.floor(at.x)));
+        if (isMine(under)) picked = [under];
+      }
       marquee = null;
       if (picked.length) {
+        /* The tray is about to open under this very finger. Without this the click that follows a touch
+           landed on whichever tray button appeared there: on the live page that was Sell. */
+        if (event.pointerType !== 'mouse') swallowTapClick(event.clientX, event.clientY);
         selectMode = null;   // disarm only on a successful catch
         if (typeof syncSelectButton === 'function') syncSelectButton();
         selectedGroupKeys = picked.map((t) => t.key);
         selectedTowerKey = picked[0].key;
         log(`${picked.length} tower${picked.length > 1 ? 's' : ''} selected.`);
         renderTowerDetails();
-        if (touchUI()) openCommandSheet('tower'); else { sheetKey = ''; renderCommandSheet(); }
+        if (touchUI()) phoneInspect('tower'); else { sheetKey = ''; renderCommandSheet(); }   // one tower surface on a phone: the tray, however the towers were selected
+      } else if (selectMode && tapOnly) {   // and a tap on nothing turns SELECT off, instead of cycling through lasso to get there
+        selectMode = null;
+        if (typeof syncSelectButton === 'function') syncSelectButton();
+        log('Select turned off.');
       } else if (selectMode) {
-        log('Nothing caught — still armed. Drag over your own towers, or reopen the wisp to disarm.');
+        log('Nothing caught — still armed. Drag over your own towers, or tap the board to turn Select off.');
       }
       return;
     }
@@ -23670,11 +23691,13 @@ function undockWisp() {
 }
 function openCommandSheet(tab) {
   sheetTab = tab || sheetTab;
+  commandSheetOpen = true;
   $('command-sheet').classList.remove('hidden');
   sheetKey = '';
   renderCommandSheet();
 }
-function closeCommandSheet() { $('command-sheet').classList.add('hidden'); }
+let commandSheetOpen = false;   // said by the two functions that open and close it, so nothing has to read the page to know
+function closeCommandSheet() { commandSheetOpen = false; $('command-sheet').classList.add('hidden'); }
 function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? profile.sheetOpacity : 95; }
 /* The Records tab: every match this browser has played, and the per-race audit
    rolled up from them. "First leak" is the column that matters — the average
@@ -24331,7 +24354,7 @@ function renderCommandSheet() {
                 the same trap the side panel had */''}
           <button class="sheet-chip ${!tierable.length || player.gold < 1 || (woodNext && player.lumber < woodNext) ? 'poor' : ''}" data-sheet-act="tier"><span>⏫</span><small>${!tierable.length ? 'Max' : (towerTierUp(t0)?.next.name.split(' ')[0] || 'Tier')}</small><b>${!tierable.length ? '—' : `${tierCostAll}g${woodNext ? `+${woodNext}${LUMBER_ICON}` : ''}`}</b></button>
           <button class="sheet-chip" data-sheet-act="priority"><span>🎯</span><small>Target</small><b>${t0.priority}</b></button>
-          ${(() => { const armed = many && pendingSell && pendingSell.sig === selectionSig(sel) && simTime - pendingSell.at < SELL_CONFIRM_WINDOW;
+          ${(() => { const armed = many && pendingSell && pendingSell.sig === selectionSig(sel) && performance.now() / 1000 - pendingSell.at < SELL_CONFIRM_WINDOW;
             return `<button class="sheet-chip sell-chip ${armed ? 'armed' : ''}" data-sheet-act="sell"><span>${armed ? '⚠' : '💰'}</span><small>${armed ? 'Confirm' : `Sell${many ? ' all' : ''}`}</small><b>${armed ? sel.length + ' towers' : sellAll + 'g'}</b></button>`; })()}
         </div>
         ${/* the prose goes BELOW the buttons. Its height changes with every tier
@@ -24481,7 +24504,23 @@ function closeWispMenus() { $('wisp-radial')?.classList.add('hidden'); $('wisp-p
 function phoneInspect(kind) {
   closeWispMenus();
   setMobileTacticalPanel(kind === 'tower' ? 'tower' : 'enemy', true);
+  /* THE SECOND TAP OF A DOUBLE-TAP LANDED ON THE TRAY. The tray opens under the finger on the first tap
+     and covers the main maze, so double-tapping a tower there pressed whatever button had appeared:
+     measured, it bought a tier or sold the tower every time (tap audit, 2027-01-01). A press on the
+     tray within 1.2s of the tap that opened it, and on the same spot, is that second tap: it goes to
+     the board instead, where it selects every like tower or lets go. A quick press anywhere else on
+     the tray is a real press and works at once. */
+  const tray = $('tower-inspector');
+  if (tray && !tray._tapGuard) {
+    tray._tapGuard = true;
+    tray.addEventListener('click', (e) => {
+      if (!lastBoardTap || performance.now() - lastBoardTap.at > 1200 || Math.hypot(e.clientX - lastBoardTap.x, e.clientY - lastBoardTap.y) > 28) return;
+      e.preventDefault(); e.stopPropagation();
+      handleBoardTap(e);
+    }, true);
+  }
 }
+let lastBoardTap = null;   // where and when the board was last tapped: the tray's guard above reads it
 let wispTab = 'build';
 let inspectEntity = null;   // {kind:'tower'|'enemy'|'creep', ref}
 function renderWispPanel(mode) {
@@ -24601,7 +24640,7 @@ function renderWispInspect() {
      move, whatever the text underneath does. The one-line title keeps its own
      height fixed for the same reason. */
   const sellWorth = sel.reduce((s, t) => s + towerSellValue(t), 0);
-  const armed = pendingSell && pendingSell.sig === selectionSig(sel) && simTime - pendingSell.at < SELL_CONFIRM_WINDOW;
+  const armed = pendingSell && pendingSell.sig === selectionSig(sel) && performance.now() / 1000 - pendingSell.at < SELL_CONFIRM_WINDOW;
   /* LEVEL, TIER, TARGET AND SELL ARE BACK, because the ring that owned them is
      gone. They were removed from here for a good reason — the same action in
      three places at once — and that reason expired the moment this became the
@@ -24771,7 +24810,7 @@ document.body.classList.add('td-prose-hidden');
 $('mobile-tactical-nav')?.addEventListener('click', (event) => {
   if (event.target.closest('[data-mobile-select]')) { cycleSelectMode(); return; }
   const button = event.target.closest('[data-mobile-panel]');
-  if (button) setMobileTacticalPanel(button.dataset.mobilePanel);
+  if (button) { closeCommandSheet(); closeWispMenus(); setMobileTacticalPanel(button.dataset.mobilePanel); }   // the bar is the way out of anything floating over the board
 });
 /* SELECT ON THE PHONE BAR (Abdy's phone bar had BOX SELECT and LASSO; Gene, 2026-12-04: "add them").
    Box and lasso already worked, but on a phone they were three menus deep. One button cycles box,

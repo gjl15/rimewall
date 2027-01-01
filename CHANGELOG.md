@@ -7,6 +7,34 @@ environment, so every entry here was live the moment it was pushed.
 
 ---
 
+## 2027-01-01 (later) — fewer taps on a phone, and a way out of the Shrine sheet
+
+Gene: *"please audit the amt of clicks... selling towers, selecting all and selling or upgrading. Even exiting
+the shrine is impossible if you read more details on anything, and it's currently by chance box lasso tool
+that you get to go into the shrine."* Measured with real touch input at 390x844, then fixed, in both
+`test/index.html` and `survival.html`. `index.html` is older code and is unchanged.
+
+- **Selling every tower of a kind: 5 taps to 4.** Arming a batch sell raised the old Inspect panel over the
+  tower tray; it covered Pause and stayed after the sale. It is no longer raised on a phone.
+- **Double-tapping a tower in the main maze bought a tier or sold it.** The tray opens under the finger, so
+  the second tap pressed a button. A press on the tray within 1.2s of the tap that opened it, on the same
+  spot, now goes to the board instead. Measured after: nothing bought or sold at 150 to 1000ms.
+- **The Shrine sheet.** Its tabs, and Close with them, stay on screen while it scrolls. The bottom bar closes
+  it. The tap that closes it no longer builds a tower. A box or lasso now opens the ordinary tower tray, so
+  the sheet only appears from the menu.
+- **Labels.** Buttons whose label carries an icon printed the SVG source, including the press that starts
+  spending lumber. Fixed.
+- **Small ones.** The tray's close button closes the tray, and so does letting go of the tower. With SELECT
+  armed, a tap on one of your towers selects it and a tap on open ground turns SELECT off. The sell confirm
+  lapses after 4 real seconds, not 4 game seconds, so it no longer hangs while paused. In `survival.html` the
+  locked second-element tab now opens UPGRADES (already so in the test build).
+
+Not changed: ranking a kind to its gold cap is still one press per rank, and closing "How to play" still
+leaves the match paused until you press resume. Everything above was checked in desktop Chromium at phone
+size, not on a real phone.
+
+---
+
 ## 2027-01-01 — Kraken, a new element in the test build
 
 Gene: *"the towers are straight up krakens that slap down... the higher level towers will be taller and slap
