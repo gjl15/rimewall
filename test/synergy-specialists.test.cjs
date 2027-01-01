@@ -19,12 +19,15 @@ const context = new Function(raceCode + '\n' + polo + '\n' +
   'const REACTION_BY_PAIR = new Map(); const reactionPairKey = (a,b) => [a,b].sort().join("|");' +
   catalog + gate + '\nreturn { races, SYNERGY, synergyListFor, comboLocked };')();
 const { races, SYNERGY, synergyListFor, comboLocked } = context;
-// races keeps 20 entries (it is the wire order); Dark is retired into Twilight (2026-12-19), so 19 play
-assert.equal(races.length, 20);
-const live = races.map((r, i) => ({ id:r.id, i, retired:!!r.retired })).filter(r => !r.retired);
+// races keeps 21 entries (it is the wire order); Dark is retired into Twilight (2026-12-19), so 20 play.
+// Kraken (2027-01-01) is a test-build element with no combo towers yet (noCombos), so 19 hold them.
+assert.equal(races.length, 21);
+const live = races.map((r, i) => ({ id:r.id, i, retired:!!r.retired, noCombos:!!r.noCombos })).filter(r => !r.retired && !r.noCombos);
 assert.equal(live.length, 19);
 assert.deepEqual(races.filter(r => r.retired).map(r => r.id), ['dark']);
 assert.equal(synergyListFor('dark').length, 0);
+assert.deepEqual(races.filter(r => r.noCombos).map(r => r.id), ['kraken']);
+assert.equal(synergyListFor('kraken').length, 0);
 assert.equal(SYNERGY.size, 684);
 assert.equal(new Set([...SYNERGY.values()].map(d => d.name)).size, 684);
 for (const { id:a, i } of live) {
@@ -33,7 +36,7 @@ for (const { id:a, i } of live) {
   assert.equal(available.filter(({def}) => !comboLocked(def, {races:[a]})).length, 0);
   for (const { id:b, i:j } of races.map((r, j) => ({ id:r.id, i:j, retired:r.retired }))) {
     if (i === j) continue;
-    if (races[j].retired) { assert.equal(SYNERGY.get(a + '|' + (100+j)), undefined); assert.equal(SYNERGY.get(a + '|' + (200+j)), undefined); continue; }
+    if (races[j].retired || races[j].noCombos) { assert.equal(SYNERGY.get(a + '|' + (100+j)), undefined); assert.equal(SYNERGY.get(a + '|' + (200+j)), undefined); continue; }
     const primary = SYNERGY.get(a + '|' + (100+j));
     const alt = SYNERGY.get(a + '|' + (200+j));
     assert(primary && alt);

@@ -7,6 +7,36 @@ environment, so every entry here was live the moment it was pushed.
 
 ---
 
+## 2027-01-01 — Kraken, a new element in the test build
+
+Gene: *"the towers are straight up krakens that slap down... the higher level towers will be taller and slap
+down hard."* Then, with two real wave-45 mazes: *"the shadow needs to somehow fill into those lanes."*
+
+**Test build only (`test/index.html`).** Not in `survival.html`, not in the store build.
+
+- **Arms follow lanes.** A Kraken tower does not shoot. Its arm drops into the lane beside it and lies along
+  it, round the corners, for as many cells as it is tall. It never lands on a tower, so nothing about where
+  you may build changes. The last cells are the tip: twice the damage.
+- **Six arms.** Lash (2 cells, throws), Grasper (3, grips for 1.5s), Sweeper (3, drags back up the lane),
+  Ink Maw (4, ink that slows 35% and makes creeps take 25% more from everything), Breaker (5, shockwave
+  through walls, hot goo for 4s) and The Kraken (7, hot goo for 6s, wakes every tired arm within 6 cells).
+- **Juggle.** A thrown creep hit again before it lands takes 35% more a hit, up to four. A creep that has
+  landed cannot be thrown again for about 2 seconds, so a wall of arms cannot hold one for ever.
+- **It aims itself.** An arm strikes into whichever lane beside it a creep enters first. Arms near each other
+  come down one after another instead of all at once. To lock one, hold it and drag toward a lane; let go on
+  the arm for Auto. In co-op the locked side is sent to teammates.
+- **Soaked.** What an arm hits carries Water's mark, so a second element sets off its Water reaction.
+- **Cheap to draw.** Resting arms are stamped from cached pictures and arms off screen are skipped: 156 arms
+  in a packed maze cost about 3 to 4 ms a frame on a desktop. A phone is not measured.
+
+Not done: combo towers with other elements (the race is marked `noCombos`, and
+`test/synergy-specialists.test.cjs` now expects 21 elements with 19 holding combos), anything against fliers
+beyond the three biggest arms, balance (every number is a first guess), sound checked on a real phone, and a
+two-phone co-op test. An opponent's arms are not drawn on the mirror view in versus. The Unity spec was
+re-exported and now lists Kraken as the 21st element.
+
+---
+
 ## 2026-09-10 (later) — a second element you can actually buy, and a dojo you can manage
 
 ### "How do you purchase a second race" — on a phone, you could not

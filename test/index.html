@@ -3038,7 +3038,8 @@ const races = [
   /* METAL and WOOD (Abdy's designs; his Bulwark 65 lines since 2026-12-19). Appended last, so every
      existing race index, synergy tier code and multiplayer race code stays where it was. */
   { id:'metal', name:'Metal', title:'Iron Foundry', builder:'Smith', symbol:'⚒', color:'#f39cc8', desc:'Hits lodge iron, silver, gold and platinum. Lodestone pulls them out to bleed moving mobs and fires them back; a Forge spends them on six alloys.', trait:'Ricochet / bleed' },
-  { id:'wood', name:'Wood', title:'Elder Grove', builder:'Grovekeeper', symbol:'❦', color:'#62c96e', desc:'Join Wood towers by edge or corner. A Worldtree turns nutrients into shared damage for the whole connected grove, and Flourishes every 20s.', trait:'Roots / growth' }
+  { id:'wood', name:'Wood', title:'Elder Grove', builder:'Grovekeeper', symbol:'❦', color:'#62c96e', desc:'Join Wood towers by edge or corner. A Worldtree turns nutrients into shared damage for the whole connected grove, and Flourishes every 20s.', trait:'Roots / growth' },
+  { id:'kraken', name:'Kraken', title:'The Deep', builder:'Tidecaller', symbol:'🐙', color:'#3f8cff', desc:'Arms of one beast under the board. Each drops into the lane beside it and lies along it, as many cells as it is tall. The tip hits twice as hard and throws creeps into the air: hit them again before they land.', trait:'Lane slams / juggling', noCombos:true }
 ];
 
 /* EARTH, WOOD AND METAL (Abdy's Bulwark 65, ported 2026-12-19). Seismic terrain, living
@@ -4373,6 +4374,14 @@ const TOWERS = {
   /* SPORTS: one ball per rung, each borrowing a mechanic the game already trusts. Tennis splashes,
      the fastball is a machine gun, the kick knocks back, the bowling ball is a thrown spear along the
      ground (three or more knocked down is a STRIKE), golf crits from deep range and the dunk is a meteor. */
+  kraken:[
+    {name:'Lash',cost:10,dmg:13,cd:1.5,range:2,reach:2,special:'krakenslap',groundOnly:true,windup:.32,tipLen:1,tipMult:2,up:.75,upH:1.5,halfW:.55,desc:'Drops into the lane beside it and fills 2 cells. The last cell hits twice as hard and throws ground creeps into the air.'},
+    {name:'Grasper',cost:50,dmg:42,cd:1.9,range:3,reach:3,special:'krakenslap',groundOnly:true,windup:.38,tipLen:1,tipMult:2,grip:1.5,halfW:.55,tint:'255,214,120',belly:'#6b4a1a',desc:'Fills 3 cells of a lane. Its tip hits twice as hard and grips what it lands on, holding it still for 1.5s.'},
+    {name:'Sweeper',cost:120,dmg:120,cd:2.4,range:3,reach:3,special:'krakenslap',groundOnly:true,windup:.45,tipLen:1,tipMult:1.5,sweep:1.5,halfW:.6,tint:'120,190,255',belly:'#1f3f7a',desc:'Fills 3 cells and drags everything it hits 1.5 cells back up the lane, up to three times a creep.'},
+    {name:'Ink Maw',cost:200,dmg:150,cd:2.8,range:4,reach:4,special:'krakenslap',windup:.5,tipLen:1,tipMult:2,up:.9,upH:1.8,ink:5,halfW:.6,tint:'205,140,255',belly:'#3a1458',desc:'Fills 4 cells and leaves them inked for 5s. Creeps in ink are slowed 35% and take 25% more damage from everything.'},
+    {name:'Breaker',cost:260,dmg:400,cd:3.2,range:5,reach:5,special:'krakenslap',windup:.62,tipLen:2,tipMult:2,up:1.15,upH:2.6,halfW:.72,shockR:1.5,shockMult:.5,hitStop:.07,goo:4,eyes:1,desc:'Pours 5 cells down a lane, round its corners. The last 2 cells hit twice as hard and launch, the shockwave goes through walls, and the lane stays covered in hot goo for 4s that slows 30% and burns.'},
+    {name:'The Kraken',cost:380,dmg:700,cd:5,range:7,reach:7,special:'krakenslap',windup:.8,tipLen:3,tipMult:2,up:1.3,upH:3,halfW:.8,shockR:2,shockMult:.5,hitStop:.09,goo:6,call:6,eyes:2,tint:'255,150,110',belly:'#5a1414',desc:'Pours 7 cells down a lane. The last 3 hit twice as hard and launch, hot goo burns there for 6s, and every tired arm within 6 cells is ready to strike again at once.'}
+  ],
   sports:[
     {name:'Tennis Ace',cost:10,dmg:11,cd:1,range:5.5,special:'smallsplash',desc:'A hard serve that bursts on the bounce: everything within 1.2 cells takes 40%.'},
     {name:'Fastball Pitcher',cost:50,dmg:15.1,cd:.25,range:6,special:'machinegun',desc:'Fastballs like bullets: four pitches a second into one target.'},
@@ -4609,7 +4618,7 @@ const ARMOR_RULES = {
 const ARMOR_STRONG = 1.5, ARMOR_WEAK = .6;
 const ARMOR_COLORS = { unarmored:'#ffb15c', light:'#7fe08a', medium:'#6ea8ff', heavy:'#ff6b6b', fortified:'#b98cff', siege:'#ffd84a' };
 const ATTACK_LABELS = { ice:'Frost', fire:'Blast', earth:'Siege', wind:'Gust', tech:'Pierce', crystal:'Chaos', poison:'Venom',
-  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water', chaos:'Chaos', gem:'Facet', light:'Twilight', sports:'Sport', metal:'Alloy', wood:'Growth' };   // Water, Metal and Wood: full damage to every class
+  stone:'Crush', electricity:'Storm', gravity:'Warp', beam:'Lumen', ninja:'Blade', water:'Water', chaos:'Chaos', gem:'Facet', light:'Twilight', sports:'Sport', metal:'Alloy', wood:'Growth', kraken:'Slam' };   // Water, Metal and Wood: full damage to every class
 const ATTACK_PROFILE = (() => {
   const out = {};
   Object.keys(ATTACK_LABELS).forEach((id) => { out[id] = { label:ATTACK_LABELS[id], vs:{} }; });
@@ -6704,7 +6713,7 @@ function applyStoreScopeClasses() { try { document.body.classList.toggle('basic'
   } catch (error) { /* storage blocked: nothing to carry */ }
 })();
 const PROFILE_KEY = 'rimewall-profile-v1';
-const DEFAULT_RACES = SITE_DEV_BUILD ? ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'light', 'sports', 'metal', 'wood'] : STORE_START;
+const DEFAULT_RACES = SITE_DEV_BUILD ? ['ice', 'fire', 'tech', 'stone', 'beam', 'ninja', 'wind', 'water', 'chaos', 'gem', 'light', 'sports', 'metal', 'wood', 'kraken'] : STORE_START;
 const ACHIEVEMENTS = [
   { id:'first_win', icon:'🏆', name:'First Blood', desc:'Win a match', unlocks:'earth' },
   { id:'wave_15', icon:'🌊', name:'Storm Chaser', desc:'Reach wave 15', unlocks:'electricity' },
@@ -6745,6 +6754,11 @@ const SFX = (() => {
     src.connect(f); f.connect(g); g.connect(master); src.start();
   }
   const recipes = {
+    krWind:   () => { tone(58, 0.32, 'sine', 0.16, 98); },
+    krWhoosh: () => { noise(0.12, 0.09, 1500); },
+    krLash:   () => { noise(0.1, 0.2, 700); tone(130, 0.14, 'sine', 0.4, 55); },
+    krBreak:  () => { noise(0.32, 0.3, 240); tone(84, 0.42, 'sine', 0.6, 30); tone(46, 0.6, 'triangle', 0.32, 24, ctx.currentTime + 0.03); noise(0.6, 0.1, 2200); },
+    krJug:    () => { tone(620, 0.09, 'triangle', 0.18, 980); },
     build:  () => { tone(360, 0.09, 'triangle', 0.3, 560); },
     sell:   () => { tone(700, 0.07, 'sine', 0.28, 900); tone(1050, 0.09, 'sine', 0.2, 1200, ctx.currentTime + 0.06); },
     send:   () => { noise(0.18, 0.16, 500); tone(150, 0.18, 'sawtooth', 0.22, 90); },
@@ -13670,6 +13684,751 @@ function updateTornado(tower,stats,dt) {
   if (shot.tunnel ? (shot.index>=shot.points.length || elapsed>=(shot.exitTime??Infinity)+TORNADO_OPEN_SECONDS) : elapsed>=TORNADO_OPEN_SECONDS) {tower.tornado=null;tower.cooldown=stats.cd;}
 }
 
+/* ---------------- KRAKEN (prototype, 2027-01-01) ----------------
+   Gene: "the towers are straight up krakens that slap down and do splash equidistant to their
+   height... the higher level towers will be taller and slap down hard."
+   Every tower is one arm of the same beast under the board. An arm drops into the lane beside it
+   and lies along it, round the corners, for as many cells as the arm is tall. The last stretch (the tip) hits twice as hard and
+   throws ground creeps into the air; an arm that lands on a creep still in the air juggles it
+   for more damage. Slow, telegraphed and useless if aimed badly: that is the difficulty.
+   Slaps and aim are automatic: an arm strikes into whichever lane beside it a creep walks into
+   first. The player may lock it to one lane instead: hold the arm and drag toward that lane.
+   SIX ARMS: Lash throws, Grasper grips, Sweeper drags back up the lane, Ink Maw leaves ink that
+   slows and exposes, Breaker and The Kraken leave hot goo that slows and burns, and The Kraken's
+   slam wakes every tired arm near it.
+   Anti-lock: a creep can be juggled JUG_MAX times, then cannot be launched for SLIP seconds
+   after it lands, so a wall of arms can never hold one creep forever. Bosses and fliers are
+   slowed, never launched. */
+const kraken = (() => {
+  const SLAM = .12, TURN = 1.0, EMERGE = .55, JUG_MAX = 4, JUG_STEP = .35, SLIP = 2.2, K = .74, N = 18;
+  const api = { hitStop:0, slowT:0, aimKey:null };
+  let parts = [], rings = [], decals = [], flashes = [], pops = [], pools = [], routeCache = { v:-1 }, gridAt = -1, gridMap = new Map(), lastStop = -9, view = [0, 0, 1e9, 1e9], viewSig = '', dimNow = 0, dimWant = 0, boardFlash = -9;
+  const lastSnd = {};
+  const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+  const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+  const easeIO = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  const easeBack = (p) => 1 + 2.7 * Math.pow(p - 1, 3) + 1.7 * Math.pow(p - 1, 2);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function cyc(stats) { const rest = Math.max(.3, stats.cd - stats.windup - SLAM); return { limp:rest * .5, rise:rest * .5 }; }
+  const key = (r, c) => r * 1000 + c, STEP = .125, STAGGER = .22;
+  const RING1 = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const RING2 = [[0, 2], [2, 0], [0, -2], [-2, 0], [1, 2], [2, 1], [-1, 2], [2, -1], [1, -2], [-2, 1], [-1, -2], [-2, -1], [2, 2], [2, -2], [-2, 2], [-2, -2]];
+  /* WHERE THE CREEPS WALK: each side's route through the maze as it stands, cell by cell in walking order. */
+  function lanes(half) {
+    if (routeCache.v !== towersVersion) routeCache = { v:towersVersion };
+    if (routeCache[half]) return routeCache[half];
+    const L = { sides:{}, at:new Map() };
+    try {
+      for (const side of Object.keys(ROUTES[half] || {})) {
+        const nodes = [SPAWNS[half][side], ...ROUTES[half][side]], cells = [];
+        for (let i = 0; i < nodes.length - 1; i += 1) {
+          const seg = findPath(nodes[i], nodes[i + 1]) || findPath(nodes[i], nodes[i + 1], null, true);
+          if (seg) for (const n of seg) { const last = cells[cells.length - 1]; if (!last || last.r !== n.r || last.c !== n.c) cells.push({ r:n.r, c:n.c }); }
+        }
+        L.sides[side] = cells;
+        cells.forEach((n, i) => { const k2 = key(n.r, n.c); if (!L.at.has(k2)) L.at.set(k2, []); L.at.get(k2).push({ side, i }); });
+      }
+    } catch (e) { /* no route yet: the arm waits */ }
+    return (routeCache[half] = L);
+  }
+  /* THE ARM FOLLOWS THE LANE. Gene, with two real wave-45 mazes: "the shadow needs to somehow fill into
+     those lanes". In a packed maze every wall is one tower thick and every lane one cell wide, so a
+     straight slap lands mostly on your own towers. An arm drops into a lane next to it and lies along
+     it, round the corners, for as many cells as it is tall. It never lands on a tower, so nothing
+     about where you may build changes; build in a lane and the arms find the lanes again.
+     IT AIMS ITSELF. Gene: "too difficult to set the direction. Maybe they should just auto-target on
+     the first creep that comes in range and attack at that location. So it'll probably hit whatever's
+     walking behind it." Every lane an arm can reach, in either direction, is a candidate. Left alone,
+     the arm takes whichever candidate a creep enters first: the creep comes in at the far end, so the
+     tip lands where it was and the ones behind it are under the tip by the time it falls. Locked by
+     hand (t.aim), only that one lane is watched. */
+  function zoneOf(t, stats) {
+    const z0 = t.krZ;
+    if (z0 && z0.v === towersVersion && z0.reach === stats.reach && z0.aim === t.aim) return z0;
+    const L = lanes(halfOfRow(t.r)), reach = stats.reach, seen = new Set(), cands = [];
+    const mk = (cells, route, i, dir, diag) => {
+      const z = { cells, dir, diag, idx:new Map(), watch:[], pts:null, line:[{ x:t.c + .5, y:t.r + .5 }], sig:cells.map((n) => key(n.r, n.c)).join(',') };
+      let sr = 0, sc = 0;
+      cells.forEach((n, j) => { z.idx.set(key(n.r, n.c), j); z.line.push({ x:n.c + .5, y:n.r + .5 }); sr += n.r - t.r; sc += n.c - t.c; });
+      if (!cells.length) for (let j = 1; j <= reach; j += 1) z.line.push({ x:t.c + .5, y:t.r + .5 - j * .5 });   // no lane in reach: it only waits
+      if (route) for (let j = 1; j <= 3; j += 1) { const a = route[i + dir * (cells.length - 1 + j)], b = route[i - dir * j]; if (a) z.watch.push([a, j]); if (b) z.watch.push([b, j]); }
+      z.ang = Math.atan2(sr, sc);
+      let total = 0; for (let j = 1; j < z.line.length; j += 1) total += Math.hypot(z.line[j].x - z.line[j - 1].x, z.line[j].y - z.line[j - 1].y);
+      z.total = total; z.len = total + .38;
+      return z;
+    };
+    const gather = (ring, base) => ring.forEach(([dr, dc], ri) => {
+      const hits = L.at.get(key(t.r + dr, t.c + dc)); if (!hits) return;
+      const far = Math.max(Math.abs(dr), Math.abs(dc)) - 1, diag = dr && dc ? 1 : 0;
+      for (const h of hits) for (const dir of [-1, 1]) {
+        const route = L.sides[h.side], cells = [];
+        for (let j = 0; j < reach - far; j += 1) { const n = route[h.i + dir * j]; if (!n) break; cells.push(n); }
+        const sig = cells.map((n) => key(n.r, n.c)).join(','); if (!cells.length || seen.has(sig)) continue;
+        seen.add(sig); const cd = mk(cells, route, h.i, dir, diag); cd.side = base + ri; cd.sideAng = Math.atan2(dr, dc); cands.push(cd);
+      }
+    });
+    gather(RING1.slice(0, 4), 0); if (!cands.length) gather(RING1.slice(4), 4);   // the lanes it touches edge to edge; only a corner tower reaches diagonally
+    if (!cands.length) gather(RING2, 8);   // buried two deep in a block: it reaches over one tower
+    /* A HAND LOCK IS ONE SIDE. Gene: "we still need to make the auto and direction vector target more
+       simple." It was a lane AND a direction along it: four choices on a wall tower, twelve on some.
+       Now you only say which side of the tower. Which way the arm lies along that lane is still
+       decided by where the creeps are. t.aim is 0/null for Auto, or side + 1. */
+    const sides = []; for (const cd of cands) if (!sides.some((sd) => sd.side === cd.side)) sides.push({ side:cd.side, ang:cd.sideAng });
+    const lockSide = t.aim && sides.some((sd) => sd.side === t.aim - 1) ? t.aim - 1 : -1;
+    const Z = { v:towersVersion, reach, aim:t.aim, cands, sides, lockSide, live:lockSide >= 0 ? cands.filter((cd) => cd.side === lockSide) : cands, cur:null };
+    const rank = (cd) => cd.cells.length * 10 - cd.diag * 3 + (cd.dir < 0 ? 1 : 0);
+    Z.cur = (z0 && z0.cur && Z.live.find((cd) => cd.sig === z0.cur.sig)) || Z.live.slice().sort((a, b) => rank(b) - rank(a))[0] || mk([], null, 0, 1, 0);
+    return (t.krZ = Z);
+  }
+  function table(z) {   // the lane as a fine string of points, corners rounded so it bends like an arm
+    const line = z.line, cum = [0]; for (let i = 1; i < line.length; i += 1) cum.push(cum[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y));
+    const raw = (g) => { let i = 1; while (i < line.length - 1 && cum[i] < g) i += 1; const a = line[i - 1], b = line[i], f = (g - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f]; };
+    z.pts = [];
+    for (let g = 0; g <= z.total + .6; g += STEP) { const a = raw(g - .3), b = raw(g), c2 = raw(g + .3); z.pts.push([(a[0] + b[0] + c2[0]) / 3, (a[1] + b[1] + c2[1]) / 3]); }
+    return z.pts;
+  }
+  function P(z, g) {   // the point g cells along the arm's lane, and the way the lane runs there
+    const T = z.pts || table(z), u = g / STEP, i = u <= 0 ? 0 : Math.min(T.length - 2, Math.floor(u)), f = u - i, a = T[i], b = T[i + 1];
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+    return [a[0] + dx * f, a[1] + dy * f, dx / d, dy / d];
+  }
+  const eyes = (ctx, t, k, stats) => { if (stats.eyes === 2) { eye(ctx, t, k, stats, -.36); eye(ctx, t, k, stats, .36); } else eye(ctx, t, k, stats, 0); };
+  function lane(ctx, z, g0, g1) {
+    ctx.beginPath();
+    for (let g = g0, first = true; ; g += STEP) { const q = P(z, Math.min(g, g1)); if (first) { ctx.moveTo(q[0] * CELL, q[1] * CELL); first = false; } else ctx.lineTo(q[0] * CELL, q[1] * CELL); if (g >= g1) break; }
+  }
+  function grid() {   // creeps by the cell they stand in, once a tick: a packed maze has hundreds of arms asking
+    if (gridAt === simTime) return gridMap;
+    gridAt = simTime; gridMap = new Map();
+    for (const creep of creeps) { if (creep.hp <= 0) continue; const k2 = key(Math.floor(creep.y), Math.floor(creep.x)), l = gridMap.get(k2); if (l) l.push(creep); else gridMap.set(k2, [creep]); }
+    return gridMap;
+  }
+  function turnTo(t) { const k = t.kr || (t.kr = { phase:'idle', t:0 }); k.phase = 'turn'; k.t = 0; }
+  function sound(name, gap) {
+    const now = performance.now();
+    if (now - (lastSnd[name] || 0) < gap) return;
+    lastSnd[name] = now; SFX.play(name);
+  }
+  function ring(x, y, r0, r1, life, delay, w) { rings.push({ x, y, r0, r1, at:simTime + (delay || 0), until:simTime + (delay || 0) + life, w:w || 1.4 }); }
+
+  api.update = (t, stats, dt) => {
+    const k = t.kr || (t.kr = { phase:'emerge', t:0 });
+    k.t += dt;
+    const c = cyc(stats), mine = halfOfRow(t.r) === PLAYER_HALF;
+    if (k.phase === 'turn') { if (k.t >= TURN) { k.phase = 'idle'; k.t = 0; } return; }
+    if (k.phase === 'emerge') { if (k.t >= EMERGE) { k.phase = 'idle'; k.t = 0; } return; }
+    if (k.phase === 'idle') {
+      const Z = zoneOf(t, stats), G = grid(), list = Z.live;
+      let pick = null, pickScore = 0, mark = null, seen = null, pull = 0;
+      for (const cd of list) {
+        let n = 0, far = 0, first = null, fresh = null;
+        for (let j = 0; j < cd.cells.length; j += 1) {
+          const l = G.get(key(cd.cells[j].r, cd.cells[j].c)); if (!l) continue;
+          for (const creep of l) { if (creep.air && stats.groundOnly) continue; n += 1; far = j; if (!first) first = creep; if (!fresh && simTime - (creep.krMark ?? -9) >= STAGGER) fresh = creep; }
+        }
+        if (!n) continue;
+        if (!seen) { seen = first; pull = 1; }
+        /* THE WALL RIPPLES. A lone creep used to set off every arm that could reach it in the same
+           instant: one hit, and the whole wall lying limp for what came next. An arm now lets a creep
+           go if another arm claimed it a moment ago, so they come down one after another, and the
+           second one finds it in the air. */
+        if (!fresh) continue;
+        const sc = n * 10 + far;   // the lane with the most in it; between equals, the one whose creeps are out at the tip
+        if (sc > pickScore) { pickScore = sc; pick = cd; mark = fresh; }
+      }
+      if (!seen) for (const [n, far] of Z.cur.watch) { const l = G.get(key(n.r, n.c)); if (l) { seen = l[0]; pull = 1 - far * .25; break; } }
+      let lx = 0, ly = 0;
+      if (seen) { const dx = seen.x - t.c - .5, dy = seen.y - t.r - .5, d = Math.hypot(dx, dy) || 1; lx = dx / d * pull; ly = dy / d * pull; }
+      const e = Math.min(1, dt * 5); k.lx = (k.lx || 0) + (lx - (k.lx || 0)) * e; k.ly = (k.ly || 0) + (ly - (k.ly || 0)) * e; k.al = (k.al || 0) + (pull - (k.al || 0)) * e;
+      if (pick) { Z.cur = pick; mark.krMark = simTime; k.phase = 'windup'; k.t = 0; if (mine && stats.shockR) sound('krWind', 250); }
+      return;
+    }
+    if (k.phase === 'windup') { if (k.t >= stats.windup) { k.phase = 'slam'; k.t = 0; if (mine) sound('krWhoosh', 70); } return; }
+    if (k.phase === 'slam') { if (k.t >= SLAM) { impact(t, stats, mine); k.phase = 'limp'; k.t = 0; } return; }
+    if (k.phase === 'limp') { if (k.t >= c.limp) { k.phase = 'rise'; k.t = 0; } return; }
+    if (k.phase === 'rise' && k.t >= c.rise) { k.phase = 'idle'; k.t = 0; }
+  };
+
+  function impact(t, stats, mine) {
+    const z = zoneOf(t, stats).cur, G = grid(), tipFrom = z.cells.length - Math.round(stats.tipLen);
+    const end = z.cells[z.cells.length - 1], tx = end ? end.c + .5 : t.c + .5, ty = end ? end.r + .5 : t.r + .5;
+    let landed = 0, best = 0;
+    const hit = (creep, mult, tip) => {
+      // in the air from an arm, or from Gravity's or Water's lift: any of them sets up a juggle
+      // Two arms landing in the same instant are one hit, not a juggle: it has to have been up for a moment.
+      const airborne = (creep.knockKind === 'slap' || creep.knockKind === 'up') && creep.knockUntil > simTime && simTime - (creep.krAt ?? -9) >= .15;
+      const jug = airborne ? Math.min(JUG_MAX, (creep.krJug || 0) + 1) : 0;
+      if (airborne) { mult *= 1 + JUG_STEP * jug; best = Math.max(best, jug); }   // counted here, so a juggle that kills still gets its name on the board
+      applyDamage(creep, stats.dmg * mult, t); landed += 1;
+      if (creep.hp <= 0) return;
+      if (elementInPlay('water')) (creep.marks || (creep.marks = {})).water = simTime + ELEMENT_MARK_DUR;   // SOAKED: it carries Water's mark, so a partner element's hit sets off its Water reaction
+      if (stats.sweep && !creep.boss && !creep.air && simTime >= (creep.krSweepUntil || 0) && (creep.krSwept || 0) < 3) {   // SWEEPER: dragged back up the lane, three times a creep at most
+        const goals = creepGoals(creep);
+        shoveCreep(creep, creep.cpIndex > 0 ? goals[creep.cpIndex - 1] : SPAWNS[creep.half][creep.side], stats.sweep);
+        creep.krSwept = (creep.krSwept || 0) + 1; creep.krSweepUntil = simTime + 2.5;
+      }
+      const canLaunch = stats.up > 0 && !creep.boss && !creep.air && (tip || airborne)
+        && (airborne ? (creep.krJug || 0) < JUG_MAX : simTime >= (creep.krSlipUntil || 0));
+      if (canLaunch) {
+        const dur = stats.up * (airborne ? .9 : 1);
+        creep.stunUntil = Math.max(creep.stunUntil || 0, simTime + dur);
+        creep.knockKind = 'slap'; creep.knockUntil = simTime + dur; creep.knockDur = dur;
+        creep.knockH = stats.upH * (1 + .14 * jug); creep.knockSpin = (creep.id || 0) % 2 ? 1 : -1;
+        creep.krJug = jug; creep.krAir = true; creep.krAt = simTime; creep.krSlipUntil = simTime + dur + SLIP;
+        best = Math.max(best, jug);
+      } else if (tip && stats.grip && !creep.air && tryHold(creep, simTime + stats.grip)) {   // GRASPER: held where it stands
+        creep.knockKind = 'root'; creep.knockUntil = creep.stunUntil;
+      } else {
+        creep.slowUntil = Math.max(creep.slowUntil || 0, simTime + 1.3);
+        creep.slowPct = Math.max(creep.slowPct || 0, 30);
+      }
+    };
+    for (let j = 0; j < z.cells.length; j += 1) {
+      const l = G.get(key(z.cells[j].r, z.cells[j].c)); if (!l) continue;
+      for (const creep of l) if (creep.hp > 0 && !(creep.air && stats.groundOnly)) hit(creep, j >= tipFrom ? stats.tipMult : 1, j >= tipFrom);
+    }
+    if (stats.shockR && end) for (let dr = -2; dr <= 2; dr += 1) for (let dc = -2; dc <= 2; dc += 1) {   // the shock goes through walls into the lanes next door
+      const k2 = key(end.r + dr, end.c + dc); if (z.idx.has(k2)) continue;
+      const l = G.get(k2); if (l) for (const creep of l) if (creep.hp > 0 && Math.hypot(creep.x - tx, creep.y - ty) <= stats.shockR) hit(creep, stats.shockMult, false);
+    }
+    /* WHAT THE BIG ONES LEAVE BEHIND. Gene: "the really big ones should leave behind a sticky hot goo
+       that slows and dmg". The lane cells a Breaker or The Kraken lands in stay hot; Ink Maw's stay inked. */
+    for (const kind of ['ink', 'goo']) if (stats[kind] && z.cells.length) {
+      pools = pools.filter((q) => !(q.tk === t.key && q.kind === kind));
+      pools.push({ kind, z, cells:z.cells, at:simTime, until:simTime + stats[kind], dps:stats.dmg * .12, tk:t.key, seed:Math.random() * 9 });
+    }
+    if (stats.call) {   // THE KRAKEN: every tired arm near it is ready again. Another Kraken is not, or two would wake each other for ever
+      const half = halfOfRow(t.r);
+      towers.forEach((o) => {
+        if (o === t || o.raceId !== 'kraken' || !o.kr || halfOfRow(o.r) !== half || Math.hypot(o.r - t.r, o.c - t.c) > stats.call || towerLiveStats(o).call) return;
+        if (o.kr.phase === 'limp' || o.kr.phase === 'rise') { o.kr.phase = 'idle'; o.kr.t = 0; o.kr.roused = simTime; }
+      });
+      ring(t.c + .5, t.r + .5, .6, stats.call, .8, 0, 3.4);
+    }
+    if (landed) grantTowerXp(t, 1);
+    if (best) {
+      pops = pops.filter((j) => Math.hypot(j.x - tx, j.y - ty) > 2.5);   // one count per spot: the new number replaces the old
+      pops.push({ x:tx, y:ty, n:best, at:simTime });
+      if (mine && (best >= 2 || stats.shockR) && !rmReduced() && !mp.active) api.slowT = .42;   // a chain, or a Breaker spiking one out of the air
+      if (mine) sound('krJug', 60);
+    }
+    fxImpact(t, stats, mine, z, tx, ty);
+  }
+
+  function fxImpact(t, stats, mine, z, tx, ty) {
+    const big = !!stats.shockR, R = z.len, calm = rmReduced(), w = Math.min(.46, stats.halfW);
+    const at = (g, off) => { const q = P(z, g); return [q[0] - q[3] * off, q[1] + q[2] * off, q[2], q[3]]; };   // a point beside the lane's middle
+    if (t.kr) t.kr.flash = simTime;
+    decals.push({ z, w, at:simTime, until:simTime + (big ? 3.6 : 2.2), big, tx, ty,
+      foam:Array.from({ length:big ? 24 : 9 }, () => { const q = at(rnd(.9, R), (Math.random() < .5 ? -1 : 1) * w * rnd(.8, 1.15)); return [q[0], q[1], rnd(.5, 1.4)]; }),
+      cracks:big ? Array.from({ length:9 }, (_, i) => [i / 9 * Math.PI * 2 + rnd(-.25, .25), rnd(.55, 1.25), rnd(-.5, .5)]) : null });
+    for (let g = 1; g < R - .5; g += big ? .8 : .7) { const q = at(g, 0); ring(q[0], q[1], .18, w + .4, .34, g * .018, 2); }
+    ring(tx, ty, .22, big ? stats.shockR : 1.05, big ? .6 : .42, R * .018, big ? 4.6 : 3);
+    flashes.push({ x:tx, y:ty, r:big ? 1.5 : .8, at:simTime, until:simTime + (big ? .2 : .13) });
+    if (big) { ring(tx, ty, .6, 4.8, .95, .06, 2.2); if (mine) boardFlash = simTime;
+      ring(tx, ty, .15, stats.shockR * .6, .5, .12, 2); pushFx({ kind:'pulse', x:tx, y:ty, radius:stats.shockR, color:'#8fefff', until:simTime + .4 }); }
+    if (!particlesOff() && parts.length < 520) {
+      for (let g = .8; g < R; g += big ? .42 : .5) for (const side of [-1, 1]) {
+        const q = at(g, side * w * .8), tipness = clamp((g - (R - stats.tipLen)) / stats.tipLen);
+        parts.push({ kind:'sheet', x:q[0], y:q[1], z:0, vx:0, vy:0, vz:0, ox:-q[3] * side, oy:q[2] * side, tx2:q[2], ty2:q[3],
+          h:rnd(.55, .95) * (big ? 1.7 : 1) * (1 + .6 * tipness), w:rnd(.16, .26) * (big ? 1.3 : 1), size:0, life:-g * .012, max:rnd(.34, .5) * (big ? 1.25 : 1) });
+      }
+      for (let i = 0; i < (big ? 9 : 3) && !calm; i += 1) { const q = at(rnd(.8, R), rnd(-.4, .4)); parts.push({ kind:'mist', x:q[0], y:q[1], z:.1, vx:rnd(-.3, .3), vy:rnd(-.3, .3), vz:rnd(.5, 1.1), size:rnd(.35, .6) * (big ? 1.5 : 1), life:0, max:rnd(.6, 1) }); }
+      const n = Math.round(stats.reach * (big ? 16 : 8) * (calm ? .3 : 1));
+      for (let i = 0; i < n; i += 1) {   // the water the arm throws aside along its length
+        const g = rnd(.7, R), side = Math.random() < .5 ? -1 : 1, q = at(g, w * rnd(.3, 1) * side), out = rnd(1.1, 3.6) * side, fwd = rnd(-.5, 1.1) * (g / R);
+        parts.push({ kind:'drop', x:q[0], y:q[1], z:.05, vx:-q[3] * out + q[2] * fwd, vy:q[2] * out + q[3] * fwd, vz:rnd(2.2, big ? 6.4 : 4.2), size:rnd(1.1, big ? 3 : 2.2), tone:Math.random() });
+      }
+      const burst = Math.round((big ? 42 : 9) * (calm ? .3 : 1));
+      for (let i = 0; i < burst; i += 1) {   // the crown of spray where the tip lands
+        const an = rnd(0, Math.PI * 2), sp = rnd(1.2, big ? 5.2 : 2.6);
+        parts.push({ kind:'drop', x:tx, y:ty, z:.05, vx:Math.cos(an) * sp, vy:Math.sin(an) * sp, vz:rnd(3, big ? 9.5 : 5), size:rnd(1.2, big ? 3.4 : 2.4), tone:Math.random() });
+      }
+      if (big) for (let i = 0; i < (calm ? 4 : 11); i += 1) {   // ink rolls out of the crater
+        const an = rnd(0, Math.PI * 2), sp = rnd(.5, 1.7);
+        parts.push({ kind:'ink', x:tx, y:ty, z:0, vx:Math.cos(an) * sp, vy:Math.sin(an) * sp, vz:0, size:rnd(.22, .42), life:0, max:rnd(.7, 1.15) });
+      }
+    }
+    if (mine) {
+      sound(big ? 'krBreak' : 'krLash', big ? 120 : 70);
+      if (stats.hitStop && !calm && !mp.active && simTime - lastStop > .45) { api.hitStop = stats.hitStop; lastStop = simTime; shakeBoard(); }
+    }
+  }
+
+  api.tick = (dt) => {
+    for (const creep of creeps) if (creep.krAir && creep.knockUntil <= simTime) { creep.krAir = false; creep.krJug = 0; ring(creep.x, creep.y, .12, .6, .32, 0, 1.2); }
+    for (let i = parts.length - 1; i >= 0; i -= 1) {
+      const p = parts[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.kind === 'drop') { p.z += p.vz * dt; p.vz -= 15 * dt; if (p.z < 0) { if (p.size > 2.6 && rings.length < 90) ring(p.x, p.y, .04, .26, .25, 0, .8); parts.splice(i, 1); } }
+      else { p.life += dt; if (p.kind === 'mist') p.z += p.vz * dt; p.vx *= Math.pow(.05, dt); p.vy *= Math.pow(.05, dt); if (p.life >= p.max) parts.splice(i, 1); }
+    }
+    if (pools.length) {   // goo burns and slows, ink slows and exposes; a creep standing in two pools of a kind is only charged once
+      const G = grid();
+      for (const q of pools) for (const n of q.cells) {
+        const l = G.get(key(n.r, n.c)); if (!l) continue;
+        for (const creep of l) {
+          if (creep.hp <= 0 || creep.air) continue;
+          creep.slowUntil = Math.max(creep.slowUntil || 0, simTime + .35); creep.slowPct = Math.max(creep.slowPct || 0, q.kind === 'goo' ? 30 : 35);
+          if (q.kind === 'ink') { creep.exposedPct = Math.max((creep.exposedUntil || 0) > simTime ? (creep.exposedPct || 0) : 0, .25); creep.exposedUntil = Math.max(creep.exposedUntil || 0, simTime + .35); }
+          else if (creep.krGooAt !== simTime) { creep.krGooAt = simTime; applyDamage(creep, q.dps * dt, towers.get(q.tk) || null, true); }
+        }
+      }
+      pools = pools.filter((q) => q.until > simTime);
+    }
+    if (rings.length) rings = rings.filter((r) => r.until > simTime);
+    if (decals.length) decals = decals.filter((d) => d.until > simTime);
+    if (flashes.length) flashes = flashes.filter((f) => f.until > simTime);
+    if (pops.length) pops = pops.filter((j) => simTime - j.at < 1.15);
+  };
+  api.reset = () => { parts = []; rings = []; decals = []; flashes = []; pops = []; pools = []; api.hitStop = 0; api.slowT = 0; api.aimKey = null; api.dialOn = false; dial = null; dimNow = dimWant = 0; };
+
+  api.startAim = (key) => { api.aimKey = api.aimKey === key ? null : key; };
+  api.aimAt = (cell) => {
+    const t = towers.get(api.aimKey); api.aimKey = null;
+    if (!t || t.raceId !== 'kraken' || (cell.r === t.r && cell.c === t.c)) return;
+    const sd = sideAt(t, cell.c + .5, cell.r + .5); t.aim = sd >= 0 ? sd + 1 : null; turnTo(t);
+  };
+  /* THE DIAL. Gene: "show a radial dial you hold onto and drag in circles... easy to set the direction and
+     fun." Hold one of your arms and it comes up under the finger. Drag toward the lane you want: it
+     lights up. Let go to lock it there; let go on the arm itself for Auto. Only the angle matters,
+     so the finger never has to land on a small target, and there is one choice per side. */
+  let dial = null;
+  const boardPos = (e) => { const q = $('fx-canvas').getBoundingClientRect(); return [(e.clientX - q.left) / q.width * COLS, (e.clientY - q.top) / q.height * ROWS]; };
+  function sideAt(t, x, y) {   // the side the finger is pulling toward; -1 on the arm itself, which means Auto
+    const dx = x - t.c - .5, dy = y - t.r - .5, sides = zoneOf(t, towerLiveStats(t)).sides;
+    if (Math.hypot(dx, dy) < .75 || !sides.length) return -1;
+    const a = Math.atan2(dy, dx); let bd = 9, bs = -1;
+    for (const sd of sides) { let df = Math.abs(a - sd.ang); if (df > Math.PI) df = 2 * Math.PI - df; if (df < bd) { bd = df; bs = sd.side; } }
+    return bs;
+  }
+  function dialAt(e) {
+    const t = towers.get(dial.key); if (!t) return;
+    const [x, y] = boardPos(e);
+    if (Math.hypot(x - dial.x0, y - dial.y0) > .35) dial.moved = true;
+    if ((dial.direct || dial.held) && !dial.moved) return;
+    dial.hover = sideAt(t, x, y);
+  }
+  api.dialStart = (e) => {   // true if this press belongs to the dial
+    let t = api.aimKey != null ? towers.get(api.aimKey) : null, direct = false;
+    const [x, y] = boardPos(e);
+    if (!t && selectedTowerKey != null) {
+      const s2 = towers.get(selectedTowerKey);
+      if (s2 && s2.raceId === 'kraken' && isMine(s2) && !underConstruction(s2) && towerLiveStats(s2).special === 'krakenslap' && Math.hypot(x - s2.c - .5, y - s2.r - .5) < .62) { t = s2; direct = true; }
+    }
+    if (!t) return false;
+    dial = { key:t.key, direct, x0:x, y0:y, moved:false, hover:zoneOf(t, towerLiveStats(t)).lockSide, id:e.pointerId };
+    api.dialOn = true; api.aimKey = t.key; dialAt(e);
+    return true;
+  };
+  api.dialMove = (e) => { if (dial && e.pointerId === dial.id) dialAt(e); };
+  /* HOLD AN ARM AND THE DIAL COMES UP UNDER YOUR FINGER: no panel, no button. A third of a second of
+     stillness on one of your arms; a drag before that is still a pan, a quick tap is still a tap. */
+  let hold = null;
+  api.holdEnd = () => { if (hold) { window.clearTimeout(hold.timer); hold = null; } };
+  api.holdStart = (e) => {
+    api.holdEnd();
+    if (api.aimKey != null || !battleRunning) return;
+    const [x, y] = boardPos(e), t = towers.get(idx(Math.floor(y), Math.floor(x)));
+    if (!t || t.raceId !== 'kraken' || !isMine(t) || underConstruction(t) || towerLiveStats(t).special !== 'krakenslap') return;
+    hold = { x:e.clientX, y:e.clientY, id:e.pointerId, timer:window.setTimeout(() => {
+      const h = hold; hold = null;
+      if (!h || !towers.has(t.key)) return;
+      cancelMapGesture(); selectedTowerKey = t.key; selectedGroupKeys = [t.key]; inspectEntity = { kind:'tower' };
+      dial = { key:t.key, held:true, x0:x, y0:y, moved:false, hover:zoneOf(t, towerLiveStats(t)).lockSide, id:h.id };
+      api.dialOn = true; api.aimKey = t.key; haptic(12);
+    }, 300) };
+  };
+  api.holdMove = (e) => { if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) api.holdEnd(); };
+  api.dialEnd = () => {   // 'tap' when it was only a tap on the arm itself, so the board can treat it as one
+    if (!dial) return null;
+    const d = dial, t = towers.get(d.key); dial = null; api.dialOn = false; api.aimKey = null;
+    if (!t) return null;
+    if (d.direct && !d.moved) return 'tap';
+    if (d.hover === zoneOf(t, towerLiveStats(t)).lockSide) return 'same';
+    t.aim = d.hover >= 0 ? d.hover + 1 : null; turnTo(t);
+    return t.aim ? 'locked' : 'auto';
+  };
+  api.wire = (t) => t.raceId === 'kraken' ? (t.aim || 0) : 0;   // a teammate's phone has to know which side you locked
+  api.unwire = (t, v) => { if (t.raceId !== 'kraken') return; const a = v > 0 && v <= 24 ? v | 0 : null; if ((t.aim || null) !== a) t.aim = a; };
+  function drawDial(ctx) {
+    const t = towers.get(api.aimKey); if (!t) return;
+    const Z = zoneOf(t, towerLiveStats(t)), x = (t.c + .5) * CELL, y = (t.r + .5) * CELL, R = CELL * 1.62, hover = dial ? dial.hover : Z.lockSide, auto = hover < 0;
+    ctx.save(); ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(2,6,14,.6)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,216,107,.8)'; ctx.lineWidth = 1.6; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    for (const sd of Z.sides) {   // one fat arrow per side, pointing at its lane
+      const on = sd.side === hover, ax = Math.cos(sd.ang), ay = Math.sin(sd.ang), cx = x + ax * R, cy = y + ay * R, sz = CELL * (on ? .56 : .38);
+      ctx.beginPath(); ctx.moveTo(cx + ax * sz, cy + ay * sz); ctx.lineTo(cx - ax * sz * .6 - ay * sz * .85, cy - ay * sz * .6 + ax * sz * .85); ctx.lineTo(cx - ax * sz * .6 + ay * sz * .85, cy - ay * sz * .6 - ax * sz * .85); ctx.closePath();
+      ctx.strokeStyle = '#05080f'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = on ? '#ffd86b' : '#c9d3e6'; ctx.fill();
+    }
+    ctx.fillStyle = auto ? '#ffd86b' : 'rgba(5,8,15,.9)'; ctx.beginPath(); ctx.arc(x, y, CELL * .74, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd86b'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = auto ? '#1b0d18' : '#ffd86b'; ctx.font = '800 8.5px "DM Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('AUTO', x, y + .5);
+    ctx.restore();
+  }
+  api.mode = (t) => t && t.aim ? 'locked' : 'auto';
+
+  /* THE ARM. The board is seen from above, so height is drawn up the screen and shortened by K.
+     The arm is a chain of N links; each link has an angle from upright (0 = straight up,
+     90 degrees = flat along the aim, negative = reared back), and the chain is laid out link by
+     link, never below the ground. Every pose is only a different list of angles.
+     RESTING, MOST OF IT STAYS IN THE HOLE. A wall of full-height arms would hide the maze it is built
+     from, so an arm waits with about a cell of itself showing, lifts as creeps come near, and only
+     rears to its whole height in the moment before it strikes. */
+  function shape(t, stats, k, now) {
+    const c = cyc(stats), z = zoneOf(t, stats).cur, seed = (t.key % 97) * .61, flat = Math.PI / 2;
+    const rest = (.85 + .1 * (stats.reach - 2)) / stats.reach;
+    const idle = (f) => .1 + .17 * Math.sin(now * 1.35 + seed + f * 2.4) * f + 1.9 * Math.pow(clamp((f - .6) / .4), 2);
+    const back = (f) => -.3 * (.35 + .65 * f) - .3 * Math.pow(clamp((f - .55) / .45), 2);
+    const hookSide = t.hook || (Math.sin(seed * 7.3) >= 0 ? 1 : -1);
+    const sway = (f) => CELL * (.13 * Math.sin(now * 1.5 + seed + f * 3.1) * f + hookSide * (.2 + .09 * stats.reach) * Math.pow(clamp((f - .45) / .55), 2));
+    let len = rest + .1 * (k.al || 0), squash = 0, theta = idle, wob = null, swayK = 1, coil = 0, fat = 1, lookK = k.phase === 'idle' ? 1 : 0;   // swayK: how much of the idle curl is left
+    if (k.phase === 'windup') {
+      const p = easeOut(clamp(k.t / stats.windup));
+      theta = (f) => idle(f) * (1 - p) + back(f) * p + Math.sin(now * 46 + f * 6) * .022 * p;
+      len += (1 - len) * p; swayK = 1 - .5 * p; coil = p; fat = 1 + .22 * p; lookK = 1 - p;   // up out of the hole, bunching as it comes
+    } else if (k.phase === 'slam') {
+      const p = Math.pow(clamp(k.t / SLAM), 2.2);
+      theta = (f) => { const b = back(f); return b + (flat - b) * clamp(p * 1.5 - f * .5); };   // the base leads, the tip whips after it
+      len = 1 + .06 * Math.sin(p * Math.PI); swayK = .5 * (1 - p); coil = 1 - p; fat = 1.22 - .3 * p;
+    } else if (k.phase === 'limp') {
+      const d = k.t; squash = Math.exp(-9 * d); len = 1;
+      theta = () => flat; swayK = 0;
+      wob = (f) => CELL * f * (.1 * Math.exp(-4.5 * d) * Math.sin(d * 36 - f * 9) + .04 * Math.sin(f * 5 + seed));   // it shudders, then lies slack in the lane
+    } else if (k.phase === 'rise') {
+      const p = easeIO(clamp(k.t / c.rise));
+      theta = (f) => { const e = clamp(p * 1.7 - f * .7), lying = flat + .8 * Math.sin(p * Math.PI) * f; return lying + (idle(f) - lying) * e; };   // peels off the ground from the base
+      swayK = p; lookK = p; len = 1 - (1 - rest) * p;   // and draws back down the hole
+    } else if (k.phase === 'turn') len = rest * (1 - .8 * Math.sin(clamp(k.t / TURN) * Math.PI));
+    else if (k.phase === 'emerge') len = rest * (.3 + .7 * easeBack(clamp(k.t / EMERGE)));
+    else if (k.phase === 'build') len = rest * (.25 + .5 * clamp(k.t));
+    const n = len < .8 ? 10 : N, ds = z.len * CELL * len / n, SW = Math.min(1, len * 1.1);
+    const R0 = CELL * Math.min(.52, .3 + .04 * stats.reach) * (.62 + .38 * Math.min(1, len * 1.3)), CO = coil ? coil * CELL * (.1 + .035 * stats.reach) : 0, LK = CELL * (.22 + .1 * stats.reach) * lookK * SW;
+    const pts = []; let g = 0, h = 0;
+    for (let i = 0; i <= n; i += 1) {
+      const f = i / n;
+      if (i) { const th = theta(f); g += ds * Math.sin(th); h = Math.max(0, h + ds * Math.cos(th)); }
+      const q = P(z, g / CELL), lat = (wob ? wob(f) : 0) + swayK * SW * sway(f) + (CO ? CO * Math.sin(f * 8.5 + seed) * Math.sqrt(f) : 0);
+      const gx = q[0] * CELL - q[3] * lat + (k.lx || 0) * LK * f * f, gy = q[1] * CELL + q[2] * lat + (k.ly || 0) * LK * f * f;
+      pts.push({ x:gx, y:gy - h * K, gx, gy, h, r:Math.max(1.1, R0 * fat * (1 - .74 * Math.pow(f, .9) + .36 * Math.exp(-Math.pow((f - .86) / .09, 2))) * (1 + .3 * squash * (1 - f * .5))) });
+    }
+    return pts;
+  }
+  function outline(pts) {
+    const n = pts.length, path = new Path2D();
+    for (let i = 0; i < n; i += 1) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(n - 1, i + 1)]; let dx = p1.x - p0.x, dy = p1.y - p0.y; const d = Math.hypot(dx, dy);
+      if (d < .001) { dx = 0; dy = -1; } else { dx /= d; dy /= d; }
+      pts[i].nx = -dy; pts[i].ny = dx; pts[i].dx = dx; pts[i].dy = dy;
+    }
+    path.moveTo(pts[0].x + pts[0].nx * pts[0].r, pts[0].y + pts[0].ny * pts[0].r);
+    for (let i = 1; i < n; i += 1) path.lineTo(pts[i].x + pts[i].nx * pts[i].r, pts[i].y + pts[i].ny * pts[i].r);
+    const e = pts[n - 1]; path.quadraticCurveTo(e.x + e.dx * e.r * 2.2, e.y + e.dy * e.r * 2.2, e.x - e.nx * e.r, e.y - e.ny * e.r);
+    for (let i = n - 2; i >= 0; i -= 1) path.lineTo(pts[i].x - pts[i].nx * pts[i].r, pts[i].y - pts[i].ny * pts[i].r);
+    path.closePath();
+    return path;
+  }
+  function body(ctx, pts, opts) {
+    const n = pts.length, path = outline(pts), b = pts[0], e = pts[n - 1], glow = opts.glow || 0, lod = opts.lod ?? 2, tint = opts.tint || '130,255,225', belly = opts.belly || '#5e1a3a';
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (opts.ghost) { ctx.globalAlpha = opts.ghost; ctx.fillStyle = '#0d3a52'; ctx.fill(path); ctx.restore(); return; }
+    ctx.strokeStyle = '#01040a'; ctx.lineWidth = 2.8; ctx.stroke(path);
+    if (lod === 0) { ctx.fillStyle = '#0a2c3e'; ctx.fill(path); const q = pts[n >> 1], e2 = pts[n - 2]; ctx.fillStyle = belly; ctx.beginPath(); ctx.arc(e2.x, e2.y, Math.max(1, e2.r * .6), 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = `rgba(${tint},.75)`; ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(.9, q.r * .22), 0, Math.PI * 2); ctx.fill(); ctx.restore(); return; }
+    if (lod === 1) {   // at play zoom a resting arm is a centimetre tall: shape, underside, rim and lights are all it can show
+      const m1 = pts[n >> 1], s1 = (m1.nx * -.7 + m1.ny * -.7) >= 0 ? 1 : -1, rr = pts[n >> 1].r;
+      ctx.fillStyle = '#082333'; ctx.fill(path);
+      ctx.strokeStyle = belly; ctx.lineWidth = Math.max(1, rr * .6); ctx.beginPath();
+      for (let i = 0; i < n - 1; i += 1) { const p = pts[i], x = p.x - s1 * p.nx * p.r * .45, y = p.y - s1 * p.ny * p.r * .45; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(165,240,252,.5)'; ctx.lineWidth = Math.max(.7, rr * .16); ctx.beginPath();
+      for (let i = 0; i < n; i += 1) { const p = pts[i], x = p.x + s1 * p.nx * p.r * .82, y = p.y + s1 * p.ny * p.r * .82; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      ctx.stroke();
+      ctx.fillStyle = `rgba(${tint},.8)`;
+      for (let i = 2; i < n - 1; i += 3) { const p = pts[i]; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(.9, p.r * .2), 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore(); return;
+    }
+    if (Math.hypot(e.x - b.x, e.y - b.y) > 2) {
+      const g = ctx.createLinearGradient(b.x, b.y, e.x, e.y);
+      g.addColorStop(0, '#040b13'); g.addColorStop(.5, '#08202f'); g.addColorStop(1, '#0f4352');
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = '#08202f';
+    ctx.fill(path);
+    const m = pts[n >> 1], s = (m.nx * -.7 + m.ny * -.7) >= 0 ? 1 : -1;   // the lit side: light falls from the top left
+    const fine = true;
+    for (let i = 1; i < n; i += 1) {
+      const p = pts[i - 1], q = pts[i];
+      ctx.strokeStyle = belly; ctx.lineWidth = Math.max(.8, q.r * .62);   // the pale underside
+      ctx.beginPath(); ctx.moveTo(p.x - s * p.nx * p.r * .5, p.y - s * p.ny * p.r * .5); ctx.lineTo(q.x - s * q.nx * q.r * .5, q.y - s * q.ny * q.r * .5); ctx.stroke();
+      if (!fine) continue;
+      ctx.strokeStyle = 'rgba(110,205,228,.2)'; ctx.lineWidth = Math.max(.6, q.r * .3);   // a wet highlight
+      ctx.beginPath(); ctx.moveTo(p.x + s * p.nx * p.r * .48, p.y + s * p.ny * p.r * .48); ctx.lineTo(q.x + s * q.nx * q.r * .48, q.y + s * q.ny * q.r * .48); ctx.stroke();
+      ctx.strokeStyle = 'rgba(165,240,252,.55)'; ctx.lineWidth = Math.max(.7, q.r * .15);
+      ctx.beginPath(); ctx.moveTo(p.x + s * p.nx * p.r * .84, p.y + s * p.ny * p.r * .84); ctx.lineTo(q.x + s * q.nx * q.r * .84, q.y + s * q.ny * q.r * .84); ctx.stroke();
+    }
+    if (fine) {
+      ctx.strokeStyle = 'rgba(0,3,8,.3)'; ctx.lineWidth = 1;
+      for (let i = 2; i < n - 1; i += 2) { const p = pts[i]; ctx.beginPath(); ctx.moveTo(p.x + p.nx * p.r * .92, p.y + p.ny * p.r * .92); ctx.quadraticCurveTo(p.x + p.dx * p.r * .4, p.y + p.dy * p.r * .4, p.x - p.nx * p.r * .92, p.y - p.ny * p.r * .92); ctx.stroke(); }
+    }
+    ctx.fillStyle = 'rgba(1,5,10,.42)';
+    for (let i = 1; fine && i < n - 2; i += 2) {   // mottled hide
+      const p = pts[i], k2 = i % 4 === 1 ? .22 : -.05;
+      ctx.beginPath(); ctx.ellipse(p.x + s * p.nx * p.r * k2, p.y + s * p.ny * p.r * k2, p.r * .42, p.r * .26, Math.atan2(p.dy, p.dx), 0, Math.PI * 2); ctx.fill();
+    }
+    for (let i = 2; fine && i < n - 1; i += 2) {   // suckers
+      const p = pts[i], sx = p.x - s * p.nx * p.r * .52, sy = p.y - s * p.ny * p.r * .52, sr = Math.max(.7, p.r * (i > n * .72 ? .3 : .22));
+      ctx.fillStyle = i > n * .72 ? '#e2b3c6' : '#a9788f'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+      if (sr > 1.2) { ctx.fillStyle = '#5a1846'; ctx.beginPath(); ctx.arc(sx, sy, sr * .42, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    const pulse = .5 + .5 * Math.sin(simTime * 2.6 + b.x * .05);
+    for (let i = 1; i < n - 1; i += 3) {   // the lights of something that lives in the dark; they flare before a strike
+      const p = pts[i], lx = p.x + s * p.nx * p.r * .12, ly = p.y + s * p.ny * p.r * .12, lr = Math.max(.9, p.r * .2);
+      ctx.fillStyle = `rgba(${tint},${.07 + .06 * pulse + .3 * glow})`; ctx.beginPath(); ctx.arc(lx, ly, lr * 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = glow > .5 ? `rgba(255,255,255,${.6 + .3 * glow})` : `rgba(${tint},${.5 + .3 * pulse + .2 * glow})`; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.fill();
+    }
+    if (glow > .02) { ctx.strokeStyle = `rgba(120,235,255,${.55 * glow})`; ctx.lineWidth = 2.6; ctx.stroke(path); }
+    if (opts.flash > .02) { ctx.fillStyle = `rgba(235,252,255,${.8 * opts.flash})`; ctx.fill(path); }
+    ctx.restore();
+  }
+  function eye(ctx, t, k, stats, off) {
+    const x = (t.c + .5 + (off || 0)) * CELL, y = (t.r + .5) * CELL + CELL * .66, seed = (t.key % 31) * .7, hot = k.phase === 'windup' ? clamp(k.t / stats.windup) : k.phase === 'slam' ? 1 : 0;
+    const blink = ((simTime + seed) % 4.3) < .13 ? .12 : 1, open = (.55 + .45 * hot) * (hot ? 1 : blink), w = CELL * (off ? .22 : .27), h = CELL * .15 * open;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = hot ? `rgba(255,70,40,${.16 + .3 * hot})` : 'rgba(255,190,80,.14)'; ctx.beginPath(); ctx.ellipse(x, y, w * 1.9, h * 2.4 + 1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#02060c'; ctx.beginPath(); ctx.ellipse(x, y, w * 1.12, h * 1.25 + .8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = hot ? `rgb(255,${150 - 90 * hot | 0},${60 - 30 * hot | 0})` : '#f2b445'; ctx.beginPath(); ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#140300'; ctx.beginPath(); ctx.ellipse(x + (k.lx || 0) * w * .55, y, Math.max(.8, w * (.16 - .06 * hot)), h * .92, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - w * .35, y - h * .35, Math.max(.5, w * .1), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  /* A WAVE-45 MAZE IS FOUR HUNDRED TOWERS. Most arms, most of the time, are doing nothing but swaying,
+     so a resting arm is not drawn: it is stamped from a strip of twelve pictures made once per tower
+     size, played forward and back. Only arms that are watching a creep or striking are drawn live. */
+  const SPR = new Map(), SPRITE = 'sprite';
+  function sprites(stats) {
+    const id = stats.name + '/' + CELL; let S = SPR.get(id);
+    if (S) return S;
+    S = { ox:CELL * 1.3, oy:CELL * 2.3, frames:[[], []] };
+    for (const v of [0, 1]) for (let i = 0; i < 12; i += 1) {
+      const cv = document.createElement('canvas'); cv.width = Math.ceil(CELL * 2.6); cv.height = Math.ceil(CELL * 3);
+      const x = cv.getContext('2d'); x.translate(S.ox - CELL * .5, S.oy - CELL * .5);
+      body(x, shape({ c:0, r:0, key:7, hook:v ? -1 : 1 }, stats, { phase:'idle', t:0 }, i * .2), { lod:2, tint:stats.tint, belly:stats.belly });
+      S.frames[v].push(cv);
+    }
+    SPR.set(id, S); return S;
+  }
+  function arms() {
+    const list = [];
+    towers.forEach((t) => { if (t.raceId === 'kraken' && t.tier < 100) list.push(t); });
+    return list.sort((p, q) => p.r - q.r);
+  }
+
+  /* Under the creeps: what lies on the ground. Wet streaks, the cracked crater, ripples, the
+     arm's shadow, and the warning of where it is about to land. */
+  api.drawUnder = (ctx) => {
+    if (api.aimKey != null && selectedTowerKey !== api.aimKey) api.aimKey = null;
+    /* THE LIGHTS GO DOWN. While one of your Breakers coils, the board darkens a little, so its glow and
+       the slam that follows are the brightest things on screen. Creeps and arms are drawn after this and stay lit. */
+    dimNow += ((rmReduced() ? 0 : dimWant) - dimNow) * .18; dimWant = 0;
+    const camSig = mapZoomScale + '/' + mapOffsetX + '/' + mapOffsetY + '/' + innerWidth + '/' + innerHeight;
+    if (camSig !== viewSig) {   // what part of the board is on screen, worked out only when the camera moves
+      viewSig = camSig;
+      try { const vp = $('map-viewport').getBoundingClientRect(), fc = $('fx-canvas').getBoundingClientRect(), sc = BOARD_W / (fc.width || 1);
+        view = [(vp.left - fc.left) * sc, (vp.top - fc.top) * sc, (vp.right - fc.left) * sc, (vp.bottom - fc.top) * sc]; } catch (e) { view = [0, 0, BOARD_W, BOARD_H]; }
+    }
+    if (dimNow > .01) { ctx.fillStyle = `rgba(1,4,10,${.3 * dimNow})`; ctx.fillRect(0, 0, BOARD_W, BOARD_H); }
+    const fine = camZoomNow() * frameBase.width / BOARD_W > .7;
+    for (const q of pools) {
+      const al = clamp((q.until - simTime) / .9) * clamp((simTime - q.at) / .18), T = simTime * 1.7 + q.seed;
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      lane(ctx, q.z, .95, q.z.len - .42);
+      if (q.kind === 'goo') {   // hot: a dark crust, a glowing body, and a seam down the middle that crawls
+        ctx.strokeStyle = `rgba(48,6,14,${.8 * al})`; ctx.lineWidth = CELL * .86; ctx.stroke();
+        ctx.strokeStyle = `rgba(255,${96 + 30 * Math.sin(T * 2) | 0},34,${.78 * al})`; ctx.lineWidth = CELL * .56; ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = `rgba(255,214,120,${.7 * al})`; ctx.lineWidth = CELL * .16; ctx.setLineDash([CELL * .28, CELL * .34]); ctx.lineDashOffset = -T * 9; ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = `rgba(255,232,170,${.85 * al})`;
+        for (let i = 0; i < q.cells.length * 2; i += 1) {   // bubbles that swell and burst
+          const ph = (T * .9 + i * .37) % 1, pt = P(q.z, 1 + ((i * .618 + q.seed) % 1) * (q.z.len - 1.5)), side = ((i * 7) % 5 - 2) * .09;
+          ctx.beginPath(); ctx.arc((pt[0] - pt[3] * side) * CELL, (pt[1] + pt[2] * side) * CELL, CELL * .11 * Math.sin(ph * Math.PI), 0, Math.PI * 2); ctx.fill();
+        }
+      } else {   // ink: a black slick with a violet edge
+        ctx.strokeStyle = `rgba(150,80,220,${.42 * al})`; ctx.lineWidth = CELL * .9; ctx.stroke();
+        ctx.strokeStyle = `rgba(8,3,16,${.86 * al})`; ctx.lineWidth = CELL * .76; ctx.stroke();
+        ctx.strokeStyle = `rgba(190,130,255,${.3 * al})`; ctx.lineWidth = 1.2; ctx.setLineDash([2, 9]); ctx.lineDashOffset = T * 5; ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+    for (const d of decals) {
+      const life = clamp((d.until - simTime) / (d.until - d.at)), al = Math.min(1, life * 1.6);
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      lane(ctx, d.z, .95, d.z.len - .42);   // the wet streak fills the lane it fell in
+      ctx.strokeStyle = `rgba(150,230,250,${.26 * al})`; ctx.lineWidth = CELL * d.w * 2 + 2.2; ctx.stroke();
+      ctx.strokeStyle = `rgba(2,8,16,${.5 * al})`; ctx.lineWidth = CELL * d.w * 2; ctx.stroke();
+      ctx.fillStyle = `rgba(225,250,255,${.6 * al})`;
+      for (const [fx, fy, fr] of d.foam) { ctx.beginPath(); ctx.arc(fx * CELL, fy * CELL, fr * (1 + (1 - life) * .8), 0, Math.PI * 2); ctx.fill(); }
+      if (d.cracks) {
+        ctx.translate(d.tx * CELL, d.ty * CELL);
+        ctx.strokeStyle = `rgba(1,4,9,${.7 * al})`; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+        for (const [an, ln, kink] of d.cracks) {
+          const mx = Math.cos(an) * ln * .5 * CELL, my = Math.sin(an) * ln * .5 * CELL;
+          ctx.beginPath(); ctx.moveTo(Math.cos(an) * .18 * CELL, Math.sin(an) * .18 * CELL); ctx.lineTo(mx - Math.sin(an) * kink * 4, my + Math.cos(an) * kink * 4); ctx.lineTo(Math.cos(an) * ln * CELL, Math.sin(an) * ln * CELL); ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(20,6,34,${.5 * al})`; ctx.beginPath(); ctx.ellipse(0, 0, .5 * CELL, .36 * CELL, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    for (const r of rings) {
+      if (r.at > simTime) continue;
+      const p = clamp((simTime - r.at) / (r.until - r.at)), rad = (r.r0 + (r.r1 - r.r0) * easeOut(p)) * CELL;
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(r.x * CELL, r.y * CELL, rad, rad * .7, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(120,215,245,${.13 * (1 - p)})`; ctx.lineWidth = r.w * 1.5 * (1 - p) + 1; ctx.stroke();   // the wake
+      ctx.strokeStyle = `rgba(232,250,255,${.9 * (1 - p)})`; ctx.lineWidth = Math.min(2.2, r.w * .55) * (1 - p) + .5; ctx.stroke();   // the bright edge
+      if (r.w > 2.9) { ctx.fillStyle = `rgba(150,235,255,${.12 * (1 - p)})`; ctx.fill(); }
+      ctx.restore();
+    }
+    for (const t of arms()) {
+      const stats = towerLiveStats(t);
+      if (stats.special !== 'krakenslap') continue;
+      const building = underConstruction(t), pad = (stats.reach + 2.5) * CELL, cx = (t.c + .5) * CELL, cy = (t.r + .5) * CELL;
+      if (cx < view[0] - pad || cx > view[2] + pad || cy < view[1] - pad || cy > view[3] + pad) { t._krPts = null; continue; }
+      const k = building ? { phase:'build', t:1 - (t.buildUntil - simTime) / t.buildTime } : (t.kr || { phase:'emerge', t:0 });
+      if (!building && k.phase === 'idle' && (k.al || 0) < .05 && selectedTowerKey !== t.key) { t._krPts = SPRITE; t._krK = k; if (fine && stats.shockR) eyes(ctx, t, k, stats); continue; }
+      const pts = t._krPts = shape(t, stats, k, simTime);
+      t._krK = k;
+      const sel = !building && selectedTowerKey === t.key, aiming = api.aimKey === t.key;
+      const Z = zoneOf(t, stats), z = Z.cur, striking = k.phase === 'windup' || k.phase === 'slam';
+      if (sel && Z.cands.length) {   // selected: every lane it can reach. On Auto all are live; locked, only the one
+        const hover = aiming && dial ? dial.hover : Z.lockSide;
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        Z.cands.forEach((cd, i) => {
+          const on = hover < 0 || cd.side === hover, tipG = cd.total - (Math.round(stats.tipLen) - 1) - .08;
+          lane(ctx, cd, .95, cd.len - .42); ctx.strokeStyle = `rgba(255,216,107,${on ? (aiming ? .75 + .25 * Math.sin(simTime * 7) : .9) : .2})`; ctx.lineWidth = CELL * .98; ctx.stroke();
+          lane(ctx, cd, .95, cd.len - .42); ctx.strokeStyle = `rgba(2,6,16,${on ? .6 : .28})`; ctx.lineWidth = CELL * .84; ctx.stroke();
+          if (on) { lane(ctx, cd, Math.max(.95, tipG), cd.len - .42); ctx.strokeStyle = 'rgba(255,70,96,.34)'; ctx.lineWidth = CELL * .84; ctx.stroke(); }
+        });
+        ctx.restore();
+      } else if (sel) { ctx.save(); ctx.strokeStyle = '#ff6b81'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc((t.c + .5) * CELL, (t.r + .5) * CELL, CELL * .8, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }   // no lane within reach
+      if (striking && z.cells.length) {   // THE SHADOW: exactly the cells it is about to land in, the tip in red
+        const p = k.phase === 'windup' ? clamp(k.t / stats.windup) : 1, tipG = z.total - (Math.round(stats.tipLen) - 1) - .08;
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        lane(ctx, z, .95, z.len - .42); ctx.strokeStyle = `rgba(2,6,16,${.2 + .32 * p})`; ctx.lineWidth = CELL * .84; ctx.stroke();
+        lane(ctx, z, Math.max(.95, tipG), z.len - .42); ctx.strokeStyle = `rgba(255,70,96,${.1 + .42 * p})`; ctx.lineWidth = CELL * .84; ctx.stroke();
+        ctx.restore();
+      }
+      if (!fine && k.phase === 'idle') continue;
+      ctx.save(); ctx.lineCap = 'round';   // the shadow drops away down-right as the arm rises, and meets it as it lands
+      for (let i = 1; i < pts.length; i += 1) {
+        const p = pts[i - 1], q = pts[i], lift = q.h / (stats.reach * CELL);
+        ctx.strokeStyle = `rgba(0,0,0,${.3 - .14 * lift})`; ctx.lineWidth = q.r * 2.1;
+        ctx.beginPath(); ctx.moveTo(p.gx + p.h * .2, p.gy + p.h * .13); ctx.lineTo(q.gx + q.h * .2, q.gy + q.h * .13); ctx.stroke();
+      }
+      ctx.restore();
+      if (!building && stats.shockR) {
+        eyes(ctx, t, k, stats);
+        if (halfOfRow(t.r) === PLAYER_HALF && (k.phase === 'windup' || k.phase === 'slam')) dimWant = Math.max(dimWant, k.phase === 'slam' ? 1 : clamp(k.t / stats.windup));
+      }
+    }
+  };
+  /* Over the creeps: the arms themselves, nearest last, then the spray. */
+  api.drawOver = (ctx) => {
+    const scale = camZoomNow() * frameBase.width / BOARD_W;
+    for (const t of arms()) {
+      const pts = t._krPts, k = t._krK; if (!pts || !k) continue;
+      const stats = towerLiveStats(t);
+      if (pts === SPRITE) {
+        const S = sprites(stats), ph = (simTime * 5 + (t.key % 23)) % 22, i = ph < 12 ? Math.floor(ph) : 22 - Math.floor(ph);
+        ctx.drawImage(S.frames[Math.sin((t.key % 97) * .61 * 7.3) >= 0 ? 0 : 1][i], (t.c + .5) * CELL - S.ox, (t.r + .5) * CELL - S.oy);
+        continue;
+      }
+      if (k.phase === 'slam' && !rmReduced()) for (const back of [.05, .025]) {   // two trailing copies: the blur of the fall
+        const g = shape(t, stats, { phase:k.t - back > 0 ? 'slam' : 'windup', t:k.t - back > 0 ? k.t - back : stats.windup, al:k.al }, simTime);
+        body(ctx, g, { ghost:back > .03 ? .16 : .28 });
+      }
+      const glow = Math.max(k.phase === 'windup' ? clamp(k.t / stats.windup) : k.phase === 'slam' ? 1 : 0, k.roused != null ? clamp(1 - (simTime - k.roused) / .45) : 0);
+      const flash = k.flash != null ? clamp(1 - (simTime - k.flash) / .11) : 0;
+      const quiet = k.phase === 'idle' || k.phase === 'emerge' || k.phase === 'build';
+      body(ctx, pts, { glow, flash, tint:stats.tint, belly:stats.belly, lod:scale <= .7 ? (quiet ? 0 : 1) : quiet && scale < 1.5 ? 1 : 2 });
+    }
+    if (api.aimKey != null) drawDial(ctx);
+    for (const f of flashes) {
+      const p = clamp((simTime - f.at) / (f.until - f.at)), rad = f.r * CELL * (.55 + .7 * p), x = f.x * CELL, y = f.y * CELL;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(255,255,255,${.95 * (1 - p)})`); g.addColorStop(.4, `rgba(150,235,255,${.5 * (1 - p)})`); g.addColorStop(1, 'rgba(90,200,255,0)');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    for (const j of pops) {
+      const age = simTime - j.at, p = age / 1.15, txt = `JUGGLE ×${j.n}` + (j.n >= 4 ? '!' : '');
+      const size = CELL * .74 * (1 + .55 * Math.max(0, 1 - age / .13)) * (1 + .14 * (j.n - 1)), x = j.x * CELL, y = j.y * CELL - CELL * (1.2 + 1.1 * easeOut(clamp(p)));
+      ctx.save(); ctx.globalAlpha = p > .72 ? clamp((1 - p) / .28) : 1; ctx.font = `800 ${size.toFixed(1)}px "DM Mono", monospace`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+      ctx.lineWidth = size * .24; ctx.strokeStyle = '#020812'; ctx.strokeText(txt, x, y);
+      ctx.fillStyle = j.n >= 4 ? '#ff7ad9' : j.n === 3 ? '#ffd86b' : j.n === 2 ? '#9ff6ff' : '#eafcff'; ctx.fillText(txt, x, y);
+      ctx.restore();
+    }
+    const bf = simTime - boardFlash;
+    if (bf >= 0 && bf < .1 && !rmReduced()) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(170,230,255,${.13 * (1 - bf / .1)})`; ctx.fillRect(0, 0, BOARD_W, BOARD_H); ctx.restore(); }
+    if (!parts.length) return;
+    ctx.save(); ctx.lineCap = 'round';
+    for (const p of parts) {
+      const sx = p.x * CELL, sy = p.y * CELL - p.z * CELL * K;
+      if (p.kind === 'ink') {
+        const q = p.life / p.max;
+        ctx.fillStyle = `rgba(24,8,40,${.55 * (1 - q)})`; ctx.beginPath(); ctx.arc(sx, sy, p.size * CELL * (.6 + 1.5 * q), 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
+      if (p.kind === 'sheet') {   // a blade of water: rises fast, leans outward, falls
+        if (p.life < 0) continue;
+        const q = p.life / p.max, up = Math.sin(Math.min(1, q * 1.2) * Math.PI) * p.h * CELL * K, out = (.15 + .55 * q) * CELL, w = p.w * CELL * (1 - .4 * q);
+        ctx.fillStyle = `rgba(215,246,255,${.8 * (1 - q)})`;
+        ctx.beginPath(); ctx.moveTo(sx - p.tx2 * w, sy - p.ty2 * w); ctx.quadraticCurveTo(sx + p.ox * out * .4, sy + p.oy * out * .4 - up * .7, sx + p.ox * out, sy + p.oy * out - up);
+        ctx.quadraticCurveTo(sx + p.ox * out * .5 + p.tx2 * w * .5, sy + p.oy * out * .5 + p.ty2 * w * .5 - up * .5, sx + p.tx2 * w, sy + p.ty2 * w); ctx.closePath(); ctx.fill();
+        continue;
+      }
+      if (p.kind === 'mist') {
+        const q = p.life / p.max;
+        ctx.fillStyle = `rgba(190,235,250,${.16 * (1 - q)})`; ctx.beginPath(); ctx.arc(sx, sy, p.size * CELL * (.5 + .9 * q), 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
+      const col = p.tone > .5 ? '240,253,255' : p.tone > .2 ? '170,230,250' : '110,200,238';
+      ctx.strokeStyle = `rgba(${col},.55)`; ctx.lineWidth = p.size;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - p.vx * .035 * CELL, sy - (p.vy - p.vz * K) * .035 * CELL); ctx.stroke();
+      ctx.fillStyle = `rgba(${col},.95)`; ctx.beginPath(); ctx.arc(sx, sy, p.size * .75, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  };
+  /* The hole it comes out of, in the tower's own 20-unit cell. */
+  api.drawBase = (ctx, t, stats) => {
+    if (t.r == null) {
+      const H = 8.5 + 1.5 * Math.min(7, stats.reach || 2), pts = [];
+      for (let i = 0; i <= 12; i += 1) { const f = i / 12; pts.push({ x:1 + 3.4 * Math.sin(f * 3.6 + .3) * f - 2.6 * Math.pow(clamp((f - .6) / .4), 2) * 2, y:6.5 - H * (f - .32 * Math.pow(clamp((f - .6) / .4), 2)), r:Math.max(.9, 3.6 * (1 - .8 * f)) }); }
+      ctx.fillStyle = '#03070d'; ctx.beginPath(); ctx.ellipse(0, 6.6, 8.4, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1b4a63'; ctx.lineWidth = .8; ctx.stroke();
+      body(ctx, pts, { tint:stats.tint, belly:stats.belly });
+      return;
+    }
+    const T = simTime + (t.key % 13) * .37, big = (stats.reach || 2) > 3, m = big ? 1.45 : 1;
+    ctx.save(); ctx.translate(0, 1.6); ctx.scale(m, m); ctx.translate(0, -1.6);   // the bigger the arm, the wider the hole
+    ctx.fillStyle = '#03070d'; ctx.beginPath(); ctx.ellipse(0, 1.6, 8.8, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(0, 1.6, 1, 0, 1.6, 8.4);
+    g.addColorStop(0, big ? '#10405c' : '#0b2f45'); g.addColorStop(.7, '#071a2b'); g.addColorStop(1, '#03070d');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 1.6, 8.1, 5.6, 0, 0, Math.PI * 2); ctx.fill();
+    for (let j = 0; j < 2; j += 1) {
+      const p = (T * .55 + j * .5) % 1;
+      ctx.strokeStyle = `rgba(120,225,245,${.4 * (1 - p)})`; ctx.lineWidth = .7;
+      ctx.beginPath(); ctx.ellipse(0, 1.6, 2.4 + 5.4 * p, 1.6 + 3.8 * p, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.strokeStyle = big ? '#2a6f8f' : '#1b4a63'; ctx.lineWidth = .9;
+    ctx.beginPath(); ctx.ellipse(0, 1.6, 8.4, 5.9, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  };
+  return api;
+})();
+
 function updateTower(tower, dt) {
   if (underConstruction(tower)) return;   // still building — inert but blocks the maze
   if (matchMode==='survival' && tower.missionTier!==tower.tier) { Missions.built(tower); tower.missionTier=tower.tier; }
@@ -13701,6 +14460,7 @@ function updateTower(tower, dt) {
   const beamStats = towerStatsRO(tower);   // read-only; a projectile below gets its own copy
   if (beamStats.syn) return updateSynergyTower(tower, beamStats, dt);
   if (beamStats.fieldSkill) return trio.attack(tower, dt);   // Earth, Wood and Metal fire through the trio module
+  if (beamStats.special === 'krakenslap') return kraken.update(tower, beamStats, dt);
   if (beamStats.special === 'chaospulse') {
     tower.cooldown -= dt;
     if (tower.cooldown > 0 || !pickTarget(tower, beamStats)) return;
@@ -15427,6 +16187,7 @@ function simulate(dt) {
   applyRosterAuras(dt);
   dojo.tick();
   trio.tick(dt);   // networks, nutrients, fragments, fissures, quicksand, Quake fronts and delayed pulses
+  kraken.tick(dt);
   creeps.forEach((creep) => updateCreep(creep, dt));
   for (let i = creeps.length - 1; i >= 0; i -= 1) if (creeps[i].hp <= 0) creeps.splice(i, 1);
   buildCreepGrid();   // for targeting, where the creeps now stand
@@ -16146,7 +16907,7 @@ function redrawBoard() { boardRedraws += 1; boardCtx.clearRect(0, 0, BOARD_W, BO
    no element is louder than another by accident. */
 const RW_ELEMENT = {
   ice:'#8adcff', fire:'#ff9068', earth:'#d9b070', tech:'#98acff', crystal:'#cf9dff', poison:'#b4e870',
-  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed', chaos:'#b98cff', gem:'#62dbb5', light:'#ffb56f', sports:'#ff6470', metal:'#f39cc8', wood:'#62c96e' };
+  stone:'#bcc6da', electricity:'#ffd65e', gravity:'#dc94e4', beam:'#7ff0cf', ninja:'#eef1f8', water:'#45b9ed', chaos:'#b98cff', gem:'#62dbb5', light:'#ffb56f', sports:'#ff6470', metal:'#f39cc8', wood:'#62c96e', kraken:'#3f8cff' };
 /* Plinth slabs per tier: [width, height] in cell units (cell = 20u), bottom first. */
 const RW_SLABS = [[], [[10, 2]], [[13, 2.4]], [[14, 2], [10, 2]], [[16, 2.2], [12, 2.2]], [[18, 2], [14, 2], [10, 2]]];
 const RW_SLAB_COL = ['#9aa7c2', '#b6c1d6', '#c9d3e6'];   // bottom -> top; light hits the top step
@@ -16882,6 +17643,7 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
   const race = tower.raceId;
   const hex = RW_ELEMENT[race] || stats.color;
   ctx.save(); ctx.scale(s, s);
+  if (race === 'kraken' && stats.special === 'krakenslap') { rwOwnerMark(ctx, laneColor, 10); kraken.drawBase(ctx, tower, stats); ctx.restore(); return; }
   // a synergy tower stands on its lead element's art (one rung for control, one for damage), with a crest
   const art = stats.synergy && stats.repTier != null ? towerDef(race, stats.repTier) : stats;
   const sid = art === stats ? spriteIdForTower(race, stats.spriteTier ?? tier, stats.spriteName || stats.name) : spriteIdForTower(race, art.spriteTier ?? art.tier, art.spriteName || art.name);
@@ -17322,7 +18084,14 @@ function drawCreep(ctx, creep) {
     const left = creep.knockUntil - simTime;
     const dur = Math.max(.2, k === 'up' ? TRAIT.gravKnockup : TRAIT.gravKnockdown);
     const t = Math.max(0, Math.min(1, 1 - left / dur));      // 0 at impact -> 1 as it ends
-    if (k === 'up') {
+    if (k === 'slap') {   // thrown by a Kraken arm: higher, spinning, and it lands flat
+      const t2 = Math.max(0, Math.min(1, 1 - left / Math.max(.2, creep.knockDur || .8))), arc = Math.sin(t2 * Math.PI), land = t2 > .88 ? (t2 - .88) / .12 : 0;
+      ctx.fillStyle = '#00000042';
+      ctx.beginPath(); ctx.ellipse(0, 4, size * (1 - .45 * arc), size * .32 * (1 - .35 * arc), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(0, -arc * (creep.knockH || 1.5) * CELL * .74);
+      ctx.rotate((creep.knockSpin || 1) * t2 * Math.PI * 2);
+      knockScaleX = 1 + .22 * arc + .3 * land; knockScaleY = 1 + .22 * arc - .3 * land;
+    } else if (k === 'up') {
       const lift = Math.sin(t * Math.PI) * (size * 1.9);      // a real arc, up and back down
       ctx.fillStyle = '#00000038';
       ctx.beginPath(); ctx.ellipse(0, 4, size * (1 - .35 * Math.sin(t * Math.PI)), size * .32, 0, 0, Math.PI * 2); ctx.fill();
@@ -19138,6 +19907,7 @@ function renderFrame() {
   if (!mpCoop()) drawOpponentMirror(fxCtx);
   drawWaterPuddles(fxCtx);
   towers.forEach((tower) => drawTower(fxCtx, tower));
+  kraken.drawUnder(fxCtx);
   drawEffectsUnder(fxCtx);
   projectiles.forEach((projectile) => drawProjectile(fxCtx, projectile));   // a shot lands behind its target's outline, not over its face
   creeps.forEach((creep) => {
@@ -19149,6 +19919,7 @@ function renderFrame() {
       fxCtx.restore();
     }
   });
+  kraken.drawOver(fxCtx);
   drawEffects(fxCtx);
   drawCreepReadPass(fxCtx);   // the wave must survive its own light show
   if (marquee) {
@@ -19236,7 +20007,7 @@ function renderFrame() {
     const tower = towers.get(selectedTowerKey);
     const stats = towerLiveStats(tower);
     fxCtx.save(); fxCtx.strokeStyle = stats.color; fxCtx.globalAlpha = .6; fxCtx.lineWidth = 1.8; fxCtx.setLineDash([5, 4]);
-    fxCtx.beginPath(); fxCtx.arc(tower.c * CELL + CELL / 2, tower.r * CELL + CELL / 2, stats.range * CELL, 0, Math.PI * 2); fxCtx.stroke();
+    fxCtx.beginPath(); if (stats.special !== 'krakenslap') fxCtx.arc(tower.c * CELL + CELL / 2, tower.r * CELL + CELL / 2, stats.range * CELL, 0, Math.PI * 2); fxCtx.stroke();
     fxCtx.restore();
   }
 }
@@ -19918,7 +20689,7 @@ function buildCardStats(def, raceId) {
    One short phrase per special; the hold still opens the full rules text. */
 const BUILD_ABILITY = {
   snowball:'frost splash', deepfreeze:'triple frost · fast freeze', frostnova:'frost nova splash', shatter:'frost · shatters frozen',
-  smallsplash:'small splash', splash:'splash', meteor:'huge area blast', machinegun:'rapid fire', entangle:'roots 1.6s · bosses first',
+  krakenslap:'lane slam', smallsplash:'small splash', splash:'splash', meteor:'huge area blast', machinegun:'rapid fire', entangle:'roots 1.6s · bosses first',
   snipe:'+40% to the lead', multishot:'3 targets a volley', bola:'splash · roots 3rd hit', ion:'+500 on fresh targets',
   rocket:'city-block splash', targetpainter:'marks a target', splinter:'splinters to a 2nd', focus:'ramps on one target',
   resonate:'every 5th: 2× area', poison:'stacking venom', halve:'halves current HP', crit:'crits for double',
@@ -20594,7 +21365,7 @@ function renderTowerDetails() {
      next rank" line would be written once and then never move again — the guard
      exists to stop the panel rebuilding five times a second, not to freeze it. */
   const sig = [tower.key, group.map((t) => t.key).join(','), tower.level, tower.tier, tower.priority,
-    tower.raceId, isYours, upgradable.length, tierable.length, alike > 1,
+    tower.raceId, isYours, upgradable.length, tierable.length, alike > 1, (kraken.aimKey === tower.key) + kraken.mode(tower),
     towerRank(tower), batchStateKey(group), tower.ward || '', (tower.bulwarkCore || []).join(','),
     bulwarkRank(tower), Math.floor((tower.bulwarkDamageTaken || 0) / 25),
     /* ATTUNE AND BULK UPGRADES MUST SHOW (Gene, 2026-11-28: "when you do the max attune or the
@@ -20637,6 +21408,7 @@ function renderTowerDetails() {
       <button id="td-tier" class="action-button td-tier" ${tierBlocked ? 'disabled' : ''}>${rackInstead ? '\u2692 Fit a weapon below' : !tierable.length ? 'Max tier' : `→ ${towerTierUp(tower)?.next.name || 'next tier'}${many ? ` all • ${tierCostAll}g` : ` ${tierCostAll}g`}${woodNext ? ` +${woodNext}${LUMBER_ICON}` : ''}`}</button>
       <button id="td-priority" class="ghost-button">Target: ${tower.priority}</button>
       <button id="td-sell" class="ghost-button td-sell-danger ${sellArmed ? 'td-sell-armed' : ''}">${sellLabel}</button>
+      ${!many && tower.raceId === 'kraken' && stats.special === 'krakenslap' ? `<button id="td-aim" class="ghost-button td-wide">${kraken.aimKey === tower.key ? 'Drag toward a lane' : kraken.mode(tower) === 'locked' ? '↻ Aim: locked to one side' : '↻ Aim: auto'}</button>` : ''}
       ${alike > 1 ? `<button id="td-selectall" class="ghost-button td-wide">${icon('selectAll')} Select all ${alike}${many ? ` · ${group.length} selected` : ''}</button>` : ''}
     </div>` : ''}
     <p class="td-desc">${many ? 'Double-tap selected every like tower.' : `${stats.desc} ${stats.trained?'':(specialBlurbs[stats.special] || '')}`}${!many && dpsNote(stats) ? `<br><i>DPS: ${dpsNote(stats)}</i>` : ''}</p>
@@ -20676,6 +21448,13 @@ function renderTowerDetails() {
   });
   $('td-sell')?.addEventListener('click', () => towerAction('sell'));
   $('td-priority')?.addEventListener('click', () => towerAction('priority'));
+  /* ON A PHONE THE PANEL COVERS THE BOARD, so the tap that should choose a direction landed on the
+     panel instead. Aim puts the panel away, leaves the arm selected with its strike zone showing, and says what to do. */
+  $('td-aim')?.addEventListener('click', () => {
+    kraken.startAim(tower.key);
+    if (kraken.aimKey != null) { if (touchUI()) setMobileTacticalPanel('map', true); showToast('<b>Aim the arm</b><span>Drag toward the lane you want. Let go on the arm itself for Auto.</span>'); }
+    renderTowerDetails();
+  });
   $('td-selectall')?.addEventListener('click', () => towerAction('selectall'));
 }
 
@@ -21043,6 +21822,7 @@ function handleBoardTap(event) {
     return;
   }
   if (!cell) return;
+  if (kraken.aimKey != null) { kraken.aimAt(cell); renderTowerDetails(); return; }
   let key = idx(cell.r, cell.c);
   if (!towers.has(key)) {
     // snap assist: a tap landing within 0.6 cells of one of your towers selects it
@@ -21780,6 +22560,8 @@ function setupMapZoom() {
       if (tapCandidate?.line || (buildLine && !buildLine.staged)) cancelMapGesture();
       return;
     }
+    if (!selectMode && kraken.dialStart(event)) { try { viewport.setPointerCapture(event.pointerId); } catch (e) {} event.preventDefault(); return; }
+    if (!selectMode) kraken.holdStart(event);
     if (buildLine && (!buildLine.staged || selectMode || event.shiftKey)) clearBuildLine();
     if ((selectMode || event.shiftKey) && battleRunning) {
       const rect = $('fx-canvas').getBoundingClientRect();
@@ -21840,6 +22622,8 @@ function setupMapZoom() {
     }
   });
   viewport.addEventListener('pointermove', (event) => {
+    if (kraken.dialOn) { kraken.dialMove(event); return; }
+    kraken.holdMove(event);
     if (marquee && marquee.id === event.pointerId) {
       const rect = $('fx-canvas').getBoundingClientRect();
       const px = (event.clientX - rect.left) / rect.width * COLS;
@@ -21885,6 +22669,8 @@ function setupMapZoom() {
     }
   });
   const endPointer = (event) => {
+    kraken.holdEnd();
+    if (kraken.dialOn) { if (kraken.dialEnd() === 'tap') handleBoardTap(event); else renderTowerDetails(); return; }
     if (event.type !== 'pointerup') {
       if (activeMapPointers.has(event.pointerId) || marquee?.id === event.pointerId) cancelMapGesture();
       return;
@@ -22006,6 +22792,7 @@ function frameBody(now) {
   if (battleRunning && !battlePaused && !Coach.holding()) {
     // fixed-step accumulator keeps combat deterministic-ish across frame rates
     let acc = dt * ((ghost || buildLine?.staged) && !mp.active ? 0.5 : 1);   // solo: time slows to 50% while a tower is staged
+    if (kraken.hitStop > 0) { kraken.hitStop -= dt; acc = 0; } else if (kraken.slowT > 0) { kraken.slowT -= dt; acc *= .3; }   // and a juggle plays out slowly
     while (acc > 0) { const step = Math.min(1 / 30, acc); simulate(step); acc -= step; }
     hudClock -= dt;
     if (hudClock <= 0) {
@@ -23092,7 +23879,8 @@ function mpSnapOf(rows, flip) {
         (t.owner === 'player' && t.allySeat == null && !t.remoteSeat) ? 1 : 2,
         t.raceId === 'metal' && t.tier === 5 && t.recipe >= 0 ? t.recipe + 1 : 0,   // a Forge's chosen alloy, 0 = none
         ...(mpCoop() ? [towerRank(t), priorities.indexOf(t.priority), attuneLevel(player,t.raceId), t.ward||0, t.bulwarkRank||0, t.bulwarkCore?.length?t.bulwarkCore:0] : dojo.active(t) ? [0,0,0,0,0,0] : []),
-        dojo.active(t) ? t.ninjaTicks+1 : 0
+        dojo.active(t) ? t.ninjaTicks+1 : 0,
+        ...(mpCoop() ? [kraken.wire(t)] : [])
       ]);
     }),
     creeps:mpCoop() ? (coopGuest() ? [] : coopCreeps()) : creeps.filter((c) => c.hp > 0 && (flip ? c.half === ENEMY_HALF : c.half === PLAYER_HALF))
@@ -24256,7 +25044,7 @@ function mpSyncTeammateTowers(key, rows) {
     stat.theirs++;
     if (!inBounds(r, c) || !isPlayerBuildRow(r)) { stat.badRow++; return; }
     want.set(idx(r, c), { r, c, ...liveTowerAt(raceIdx, tier,e[23]), training:e[23], level:level || 0,
-      bolt:boltN ? (dojo.wire[boltN - 1] || {}).id || null : null, buildLeft:buildLeft || 0, buildTime:buildTime || 1, recipe:alloy ? alloy - 1 : -1, rank, priority, power, ward, bulwarkRank, core });
+      bolt:boltN ? (dojo.wire[boltN - 1] || {}).id || null : null, buildLeft:buildLeft || 0, buildTime:buildTime || 1, recipe:alloy ? alloy - 1 : -1, rank, priority, power, ward, bulwarkRank, core, aim:e[24] });
   });
   function syncUpgrades(t,w) {
     dojo.sync(t,w.training);
@@ -24267,6 +25055,7 @@ function mpSyncTeammateTowers(key, rows) {
     t.ward = Object.hasOwn(WARD_BY_ID,w.ward) ? w.ward : null;
     t.bulwarkRank = Math.max(0,w.bulwarkRank|0);
     t.bulwarkCore = Array.isArray(w.core) ? w.core.filter(k=>Object.hasOwn(WARD_BY_ID,k)) : [];
+    kraken.unwire(t, w.aim);
   }
   let changed = false;
   for (const t of [...towers.values()]) {
@@ -24776,8 +25565,12 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2026-12-21-quake-sync';
+const RELEASE_TAG = '2027-01-01-kraken';
 const RELEASE_NOTES = [
+  { date:'2027-01-01', title:'Kraken · a new element to test', items:[
+    'Six tentacle towers that drop into the lane beside them and lie along it, round the corners. The tip hits twice as hard and throws creeps into the air; hit them again before they land.',
+    'Arms aim themselves. Hold one and drag toward a lane to make it watch that side only. The biggest leave hot goo behind. Test build only for now, and weak to fliers.'
+  ]},
   { date:'2027-01-01', title:'Double Ninja · Heroic weapons', items:[
     'Start with Ninja and choose Double Ninja for your second element. Bow and Jutsu join the rack. A new Master draws one of twelve imbuements.',
     'Train at 3, 9 and 18 total payouts. Swapping resets training but keeps rank and imbuement. Only Jutsu Master casts, every three landed attacks.'
@@ -26343,6 +27136,18 @@ const ELEMENT_GUIDE = {
       tower:(def, i) => def.phase === 'both' ? `${def.desc} ${specialBlurb('equinox')}` : `${def.phase === 'dawn' ? 'DAWN' : 'DUSK'} tower. ${def.desc}${def.special !== 'basic' && specialBlurb(def.special) ? ' ' + specialBlurb(def.special) : ''}`,
     };
   },
+  kraken:() => ({
+    about:'Kraken is the arms of one beast under the board. An arm does not shoot: it drops into the lane beside it and lies along it, round the corners, for as many cells as it is tall. It is slow, it only reaches the lanes it touches, and it is weak to fliers.',
+    how:[
+      ['Lanes, not range', `Each arm fills the lane cells next to it: ${guideTower('kraken', 0)} 2 cells, ${guideTower('kraken', 4)} 5, ${guideTower('kraken', 5)} 7. It never lands on a tower. The last cells are the tip, which hits twice as hard.`],
+      ['It aims itself', 'An arm strikes into whichever lane beside it a creep walks into first, so the tip lands on the ones walking behind. To make it watch one side only, hold the arm and drag toward that lane; let go on the arm for Auto.'],
+      ['Juggle', 'Most tips throw ground creeps into the air. Hit one again before it lands for 35% more damage a hit, up to four. Arms near each other come down one after another, so this happens without help. A creep that has landed cannot be thrown again for about 2 seconds.'],
+      ['The six arms', `${guideTower('kraken', 1)} grips instead of throwing. ${guideTower('kraken', 2)} drags what it hits back up the lane. ${guideTower('kraken', 3)} leaves ink that slows 35% and makes creeps take 25% more from everything. ${guideTower('kraken', 4)} and ${guideTower('kraken', 5)} leave hot goo that slows 30% and burns, and ${guideTower('kraken', 5)} wakes every tired arm within 6 cells.`],
+      ['Soaked', 'Anything an arm hits is wet, so your second element sets off its Water reaction on it.']
+    ],
+    tips:['One-cell lanes between one-tower walls are ideal: every wall tower serves the lane on each side.', `Put ${guideTower('kraken', 4)} at the end of a wall so it wraps round the turn.`, 'An arm lies limp for a moment after it strikes. Spread them along the maze instead of stacking every tip at the mouth.', 'Pair it with something that reaches fliers.'],
+    cross:[],
+  }),
   sports:() => ({
     about:'Sports keeps the pressure on. Every Sports tower builds a hot streak as it keeps hitting, and its line has kicks, strikes and long drives.',
     how:[
