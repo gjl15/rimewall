@@ -163,12 +163,12 @@ Claude adds `spec/golden/sim-*.json`: fixed seed, fixed build script, fixed send
 ---
 
 ## U4: Content breadth *(refined after Gate A)*
-- U4.1 All 19 elements' tower lines (Dark is retired into Twilight: it keeps its index, nothing else) and specials (`TOWERS`, `towerLiveStats`, per-element traits in `TRAIT`; Earth, Wood and Metal in the `trio` module)
+- U4.1 All 20 elements' tower lines (Dark is retired into Twilight: it keeps its index, nothing else) and specials (`TOWERS`, `towerLiveStats`, per-element traits in `TRAIT`; Earth, Wood and Metal in the `trio` module; Kraken, added 2027-01-01, in the `kraken` module: arms that lie along the lane beside them, `special:'krakenslap'`)
 - U4.2 Levels, upgrades, attunement and the Bulwark
 - U4.3 All 46 sends, shrines, lumber, attackers
 - U4.4 Creep roles: air, runner, regen, shield, warden, swarm, juggernaut, deathheal, boss
-- U4.5 All 171 reactions, data-driven where the JS is
-- U4.6 Synergy: all 684 towers from `synergy.json` (kits, partner touches, pair signatures, rally, setup, follow-through)
+- U4.5 All 171 reactions, data-driven where the JS is (Kraken, `noCombos:true`, has none of its own; while Water is in the match its slam leaves a Water mark)
+- U4.6 Synergy: all 684 towers from `synergy.json` (kits, partner touches, pair signatures, rally, setup, follow-through). Skip any race with `noCombos:true` when pairing
 - U4.7 Full rival AI (difficulties)
 
 ## U5: Game shell *(refined after Gate A)*
