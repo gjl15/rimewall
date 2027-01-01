@@ -302,6 +302,33 @@ const { chromium } = require('playwright');
       }
       check(sims[0].ticks===18 && sims[0].kills>0,'Survival reaches Heroic in combat');
       check(sims.every(x=>x.kills>0),'towers fight in each simulation');
+      // Two clients can enter with identical simulation state. Individual rolls
+      // can match, but mirrored openers must not copy a whole sequence.
+      const saved={active:mp.active,team:mp.team,seat:mp.seat};
+      function opener(active,team,seat) {
+        dojo.reset(); seedRng(1855741000);
+        Object.assign(mp,{active,team,seat});
+        const rolls=Array.from({length:12},(_,i)=>{
+          const t=makeTower(SOUTH_TOP+4,i+2,'ninja',seat%2?8:7,'player');
+          dojo.train(t);
+          return t.bolt;
+        });
+        return {rolls:rolls.join(','),after:rng()};
+      }
+      try {
+        const solo=opener(false,PLAYER_HALF,0);
+        seedRng(1855741000);
+        const expected=Array.from({length:12},()=>dojo.arts[Math.floor(rng()*dojo.arts.length)].id);
+        check(solo.rolls===expected.join(',') && solo.after===rng(),'unchanged solo draws and stream');
+        const sequences=new Set();
+        for(const half of [PLAYER_HALF,ENEMY_HALF]) for(let seat=0;seat<3;seat++){
+          const a=opener(true,half,seat);
+          check(a.after===solo.after,'one RNG step per roll');
+          check(a.rolls===opener(true,half,seat).rolls,'reproducible seat rolls');
+          sequences.add(a.rolls);
+        }
+        check(sequences.size===6,'separate rolls for each multiplayer seat');
+      } finally { Object.assign(mp,saved); }
       return {count,sims};
     });
     if(errors.length)throw Error(errors.join('\n'));
