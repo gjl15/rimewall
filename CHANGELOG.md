@@ -7,6 +7,25 @@ environment, so every entry here was live the moment it was pushed.
 
 ---
 
+## 2027-01-01 (evening) — Kraken on the Survival co-op page
+
+Gene: *"yes add kraken to survival"*. `survival.html` now carries the Kraken element as the test build has
+it: the same six towers, numbers and module. Two places differ because that page differs.
+
+- **The map press.** That page has no line-build and no early mouse-button return, so the aiming dial is
+  asked first, for a primary press only. It also gained `cancelMapGesture()`, which the dial calls to drop
+  the pan, hold or box in progress.
+- **The tower row sent to a teammate.** A hand-locked aim travels at index 24, as on the test build. Index
+  23 is the test build's training tick; this page sends it empty so the two pages agree on the row.
+
+Checked in desktop Chromium at phone size: 150 s of solo Survival with one of each tower beside the lane
+(arms slam, ink lands, kills, no page errors); my rows sent out and read back in as a teammate's (aim
+arrives, their arms kill); the 156-arm maze; hold and drag on the dial. **Not checked: two real phones.**
+A phone still on the old page draws a teammate's Kraken as an Ice tower (the existing unknown-element
+fallback), so both players should reload.
+
+---
+
 ## 2027-01-01 (later) — fewer taps on a phone, and a way out of the Shrine sheet
 
 Gene: *"please audit the amt of clicks... selling towers, selecting all and selling or upgrading. Even exiting
