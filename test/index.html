@@ -14064,9 +14064,15 @@ function updateTornado(tower,stats,dt) {
    after it lands, so a wall of arms can never hold one creep forever. Bosses and fliers are
    slowed, never launched. */
 const kraken = (() => {
-  const SLAM = .12, TURN = 1.0, EMERGE = .55, JUG_MAX = 4, JUG_STEP = .35, SLIP = 2.2, K = .74, N = 18;
-  const api = { hitStop:0, slowT:0, aimKey:null };
-  let parts = [], rings = [], decals = [], flashes = [], pops = [], pools = [], routeCache = { v:-1 }, gridAt = -1, gridMap = new Map(), lastStop = -9, view = [0, 0, 1e9, 1e9], viewSig = '', dimNow = 0, dimWant = 0, boardFlash = -9;
+  const SLAM = .12, TURN = 1.0, EMERGE = .55, JUG_MAX = 4, JUG_STEP = .35, SLIP = 2.2, K = .74, N = 18, LINGER = .3, SINK = .28;
+  /* WHAT IS FOR THE FILM AND WHAT IS FOR PLAY (2027-01-02). Gene, after a real maze: "it's so slow on the
+     game makes it laggy". The freeze on a big slam, the slow-motion on a juggle, the screen shake and the
+     board dimming were made for one arm in a hero shot. In a wall of arms they fire all the time: the game
+     sits frozen or at a third of its speed, and that reads as lag. They now happen only with
+     `kraken.cinema = true`, which a recording sets and a match never does. */
+  const api = { hitStop:0, slowT:0, aimKey:null, cinema:false };
+  let parts = [], rings = [], decals = [], flashes = [], pops = [], pools = [], routeCache = { v:-1 }, gridAt = -1, gridMap = new Map(), lastStop = -9, view = [0, 0, 1e9, 1e9], viewSig = '', dimNow = 0, dimWant = 0, boardFlash = -9,
+    lite = false, zoomFine = true, frameEma = 16, lastDrawMs = 0, placing = null, armsV = -1, armsN = -1, armsList = [];
   const lastSnd = {};
   const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
   const easeOut = (p) => 1 - Math.pow(1 - p, 3);
@@ -14185,12 +14191,16 @@ const kraken = (() => {
     return true;
   };
   api.update = (t, stats, dt) => {
+    t._krS = stats; t._krST = t.tier;
     const k = t.kr || (t.kr = { phase:'emerge', t:0 });
     k.t += dt;
     const c = cyc(stats), mine = halfOfRow(t.r) === PLAYER_HALF;
     if (k.phase === 'turn') { if (k.t >= TURN) { k.phase = 'idle'; k.t = 0; } return; }
     if (k.phase === 'emerge') { if (k.t >= EMERGE) { k.phase = 'idle'; k.t = 0; } return; }
     if (k.phase === 'idle') {
+      /* A resting arm with nothing near it looks at its lanes on every other step, half the wall on each:
+         most of a quiet maze's thinking, halved, for a thirtieth of a second's notice. */
+      if (!(k.al > .05) && ((simTime * 30 + t.key) & 1)) return;
       const Z = zoneOf(t, stats), G = grid(), list = Z.live;
       let pick = null, pickScore = 0, mark = null, seen = null, pull = 0;
       for (const cd of list) {
@@ -14294,9 +14304,11 @@ const kraken = (() => {
     }
     if (landed) grantTowerXp(t, 1);
     if (best) {
-      pops = pops.filter((j) => Math.hypot(j.x - tx, j.y - ty) > 2.5);   // one count per spot: the new number replaces the old
-      pops.push({ x:tx, y:ty, n:best, at:simTime });
-      if (mine && (best >= 2 || stats.shockR) && !rmReduced() && !mp.active) api.slowT = .42;   // a chain, or a Breaker spiking one out of the air
+      if (best >= 2) {   // a chain gets its name on the board; a single hit in the air, in a wall of arms, is every other slam
+        pops = pops.filter((j) => Math.hypot(j.x - tx, j.y - ty) > 2.5);   // one count per spot: the new number replaces the old
+        pops.push({ x:tx, y:ty, n:best, at:simTime });
+      }
+      if (api.cinema && mine && (best >= 2 || stats.shockR) && !rmReduced() && !mp.active) api.slowT = .42;   // a chain, or a Breaker spiking one out of the air
       if (mine) sound('krJug', 60);
     }
     fxImpact(t, stats, mine, z, tx, ty);
@@ -14304,41 +14316,45 @@ const kraken = (() => {
 
   function fxImpact(t, stats, mine, z, tx, ty) {
     const big = !!stats.shockR, R = z.len, calm = rmReduced(), w = Math.min(.46, stats.halfW);
+    /* HOW MUCH SPRAY. At the phone's ordinary zoom a droplet is a pixel and nobody sees two hundred of them,
+       but every one is two draws a frame. Zoomed out it throws 40% of them; on a phone that is falling
+       behind (`lite`), a fifth, and the ground marks are plain. */
+    const lean = lite || !zoomFine, few = lite ? .2 : zoomFine ? 1 : .4;
     const at = (g, off) => { const q = P(z, g); return [q[0] - q[3] * off, q[1] + q[2] * off, q[2], q[3]]; };   // a point beside the lane's middle
     if (t.kr) t.kr.flash = simTime;
-    decals.push({ z, w, at:simTime, until:simTime + (big ? 3.6 : 2.2), big, tx, ty,
-      foam:Array.from({ length:big ? 24 : 9 }, () => { const q = at(rnd(.9, R), (Math.random() < .5 ? -1 : 1) * w * rnd(.8, 1.15)); return [q[0], q[1], rnd(.5, 1.4)]; }),
+    decals.push({ z, w, at:simTime, until:simTime + (big ? 1.7 : 1), big, tx, ty,   // the wet mark lasted 3.6s: it was most of what hid the lane
+      foam:Array.from({ length:lean ? 0 : big ? 12 : 5 }, () => { const q = at(rnd(.9, R), (Math.random() < .5 ? -1 : 1) * w * rnd(.8, 1.15)); return [q[0], q[1], rnd(.5, 1.4)]; }),
       cracks:big ? Array.from({ length:9 }, (_, i) => [i / 9 * Math.PI * 2 + rnd(-.25, .25), rnd(.55, 1.25), rnd(-.5, .5)]) : null });
-    for (let g = 1; g < R - .5; g += big ? .8 : .7) { const q = at(g, 0); ring(q[0], q[1], .18, w + .4, .34, g * .018, 2); }
+    if (!lean) for (let g = 1; g < R - .5; g += big ? .8 : .7) { const q = at(g, 0); ring(q[0], q[1], .18, w + .4, .34, g * .018, 2); }
     ring(tx, ty, .22, big ? stats.shockR : 1.05, big ? .6 : .42, R * .018, big ? 4.6 : 3);
     flashes.push({ x:tx, y:ty, r:big ? 1.5 : .8, at:simTime, until:simTime + (big ? .2 : .13) });
-    if (big) { ring(tx, ty, .6, 4.8, .95, .06, 2.2); if (mine) boardFlash = simTime;
+    if (big) { ring(tx, ty, .6, 4.8, .95, .06, 2.2); if (mine && simTime - boardFlash > 2.5) boardFlash = simTime;   // one flash for a volley, not one for each arm in it
       ring(tx, ty, .15, stats.shockR * .6, .5, .12, 2); pushFx({ kind:'pulse', x:tx, y:ty, radius:stats.shockR, color:'#8fefff', until:simTime + .4 }); }
-    if (!particlesOff() && parts.length < 520) {
-      for (let g = .8; g < R; g += big ? .42 : .5) for (const side of [-1, 1]) {
+    if (!particlesOff() && parts.length < (lite ? 110 : 300)) {
+      for (let g = .8; g < R; g += (big ? .42 : .5) / few) for (const side of [-1, 1]) {
         const q = at(g, side * w * .8), tipness = clamp((g - (R - stats.tipLen)) / stats.tipLen);
         parts.push({ kind:'sheet', x:q[0], y:q[1], z:0, vx:0, vy:0, vz:0, ox:-q[3] * side, oy:q[2] * side, tx2:q[2], ty2:q[3],
           h:rnd(.55, .95) * (big ? 1.7 : 1) * (1 + .6 * tipness), w:rnd(.16, .26) * (big ? 1.3 : 1), size:0, life:-g * .012, max:rnd(.34, .5) * (big ? 1.25 : 1) });
       }
-      for (let i = 0; i < (big ? 9 : 3) && !calm; i += 1) { const q = at(rnd(.8, R), rnd(-.4, .4)); parts.push({ kind:'mist', x:q[0], y:q[1], z:.1, vx:rnd(-.3, .3), vy:rnd(-.3, .3), vz:rnd(.5, 1.1), size:rnd(.35, .6) * (big ? 1.5 : 1), life:0, max:rnd(.6, 1) }); }
-      const n = Math.round(stats.reach * (big ? 16 : 8) * (calm ? .3 : 1));
+      for (let i = 0, nm = Math.floor((big ? 9 : 3) * few); i < nm && !calm; i += 1) { const q = at(rnd(.8, R), rnd(-.4, .4)); parts.push({ kind:'mist', x:q[0], y:q[1], z:.1, vx:rnd(-.3, .3), vy:rnd(-.3, .3), vz:rnd(.5, 1.1), size:rnd(.35, .6) * (big ? 1.5 : 1), life:0, max:rnd(.6, 1) }); }
+      const n = Math.round(stats.reach * (big ? 16 : 8) * (calm ? .3 : 1) * few);
       for (let i = 0; i < n; i += 1) {   // the water the arm throws aside along its length
         const g = rnd(.7, R), side = Math.random() < .5 ? -1 : 1, q = at(g, w * rnd(.3, 1) * side), out = rnd(1.1, 3.6) * side, fwd = rnd(-.5, 1.1) * (g / R);
         parts.push({ kind:'drop', x:q[0], y:q[1], z:.05, vx:-q[3] * out + q[2] * fwd, vy:q[2] * out + q[3] * fwd, vz:rnd(2.2, big ? 6.4 : 4.2), size:rnd(1.1, big ? 3 : 2.2), tone:Math.random() });
       }
-      const burst = Math.round((big ? 42 : 9) * (calm ? .3 : 1));
+      const burst = Math.round((big ? 42 : 9) * (calm ? .3 : 1) * few);
       for (let i = 0; i < burst; i += 1) {   // the crown of spray where the tip lands
         const an = rnd(0, Math.PI * 2), sp = rnd(1.2, big ? 5.2 : 2.6);
         parts.push({ kind:'drop', x:tx, y:ty, z:.05, vx:Math.cos(an) * sp, vy:Math.sin(an) * sp, vz:rnd(3, big ? 9.5 : 5), size:rnd(1.2, big ? 3.4 : 2.4), tone:Math.random() });
       }
-      if (big) for (let i = 0; i < (calm ? 4 : 11); i += 1) {   // ink rolls out of the crater
+      if (big) for (let i = 0; i < (calm ? 4 : 11) * few; i += 1) {   // ink rolls out of the crater
         const an = rnd(0, Math.PI * 2), sp = rnd(.5, 1.7);
         parts.push({ kind:'ink', x:tx, y:ty, z:0, vx:Math.cos(an) * sp, vy:Math.sin(an) * sp, vz:0, size:rnd(.22, .42), life:0, max:rnd(.7, 1.15) });
       }
     }
     if (mine) {
       sound(big ? 'krBreak' : 'krLash', big ? 120 : 70);
-      if (stats.hitStop && !calm && !mp.active && simTime - lastStop > .45) { api.hitStop = stats.hitStop; lastStop = simTime; shakeBoard(); }
+      if (api.cinema && stats.hitStop && !calm && !mp.active && simTime - lastStop > .45) { api.hitStop = stats.hitStop; lastStop = simTime; shakeBoard(); }
     }
   }
 
@@ -14603,21 +14619,32 @@ const kraken = (() => {
     for (const v of [0, 1]) for (let i = 0; i < 12; i += 1) {
       const cv = document.createElement('canvas'); cv.width = Math.ceil(CELL * 2.6); cv.height = Math.ceil(CELL * 3);
       const x = cv.getContext('2d'); x.translate(S.ox - CELL * .5, S.oy - CELL * .5);
+      x.save(); x.translate(CELL * .5, CELL * .5); x.scale(CELL / 20, CELL / 20); drawPit(x, (stats.reach || 2) > 3, 0, true); x.restore();   // its hole, in the same picture: one stamp a tower, like any other element
       body(x, shape({ c:0, r:0, key:7, hook:v ? -1 : 1 }, stats, { phase:'idle', t:0 }, i * .2), { lod:2, tint:stats.tint, belly:stats.belly });
       S.frames[v].push(cv);
     }
     SPR.set(id, S); return S;
   }
-  function arms() {
-    const list = [];
-    towers.forEach((t) => { if (t.raceId === 'kraken') list.push(t); });   // every rung, and the Kraken-led combo arms (tier 100 and up)
-    return list.sort((p, q) => p.r - q.r);
+  function arms() {   // every Kraken tower, top of the board first: made again only when the board changes
+    if (armsV === towersVersion && armsN === towers.size) return armsList;
+    armsV = towersVersion; armsN = towers.size; armsList = [];
+    towers.forEach((t) => { if (t.raceId === 'kraken') armsList.push(t); });
+    return armsList.sort((p, q) => p.r - q.r);
   }
+  /* The numbers an arm fights with, as its last step left them. towerLiveStats builds a fresh object on
+     every call, and the drawing asked twice a frame for every arm: 3% of all the time in a maze. */
+  const st = (t) => (t._krS && t._krST === t.tier ? t._krS : towerLiveStats(t));
 
   /* Under the creeps: what lies on the ground. Wet streaks, the cracked crater, ripples, the
      arm's shadow, and the warning of where it is about to land. */
   api.drawUnder = (ctx) => {
     if (api.aimKey != null && selectedTowerKey !== api.aimKey) api.aimKey = null;
+    /* A PHONE THAT IS FALLING BEHIND GETS LESS TO DRAW. The gap between frames is averaged; past 30ms (about
+       33 a second) the arms go lite: little spray, no trailing copies, no shadows, simple bodies, plain
+       pools. They come back once the average is under 21ms. The fight is untouched; only the paint changes. */
+    { const nowMs = performance.now(), gap = nowMs - lastDrawMs; lastDrawMs = nowMs;
+      if (gap > 0 && gap < 400) { frameEma += (gap - frameEma) * .06; if (!lite && frameEma > 30) lite = true; else if (lite && frameEma < 21) lite = false; } }
+    placing = typeof ghost === 'object' && ghost ? ghost : null;   // the tile a tower is being placed on, if any
     /* THE LIGHTS GO DOWN. While one of your Breakers coils, the board darkens a little, so its glow and
        the slam that follows are the brightest things on screen. Creeps and arms are drawn after this and stay lit. */
     dimNow += ((rmReduced() ? 0 : dimWant) - dimNow) * .18; dimWant = 0;
@@ -14629,6 +14656,7 @@ const kraken = (() => {
     }
     if (dimNow > .01) { ctx.fillStyle = `rgba(1,4,10,${.3 * dimNow})`; ctx.fillRect(0, 0, BOARD_W, BOARD_H); }
     const fine = camZoomNow() * frameBase.width / BOARD_W > .7;
+    zoomFine = fine;
     for (const q of pools) {
       const al = clamp((q.until - simTime) / .9) * clamp((simTime - q.at) / .18), T = simTime * 1.7 + q.seed;
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -14636,12 +14664,14 @@ const kraken = (() => {
       if (q.kind === 'goo') {   // hot: a dark crust, a glowing body, and a seam down the middle that crawls
         ctx.strokeStyle = `rgba(48,6,14,${.8 * al})`; ctx.lineWidth = CELL * .86; ctx.stroke();
         ctx.strokeStyle = `rgba(255,${96 + 30 * Math.sin(T * 2) | 0},34,${.78 * al})`; ctx.lineWidth = CELL * .56; ctx.stroke();
+        if (!lite) {
         ctx.globalCompositeOperation = 'lighter';
         ctx.strokeStyle = `rgba(255,214,120,${.7 * al})`; ctx.lineWidth = CELL * .16; ctx.setLineDash([CELL * .28, CELL * .34]); ctx.lineDashOffset = -T * 9; ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = `rgba(255,232,170,${.85 * al})`;
-        for (let i = 0; i < q.cells.length * 2; i += 1) {   // bubbles that swell and burst
+        for (let i = 0; i < q.cells.length; i += 1) {   // bubbles that swell and burst
           const ph = (T * .9 + i * .37) % 1, pt = P(q.z, 1 + ((i * .618 + q.seed) % 1) * (q.z.len - 1.5)), side = ((i * 7) % 5 - 2) * .09;
           ctx.beginPath(); ctx.arc((pt[0] - pt[3] * side) * CELL, (pt[1] + pt[2] * side) * CELL, CELL * .11 * Math.sin(ph * Math.PI), 0, Math.PI * 2); ctx.fill();
+        }
         }
       } else {   // ink: a black slick with a violet edge
         ctx.strokeStyle = `rgba(150,80,220,${.42 * al})`; ctx.lineWidth = CELL * .9; ctx.stroke();
@@ -14674,21 +14704,33 @@ const kraken = (() => {
       const p = clamp((simTime - r.at) / (r.until - r.at)), rad = (r.r0 + (r.r1 - r.r0) * easeOut(p)) * CELL;
       ctx.save();
       ctx.beginPath(); ctx.ellipse(r.x * CELL, r.y * CELL, rad, rad * .7, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(120,215,245,${.13 * (1 - p)})`; ctx.lineWidth = r.w * 1.5 * (1 - p) + 1; ctx.stroke();   // the wake
+      if (!lite) { ctx.strokeStyle = `rgba(120,215,245,${.13 * (1 - p)})`; ctx.lineWidth = r.w * 1.5 * (1 - p) + 1; ctx.stroke(); }   // the wake
       ctx.strokeStyle = `rgba(232,250,255,${.9 * (1 - p)})`; ctx.lineWidth = Math.min(2.2, r.w * .55) * (1 - p) + .5; ctx.stroke();   // the bright edge
       if (r.w > 2.9) { ctx.fillStyle = `rgba(150,235,255,${.12 * (1 - p)})`; ctx.fill(); }
       ctx.restore();
     }
     for (const t of arms()) {
-      const stats = towerLiveStats(t);
+      const stats = st(t);
       if (stats.special !== 'krakenslap') continue;
       const building = underConstruction(t), pad = (stats.reach + 2.5) * CELL, cx = (t.c + .5) * CELL, cy = (t.r + .5) * CELL;
       if (cx < view[0] - pad || cx > view[2] + pad || cy < view[1] - pad || cy > view[3] + pad) { t._krPts = null; continue; }
       const k = building ? { phase:'build', t:1 - (t.buildUntil - simTime) / t.buildTime } : (t.kr || { phase:'emerge', t:0 });
-      if (!building && k.phase === 'idle' && (k.al || 0) < .05 && selectedTowerKey !== t.key) { t._krPts = SPRITE; t._krK = k; if (fine && stats.shockR) eyes(ctx, t, k, stats); continue; }
+      /* Stamped, not drawn: a resting arm always, and one leaning toward a creep too unless the board is zoomed
+         in far enough to see the lean. With creeps in every lane that is most of a wall, every frame. */
+      if (!building && k.phase === 'idle' && ((k.al || 0) < .05 || !fine || lite) && selectedTowerKey !== t.key) { t._krPts = SPRITE; t._krK = k; if (fine && stats.shockR) eyes(ctx, t, k, stats); continue; }
+      const sel = !building && selectedTowerKey === t.key, aiming = api.aimKey === t.key;
+      /* THE ARM GOES BACK UNDER. Gene: "hard to see where to build with the lingering tentacles". A big arm lay
+         across its lane for the whole of its rest, two seconds and more for The Kraken. It now lies there
+         for a beat after the hit, sinks, and is back at its hole for the second half of its rise. The rest
+         itself, and what The Kraken's call does to it, is unchanged: only the picture leaves the lane. An
+         arm near a tile that is being placed steps back too. */
+      let vis = 1;
+      if (!sel && !aiming && (k.phase === 'limp' || k.phase === 'rise')) { const rest = cyc(stats); vis = k.phase === 'limp' ? 1 - clamp((k.t - LINGER) / SINK) : clamp((k.t - rest.rise * .5) / (rest.rise * .3)); }
+      if (placing && !sel && Math.max(Math.abs(t.r - placing.r), Math.abs(t.c - placing.c)) <= stats.reach + 1) vis *= .25;
+      t._krVis = vis;
+      if (vis < .04) { t._krPts = null; t._krK = k; continue; }
       const pts = t._krPts = shape(t, stats, k, simTime);
       t._krK = k;
-      const sel = !building && selectedTowerKey === t.key, aiming = api.aimKey === t.key;
       const Z = zoneOf(t, stats), z = Z.cur, striking = k.phase === 'windup' || k.phase === 'slam';
       if (sel && Z.cands.length) {   // selected: every lane it can reach. On Auto all are live; locked, only the one
         const hover = aiming && dial ? dial.hover : Z.lockSide;
@@ -14708,7 +14750,7 @@ const kraken = (() => {
         lane(ctx, z, Math.max(.95, tipG), z.len - .42); ctx.strokeStyle = `rgba(255,70,96,${.1 + .42 * p})`; ctx.lineWidth = CELL * .84; ctx.stroke();
         ctx.restore();
       }
-      if (!fine && k.phase === 'idle') continue;
+      if ((!fine && k.phase === 'idle') || lite || vis < .7) continue;
       ctx.save(); ctx.lineCap = 'round';   // the shadow drops away down-right as the arm rises, and meets it as it lands
       for (let i = 1; i < pts.length; i += 1) {
         const p = pts[i - 1], q = pts[i], lift = q.h / (stats.reach * CELL);
@@ -14718,7 +14760,7 @@ const kraken = (() => {
       ctx.restore();
       if (!building && stats.shockR) {
         eyes(ctx, t, k, stats);
-        if (halfOfRow(t.r) === PLAYER_HALF && (k.phase === 'windup' || k.phase === 'slam')) dimWant = Math.max(dimWant, k.phase === 'slam' ? 1 : clamp(k.t / stats.windup));
+        if (api.cinema && halfOfRow(t.r) === PLAYER_HALF && (k.phase === 'windup' || k.phase === 'slam')) dimWant = Math.max(dimWant, k.phase === 'slam' ? 1 : clamp(k.t / stats.windup));
       }
     }
   };
@@ -14727,20 +14769,26 @@ const kraken = (() => {
     const scale = camZoomNow() * frameBase.width / BOARD_W;
     for (const t of arms()) {
       const pts = t._krPts, k = t._krK; if (!pts || !k) continue;
-      const stats = towerLiveStats(t);
+      const stats = st(t);
       if (pts === SPRITE) {
         const S = sprites(stats), ph = (simTime * 5 + (t.key % 23)) % 22, i = ph < 12 ? Math.floor(ph) : 22 - Math.floor(ph);
+        const back = placing && selectedTowerKey !== t.key && Math.max(Math.abs(t.r - placing.r), Math.abs(t.c - placing.c)) <= stats.reach + 1;
+        if (back) ctx.globalAlpha = .25;
         ctx.drawImage(S.frames[Math.sin((t.key % 97) * .61 * 7.3) >= 0 ? 0 : 1][i], (t.c + .5) * CELL - S.ox, (t.r + .5) * CELL - S.oy);
+        if (back) ctx.globalAlpha = 1;
         continue;
       }
-      if (k.phase === 'slam' && !rmReduced()) for (const back of [.05, .025]) {   // two trailing copies: the blur of the fall
+      if (k.phase === 'slam' && !rmReduced() && !lite) for (const back of [.05, .025]) {   // two trailing copies: the blur of the fall
         const g = shape(t, stats, { phase:k.t - back > 0 ? 'slam' : 'windup', t:k.t - back > 0 ? k.t - back : stats.windup, al:k.al }, simTime);
         body(ctx, g, { ghost:back > .03 ? .16 : .28 });
       }
       const glow = Math.max(k.phase === 'windup' ? clamp(k.t / stats.windup) : k.phase === 'slam' ? 1 : 0, k.roused != null ? clamp(1 - (simTime - k.roused) / .45) : 0);
       const flash = k.flash != null ? clamp(1 - (simTime - k.flash) / .11) : 0;
       const quiet = k.phase === 'idle' || k.phase === 'emerge' || k.phase === 'build';
-      body(ctx, pts, { glow, flash, tint:stats.tint, belly:stats.belly, lod:scale <= .7 ? (quiet ? 0 : 1) : quiet && scale < 1.5 ? 1 : 2 });
+      const vis = t._krVis ?? 1;
+      if (vis < 1) { ctx.save(); ctx.globalAlpha = vis; }
+      body(ctx, pts, { glow, flash, tint:stats.tint, belly:stats.belly, lod:lite || scale <= .7 ? (quiet ? 0 : 1) : quiet && scale < 1.5 ? 1 : 2 });
+      if (vis < 1) ctx.restore();
     }
     if (api.aimKey != null) drawDial(ctx);
     for (const f of flashes) {
@@ -14798,13 +14846,23 @@ const kraken = (() => {
       body(ctx, pts, { tint:stats.tint, belly:stats.belly });
       return;
     }
-    const T = simTime + (t.key % 13) * .37, big = (stats.reach || 2) > 3, m = big ? 1.45 : 1;
+    if (t._krPts === SPRITE) return;   // a resting arm's picture carries its own hole
+    const T = simTime + (t.key % 13) * .37, big = (stats.reach || 2) > 3;
+    /* THE HOLE IS A PICTURE. It was five ellipses and a new gradient for every tower on every frame: the
+       largest single cost of a Kraken maze. Its ripple repeats, so eight pictures of each size are made
+       once and stamped. */
+    const S = pit(big);
+    if (S) { ctx.drawImage(S.frames[Math.floor(((T * .55) % .5) * 16) % 8], -S.ox, -S.oy, S.w, S.h); return; }
+    drawPit(ctx, big, T);
+  };
+  function drawPit(ctx, big, T, still) {
+    const m = big ? 1.45 : 1;
     ctx.save(); ctx.translate(0, 1.6); ctx.scale(m, m); ctx.translate(0, -1.6);   // the bigger the arm, the wider the hole
     ctx.fillStyle = '#03070d'; ctx.beginPath(); ctx.ellipse(0, 1.6, 8.8, 6.2, 0, 0, Math.PI * 2); ctx.fill();
     const g = ctx.createRadialGradient(0, 1.6, 1, 0, 1.6, 8.4);
     g.addColorStop(0, big ? '#10405c' : '#0b2f45'); g.addColorStop(.7, '#071a2b'); g.addColorStop(1, '#03070d');
     ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 1.6, 8.1, 5.6, 0, 0, Math.PI * 2); ctx.fill();
-    for (let j = 0; j < 2; j += 1) {
+    for (let j = 0; j < 2 && !still; j += 1) {
       const p = (T * .55 + j * .5) % 1;
       ctx.strokeStyle = `rgba(120,225,245,${.4 * (1 - p)})`; ctx.lineWidth = .7;
       ctx.beginPath(); ctx.ellipse(0, 1.6, 2.4 + 5.4 * p, 1.6 + 3.8 * p, 0, 0, Math.PI * 2); ctx.stroke();
@@ -14812,7 +14870,22 @@ const kraken = (() => {
     ctx.strokeStyle = big ? '#2a6f8f' : '#1b4a63'; ctx.lineWidth = .9;
     ctx.beginPath(); ctx.ellipse(0, 1.6, 8.4, 5.9, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
-  };
+  }
+  const PIT = new Map();
+  function pit(big) {
+    const id = (big ? 'b' : 's') + CELL; let S = PIT.get(id);
+    if (S !== undefined) return S;
+    S = null;
+    try {
+      const k = CELL / 20, w = 28, h = 21, frames = [];   // at the board's own resolution, like the arm pictures
+      for (let f = 0; f < 8; f += 1) {
+        const cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+        const x = cv.getContext('2d'); x.scale(k, k); x.translate(14, 9); drawPit(x, big, f / 16 / .55); frames.push(cv);
+      }
+      S = { frames, ox:14, oy:9, w, h };
+    } catch (e) { S = null; }   // nothing to draw on (a test harness): the hole is drawn directly
+    PIT.set(id, S); return S;
+  }
   return api;
 })();
 

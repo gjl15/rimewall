@@ -7,6 +7,52 @@ environment, so every entry here was live the moment it was pushed.
 
 ---
 
+## 2027-01-02 (later) — Kraken: less lag, and arms that leave the lane
+
+Gene: *"Kraken's super fun but it's so slow on the game makes it laggy any solution? Also hard to see where
+to build with the lingering tentacles."* Both in `test/index.html` and `survival.html`.
+
+**Measured first.** The same 156-tower maze with creeps in every lane, built once from Kraken and once from
+Ice, in headless Chromium with the CPU slowed 4x. Headless has no GPU, so read the ratios, not the frame
+rates.
+
+| | work per frame | frames a second | game speed |
+|---|---|---|---|
+| Ice maze | 60 to 65 ms | 15 to 17 | 0.97 to 1.00 |
+| Kraken maze, before | 124.5 ms | 8.1 | 0.76 |
+| Kraken maze, after | 77.3 ms | 12.9 | 0.98 |
+
+At full desktop speed the Kraken maze went from 21.1 ms of work a frame to 12.9 (Ice: 10.9 to 13.3).
+
+- **Nothing freezes or slows the game in a match any more.** The freeze on a big slam, the slow-motion on a
+  juggle, the screen shake and the board dimming were made for one arm in a hero shot; in a wall of arms
+  they fired constantly. They now need `kraken.cinema = true`, which a recording sets. (Co-op never had the
+  freeze or the slow-motion.)
+- **A resting arm is one stamped picture, hole included**, like any other tower. The hole was five ellipses
+  and a new gradient for every tower on every frame, the largest single cost. An arm leaning toward a
+  creep is stamped too unless the board is zoomed in.
+- **The drawing stops asking for fresh numbers.** `towerLiveStats` builds a new object on each call and the
+  arms asked twice a frame each; they keep what their last step left them. The list of arms is rebuilt
+  only when the board changes, and a resting arm looks at its lanes on every other step.
+- **Less spray when it cannot be seen.** Zoomed out, a slam throws 40% of the droplets; the cap is 300, was
+  520.
+- **A phone that is falling behind gets less to draw.** Past a 30 ms average between frames the arms go
+  "lite" (a fifth of the spray, no trailing copies, no shadows, simple bodies, plain pools) and come back
+  under 21 ms. The fight itself is untouched.
+
+**Seeing where to build.**
+
+- **The arm goes back under.** A big arm lay across its lane for its whole rest, two seconds and more for
+  The Kraken. It now lies there for 0.3s after the hit, sinks, and is back at its hole for the second half
+  of its rise. The rest itself, and what The Kraken's call does to it, is unchanged.
+- **The wet mark lasts 1 to 1.7s**, was 2.2 to 3.6. "JUGGLE" is written for chains of two and up; a single
+  hit in the air was every other slam. One board flash for a volley, not one for each big arm in it.
+- **Arms near a tile you have staged step back** to a quarter strength (confirm-to-build mode).
+
+Not measured: a real phone. The numbers are from a sandbox without a GPU.
+
+---
+
 ## 2027-01-02 — Kraken joins the combo system (test build)
 
 Gene: *"are there unique synergies in place for kraken"*, and to building the full set: *"yes please"*.
