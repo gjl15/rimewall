@@ -7,6 +7,44 @@ environment, so every entry here was live the moment it was pushed.
 
 ---
 
+## 2027-01-02 — Kraken joins the combo system (test build)
+
+Gene: *"are there unique synergies in place for kraken"*, and to building the full set: *"yes please"*.
+Until now Kraken sat outside the combo system (`noCombos`). In `test/index.html` it is a full member:
+**760 combo towers, 190 reactions, 346 pair signatures** (were 684, 171, 308). No existing combo tower,
+reaction or signature changed.
+
+- **Kraken-led combos are arms.** The kit has a new shape, `lane`: the tower is a `krakenslap` that the
+  kraken module drives, in its partner's colour. A slam is one combo strike (`synergyStrike`) on everything
+  under the arm, and the creep under the tip is its mark, so SETUP, FOLLOW-THROUGH, RALLY, the partner's
+  touch and the pair signature all apply. 300g control arm, 340g damage arm, 4 cells (more with a partner
+  whose touch is range).
+- **Kraken's touch on a partner's tower is a toss.** Every 5th hit flicks the mark into the air for 0.5s
+  (a hold like any other: bosses and hold-immune creeps stay down), where every arm hits it 35% harder.
+- **19 reactions**, one per pairing, all from the shared parts: Pack Ice, Boiling Sea, Sinkhole, Depth
+  Charge, Coral Bloom, Ink Cloud, Reef, Live Current, Crushing Depth, Lighthouse, Harpoon, Waterspout,
+  Undertow, The Deep, Black Pearl, Bioluminescence, Cannonball, Anchor, Kelp Forest.
+- **"Soaked" is retired.** An arm used to leave Water's mark as a stand-in for reactions of its own. It
+  now marks as Kraken through `elementHit`, like every other tower.
+- **38 pair signatures**, one on each side's primary tower of every pairing.
+- A bug the first screenshot caught: the board's arm list skipped tier 100 and up, so combo arms fought
+  without being drawn.
+
+Measured with `tools/harness/ceiling.js` (a whole Survival maze of one tower, first wave that leaks) and
+a copy of it that takes a combo tier. The Kraken's own top tower sits between Fire's and Ice's (leaks the
+wave-50 boss, 0.4 of wave 60; Fire 0.7, Ice 0.4). The Kraken-led control arm matches Magma Bog (holds 60,
+leaks 70). Ice-led with Kraken matches Steam Vent after the toss was cut from every 4th hit and 0.6s.
+**The Kraken-led damage arms are the weak ones in a wall of only themselves** (Scald Lash leaks all of
+wave 60, Rime Tentacle 0.6, against Frostfire Brazier's 0.3): they hit slowly and rely on other towers'
+control. Raising arm damage 13% (which stays) did not change that.
+
+Checked in desktop Chromium at phone size: all 76 towers build and fight, every pairing's reaction fires,
+no page errors; the guide and Learn list them. Not checked: a real phone, two-phone co-op, a rival that
+holds Kraken as one of two elements, and how any of it sounds. `survival.html` is unchanged: its Kraken
+still has no combos. The Unity data is re-exported (`unity/spec`), with the task list and notes updated.
+
+---
+
 ## 2027-01-01 (evening) — one press ranks a selection to 3
 
 Gene: *"one press to gold cap"*. Ranks 1 to 3 cost gold; every rank after them costs lumber. The rank

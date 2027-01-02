@@ -20,19 +20,20 @@ const context = new Function(raceCode + '\n' + polo + '\n' +
   catalog + gate + '\nreturn { races, SYNERGY, synergyListFor, comboLocked };')();
 const { races, SYNERGY, synergyListFor, comboLocked } = context;
 // races keeps 21 entries (it is the wire order); Dark is retired into Twilight (2026-12-19), so 20 play.
-// Kraken (2027-01-01) is a test-build element with no combo towers yet (noCombos), so 19 hold them.
+// Kraken (2027-01-01) joined the combo system on 2027-01-02, so all 20 hold combo towers: 190 pairs, 760 towers.
 assert.equal(races.length, 21);
 const live = races.map((r, i) => ({ id:r.id, i, retired:!!r.retired, noCombos:!!r.noCombos })).filter(r => !r.retired && !r.noCombos);
-assert.equal(live.length, 19);
+assert.equal(live.length, 20);
 assert.deepEqual(races.filter(r => r.retired).map(r => r.id), ['dark']);
 assert.equal(synergyListFor('dark').length, 0);
-assert.deepEqual(races.filter(r => r.noCombos).map(r => r.id), ['kraken']);
-assert.equal(synergyListFor('kraken').length, 0);
-assert.equal(SYNERGY.size, 684);
-assert.equal(new Set([...SYNERGY.values()].map(d => d.name)).size, 684);
+assert.deepEqual(races.filter(r => r.noCombos).map(r => r.id), []);
+assert.equal(synergyListFor('kraken').length, 38);
+for (const { def } of synergyListFor('kraken')) { assert.equal(def.special, 'krakenslap'); assert(def.syn && def.reach >= 4 && /^\d+,\d+,\d+$/.test(def.tint)); }   // a Kraken-led combo is an arm
+assert.equal(SYNERGY.size, 760);
+assert.equal(new Set([...SYNERGY.values()].map(d => d.name)).size, 760);
 for (const { id:a, i } of live) {
   const available = synergyListFor(a);
-  assert.equal(available.length, 36);
+  assert.equal(available.length, 38);
   assert.equal(available.filter(({def}) => !comboLocked(def, {races:[a]})).length, 0);
   for (const { id:b, i:j } of races.map((r, j) => ({ id:r.id, i:j, retired:r.retired }))) {
     if (i === j) continue;
@@ -61,4 +62,4 @@ assert.equal(SYNERGY.get('sports|'+(100+water)).name,'Water Polo');
 assert.equal(SYNERGY.get('sports|'+(100+water)).special,'waterpolo');
 assert.equal(SYNERGY.get('water|'+(100+sports)).name,'Wave Pool');
 assert.equal(SYNERGY.get('sports|'+(200+water)).special,'synergy');
-console.log('PASS: 684 unique towers; 171 pairs; Dark retired; opposite roles, partner gating, stable IDs, Water Polo preserved.');
+console.log('PASS: 760 unique towers; 190 pairs; Dark retired; opposite roles, partner gating, stable IDs, Water Polo preserved.');

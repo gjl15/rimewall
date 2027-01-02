@@ -3043,7 +3043,7 @@ const races = [
      existing race index, synergy tier code and multiplayer race code stays where it was. */
   { id:'metal', name:'Metal', title:'Iron Foundry', builder:'Smith', symbol:'⚒', color:'#f39cc8', desc:'Hits lodge iron, silver, gold and platinum. Lodestone pulls them out to bleed moving mobs and fires them back; a Forge spends them on six alloys.', trait:'Ricochet / bleed' },
   { id:'wood', name:'Wood', title:'Elder Grove', builder:'Grovekeeper', symbol:'❦', color:'#62c96e', desc:'Join Wood towers by edge or corner. A Worldtree turns nutrients into shared damage for the whole connected grove, and Flourishes every 20s.', trait:'Roots / growth' },
-  { id:'kraken', name:'Kraken', title:'The Deep', builder:'Tidecaller', symbol:'🐙', color:'#3f8cff', desc:'Arms of one beast under the board. Each drops into the lane beside it and lies along it, as many cells as it is tall. The tip hits twice as hard and throws creeps into the air: hit them again before they land.', trait:'Lane slams / juggling', noCombos:true }
+  { id:'kraken', name:'Kraken', title:'The Deep', builder:'Tidecaller', symbol:'🐙', color:'#3f8cff', desc:'Arms of one beast under the board. Each drops into the lane beside it and lies along it, as many cells as it is tall. The tip hits twice as hard and throws creeps into the air: hit them again before they land.', trait:'Lane slams / juggling' }
 ];
 
 /* EARTH, WOOD AND METAL (Abdy's Bulwark 65, ported 2026-12-19). Seismic terrain, living
@@ -9204,7 +9204,8 @@ function applyFrost(creep, tower, stats, extraStack) {
    runReaction; the other 52 are made from shared parts in `fx` (runReactionParts), so they stay
    consistent and can be tuned from this table. primer/trigger are kept only as the pair's two ends. */
 /* Dark's 19 reactions were retired with it on 2026-12-19 (Light and Dark became Twilight, which keeps
-   Light's 18). With 19 elements in play that is 171 reactions, one for every pair. */
+   Light's 18), which left 171. Kraken brought 19 of its own on 2027-01-02: 190, one for every pair of the 20
+   elements in play. */
 const ELEMENT_MARK_DUR = 3, REACTION_CD = 1;
 const REACTIONS = [
   { id:'shatter', name:'SHATTER', primer:['ice'], trigger:'fire', color:'#bff4ff', desc:'2.5× the hit as bonus damage, and a scalding steam cloud slows up to 5 creeps nearby 35% for 2 s. Spends the frost.' },
@@ -9391,6 +9392,26 @@ const REACTIONS = [
   { id:'jaderoot', name:'JADE ROOT', primer:['gem'], trigger:'wood', color:'#a0f0c0', vis:'tshards', fx:{ burst:1.4, expose:{ pct:.15, dur:3 } }, desc:'Jade grows into the wood: 1.4× the hit as bonus damage, and it takes 15% more damage for 3 s.' },
   { id:'photosynthesis', name:'PHOTOSYNTHESIS', primer:['light'], trigger:'wood', color:'#f0ffb0', vis:'tring', fx:{ burst:1.3, expose:{ pct:.2, dur:3 } }, desc:'Sunlit leaves surge: 1.3× the hit as bonus damage, and it takes 20% more damage for 3 s.' },
   { id:'battingpractice', name:'BATTING PRACTICE', primer:['sports'], trigger:'wood', color:'#ffc8a0', vis:'tburst', fx:{ burst:1.5, push:1 }, desc:'A wooden bat connects: 1.5× the hit as bonus damage, and the mark is knocked 1 tile back.' },
+  /* Kraken's 19 (2027-01-02): 190 reactions, one for every pair of the 20 elements in play. */
+  { id:'packice', name:'PACK ICE', primer:['ice'], trigger:'kraken', color:'#bfeaff', vis:'tshards', fx:{ burst:1.2, freeze:.6 }, desc:'The sea freezes round the arm: 1.2× the hit as bonus damage, and it freezes solid for 0.6 s (bosses are slowed instead).' },
+  { id:'boilingsea', name:'BOILING SEA', primer:['fire'], trigger:'kraken', color:'#ffb07a', vis:'tcloud', fx:{ burn:{ m:.35, dur:3, r:2, n:5 } }, desc:'Scalding water: it and up to 4 creeps within 2 tiles take 35% of the hit a second for 3 s.' },
+  { id:'sinkhole', name:'SINKHOLE', primer:['earth'], trigger:'kraken', color:'#d8c49a', vis:'tburst', fx:{ stun:{ dur:.5, r:1.5, n:3 }, slow:{ pct:30, dur:2, r:1.5, n:3 } }, desc:'The seabed gives way: it and up to 2 creeps within 1.5 tiles are held 0.5 s and slowed 30% for 2 s.' },
+  { id:'depthcharge', name:'DEPTH CHARGE', primer:['tech'], trigger:'kraken', color:'#cfe6ff', vis:'tburst', fx:{ splash:{ m:.7, r:2, n:5 } }, desc:'A charge goes off under the arm: up to 4 creeps within 2 tiles take 70% of the hit.' },
+  { id:'coralbloom', name:'CORAL BLOOM', primer:['crystal'], trigger:'kraken', color:'#f0c8ff', vis:'tshards', fx:{ splash:{ m:.5, r:2, n:4 }, shred:{ pct:.2, dur:3 } }, desc:'Coral splinters: up to 3 creeps within 2 tiles take 50% of the hit, and it loses 20% of its armour for 3 s.' },
+  { id:'inkcloud', name:'INK CLOUD', primer:['poison'], trigger:'kraken', color:'#b6e88a', vis:'tcloud', fx:{ venom:{ m:.6, r:2, n:5 } }, desc:'The ink carries the venom: it and up to 4 creeps within 2 tiles take 60% of the hit as venom.' },
+  { id:'reef', name:'REEF', primer:['stone'], trigger:'kraken', color:'#c8d0e0', vis:'tshards', fx:{ burst:1.3, shred:{ pct:.3, dur:4 } }, desc:'Ground against the reef: 1.3× the hit as bonus damage, and it loses 30% of its armour for 4 s.' },
+  { id:'livecurrent', name:'LIVE CURRENT', primer:['electricity'], trigger:'kraken', color:'#fff08a', vis:'tarcs', fx:{ chain:{ m:.7, r:3, n:4 } }, desc:'The wet arm carries the charge: it arcs to 4 creeps within 3 tiles for 70% of the hit each.' },
+  { id:'crushingdepth', name:'CRUSHING DEPTH', primer:['gravity'], trigger:'kraken', color:'#e0b0f0', vis:'tring', fx:{ burst:1.6, stun:{ dur:.4 } }, desc:'The weight of the deep: 1.6× the hit as bonus damage, and it is pinned 0.4 s.' },
+  { id:'lighthouse', name:'LIGHTHOUSE', primer:['beam'], trigger:'kraken', color:'#b8ffe8', vis:'tarcs', fx:{ chain:{ m:.6, r:3, n:3 }, expose:{ pct:.15, dur:3 } }, desc:'The beam scatters in the spray: it arcs to 3 creeps within 3 tiles for 60% of the hit each, and the mark takes 15% more damage for 3 s.' },
+  { id:'harpoon', name:'HARPOON', primer:['ninja'], trigger:'kraken', color:'#eef1f8', vis:'tslash', fx:{ burst:2 }, desc:'A blade thrown from the arm: 2× the hit as bonus damage.' },
+  { id:'waterspout', name:'WATERSPOUT', primer:['wind'], trigger:'kraken', color:'#c8fff0', vis:'tcloud', fx:{ push:1.2, slow:{ pct:30, dur:2, r:2, n:4 } }, desc:'Spun up the lane: the mark is knocked 1.2 tiles back, and it and up to 3 creeps within 2 tiles are slowed 30% for 2 s.' },
+  { id:'undertow', name:'UNDERTOW', primer:['water'], trigger:'kraken', color:'#8fd8ff', vis:'tring', fx:{ burst:.8, slow:{ pct:40, dur:2.5, r:2.5, n:6 } }, desc:'The undertow takes the lane: 0.8× the hit as bonus damage, and it and up to 5 creeps within 2.5 tiles are slowed 40% for 2.5 s.' },
+  { id:'thedeep', name:'THE DEEP', primer:['chaos'], trigger:'kraken', color:'#c8a8ff', vis:'tburst', fx:{ splash:{ m:.6, r:2, n:5, true:true } }, desc:'Something older answers: up to 4 creeps within 2 tiles take 60% of the hit through armour.' },
+  { id:'blackpearl', name:'BLACK PEARL', primer:['gem'], trigger:'kraken', color:'#9cf0d0', vis:'tshards', fx:{ burst:1.3, expose:{ pct:.15, dur:3 } }, desc:'A pearl cracks open: 1.3× the hit as bonus damage, and it takes 15% more damage for 3 s.' },
+  { id:'bioluminescence', name:'BIOLUMINESCENCE', primer:['light'], trigger:'kraken', color:'#ffd8a0', vis:'tring', fx:{ burst:1.1, expose:{ pct:.2, dur:3 } }, desc:'Lit up in the dark water: 1.1× the hit as bonus damage, and it takes 20% more damage for 3 s.' },
+  { id:'cannonball', name:'CANNONBALL', primer:['sports'], trigger:'kraken', color:'#ffb0b8', vis:'tburst', fx:{ burst:1.2, push:1, stun:{ dur:.3 } }, desc:'A cannonball dive: 1.2× the hit as bonus damage, and the mark is knocked 1 tile back and dazed 0.3 s.' },
+  { id:'anchor', name:'ANCHOR', primer:['metal'], trigger:'kraken', color:'#f8c0dc', vis:'tburst', fx:{ stun:{ dur:.6 }, shred:{ pct:.2, dur:3 } }, desc:'Dragged down by the anchor: it is held 0.6 s and loses 20% of its armour for 3 s.' },
+  { id:'kelpforest', name:'KELP FOREST', primer:['wood'], trigger:'kraken', color:'#b0f0b8', vis:'tcloud', fx:{ slow:{ pct:35, dur:3, r:2, n:5 }, burn:{ m:.25, dur:3 } }, desc:'Tangled in kelp: it and up to 4 creeps within 2 tiles are slowed 35% for 3 s, and it takes 25% of the hit a second for 3 s.' },
 ];
 const reactionPairKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const REACTION_BY_PAIR = new Map();
@@ -9422,8 +9443,8 @@ const SYN_BASE = 100;
 const SYN_SPECIALIST_BASE = 200; // alternate role; stable primary IDs remain 100+
 const SYN = { selfRxCd:2.5, selfRxPower:.5, setupPct:.15, setupDur:2.5, follow:.35, rally:.10, rallyR:2.2, costControl:300, costDamage:340, dpsControl:200, dpsDamage:290 };   // dpsDamage 330 -> 290 (2026-12-14): a 340g damage synergy tower dealt 1.4x Fire's best tower
 const SYN_CONTROL_SCORE = { gravity:.95, ice:.9, water:.85, wind:.75, earth:.65, gem:.55, sports:.5, poison:.45, electricity:.38,
-  crystal:.32, tech:.27, light:.22, beam:.18, stone:.15, chaos:.1, fire:.08, ninja:.05, wood:.6, metal:.2 };
-const SYN_SHAPE_MULT = { single:1, splash:.78, chain:.78, pierce:.82, bounce:.8, pulse:.72 };
+  crystal:.32, tech:.27, light:.22, beam:.18, stone:.15, chaos:.1, fire:.08, ninja:.05, wood:.6, metal:.2, kraken:.7 };
+const SYN_SHAPE_MULT = { single:1, splash:.78, chain:.78, pierce:.82, bounce:.8, pulse:.72, lane:.7 };
 /* Each element as a LEAD: how it delivers (shape), the art it stands on (rep: [control, damage] rung),
    what it controls with, what it kills with. As a PARTNER it lends `minor`. */
 const SYN_KIT = {
@@ -9503,9 +9524,19 @@ const SYN_KIT = {
     control:{ slow:[20, 1.5], rootEvery:3, root:1.2 }, damage:{ burn:[.3, 4] }, minor:{ burn:[.1, 4] },
     ctext:'slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s', cshort:'slows · roots every 3rd',
     dtext:'plants a seed in everything it hits that deals 30% of the hit a second for 4s', dshort:'seeds 30%/s', mtext:'a seed worth 10% of the hit a second for 4s' },
+  /* KRAKEN (2027-01-02, Gene: "are there unique synergies in place for kraken" ... "yes please"). As a LEAD it
+     is an arm, not a shot: shape 'lane' makes the tower a krakenslap that the kraken module drives, and the
+     slam is one combo strike on everything under it, the creep at the tip being its mark. As a PARTNER it
+     lends a toss: an arm under the board flicks the mark into the air, where every arm hits it harder. */
+  kraken:{ shape:{ kind:'lane', reach:4, tipLen:1, tipMult:1.5, windup:.45, up:.8, upH:1.8, halfW:.6 }, cd:2.4, range:4, rep:[1, 4], look:{ shot:'orb', trail:'drip', hit:'splat' },
+    control:{ slow:[30, 2], rootEvery:3, root:1, rootN:3 }, damage:{ underHalf:.5 }, minor:{ tossEvery:5, toss:.5 },
+    ctext:'an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s', cshort:'lane slam · slows · holds',
+    dtext:'an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health', dshort:'lane slam · +50% under half',
+    mtext:'an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder' },
 };
-const SYN_SHAPE_TEXT = { single:'one target', splash:'bursts on its mark', chain:'arcs between creeps', pierce:'runs through a line', bounce:'bounces between creeps', pulse:'pulses around itself' };
-const SYN_NAMES = {"ice>fire": "Steam Vent", "fire>ice": "Frostfire Brazier", "ice>earth": "Permafrost Spire", "earth>ice": "Glacier Ram", "ice>tech": "Cryo Turret", "tech>ice": "Icebreaker Rail", "ice>crystal": "Rime Prism", "crystal>ice": "Frost Geode", "ice>poison": "Cold Venom Well", "poison>ice": "Frostbite Spitter", "ice>stone": "Hailstone Keep", "stone>ice": "Avalanche Maul", "ice>electricity": "Freezing Coil", "electricity>ice": "Hailstorm Conductor", "ice>gravity": "Black Ice Lance", "gravity>ice": "Glacial Well", "ice>beam": "Frostlight Pylon", "beam>ice": "Cryo Laser", "ice>ninja": "Snowblind Dojo", "ninja>ice": "Icicle Blade", "ice>wind": "Blizzard Spire", "wind>ice": "Sleet Razor", "ice>water": "Ice Floe", "water>ice": "Hail Torrent", "ice>chaos": "Fractured Frost", "chaos>ice": "Rime Rift", "ice>gem": "Frozen Sapphire", "gem>ice": "Diamond Dust", "ice>light": "Snowglare Beacon", "light>ice": "Parhelion Lance", "ice>sports": "Hockey Rink", "sports>ice": "Slapshot Cannon", "fire>earth": "Volcano", "earth>fire": "Magma Bog", "fire>tech": "Flamethrower Rig", "tech>fire": "Thermite Snare", "fire>crystal": "Molten Glass Kiln", "crystal>fire": "Heat Mirage Prism", "fire>poison": "Toxic Inferno", "poison>fire": "Choking Smoke", "fire>stone": "Magma Hammer", "stone>fire": "Lava Crust", "fire>electricity": "Plasma Torch", "electricity>fire": "Plasma Net", "fire>gravity": "Meteor Forge", "gravity>fire": "Star Core", "fire>beam": "Solar Burner", "beam>fire": "Heat Haze Lens", "fire>ninja": "Smoke Bomb Den", "ninja>fire": "Flame Katana", "fire>wind": "Fire Tornado", "wind>fire": "Wildfire Gust", "fire>water": "Boiling Kettle", "water>fire": "Steam Geyser", "fire>chaos": "Chaos Pyre", "chaos>fire": "Warpflame Snare", "fire>gem": "Ruby Furnace", "gem>fire": "Smoldering Facet", "fire>light": "Sunfire Crown", "light>fire": "Blinding Flare", "fire>sports": "Fireball Pitcher", "sports>fire": "Fire Drill", "earth>tech": "Tremor Mine", "tech>earth": "Drill Rig", "earth>crystal": "Geode Trap", "crystal>earth": "Quartz Quake", "earth>poison": "Tar Pit", "poison>earth": "Rot Garden", "earth>stone": "Landslide", "stone>earth": "Bedrock Crusher", "earth>electricity": "Grounding Rod", "electricity>earth": "Seismic Coil", "earth>gravity": "Tectonic Fist", "gravity>earth": "Sinkhole", "earth>beam": "Root Lantern", "beam>earth": "Core Drill Laser", "earth>ninja": "Bamboo Snare", "ninja>earth": "Stonefist Monk", "earth>wind": "Sandblaster", "wind>earth": "Dust Devil", "earth>water": "Riverbed Ram", "water>earth": "Mudslide", "earth>chaos": "Fault Line", "chaos>earth": "Rift Quake", "earth>gem": "Crystal Cavern", "gem>earth": "Gemstone Avalanche", "earth>light": "Sunbaked Clay", "light>earth": "Dawnbreaker Hammer", "earth>sports": "Sand Trap", "sports>earth": "Rock Bowler", "tech>crystal": "Prism Rail", "crystal>tech": "Refractor Grid", "tech>poison": "Venom Dart Launcher", "poison>tech": "Gas Canister", "tech>stone": "Pneumatic Clamp", "stone>tech": "Wrecking Ball", "tech>electricity": "Railgun", "electricity>tech": "Taser Grid", "tech>gravity": "Mass Driver", "gravity>tech": "Tractor Beam", "tech>beam": "Laser Fence", "beam>tech": "Orbital Laser", "tech>ninja": "Grapple Launcher", "ninja>tech": "Cyber Ronin", "tech>wind": "Jet Cannon", "wind>tech": "Turbine Fan", "tech>water": "Torpedo Bay", "water>tech": "Water Cannon", "tech>chaos": "Glitch Trap", "chaos>tech": "Antimatter Gun", "tech>gem": "Diamond Drill", "gem>tech": "Stasis Sapphire", "tech>light": "Flashbang Mortar", "light>tech": "Solar Cannon", "tech>sports": "Pitching Cannon", "sports>tech": "Tennis Ball Machine", "crystal>poison": "Venom Prism", "poison>crystal": "Toxic Geode", "crystal>stone": "Petrified Lattice", "stone>crystal": "Diamond Hammer", "crystal>electricity": "Lightning Prism", "electricity>crystal": "Quartz Oscillator", "crystal>gravity": "Neutron Shard", "gravity>crystal": "Crystal Singularity", "crystal>beam": "Refraction Web", "beam>crystal": "Prism Laser", "crystal>ninja": "Mirror Dojo", "ninja>crystal": "Glass Blade", "crystal>wind": "Shard Storm", "wind>crystal": "Chime Spire", "crystal>water": "Hydro Prism", "water>crystal": "Crystal Spring", "crystal>chaos": "Broken Mirror", "chaos>crystal": "Void Crystal", "crystal>gem": "Gem Lattice", "gem>crystal": "Faceted Snare", "crystal>light": "Kaleidoscope", "light>crystal": "Sunstone Prism", "crystal>sports": "Trophy Cannon", "sports>crystal": "Glass Court", "poison>stone": "Sulfur Pit", "stone>poison": "Acid Boulder", "poison>electricity": "Galvanic Sludge", "electricity>poison": "Toxic Coil", "poison>gravity": "Crushing Miasma", "gravity>poison": "Plague Vortex", "poison>beam": "Sickly Glow", "beam>poison": "Radiation Ray", "poison>ninja": "Blowgun Nest", "ninja>poison": "Venom Fang", "poison>wind": "Toxic Gust", "wind>poison": "Spore Cloud", "poison>water": "Acid Rain", "water>poison": "Swamp", "poison>chaos": "Mutagen Vat", "chaos>poison": "Entropy Spore", "poison>gem": "Poisoned Emerald", "gem>poison": "Jade Snare", "poison>light": "Fever Lamp", "light>poison": "Purifier", "poison>sports": "Spitball Pitcher", "sports>poison": "Dirty Tackle", "stone>electricity": "Thunderstone", "electricity>stone": "Lodestone Coil", "stone>gravity": "Asteroid Slinger", "gravity>stone": "Gravestone Anchor", "stone>beam": "Sunstone Crusher", "beam>stone": "Petrifying Gaze", "stone>ninja": "Stone Garden", "ninja>stone": "Rock Fist", "stone>wind": "Gravel Cyclone", "wind>stone": "Sandstorm", "stone>water": "Riverstone Sling", "water>stone": "Rapids", "stone>chaos": "Cursed Statue", "chaos>stone": "Shattered Rune", "stone>gem": "Gemstone Crusher", "gem>stone": "Amethyst Ward", "stone>light": "Solar Monolith", "light>stone": "Sunlit Obelisk", "stone>sports": "Shot Put", "sports>stone": "Curling Sheet", "electricity>gravity": "Railstorm", "gravity>electricity": "Magnetar", "electricity>beam": "Coil Lamp", "beam>electricity": "Arc Laser", "electricity>ninja": "Shock Dojo", "ninja>electricity": "Thunder Blade", "electricity>wind": "Storm Front", "wind>electricity": "Thunderhead", "electricity>water": "Electric Eel", "water>electricity": "Shock Tide", "electricity>chaos": "Overload Field", "chaos>electricity": "Chaos Lightning", "electricity>gem": "Topaz Coil", "gem>electricity": "Piezo Crystal", "electricity>light": "Strobe", "light>electricity": "Sunbolt", "electricity>sports": "Power Serve", "sports>electricity": "Buzzer", "gravity>beam": "Event Lens", "beam>gravity": "Lensing Ray", "gravity>ninja": "Weighted Chains", "ninja>gravity": "Falling Star Kick", "gravity>wind": "Cyclone Core", "wind>gravity": "Pressure Front", "gravity>water": "Maelstrom", "water>gravity": "Tidal Force", "gravity>chaos": "Void Anchor", "chaos>gravity": "Singularity Shard", "gravity>gem": "Dense Diamond", "gem>gravity": "Neutron Gem", "gravity>light": "Lens of Dawn", "light>gravity": "Supernova", "gravity>sports": "Zero-G Court", "sports>gravity": "Moonshot", "beam>ninja": "Laser Tripwire", "ninja>beam": "Photon Blade", "beam>wind": "Sunwind Ray", "wind>beam": "Mirage Wind", "beam>water": "Refraction Jet", "water>beam": "Rainbow Mist", "beam>chaos": "Scrambler Ray", "chaos>beam": "Disintegrator", "beam>gem": "Gem Laser", "gem>beam": "Spotlight Sapphire", "beam>light": "Sunbeam Lance", "light>beam": "Lighthouse", "beam>sports": "Laser Pitch", "sports>beam": "Laser Tag Arena", "ninja>wind": "Gale Blade", "wind>ninja": "Wind Walker Shrine", "ninja>water": "Rain Blade", "water>ninja": "Riptide Dojo", "ninja>chaos": "Chaos Blade", "chaos>ninja": "Shadow Clone Rift", "ninja>gem": "Diamond Edge", "gem>ninja": "Jade Dojo", "ninja>light": "Dawn Blade", "light>ninja": "Dazzling Dojo", "ninja>sports": "Karate Kick", "sports>ninja": "Dodgeball Dojo", "wind>water": "Squall", "water>wind": "Monsoon", "wind>chaos": "Chaos Cyclone", "chaos>wind": "Warp Gust", "wind>gem": "Wind Chimes", "gem>wind": "Gem Sling", "wind>light": "Solar Sail", "light>wind": "Dawn Gust", "wind>sports": "Kite Field", "sports>wind": "Curveball Ace", "water>chaos": "Whirlpool Rift", "chaos>water": "Black Tide", "water>gem": "Pearl Lagoon", "gem>water": "Aquamarine", "water>light": "Rainbow Falls", "light>water": "Sunlit Wave", "water>sports": "Wave Pool", "sports>water": "Water Polo", "chaos>gem": "Shattered Opal", "gem>chaos": "Cursed Gem", "chaos>light": "Corrupted Sun", "light>chaos": "Eclipse Lamp", "chaos>sports": "Knuckleball", "sports>chaos": "Wild Pitch Mound", "gem>light": "Prism Crown", "light>gem": "Radiant Cut", "gem>sports": "Diamond Field", "sports>gem": "Championship Ring", "light>sports": "Golden Goal", "sports>light": "Floodlit Field"};
+const SYN_SHAPE_TEXT = { single:'one target', splash:'bursts on its mark', chain:'arcs between creeps', pierce:'runs through a line', bounce:'bounces between creeps', pulse:'pulses around itself', lane:'drops into the lane beside it' };
+const SYN_NAMES = {"ice>fire": "Steam Vent", "fire>ice": "Frostfire Brazier", "ice>earth": "Permafrost Spire", "earth>ice": "Glacier Ram", "ice>tech": "Cryo Turret", "tech>ice": "Icebreaker Rail", "ice>crystal": "Rime Prism", "crystal>ice": "Frost Geode", "ice>poison": "Cold Venom Well", "poison>ice": "Frostbite Spitter", "ice>stone": "Hailstone Keep", "stone>ice": "Avalanche Maul", "ice>electricity": "Freezing Coil", "electricity>ice": "Hailstorm Conductor", "ice>gravity": "Black Ice Lance", "gravity>ice": "Glacial Well", "ice>beam": "Frostlight Pylon", "beam>ice": "Cryo Laser", "ice>ninja": "Snowblind Dojo", "ninja>ice": "Icicle Blade", "ice>wind": "Blizzard Spire", "wind>ice": "Sleet Razor", "ice>water": "Ice Floe", "water>ice": "Hail Torrent", "ice>chaos": "Fractured Frost", "chaos>ice": "Rime Rift", "ice>gem": "Frozen Sapphire", "gem>ice": "Diamond Dust", "ice>light": "Snowglare Beacon", "light>ice": "Parhelion Lance", "ice>sports": "Hockey Rink", "sports>ice": "Slapshot Cannon", "fire>earth": "Volcano", "earth>fire": "Magma Bog", "fire>tech": "Flamethrower Rig", "tech>fire": "Thermite Snare", "fire>crystal": "Molten Glass Kiln", "crystal>fire": "Heat Mirage Prism", "fire>poison": "Toxic Inferno", "poison>fire": "Choking Smoke", "fire>stone": "Magma Hammer", "stone>fire": "Lava Crust", "fire>electricity": "Plasma Torch", "electricity>fire": "Plasma Net", "fire>gravity": "Meteor Forge", "gravity>fire": "Star Core", "fire>beam": "Solar Burner", "beam>fire": "Heat Haze Lens", "fire>ninja": "Smoke Bomb Den", "ninja>fire": "Flame Katana", "fire>wind": "Fire Tornado", "wind>fire": "Wildfire Gust", "fire>water": "Boiling Kettle", "water>fire": "Steam Geyser", "fire>chaos": "Chaos Pyre", "chaos>fire": "Warpflame Snare", "fire>gem": "Ruby Furnace", "gem>fire": "Smoldering Facet", "fire>light": "Sunfire Crown", "light>fire": "Blinding Flare", "fire>sports": "Fireball Pitcher", "sports>fire": "Fire Drill", "earth>tech": "Tremor Mine", "tech>earth": "Drill Rig", "earth>crystal": "Geode Trap", "crystal>earth": "Quartz Quake", "earth>poison": "Tar Pit", "poison>earth": "Rot Garden", "earth>stone": "Landslide", "stone>earth": "Bedrock Crusher", "earth>electricity": "Grounding Rod", "electricity>earth": "Seismic Coil", "earth>gravity": "Tectonic Fist", "gravity>earth": "Sinkhole", "earth>beam": "Root Lantern", "beam>earth": "Core Drill Laser", "earth>ninja": "Bamboo Snare", "ninja>earth": "Stonefist Monk", "earth>wind": "Sandblaster", "wind>earth": "Dust Devil", "earth>water": "Riverbed Ram", "water>earth": "Mudslide", "earth>chaos": "Fault Line", "chaos>earth": "Rift Quake", "earth>gem": "Crystal Cavern", "gem>earth": "Gemstone Avalanche", "earth>light": "Sunbaked Clay", "light>earth": "Dawnbreaker Hammer", "earth>sports": "Sand Trap", "sports>earth": "Rock Bowler", "tech>crystal": "Prism Rail", "crystal>tech": "Refractor Grid", "tech>poison": "Venom Dart Launcher", "poison>tech": "Gas Canister", "tech>stone": "Pneumatic Clamp", "stone>tech": "Wrecking Ball", "tech>electricity": "Railgun", "electricity>tech": "Taser Grid", "tech>gravity": "Mass Driver", "gravity>tech": "Tractor Beam", "tech>beam": "Laser Fence", "beam>tech": "Orbital Laser", "tech>ninja": "Grapple Launcher", "ninja>tech": "Cyber Ronin", "tech>wind": "Jet Cannon", "wind>tech": "Turbine Fan", "tech>water": "Torpedo Bay", "water>tech": "Water Cannon", "tech>chaos": "Glitch Trap", "chaos>tech": "Antimatter Gun", "tech>gem": "Diamond Drill", "gem>tech": "Stasis Sapphire", "tech>light": "Flashbang Mortar", "light>tech": "Solar Cannon", "tech>sports": "Pitching Cannon", "sports>tech": "Tennis Ball Machine", "crystal>poison": "Venom Prism", "poison>crystal": "Toxic Geode", "crystal>stone": "Petrified Lattice", "stone>crystal": "Diamond Hammer", "crystal>electricity": "Lightning Prism", "electricity>crystal": "Quartz Oscillator", "crystal>gravity": "Neutron Shard", "gravity>crystal": "Crystal Singularity", "crystal>beam": "Refraction Web", "beam>crystal": "Prism Laser", "crystal>ninja": "Mirror Dojo", "ninja>crystal": "Glass Blade", "crystal>wind": "Shard Storm", "wind>crystal": "Chime Spire", "crystal>water": "Hydro Prism", "water>crystal": "Crystal Spring", "crystal>chaos": "Broken Mirror", "chaos>crystal": "Void Crystal", "crystal>gem": "Gem Lattice", "gem>crystal": "Faceted Snare", "crystal>light": "Kaleidoscope", "light>crystal": "Sunstone Prism", "crystal>sports": "Trophy Cannon", "sports>crystal": "Glass Court", "poison>stone": "Sulfur Pit", "stone>poison": "Acid Boulder", "poison>electricity": "Galvanic Sludge", "electricity>poison": "Toxic Coil", "poison>gravity": "Crushing Miasma", "gravity>poison": "Plague Vortex", "poison>beam": "Sickly Glow", "beam>poison": "Radiation Ray", "poison>ninja": "Blowgun Nest", "ninja>poison": "Venom Fang", "poison>wind": "Toxic Gust", "wind>poison": "Spore Cloud", "poison>water": "Acid Rain", "water>poison": "Swamp", "poison>chaos": "Mutagen Vat", "chaos>poison": "Entropy Spore", "poison>gem": "Poisoned Emerald", "gem>poison": "Jade Snare", "poison>light": "Fever Lamp", "light>poison": "Purifier", "poison>sports": "Spitball Pitcher", "sports>poison": "Dirty Tackle", "stone>electricity": "Thunderstone", "electricity>stone": "Lodestone Coil", "stone>gravity": "Asteroid Slinger", "gravity>stone": "Gravestone Anchor", "stone>beam": "Sunstone Crusher", "beam>stone": "Petrifying Gaze", "stone>ninja": "Stone Garden", "ninja>stone": "Rock Fist", "stone>wind": "Gravel Cyclone", "wind>stone": "Sandstorm", "stone>water": "Riverstone Sling", "water>stone": "Rapids", "stone>chaos": "Cursed Statue", "chaos>stone": "Shattered Rune", "stone>gem": "Gemstone Crusher", "gem>stone": "Amethyst Ward", "stone>light": "Solar Monolith", "light>stone": "Sunlit Obelisk", "stone>sports": "Shot Put", "sports>stone": "Curling Sheet", "electricity>gravity": "Railstorm", "gravity>electricity": "Magnetar", "electricity>beam": "Coil Lamp", "beam>electricity": "Arc Laser", "electricity>ninja": "Shock Dojo", "ninja>electricity": "Thunder Blade", "electricity>wind": "Storm Front", "wind>electricity": "Thunderhead", "electricity>water": "Electric Eel", "water>electricity": "Shock Tide", "electricity>chaos": "Overload Field", "chaos>electricity": "Chaos Lightning", "electricity>gem": "Topaz Coil", "gem>electricity": "Piezo Crystal", "electricity>light": "Strobe", "light>electricity": "Sunbolt", "electricity>sports": "Power Serve", "sports>electricity": "Buzzer", "gravity>beam": "Event Lens", "beam>gravity": "Lensing Ray", "gravity>ninja": "Weighted Chains", "ninja>gravity": "Falling Star Kick", "gravity>wind": "Cyclone Core", "wind>gravity": "Pressure Front", "gravity>water": "Maelstrom", "water>gravity": "Tidal Force", "gravity>chaos": "Void Anchor", "chaos>gravity": "Singularity Shard", "gravity>gem": "Dense Diamond", "gem>gravity": "Neutron Gem", "gravity>light": "Lens of Dawn", "light>gravity": "Supernova", "gravity>sports": "Zero-G Court", "sports>gravity": "Moonshot", "beam>ninja": "Laser Tripwire", "ninja>beam": "Photon Blade", "beam>wind": "Sunwind Ray", "wind>beam": "Mirage Wind", "beam>water": "Refraction Jet", "water>beam": "Rainbow Mist", "beam>chaos": "Scrambler Ray", "chaos>beam": "Disintegrator", "beam>gem": "Gem Laser", "gem>beam": "Spotlight Sapphire", "beam>light": "Sunbeam Lance", "light>beam": "Lighthouse", "beam>sports": "Laser Pitch", "sports>beam": "Laser Tag Arena", "ninja>wind": "Gale Blade", "wind>ninja": "Wind Walker Shrine", "ninja>water": "Rain Blade", "water>ninja": "Riptide Dojo", "ninja>chaos": "Chaos Blade", "chaos>ninja": "Shadow Clone Rift", "ninja>gem": "Diamond Edge", "gem>ninja": "Jade Dojo", "ninja>light": "Dawn Blade", "light>ninja": "Dazzling Dojo", "ninja>sports": "Karate Kick", "sports>ninja": "Dodgeball Dojo", "wind>water": "Squall", "water>wind": "Monsoon", "wind>chaos": "Chaos Cyclone", "chaos>wind": "Warp Gust", "wind>gem": "Wind Chimes", "gem>wind": "Gem Sling", "wind>light": "Solar Sail", "light>wind": "Dawn Gust", "wind>sports": "Kite Field", "sports>wind": "Curveball Ace", "water>chaos": "Whirlpool Rift", "chaos>water": "Black Tide", "water>gem": "Pearl Lagoon", "gem>water": "Aquamarine", "water>light": "Rainbow Falls", "light>water": "Sunlit Wave", "water>sports": "Wave Pool", "sports>water": "Water Polo", "chaos>gem": "Shattered Opal", "gem>chaos": "Cursed Gem", "chaos>light": "Corrupted Sun", "light>chaos": "Eclipse Lamp", "chaos>sports": "Knuckleball", "sports>chaos": "Wild Pitch Mound", "gem>light": "Prism Crown", "light>gem": "Radiant Cut", "gem>sports": "Diamond Field", "sports>gem": "Championship Ring", "light>sports": "Golden Goal", "sports>light": "Floodlit Field",
+  "kraken>ice": "Rime Tentacle", "ice>kraken": "Icebound Maw", "kraken>fire": "Boiling Arm", "fire>kraken": "Kraken Brazier", "kraken>earth": "Fault Tentacle", "earth>kraken": "Sinkhole Ram", "kraken>tech": "Depth Charger", "tech>kraken": "Harpoon Turret", "kraken>crystal": "Coral Arm", "crystal>kraken": "Coral Prism", "kraken>poison": "Venom Tentacle", "poison>kraken": "Ink Spitter", "kraken>stone": "Reef Breaker", "stone>kraken": "Sea Stack", "kraken>electricity": "Galvanic Arm", "electricity>kraken": "Storm Jelly", "kraken>gravity": "Abyssal Grip", "gravity>kraken": "Trench Well", "kraken>beam": "Lantern Arm", "beam>kraken": "Lighthouse Lens", "kraken>ninja": "Garrote Arm", "ninja>kraken": "Tide Assassin", "kraken>wind": "Waterspout Arm", "wind>kraken": "Tempest Siren", "kraken>water": "Maelstrom Arm", "water>kraken": "Whirlpool Font", "kraken>chaos": "Abyss Arm", "chaos>kraken": "Deep One Idol", "kraken>gem": "Pearl Grasper", "gem>kraken": "Black Pearl Cutter", "kraken>light": "Glowing Arm", "light>kraken": "Anglerfish Lamp", "kraken>sports": "Slam Dunk Arm", "sports>kraken": "Water Slide Cannon", "kraken>metal": "Anchor Arm", "metal>kraken": "Anchor Forge", "kraken>wood": "Kelp Arm", "wood>kraken": "Mangrove Root"};
 // METAL and WOOD (2026-12-18): their pairs, both ways
 Object.assign(SYN_NAMES, {"metal>ice": "Quench Tank", "ice>metal": "Rimeplate Spire", "metal>fire": "Blast Furnace", "fire>metal": "Molten Pour", "metal>earth": "Ore Crusher", "earth>metal": "Iron Vein", "metal>tech": "Rivet Cannon", "tech>metal": "Smeltery Rig", "metal>crystal": "Alloy Prism", "crystal>metal": "Chrome Geode", "metal>poison": "Rust Needle", "poison>metal": "Acid Etcher", "metal>stone": "Anvil Mount", "stone>metal": "Ironbound Menhir", "metal>electricity": "Copper Coil", "electricity>metal": "Arc Welder", "metal>gravity": "Magnet Core", "gravity>metal": "Ferrous Well", "metal>beam": "Mirror Array", "beam>metal": "Cutting Laser", "metal>ninja": "Razor Wire", "ninja>metal": "Steel Kunai", "metal>wind": "Shrapnel Fan", "wind>metal": "Brass Gale", "metal>water": "Rust Tide", "water>metal": "Pressure Pipe", "metal>chaos": "Warped Alloy", "chaos>metal": "Rift Shrapnel", "metal>gem": "Jeweller's Lathe", "gem>metal": "Platinum Setting", "metal>dark": "Grave Iron", "dark>metal": "Black Iron Scythe", "metal>light": "Gilded Mirror", "light>metal": "Polished Halo", "metal>sports": "Iron Discus", "sports>metal": "Hammer Throw", "metal>wood": "Ironbark Lathe", "wood>metal": "Ironwood Grove", "wood>ice": "Frostwood Bower", "ice>wood": "Hoarfrost Pine", "wood>fire": "Ember Grove", "fire>wood": "Wildfire Torch", "wood>earth": "Deep Root", "earth>wood": "Loam Mound", "wood>tech": "Lumber Mill", "tech>wood": "Chainsaw Rig", "wood>crystal": "Amber Grove", "crystal>wood": "Petal Prism", "wood>poison": "Toxic Briar", "poison>wood": "Rotwood Bog", "wood>stone": "Mossy Cairn", "stone>wood": "Petrified Oak", "wood>electricity": "Lightning Oak", "electricity>wood": "Static Thicket", "wood>gravity": "Strangler Fig", "gravity>wood": "Heavy Bough", "wood>beam": "Sunshaft Grove", "beam>wood": "Leaf Lens", "wood>ninja": "Bamboo Grove", "ninja>wood": "Thorn Dart", "wood>wind": "Whistling Willow", "wind>wood": "Seed Gale", "wood>water": "Mangrove", "water>wood": "Irrigation Sluice", "wood>chaos": "Twisted Grove", "chaos>wood": "Wildgrowth Rift", "wood>gem": "Jade Orchard", "gem>wood": "Emerald Seedling", "wood>dark": "Hollow Elm", "dark>wood": "Withering Hex", "wood>light": "Sunlit Glade", "light>wood": "Dawn Canopy", "wood>sports": "Batting Cage", "sports>wood": "Fairway Grove"});
 const SYN_PAIR_RULES = {
@@ -11777,10 +11808,299 @@ const SYN_PAIR_RULES = {
     "qualifier": "exposed",
     "bonus": 0.3,
     "desc": "+30% direct damage against Crystal-marked enemies with active exposure; +15% against other Crystal-marked enemies."
+  },
+  "kraken>ice:damage": {
+    "when": "pairMarked",
+    "mark": "ice",
+    "qualifier": "frozen",
+    "bonus": 0.3,
+    "desc": "+30% direct damage to frozen Ice-marked targets; +15% otherwise if marked."
+  },
+  "ice>kraken:control": {
+    "when": "marked",
+    "mark": "kraken",
+    "action": "freeze",
+    "duration": 0.65,
+    "desc": "Flash-freezes Kraken-marked ground targets for 0.65s; immune targets and bosses receive a 50% slow for 1.3s instead."
+  },
+  "kraken>fire:control": {
+    "when": "burn",
+    "action": "slow",
+    "pct": 40,
+    "duration": 2,
+    "desc": "A burning target under the tip is slowed 40% for 2s."
+  },
+  "fire>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+  },
+  "kraken>earth:control": {
+    "when": "marked",
+    "mark": "earth",
+    "action": "fracture",
+    "pct": 0.16,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Earth-marked ground targets under the tip lose 16% armor and are slowed 35% for 2.5s."
+  },
+  "earth>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "armored",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets with at least 5 armor; +14% otherwise if marked."
+  },
+  "kraken>tech:control": {
+    "when": "marked",
+    "mark": "tech",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "desc": "A Tech-marked ground target under the tip and up to two nearby ground enemies are stunned 0.35s; each must pass hold immunity."
+  },
+  "tech>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "armored",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets with at least 5 armor; +14% otherwise if marked."
+  },
+  "kraken>crystal:control": {
+    "when": "marked",
+    "mark": "crystal",
+    "action": "shredArea",
+    "pct": 0.16,
+    "duration": 2.5,
+    "radius": 1.25,
+    "max": 2,
+    "desc": "A Crystal-marked ground target under the tip and up to two nearby ground enemies lose 16% armor for 2.5s."
+  },
+  "crystal>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "shredded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets with an active armor shred; +14% otherwise if marked."
+  },
+  "kraken>poison:control": {
+    "when": "poisoned",
+    "action": "slowArea",
+    "pct": 35,
+    "duration": 2,
+    "radius": 1.5,
+    "max": 4,
+    "desc": "A poisoned ground target under the tip bursts an ink cloud, slowing it and up to four nearby ground enemies 35% for 2s."
+  },
+  "poison>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets below half health; +14% otherwise if marked."
+  },
+  "kraken>stone:control": {
+    "when": "stone",
+    "action": "fracture",
+    "pct": 0.16,
+    "slowPct": 35,
+    "duration": 2.5,
+    "desc": "Stone-marked ground targets under the tip lose 16% armor and are slowed 35% for 2.5s."
+  },
+  "stone>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "armored",
+    "bonus": 0.3,
+    "desc": "+30% direct damage to Kraken-marked targets with at least 5 armor; +15% otherwise if marked."
+  },
+  "kraken>electricity:control": {
+    "when": "electric",
+    "action": "stagger",
+    "duration": 0.5,
+    "pct": 45,
+    "desc": "An electrically marked ground target under the tip is held for 0.5s; bosses and hold-immune targets are slowed 45% for 1s instead."
+  },
+  "electricity>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "shielded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets that are shielded; +14% otherwise if marked."
+  },
+  "kraken>gravity:damage": {
+    "when": "pairMarked",
+    "mark": "gravity",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Gravity-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+  },
+  "gravity>kraken:control": {
+    "when": "marked",
+    "mark": "kraken",
+    "action": "holdArea",
+    "duration": 0.35,
+    "radius": 1.3,
+    "max": 2,
+    "desc": "Kraken-marked ground targets trigger a short stun on the target and up to two nearby ground enemies; each must pass hold immunity."
+  },
+  "kraken>beam:control": {
+    "when": "marked",
+    "mark": "beam",
+    "action": "exposeArea",
+    "pct": 0.12,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 3,
+    "airAllowed": true,
+    "desc": "A Beam-marked target under the tip and up to three nearby enemies including air receive 12% exposure for 2s."
+  },
+  "beam>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "exposed",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets with active exposure; +14% otherwise if marked."
+  },
+  "kraken>ninja:control": {
+    "when": "marked",
+    "mark": "ninja",
+    "action": "expose",
+    "pct": 0.12,
+    "duration": 2,
+    "desc": "A Ninja-marked target under the tip takes 12% more damage for 2s."
+  },
+  "ninja>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "controlled",
+    "bonus": 0.3,
+    "desc": "+30% direct damage to Kraken-marked targets that are slowed, held or in the air; +15% otherwise if marked."
+  },
+  "kraken>wind:damage": {
+    "when": "pairMarked",
+    "mark": "wind",
+    "qualifier": "air",
+    "bonus": 0.3,
+    "desc": "+30% direct damage to Wind-marked air units; +15% to marked ground units."
+  },
+  "wind>kraken:control": {
+    "when": "marked",
+    "mark": "kraken",
+    "action": "shove",
+    "cells": 0.65,
+    "desc": "Pushes Kraken-marked ground enemies back 0.65 cells, excluding bosses."
+  },
+  "kraken>water:damage": {
+    "when": "pairMarked",
+    "mark": "water",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Water-marked targets below half health; +14% otherwise if marked."
+  },
+  "water>kraken:control": {
+    "when": "marked",
+    "mark": "kraken",
+    "action": "puddle",
+    "duration": 2.5,
+    "desc": "Kraken-marked ground targets leave a 2.5s puddle at their feet, slowing ground creeps and supporting Water towers."
+  },
+  "kraken>chaos:control": {
+    "when": "marked",
+    "mark": "chaos",
+    "action": "stasis",
+    "duration": 0.5,
+    "desc": "A Chaos-marked ground target under the tip enters stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "chaos>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "wounded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets below half health; +14% otherwise if marked."
+  },
+  "kraken>gem:control": {
+    "when": "marked",
+    "mark": "gem",
+    "action": "exposeArea",
+    "pct": 0.12,
+    "duration": 2,
+    "radius": 1.4,
+    "max": 3,
+    "desc": "A Gem-marked ground target under the tip and up to three nearby ground enemies receive 12% exposure for 2s."
+  },
+  "gem>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "exposed",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets with active exposure; +14% otherwise if marked."
+  },
+  "kraken>light:control": {
+    "when": "marked",
+    "mark": "light",
+    "action": "expose",
+    "pct": 0.12,
+    "duration": 2,
+    "desc": "A Twilight-marked target under the tip takes 12% more damage for 2s."
+  },
+  "light>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets above half health; +14% otherwise if marked."
+  },
+  "kraken>sports:control": {
+    "when": "marked",
+    "mark": "sports",
+    "action": "shove",
+    "cells": 0.65,
+    "desc": "The tip throws a Sports-marked ground enemy back 0.65 cells, excluding bosses."
+  },
+  "sports>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "healthy",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets above half health; +14% otherwise if marked."
+  },
+  "kraken>metal:control": {
+    "when": "marked",
+    "mark": "metal",
+    "action": "shred",
+    "pct": 0.15,
+    "duration": 3,
+    "desc": "A Metal-marked target under the tip loses 15% armor for 3s; strongest shred wins."
+  },
+  "metal>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "shredded",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets with an active armor shred; +14% otherwise if marked."
+  },
+  "kraken>wood:control": {
+    "when": "marked",
+    "mark": "wood",
+    "action": "hold",
+    "duration": 0.55,
+    "desc": "The tip holds a Wood-marked ground target for 0.55s, subject to hold immunity."
+  },
+  "wood>kraken:damage": {
+    "when": "pairMarked",
+    "mark": "kraken",
+    "qualifier": "controlled",
+    "bonus": 0.28,
+    "desc": "+28% direct damage to Kraken-marked targets that are slowed, held or in the air; +14% otherwise if marked."
   }
 };
 /* Hand names for specialists with no pair signature of their own (signatures carry their own names). */
-const SYN_SPECIALIST_NAMES = {"ice>earth":"Frostbreaker Ram","ice>beam":"Cryo Lance","ice>ninja":"Icicle Assassin","ice>gem":"Sapphire Shard Cannon","ice>light":"Glint Spear","ice>sports":"Slapshot Blaster","fire>tech":"Smoke Screen Rig","fire>crystal":"Slag Glass Snare","fire>gravity":"Magma Pull Well","fire>beam":"Heat Mirage Lens","fire>chaos":"Bewildering Bonfire","fire>gem":"Garnet Glare","fire>light":"Dazzle Flare","fire>sports":"Hot Potato Toss","earth>ice":"Frozen Mudflat","tech>crystal":"Refraction Net","tech>poison":"Tranquilizer Turret","tech>stone":"Rivet Gun Battery","tech>gem":"Diamond Cutter Clamp","tech>light":"Arc Lamp Barrage","tech>sports":"Pitching Net","crystal>tech":"Laser Prism Array","crystal>poison":"Venom Glass Trap","crystal>gravity":"Dense Crystal Well","crystal>ninja":"Mirror Blade","crystal>wind":"Glitter Squall","crystal>chaos":"Shattered Glass Storm","crystal>light":"Prism Flash","crystal>sports":"Trophy Shelf Snare","poison>tech":"Nerve Gas Cannon","poison>crystal":"Acid Geode","poison>electricity":"Battery Acid Spray","poison>beam":"Fallout Ray","poison>chaos":"Mutation Burst","poison>light":"Fever Glare","poison>sports":"Muddy Pitch","stone>ice":"Glacier Fault","stone>earth":"Quicksand Pit","stone>tech":"Hydraulic Press Trap","stone>poison":"Tar Pit","stone>electricity":"Lodestone Field","stone>beam":"Basalt Prism Wall","stone>wind":"Sandblast Barrier","stone>gem":"Geode Snare","stone>light":"Sundial Lock","stone>sports":"Curling Stone Block","electricity>poison":"Galvanic Bog","electricity>beam":"Plasma Lamp","electricity>ninja":"Lightning Shuriken","electricity>sports":"Electric Fence Serve","gravity>fire":"Falling Star","gravity>crystal":"Shard Collapse","gravity>ninja":"Gravity Kick","gravity>water":"Crushing Depths","gravity>light":"Focused Sunfall","beam>ice":"Freeze Ray","beam>fire":"Scorch Lens","beam>poison":"Sickness Beam","beam>electricity":"Ion Tether","beam>ninja":"Laser Kunai","beam>wind":"Heat Shimmer Ray","beam>water":"Fog Lamp","beam>chaos":"Static Ray","beam>gem":"Facet Tractor","beam>light":"Blinding Spotlight","beam>sports":"Laser Line Judge","ninja>ice":"Frost Caltrops","ninja>tech":"Taser Shuriken","ninja>crystal":"Glass Caltrops","ninja>electricity":"Shock Wire","ninja>gravity":"Weighted Bola","ninja>beam":"Tripwire Grid","ninja>water":"Undertow Net","ninja>chaos":"Smoke Bomb Rift","ninja>gem":"Jade Shackle","ninja>light":"Flash Powder","ninja>sports":"Leg Sweep","wind>crystal":"Shard Gale","wind>beam":"Sun Cyclone","wind>chaos":"Rift Tornado","wind>gem":"Gem Hailstorm","wind>light":"Solar Gust","wind>sports":"Hurricane Kick","water>gravity":"Undertow Pull","water>beam":"Steam Lance","water>ninja":"Tsunami Strike","water>gem":"Pearl Cannon","water>light":"Prism Geyser","chaos>fire":"Rift Blaze","chaos>tech":"Glitch Field","chaos>crystal":"Warped Prism","chaos>poison":"Rot Field","chaos>beam":"Scramble Field","chaos>ninja":"Phantom Strike","chaos>wind":"Dizzy Vortex","chaos>gem":"Hex Opal","chaos>light":"Corrupted Glare","chaos>sports":"Screwball Trap","gem>ice":"Diamond Frost Trap","gem>tech":"Sapphire Railgun","gem>stone":"Amethyst Hold","gem>beam":"Sapphire Lance","gem>ninja":"Jade Blade","gem>wind":"Crystal Sling Snare","gem>water":"Tide Pearl","gem>chaos":"Cursed Shard","gem>light":"Crown Jewel Beam","gem>sports":"Ring Toss Cannon","light>ice":"Sundog Snare","light>fire":"Solar Flare","light>tech":"Blinding Floodlight","light>crystal":"Halo Prism","light>poison":"Cleansing Lamp","light>stone":"Sun Obelisk Strike","light>gravity":"Dawn Anchor","light>beam":"Searchlight Lance","light>ninja":"Radiant Blade","light>wind":"Aurora Veil","light>water":"Glare Pool","light>chaos":"Eclipse Strike","light>gem":"Radiant Snare","light>sports":"Spotlight Freeze","sports>ice":"Penalty Box","sports>fire":"Flaming Fastball","sports>tech":"Serve Machine Barrage","sports>crystal":"Glass Court Smash","sports>poison":"Dirty Slide Tackle","sports>stone":"Shot Put Slam","sports>electricity":"Buzzer Beater","sports>beam":"Laser Tag Blast","sports>ninja":"Dodgeball Barrage","sports>wind":"Windup Pitch","sports>chaos":"Wild Pitch Smash","sports>gem":"Championship Hold","sports>light":"Floodlit Smash"};
+const SYN_SPECIALIST_NAMES = {"ice>earth":"Frostbreaker Ram","ice>beam":"Cryo Lance","ice>ninja":"Icicle Assassin","ice>gem":"Sapphire Shard Cannon","ice>light":"Glint Spear","ice>sports":"Slapshot Blaster","fire>tech":"Smoke Screen Rig","fire>crystal":"Slag Glass Snare","fire>gravity":"Magma Pull Well","fire>beam":"Heat Mirage Lens","fire>chaos":"Bewildering Bonfire","fire>gem":"Garnet Glare","fire>light":"Dazzle Flare","fire>sports":"Hot Potato Toss","earth>ice":"Frozen Mudflat","tech>crystal":"Refraction Net","tech>poison":"Tranquilizer Turret","tech>stone":"Rivet Gun Battery","tech>gem":"Diamond Cutter Clamp","tech>light":"Arc Lamp Barrage","tech>sports":"Pitching Net","crystal>tech":"Laser Prism Array","crystal>poison":"Venom Glass Trap","crystal>gravity":"Dense Crystal Well","crystal>ninja":"Mirror Blade","crystal>wind":"Glitter Squall","crystal>chaos":"Shattered Glass Storm","crystal>light":"Prism Flash","crystal>sports":"Trophy Shelf Snare","poison>tech":"Nerve Gas Cannon","poison>crystal":"Acid Geode","poison>electricity":"Battery Acid Spray","poison>beam":"Fallout Ray","poison>chaos":"Mutation Burst","poison>light":"Fever Glare","poison>sports":"Muddy Pitch","stone>ice":"Glacier Fault","stone>earth":"Quicksand Pit","stone>tech":"Hydraulic Press Trap","stone>poison":"Tar Pit","stone>electricity":"Lodestone Field","stone>beam":"Basalt Prism Wall","stone>wind":"Sandblast Barrier","stone>gem":"Geode Snare","stone>light":"Sundial Lock","stone>sports":"Curling Stone Block","electricity>poison":"Galvanic Bog","electricity>beam":"Plasma Lamp","electricity>ninja":"Lightning Shuriken","electricity>sports":"Electric Fence Serve","gravity>fire":"Falling Star","gravity>crystal":"Shard Collapse","gravity>ninja":"Gravity Kick","gravity>water":"Crushing Depths","gravity>light":"Focused Sunfall","beam>ice":"Freeze Ray","beam>fire":"Scorch Lens","beam>poison":"Sickness Beam","beam>electricity":"Ion Tether","beam>ninja":"Laser Kunai","beam>wind":"Heat Shimmer Ray","beam>water":"Fog Lamp","beam>chaos":"Static Ray","beam>gem":"Facet Tractor","beam>light":"Blinding Spotlight","beam>sports":"Laser Line Judge","ninja>ice":"Frost Caltrops","ninja>tech":"Taser Shuriken","ninja>crystal":"Glass Caltrops","ninja>electricity":"Shock Wire","ninja>gravity":"Weighted Bola","ninja>beam":"Tripwire Grid","ninja>water":"Undertow Net","ninja>chaos":"Smoke Bomb Rift","ninja>gem":"Jade Shackle","ninja>light":"Flash Powder","ninja>sports":"Leg Sweep","wind>crystal":"Shard Gale","wind>beam":"Sun Cyclone","wind>chaos":"Rift Tornado","wind>gem":"Gem Hailstorm","wind>light":"Solar Gust","wind>sports":"Hurricane Kick","water>gravity":"Undertow Pull","water>beam":"Steam Lance","water>ninja":"Tsunami Strike","water>gem":"Pearl Cannon","water>light":"Prism Geyser","chaos>fire":"Rift Blaze","chaos>tech":"Glitch Field","chaos>crystal":"Warped Prism","chaos>poison":"Rot Field","chaos>beam":"Scramble Field","chaos>ninja":"Phantom Strike","chaos>wind":"Dizzy Vortex","chaos>gem":"Hex Opal","chaos>light":"Corrupted Glare","chaos>sports":"Screwball Trap","gem>ice":"Diamond Frost Trap","gem>tech":"Sapphire Railgun","gem>stone":"Amethyst Hold","gem>beam":"Sapphire Lance","gem>ninja":"Jade Blade","gem>wind":"Crystal Sling Snare","gem>water":"Tide Pearl","gem>chaos":"Cursed Shard","gem>light":"Crown Jewel Beam","gem>sports":"Ring Toss Cannon","light>ice":"Sundog Snare","light>fire":"Solar Flare","light>tech":"Blinding Floodlight","light>crystal":"Halo Prism","light>poison":"Cleansing Lamp","light>stone":"Sun Obelisk Strike","light>gravity":"Dawn Anchor","light>beam":"Searchlight Lance","light>ninja":"Radiant Blade","light>wind":"Aurora Veil","light>water":"Glare Pool","light>chaos":"Eclipse Strike","light>gem":"Radiant Snare","light>sports":"Spotlight Freeze","sports>ice":"Penalty Box","sports>fire":"Flaming Fastball","sports>tech":"Serve Machine Barrage","sports>crystal":"Glass Court Smash","sports>poison":"Dirty Slide Tackle","sports>stone":"Shot Put Slam","sports>electricity":"Buzzer Beater","sports>beam":"Laser Tag Blast","sports>ninja":"Dodgeball Barrage","sports>wind":"Windup Pitch","sports>chaos":"Wild Pitch Smash","sports>gem":"Championship Hold","sports>light":"Floodlit Smash",
+  "kraken>ice":"Glacier Grip","ice>kraken":"Frost Siren","kraken>fire":"Scald Lash","fire>kraken":"Scalding Geyser","kraken>earth":"Trench Crusher","earth>kraken":"Seabed Spire","kraken>tech":"Sonar Lash","tech>kraken":"Diving Bell","kraken>crystal":"Reef Splitter","crystal>kraken":"Abyssal Lens","kraken>poison":"Ink Stinger","poison>kraken":"Toxic Anemone","kraken>stone":"Barnacle Arm","stone>kraken":"Tidewall Bastion","kraken>electricity":"Eel Lash","electricity>kraken":"Arc Lure","kraken>gravity":"Pressure Arm","gravity>kraken":"Crushing Depth Engine","kraken>beam":"Glare Lash","beam>kraken":"Deepwater Ray","kraken>ninja":"Shadow Sucker","ninja>kraken":"Drowned Blade","kraken>wind":"Squall Lash","wind>kraken":"Spray Funnel","kraken>water":"Riptide Lash","water>kraken":"Brine Geyser","kraken>chaos":"Leviathan Lash","chaos>kraken":"Fathom Rift","kraken>gem":"Nacre Arm","gem>kraken":"Pearl Diver","kraken>light":"Lure Lash","light>kraken":"Gloaming Beacon","kraken>sports":"Tug-of-War Arm","sports>kraken":"Cannonball Diver","kraken>metal":"Chain Lash","metal>kraken":"Chain Harpoon","kraken>wood":"Driftwood Lash","wood>kraken":"Shipwreck Mast"};
 const SYNERGY = new Map();     // `${lead}|${tier}` -> def
 (function buildSynergy() {
   const raceName = (id) => (races.find((r) => r.id === id) || { name:id }).name;
@@ -11803,7 +12123,7 @@ const SYNERGY = new Map();     // `${lead}|${tier}` -> def
     // Specialists trade some raw DPS for an alternate role; no straight power upgrade.
     const dmg = Math.round((role === 'control' ? SYN.dpsControl : SYN.dpsDamage) * k.cd * SYN_SHAPE_MULT[k.shape.kind] * rangeMult * (specialist ? .9 : 1));
     const what = role === 'control' ? k.ctext : k.dtext;
-    const shapeLead = /bounce|arc|pass|pulse|line/.test(what) ? '' : `it ${SYN_SHAPE_TEXT[k.shape.kind]}; `;
+    const shapeLead = k.shape.kind === 'lane' || /bounce|arc|pass|pulse|line/.test(what) ? '' : `it ${SYN_SHAPE_TEXT[k.shape.kind]}; `;
     const main = k[role], trait = role === 'control'
       ? `SETUP: a creep it hits takes +${SYN.setupPct * 100}% from your ${raceName(L)} and ${raceName(P)} towers for ${SYN.setupDur}s.`
       : `FOLLOW-THROUGH: +${SYN.follow * 100}% on a slowed, stunned, frozen or rooted creep. RALLY: your ${raceName(L)} and ${raceName(P)} towers within ${SYN.rallyR} cells deal +${SYN.rally * 100}%.`;
@@ -11811,11 +12131,21 @@ const SYNERGY = new Map();     // `${lead}|${tier}` -> def
     const customSpecialist = { 'water>electricity':'Conductive Torrent', 'electricity>water':'Static Lagoon', 'water>sports':'Riptide Striker', 'sports>water':'Aquatic Goalkeeper', 'ice>wind':'Glacial Barrage', 'wind>ice':'Whiteout Funnel', 'fire>wind':'Ember Screen', 'wind>fire':'Inferno Jet' };
     const pairRule = SYN_PAIR_RULES[L + '>' + P + ':' + role];
     const name = pairRule?.name || (specialist ? (customSpecialist[L + '>' + P] || SYN_SPECIALIST_NAMES[L + '>' + P] || `${primaryName} ${role === 'control' ? 'Ward' : 'Assault'}`) : primaryName);
+    /* A KRAKEN-LED COMBO IS AN ARM. It slams the lane beside it like every Kraken tower, wears its partner's
+       colour, and the slam is one combo strike; the kraken module drives it and `syn` rides along. A partner
+       whose touch is range lends the arm that many more cells. */
+    const arm = k.shape.kind === 'lane' ? (() => {
+      const n = parseInt(((races.find((r) => r.id === P) || {}).color || '#82ffe1').slice(1), 16), rgb = [n >> 16 & 255, n >> 8 & 255, n & 255];
+      const reach = k.shape.reach + Math.round(pk.minor.range || 0);
+      return { special:'krakenslap', range:reach, reach, windup:k.shape.windup, tipLen:k.shape.tipLen, tipMult:k.shape.tipMult, up:k.shape.up, upH:k.shape.upH, halfW:k.shape.halfW,
+        tint:rgb.join(','), belly:'#' + rgb.map((v) => Math.round(v * .3).toString(16).padStart(2, '0')).join('') };
+    })() : null;
     SYNERGY.set(L + '|' + tier, { ...base, name,
       cost:role === 'control' ? SYN.costControl : SYN.costDamage, dmg, cd:k.cd, range, special:'synergy',
       armorPierce:(main.armorPierce || 0) + (pk.minor.armorPierce || 0) || undefined,
       repTier:k.rep[role === 'control' ? 0 : 1], kitName:k.kit ? k.kit[role === 'control' ? 0 : 1] : undefined,
       syn:{ lead:L, partner:P, role, shape:k.shape, main, minor:pk.minor, ...(pairRule ? { pairRule } : {}), short:role === 'control' ? k.cshort : k.dshort },
+      ...(arm || {}),
       desc:`${specialist ? 'SPECIALIST — alternate role. ' : ''}${role === 'control' ? 'CONTROL' : 'DAMAGE'} synergy of ${raceName(L)} and ${raceName(P)}; needs both. ${raceName(L)}-led: ${shapeLead}${role === 'control' ? k.ctext : k.dtext}. From ${raceName(P)}: ${pk.mtext}. Marks every creep with both elements, so it sets off ${rx ? rx.name : 'their reaction'} by itself. ${trait}${pairRule ? ' PAIR SIGNATURE: ' + pairRule.desc : ''}` });
   }
 })();
@@ -12112,6 +12442,7 @@ function synergyStrike(tower, stats, hits) {
       if (k.venom) { c.venom = (c.venom || 0) + dmg * k.venom; c.venomUntil = simTime + TRAIT.poisonDur; }
       if (h.primary) {
         if (k.stun && !c.air && rng() < k.stun[1]) tryHold(c, simTime + k.stun[0]);
+        if (k.tossEvery && tower.synShots % k.tossEvery === 0) kraken.toss(c, k.toss);   // Kraken's touch: flicked into the air, where every arm hits it harder
         if (k.stunOver && !c.air && c.hp > c.maxHp * .5 && rng() < k.stunOver[1]) tryHold(c, simTime + k.stunOver[0]);
         if (k.push && rng() < k.push[1]) synShove(c, k.push[0]);
         if (k.pushUnder && c.hp < c.maxHp * .5 && rng() < k.pushUnder[1]) synShove(c, k.pushUnder[0]);
@@ -13835,6 +14166,15 @@ const kraken = (() => {
   }
   function ring(x, y, r0, r1, life, delay, w) { rings.push({ x, y, r0, r1, at:simTime + (delay || 0), until:simTime + (delay || 0) + life, w:w || 1.4 }); }
 
+  /* KRAKEN'S TOUCH ON A PARTNER'S COMBO TOWER: an arm under the board flicks the mark into the air. It is a
+     hold like any other (bosses and hold-immune creeps stay down), and it is what every arm juggles. */
+  api.toss = (creep, dur) => {
+    if (!creep || creep.hp <= 0 || creep.air || creep.boss || (creep.knockUntil || 0) > simTime || !tryHold(creep, simTime + dur)) return false;   // not one already in the air; hold immunity does the rest
+    creep.knockKind = 'slap'; creep.knockUntil = simTime + dur; creep.knockDur = dur; creep.knockH = 1.3; creep.knockSpin = (creep.id || 0) % 2 ? 1 : -1;
+    creep.krJug = 0; creep.krAir = true; creep.krAt = simTime; creep.krSlipUntil = simTime + dur + SLIP;
+    ring(creep.x, creep.y, .1, .7, .35, 0, 1.4);
+    return true;
+  };
   api.update = (t, stats, dt) => {
     const k = t.kr || (t.kr = { phase:'emerge', t:0 });
     k.t += dt;
@@ -13877,15 +14217,23 @@ const kraken = (() => {
     const z = zoneOf(t, stats).cur, G = grid(), tipFrom = z.cells.length - Math.round(stats.tipLen);
     const end = z.cells[z.cells.length - 1], tx = end ? end.c + .5 : t.c + .5, ty = end ? end.r + .5 : t.r + .5;
     let landed = 0, best = 0;
+    const strike = stats.syn ? [] : null;   // a combo arm: everything under it goes to the combo engine as one strike
     const hit = (creep, mult, tip) => {
       // in the air from an arm, or from Gravity's or Water's lift: any of them sets up a juggle
       // Two arms landing in the same instant are one hit, not a juggle: it has to have been up for a moment.
       const airborne = (creep.knockKind === 'slap' || creep.knockKind === 'up') && creep.knockUntil > simTime && simTime - (creep.krAt ?? -9) >= .15;
       const jug = airborne ? Math.min(JUG_MAX, (creep.krJug || 0) + 1) : 0;
-      if (airborne) { mult *= 1 + JUG_STEP * jug; best = Math.max(best, jug); }   // counted here, so a juggle that kills still gets its name on the board
-      applyDamage(creep, stats.dmg * mult, t); landed += 1;
+      if (airborne) { mult *= 1 + JUG_STEP * (strike ? 1 : jug); best = Math.max(best, jug); }   // counted here, so a juggle that kills still gets its name on the board
+      landed += 1;
+      if (strike) { strike.push({ c:creep, m:mult, tip, airborne, jug }); return; }
+      applyDamage(creep, stats.dmg * mult, t);
       if (creep.hp <= 0) return;
-      if (elementInPlay('water')) (creep.marks || (creep.marks = {})).water = simTime + ELEMENT_MARK_DUR;   // SOAKED: it carries Water's mark, so a partner element's hit sets off its Water reaction
+      /* KRAKEN'S OWN MARK (2027-01-02). An arm used to leave Water's mark ("soaked") as a stand-in for
+         reactions of its own. Kraken now reacts with every element, so an arm marks like any other tower. */
+      elementHit(creep, t, stats);
+      if (creep.hp > 0) after(creep, tip, airborne, jug);
+    };
+    const after = (creep, tip, airborne, jug) => {   // what the slam does to a creep it did not kill
       if (stats.sweep && !creep.boss && !creep.air && simTime >= (creep.krSweepUntil || 0) && (creep.krSwept || 0) < 3) {   // SWEEPER: dragged back up the lane, three times a creep at most
         const goals = creepGoals(creep);
         shoveCreep(creep, creep.cpIndex > 0 ? goals[creep.cpIndex - 1] : SPAWNS[creep.half][creep.side], stats.sweep);
@@ -13914,6 +14262,12 @@ const kraken = (() => {
     if (stats.shockR && end) for (let dr = -2; dr <= 2; dr += 1) for (let dc = -2; dc <= 2; dc += 1) {   // the shock goes through walls into the lanes next door
       const k2 = key(end.r + dr, end.c + dc); if (z.idx.has(k2)) continue;
       const l = G.get(k2); if (l) for (const creep of l) if (creep.hp > 0 && Math.hypot(creep.x - tx, creep.y - ty) <= stats.shockR) hit(creep, stats.shockMult, false);
+    }
+    if (strike && strike.length) {
+      strike.sort((x, y) => (y.tip ? 1 : 0) - (x.tip ? 1 : 0));   // the creep under the tip is the strike's mark
+      strike[0].primary = true;
+      synergyStrike(t, towerLiveStats(t), strike);
+      for (const h of strike) if (h.c.hp > 0) after(h.c, h.tip, h.airborne, h.jug);
     }
     /* WHAT THE BIG ONES LEAVE BEHIND. Gene: "the really big ones should leave behind a sticky hot goo
        that slows and dmg". The lane cells a Breaker or The Kraken lands in stay hot; Ink Maw's stay inked. */
@@ -14247,7 +14601,7 @@ const kraken = (() => {
   }
   function arms() {
     const list = [];
-    towers.forEach((t) => { if (t.raceId === 'kraken' && t.tier < 100) list.push(t); });
+    towers.forEach((t) => { if (t.raceId === 'kraken') list.push(t); });   // every rung, and the Kraken-led combo arms (tier 100 and up)
     return list.sort((p, q) => p.r - q.r);
   }
 
@@ -14482,9 +14836,9 @@ function updateTower(tower, dt) {
     return;
   }
   const beamStats = towerStatsRO(tower);   // read-only; a projectile below gets its own copy
+  if (beamStats.special === 'krakenslap') return kraken.update(tower, beamStats, dt);   // before the combo check: a Kraken-led combo is an arm
   if (beamStats.syn) return updateSynergyTower(tower, beamStats, dt);
   if (beamStats.fieldSkill) return trio.attack(tower, dt);   // Earth, Wood and Metal fire through the trio module
-  if (beamStats.special === 'krakenslap') return kraken.update(tower, beamStats, dt);
   if (beamStats.special === 'chaospulse') {
     tower.cooldown -= dt;
     if (tower.cooldown > 0 || !pickTarget(tower, beamStats)) return;
@@ -17667,7 +18021,7 @@ function drawTowerStructure(ctx, tower, stats, building, laneColor) {
   const race = tower.raceId;
   const hex = RW_ELEMENT[race] || stats.color;
   ctx.save(); ctx.scale(s, s);
-  if (race === 'kraken' && stats.special === 'krakenslap') { rwOwnerMark(ctx, laneColor, 10); kraken.drawBase(ctx, tower, stats); ctx.restore(); return; }
+  if (race === 'kraken' && stats.special === 'krakenslap') { rwOwnerMark(ctx, laneColor, 10); kraken.drawBase(ctx, tower, stats); if (stats.synergy) drawSynergyCrest(ctx, stats); ctx.restore(); return; }
   // a synergy tower stands on its lead element's art (one rung for control, one for damage), with a crest
   const art = stats.synergy && stats.repTier != null ? towerDef(race, stats.repTier) : stats;
   const sid = art === stats ? spriteIdForTower(race, stats.spriteTier ?? tier, stats.spriteName || stats.name) : spriteIdForTower(race, art.spriteTier ?? art.tier, art.spriteName || art.name);
@@ -25628,8 +25982,12 @@ function sheetOpacity() { return typeof profile.sheetOpacity === 'number' ? prof
    lives in changelog.md, this is the "what changed for me" version.
    Bump RELEASE_TAG whenever you add an entry: the card auto-expands once per
    new tag, then collapses and stays collapsed. */
-const RELEASE_TAG = '2027-01-01-kraken';
+const RELEASE_TAG = '2027-01-02-kraken-combos';
 const RELEASE_NOTES = [
+  { date:'2027-01-02', title:'Kraken · combos with every element', items:[
+    'Pair Kraken with any element for four combo towers. The Kraken-led ones are arms in the partner\'s colour, and the whole slam is one combo strike.',
+    'Nineteen new reactions, one for each pairing. A partner-led combo flicks its mark into the air on every 5th hit, where every arm hits it 35% harder.'
+  ]},
   { date:'2027-01-01', title:'Kraken · a new element to test', items:[
     'Six tentacle towers that drop into the lane beside them and lie along it, round the corners. The tip hits twice as hard and throws creeps into the air; hit them again before they land.',
     'Arms aim themselves. Hold one and drag toward a lane to make it watch that side only. The biggest leave hot goo behind. Test build only for now, and weak to fliers.'
@@ -27222,7 +27580,7 @@ const ELEMENT_GUIDE = {
       ['It aims itself', 'An arm strikes into whichever lane beside it a creep walks into first, so the tip lands on the ones walking behind. To make it watch one side only, hold the arm and drag toward that lane; let go on the arm for Auto.'],
       ['Juggle', 'Most tips throw ground creeps into the air. Hit one again before it lands for 35% more damage a hit, up to four. Arms near each other come down one after another, so this happens without help. A creep that has landed cannot be thrown again for about 2 seconds.'],
       ['The six arms', `${guideTower('kraken', 1)} grips instead of throwing. ${guideTower('kraken', 2)} drags what it hits back up the lane. ${guideTower('kraken', 3)} leaves ink that slows 35% and makes creeps take 25% more from everything. ${guideTower('kraken', 4)} and ${guideTower('kraken', 5)} leave hot goo that slows 30% and burns, and ${guideTower('kraken', 5)} wakes every tired arm within 6 cells.`],
-      ['Soaked', 'Anything an arm hits is wet, so your second element sets off its Water reaction on it.']
+      ['Combos and reactions', 'An arm leaves Kraken\'s mark, so your second element sets off their reaction on it. A Kraken-led combo tower is an arm in its partner\'s colour: the whole slam is one combo strike and the creep under the tip is its mark. A partner-led one flicks its mark into the air on every 5th hit, where every arm hits it 35% harder.']
     ],
     tips:['One-cell lanes between one-tower walls are ideal: every wall tower serves the lane on each side.', `Put ${guideTower('kraken', 4)} at the end of a wall so it wraps round the turn.`, 'An arm lies limp for a moment after it strikes. Spread them along the maze instead of stacking every tip at the mouth.', 'Pair it with something that reaches fliers.'],
     cross:[],

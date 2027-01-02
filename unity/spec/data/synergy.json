@@ -33,7 +33,8 @@
   "fire": 0.08,
   "ninja": 0.05,
   "wood": 0.6,
-  "metal": 0.2
+  "metal": 0.2,
+  "kraken": 0.7
  },
  "kits": {
   "ice": {
@@ -853,6 +854,50 @@
    "dtext": "plants a seed in everything it hits that deals 30% of the hit a second for 4s",
    "dshort": "seeds 30%/s",
    "mtext": "a seed worth 10% of the hit a second for 4s"
+  },
+  "kraken": {
+   "shape": {
+    "kind": "lane",
+    "reach": 4,
+    "tipLen": 1,
+    "tipMult": 1.5,
+    "windup": 0.45,
+    "up": 0.8,
+    "upH": 1.8,
+    "halfW": 0.6
+   },
+   "cd": 2.4,
+   "range": 4,
+   "rep": [
+    1,
+    4
+   ],
+   "look": {
+    "shot": "orb",
+    "trail": "drip",
+    "hit": "splat"
+   },
+   "control": {
+    "slow": [
+     30,
+     2
+    ],
+    "rootEvery": 3,
+    "root": 1,
+    "rootN": 3
+   },
+   "damage": {
+    "underHalf": 0.5
+   },
+   "minor": {
+    "tossEvery": 5,
+    "toss": 0.5
+   },
+   "ctext": "an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s",
+   "cshort": "lane slam · slows · holds",
+   "dtext": "an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health",
+   "dshort": "lane slam · +50% under half",
+   "mtext": "an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder"
   }
  },
  "pairRules": {
@@ -3124,6 +3169,294 @@
    "qualifier": "exposed",
    "bonus": 0.3,
    "desc": "+30% direct damage against Crystal-marked enemies with active exposure; +15% against other Crystal-marked enemies."
+  },
+  "kraken>ice:damage": {
+   "when": "pairMarked",
+   "mark": "ice",
+   "qualifier": "frozen",
+   "bonus": 0.3,
+   "desc": "+30% direct damage to frozen Ice-marked targets; +15% otherwise if marked."
+  },
+  "ice>kraken:control": {
+   "when": "marked",
+   "mark": "kraken",
+   "action": "freeze",
+   "duration": 0.65,
+   "desc": "Flash-freezes Kraken-marked ground targets for 0.65s; immune targets and bosses receive a 50% slow for 1.3s instead."
+  },
+  "kraken>fire:control": {
+   "when": "burn",
+   "action": "slow",
+   "pct": 40,
+   "duration": 2,
+   "desc": "A burning target under the tip is slowed 40% for 2s."
+  },
+  "fire>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "controlled",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+  },
+  "kraken>earth:control": {
+   "when": "marked",
+   "mark": "earth",
+   "action": "fracture",
+   "pct": 0.16,
+   "slowPct": 35,
+   "duration": 2.5,
+   "desc": "Earth-marked ground targets under the tip lose 16% armor and are slowed 35% for 2.5s."
+  },
+  "earth>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "armored",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets with at least 5 armor; +14% otherwise if marked."
+  },
+  "kraken>tech:control": {
+   "when": "marked",
+   "mark": "tech",
+   "action": "holdArea",
+   "duration": 0.35,
+   "radius": 1.3,
+   "max": 2,
+   "desc": "A Tech-marked ground target under the tip and up to two nearby ground enemies are stunned 0.35s; each must pass hold immunity."
+  },
+  "tech>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "armored",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets with at least 5 armor; +14% otherwise if marked."
+  },
+  "kraken>crystal:control": {
+   "when": "marked",
+   "mark": "crystal",
+   "action": "shredArea",
+   "pct": 0.16,
+   "duration": 2.5,
+   "radius": 1.25,
+   "max": 2,
+   "desc": "A Crystal-marked ground target under the tip and up to two nearby ground enemies lose 16% armor for 2.5s."
+  },
+  "crystal>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "shredded",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets with an active armor shred; +14% otherwise if marked."
+  },
+  "kraken>poison:control": {
+   "when": "poisoned",
+   "action": "slowArea",
+   "pct": 35,
+   "duration": 2,
+   "radius": 1.5,
+   "max": 4,
+   "desc": "A poisoned ground target under the tip bursts an ink cloud, slowing it and up to four nearby ground enemies 35% for 2s."
+  },
+  "poison>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "wounded",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets below half health; +14% otherwise if marked."
+  },
+  "kraken>stone:control": {
+   "when": "stone",
+   "action": "fracture",
+   "pct": 0.16,
+   "slowPct": 35,
+   "duration": 2.5,
+   "desc": "Stone-marked ground targets under the tip lose 16% armor and are slowed 35% for 2.5s."
+  },
+  "stone>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "armored",
+   "bonus": 0.3,
+   "desc": "+30% direct damage to Kraken-marked targets with at least 5 armor; +15% otherwise if marked."
+  },
+  "kraken>electricity:control": {
+   "when": "electric",
+   "action": "stagger",
+   "duration": 0.5,
+   "pct": 45,
+   "desc": "An electrically marked ground target under the tip is held for 0.5s; bosses and hold-immune targets are slowed 45% for 1s instead."
+  },
+  "electricity>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "shielded",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets that are shielded; +14% otherwise if marked."
+  },
+  "kraken>gravity:damage": {
+   "when": "pairMarked",
+   "mark": "gravity",
+   "qualifier": "controlled",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Gravity-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+  },
+  "gravity>kraken:control": {
+   "when": "marked",
+   "mark": "kraken",
+   "action": "holdArea",
+   "duration": 0.35,
+   "radius": 1.3,
+   "max": 2,
+   "desc": "Kraken-marked ground targets trigger a short stun on the target and up to two nearby ground enemies; each must pass hold immunity."
+  },
+  "kraken>beam:control": {
+   "when": "marked",
+   "mark": "beam",
+   "action": "exposeArea",
+   "pct": 0.12,
+   "duration": 2,
+   "radius": 1.4,
+   "max": 3,
+   "airAllowed": true,
+   "desc": "A Beam-marked target under the tip and up to three nearby enemies including air receive 12% exposure for 2s."
+  },
+  "beam>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "exposed",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets with active exposure; +14% otherwise if marked."
+  },
+  "kraken>ninja:control": {
+   "when": "marked",
+   "mark": "ninja",
+   "action": "expose",
+   "pct": 0.12,
+   "duration": 2,
+   "desc": "A Ninja-marked target under the tip takes 12% more damage for 2s."
+  },
+  "ninja>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "controlled",
+   "bonus": 0.3,
+   "desc": "+30% direct damage to Kraken-marked targets that are slowed, held or in the air; +15% otherwise if marked."
+  },
+  "kraken>wind:damage": {
+   "when": "pairMarked",
+   "mark": "wind",
+   "qualifier": "air",
+   "bonus": 0.3,
+   "desc": "+30% direct damage to Wind-marked air units; +15% to marked ground units."
+  },
+  "wind>kraken:control": {
+   "when": "marked",
+   "mark": "kraken",
+   "action": "shove",
+   "cells": 0.65,
+   "desc": "Pushes Kraken-marked ground enemies back 0.65 cells, excluding bosses."
+  },
+  "kraken>water:damage": {
+   "when": "pairMarked",
+   "mark": "water",
+   "qualifier": "wounded",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Water-marked targets below half health; +14% otherwise if marked."
+  },
+  "water>kraken:control": {
+   "when": "marked",
+   "mark": "kraken",
+   "action": "puddle",
+   "duration": 2.5,
+   "desc": "Kraken-marked ground targets leave a 2.5s puddle at their feet, slowing ground creeps and supporting Water towers."
+  },
+  "kraken>chaos:control": {
+   "when": "marked",
+   "mark": "chaos",
+   "action": "stasis",
+   "duration": 0.5,
+   "desc": "A Chaos-marked ground target under the tip enters stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  "chaos>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "wounded",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets below half health; +14% otherwise if marked."
+  },
+  "kraken>gem:control": {
+   "when": "marked",
+   "mark": "gem",
+   "action": "exposeArea",
+   "pct": 0.12,
+   "duration": 2,
+   "radius": 1.4,
+   "max": 3,
+   "desc": "A Gem-marked ground target under the tip and up to three nearby ground enemies receive 12% exposure for 2s."
+  },
+  "gem>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "exposed",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets with active exposure; +14% otherwise if marked."
+  },
+  "kraken>light:control": {
+   "when": "marked",
+   "mark": "light",
+   "action": "expose",
+   "pct": 0.12,
+   "duration": 2,
+   "desc": "A Twilight-marked target under the tip takes 12% more damage for 2s."
+  },
+  "light>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "healthy",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets above half health; +14% otherwise if marked."
+  },
+  "kraken>sports:control": {
+   "when": "marked",
+   "mark": "sports",
+   "action": "shove",
+   "cells": 0.65,
+   "desc": "The tip throws a Sports-marked ground enemy back 0.65 cells, excluding bosses."
+  },
+  "sports>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "healthy",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets above half health; +14% otherwise if marked."
+  },
+  "kraken>metal:control": {
+   "when": "marked",
+   "mark": "metal",
+   "action": "shred",
+   "pct": 0.15,
+   "duration": 3,
+   "desc": "A Metal-marked target under the tip loses 15% armor for 3s; strongest shred wins."
+  },
+  "metal>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "shredded",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets with an active armor shred; +14% otherwise if marked."
+  },
+  "kraken>wood:control": {
+   "when": "marked",
+   "mark": "wood",
+   "action": "hold",
+   "duration": 0.55,
+   "desc": "The tip holds a Wood-marked ground target for 0.55s, subject to hold immunity."
+  },
+  "wood>kraken:damage": {
+   "when": "pairMarked",
+   "mark": "kraken",
+   "qualifier": "controlled",
+   "bonus": 0.28,
+   "desc": "+28% direct damage to Kraken-marked targets that are slowed, held or in the air; +14% otherwise if marked."
   }
  },
  "towers": [
@@ -4715,6 +5048,91 @@
     "short": "chills · +80% vs slowed"
    },
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Ice and Wood; needs both. Ice-led: it bursts on its mark; chills 20%, and +80% against a slowed or frozen creep. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off FROSTWOOD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Ice and Wood towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "ice|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "ice",
+   "partner": "kraken",
+   "role": "control",
+   "name": "Icebound Maw",
+   "cost": 300,
+   "dmg": 156,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "ice",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      40,
+      2
+     ],
+     "freezeEvery": 4,
+     "freeze": 0.8
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "kraken",
+     "action": "freeze",
+     "duration": 0.65,
+     "desc": "Flash-freezes Kraken-marked ground targets for 0.65s; immune targets and bosses receive a 50% slow for 1.3s instead."
+    },
+    "short": "slows 40% · freezes"
+   },
+   "desc": "CONTROL synergy of Ice and Kraken; needs both. Ice-led: it bursts on its mark; slows everything it hits 40% for 2s, and every 4th hit freezes its mark solid for 0.8s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off PACK ICE by itself. SETUP: a creep it hits takes +15% from your Ice and Kraken towers for 2.5s. PAIR SIGNATURE: Flash-freezes Kraken-marked ground targets for 0.65s; immune targets and bosses receive a 50% slow for 1.3s instead."
+  },
+  {
+   "key": "ice|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "ice",
+   "partner": "kraken",
+   "role": "damage",
+   "specialist": true,
+   "name": "Frost Siren",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "ice",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "vsSlowed": 0.8
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "chills · +80% vs slowed"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Ice and Kraken; needs both. Ice-led: it bursts on its mark; chills 20%, and +80% against a slowed or frozen creep. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off PACK ICE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Ice and Kraken towers within 2.2 cells deal +10%."
   },
   {
    "key": "fire|100",
@@ -6356,6 +6774,92 @@
     "short": "smoke slows · blinds"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Fire and Wood; needs both. Fire-led: it bursts on its mark; blinding smoke: everything it hits is slowed 25%, and 1 in 5 is stunned 0.25s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off WILDFIRE by itself. SETUP: a creep it hits takes +15% from your Fire and Wood towers for 2.5s."
+  },
+  {
+   "key": "fire|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "fire",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Kraken Brazier",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "fire",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.6,
+     "m": 0.5
+    },
+    "main": {
+     "burn": [
+      0.35,
+      3
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "controlled",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+    },
+    "short": "burns 35%/s"
+   },
+   "desc": "DAMAGE synergy of Fire and Kraken; needs both. Fire-led: it bursts on its mark; sets everything it hits burning for 35% of the hit a second, for 3s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off BOILING SEA by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Fire and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+  },
+  {
+   "key": "fire|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "fire",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Scalding Geyser",
+   "cost": 300,
+   "dmg": 126,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "fire",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.6,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      25,
+      1.5
+     ],
+     "stunAll": [
+      0.25,
+      0.2
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "smoke slows · blinds"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Fire and Kraken; needs both. Fire-led: it bursts on its mark; blinding smoke: everything it hits is slowed 25%, and 1 in 5 is stunned 0.25s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off BOILING SEA by itself. SETUP: a creep it hits takes +15% from your Fire and Kraken towers for 2.5s."
   },
   {
    "key": "earth|100",
@@ -8117,6 +8621,94 @@
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Earth and Wood; needs both. Earth-led: it bursts on its mark; cracks 25% of its armour for 3s, with a 15% chance to stun 0.3s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off FERTILE SOIL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Earth and Wood towers within 2.2 cells deal +10%."
   },
   {
+   "key": "earth|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "earth",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Sinkhole Ram",
+   "cost": 340,
+   "dmg": 299,
+   "cd": 1.2,
+   "range": 4.2,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "earth",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.6
+    },
+    "main": {
+     "shred": [
+      0.25,
+      3
+     ],
+     "stun": [
+      0.3,
+      0.15
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "armored",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets with at least 5 armor; +14% otherwise if marked."
+    },
+    "short": "shreds armour · stuns"
+   },
+   "desc": "DAMAGE synergy of Earth and Kraken; needs both. Earth-led: it bursts on its mark; cracks 25% of its armour for 3s, with a 15% chance to stun 0.3s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off SINKHOLE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Earth and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets with at least 5 armor; +14% otherwise if marked."
+  },
+  {
+   "key": "earth|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "earth",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Seabed Spire",
+   "cost": 300,
+   "dmg": 185,
+   "cd": 1.2,
+   "range": 4.2,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "earth",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.6
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 0.9
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "sinks every 3rd"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Earth and Kraken; needs both. Earth-led: it bursts on its mark; slows 20%, and every 3rd hit sinks its mark in the ground for 0.9s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off SINKHOLE by itself. SETUP: a creep it hits takes +15% from your Earth and Kraken towers for 2.5s."
+  },
+  {
    "key": "tech|100",
    "synergy": true,
    "needs": "ice",
@@ -9617,6 +10209,86 @@
     "short": "roots 3 every 3rd"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Tech and Wood; needs both. Tech-led: it runs through a line; every 3rd shot roots up to 3 creeps around its mark for 1s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off SAWMILL by itself. SETUP: a creep it hits takes +15% from your Tech and Wood towers for 2.5s."
+  },
+  {
+   "key": "tech|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "tech",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Harpoon Turret",
+   "cost": 340,
+   "dmg": 342,
+   "cd": 1.6,
+   "range": 9,
+   "special": "synergy",
+   "armorPierce": 8,
+   "repTier": 1,
+   "syn": {
+    "lead": "tech",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "armorPierce": 8,
+     "snipe": 0.4
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "armored",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets with at least 5 armor; +14% otherwise if marked."
+    },
+    "short": "pierces · +40% leader"
+   },
+   "desc": "DAMAGE synergy of Tech and Kraken; needs both. Tech-led: it runs through a line; ignores 8 armour, and +40% on the creep furthest along. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off DEPTH CHARGE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Tech and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets with at least 5 armor; +14% otherwise if marked."
+  },
+  {
+   "key": "tech|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "tech",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Diving Bell",
+   "cost": 300,
+   "dmg": 213,
+   "cd": 1.6,
+   "range": 9,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "tech",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "roots 3 every 3rd"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Tech and Kraken; needs both. Tech-led: it runs through a line; every 3rd shot roots up to 3 creeps around its mark for 1s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off DEPTH CHARGE by itself. SETUP: a creep it hits takes +15% from your Tech and Kraken towers for 2.5s."
   },
   {
    "key": "crystal|100",
@@ -11250,6 +11922,95 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Crystal and Wood; needs both. Crystal-led: it arcs between creeps; slows 30% for 2s, and its mark takes 15% more damage for 2.5s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off AMBER by itself. SETUP: a creep it hits takes +15% from your Crystal and Wood towers for 2.5s."
   },
   {
+   "key": "crystal|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "crystal",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Coral Prism",
+   "cost": 340,
+   "dmg": 181,
+   "cd": 0.8,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "crystal",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "chain",
+     "n": 2,
+     "r": 2,
+     "m": 0.5
+    },
+    "main": {
+     "trueFrac": 0.25,
+     "every": [
+      4,
+      2
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "shredded",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets with an active armor shred; +14% otherwise if marked."
+    },
+    "short": "25% true · 4th 2×"
+   },
+   "desc": "DAMAGE synergy of Crystal and Kraken; needs both. Crystal-led: it arcs between creeps; a quarter of every hit again through armour, and every 4th hit lands double. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off CORAL BLOOM by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Crystal and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets with an active armor shred; +14% otherwise if marked."
+  },
+  {
+   "key": "crystal|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "crystal",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Abyssal Lens",
+   "cost": 300,
+   "dmg": 112,
+   "cd": 0.8,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "crystal",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "chain",
+     "n": 2,
+     "r": 2,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "expose": [
+      0.15,
+      2.5
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "slows 30% · exposes"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Crystal and Kraken; needs both. Crystal-led: it arcs between creeps; slows 30% for 2s, and its mark takes 15% more damage for 2.5s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off CORAL BLOOM by itself. SETUP: a creep it hits takes +15% from your Crystal and Kraken towers for 2.5s."
+  },
+  {
    "key": "poison|100",
    "synergy": true,
    "needs": "ice",
@@ -12739,6 +13500,86 @@
     "short": "slows 35% · venom"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Poison and Wood; needs both. Poison-led: it bursts on its mark; slows 35% for 2.5s and lays a light venom. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off TOXIC FLORA by itself. SETUP: a creep it hits takes +15% from your Poison and Wood towers for 2.5s."
+  },
+  {
+   "key": "poison|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "poison",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Ink Spitter",
+   "cost": 340,
+   "dmg": 226,
+   "cd": 1,
+   "range": 7,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "poison",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.45
+    },
+    "main": {
+     "venom": 0.45
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "wounded",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets below half health; +14% otherwise if marked."
+    },
+    "short": "heavy venom"
+   },
+   "desc": "DAMAGE synergy of Poison and Kraken; needs both. Poison-led: it bursts on its mark; stacks venom worth 45% of the hit. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off INK CLOUD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Poison and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets below half health; +14% otherwise if marked."
+  },
+  {
+   "key": "poison|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "poison",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Toxic Anemone",
+   "cost": 300,
+   "dmg": 140,
+   "cd": 1,
+   "range": 7,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "poison",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.4,
+     "m": 0.45
+    },
+    "main": {
+     "slow": [
+      35,
+      2.5
+     ],
+     "venom": 0.15
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "slows 35% · venom"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Poison and Kraken; needs both. Poison-led: it bursts on its mark; slows 35% for 2.5s and lays a light venom. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off INK CLOUD by itself. SETUP: a creep it hits takes +15% from your Poison and Kraken towers for 2.5s."
   },
   {
    "key": "stone|100",
@@ -14399,6 +15240,92 @@
     "short": "slows · 25% petrify"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Stone and Wood; needs both. Stone-led: it one target; slows 20% under falling rubble, with a 25% chance to petrify its mark for 0.6s, and cracks 15% of its armour. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off PETRIFIED WOOD by itself. SETUP: a creep it hits takes +15% from your Stone and Wood towers for 2.5s."
+  },
+  {
+   "key": "stone|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "stone",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Sea Stack",
+   "cost": 340,
+   "dmg": 319,
+   "cd": 1,
+   "range": 4.5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "stone",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "crit": [
+      0.3,
+      2.3
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "armored",
+     "bonus": 0.3,
+     "desc": "+30% direct damage to Kraken-marked targets with at least 5 armor; +15% otherwise if marked."
+    },
+    "short": "30% crit 2.3×"
+   },
+   "desc": "DAMAGE synergy of Stone and Kraken; needs both. Stone-led: it one target; a 30% chance to crit for 2.3×. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off REEF by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Stone and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +30% direct damage to Kraken-marked targets with at least 5 armor; +15% otherwise if marked."
+  },
+  {
+   "key": "stone|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "stone",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Tidewall Bastion",
+   "cost": 300,
+   "dmg": 198,
+   "cd": 1,
+   "range": 4.5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "stone",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "stun": [
+      0.6,
+      0.25
+     ],
+     "shred": [
+      0.15,
+      3
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "slows · 25% petrify"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Stone and Kraken; needs both. Stone-led: it one target; slows 20% under falling rubble, with a 25% chance to petrify its mark for 0.6s, and cracks 15% of its armour. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off REEF by itself. SETUP: a creep it hits takes +15% from your Stone and Kraken towers for 2.5s."
   },
   {
    "key": "electricity|100",
@@ -16093,6 +17020,95 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Electricity and Wood; needs both. Electricity-led: arcs to 3 more creeps and slows them all 20%, with a 35% chance to stun its mark 0.35s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off CONDUCTIVE ROOTS by itself. SETUP: a creep it hits takes +15% from your Electricity and Wood towers for 2.5s."
   },
   {
+   "key": "electricity|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "electricity",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Storm Jelly",
+   "cost": 340,
+   "dmg": 158,
+   "cd": 0.7,
+   "range": 4.8,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "electricity",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "chain",
+     "n": 3,
+     "r": 2.5,
+     "m": 0.6
+    },
+    "main": {
+     "chainFull": true,
+     "every": [
+      4,
+      2
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "shielded",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets that are shielded; +14% otherwise if marked."
+    },
+    "short": "full arcs · 4th 2×"
+   },
+   "desc": "DAMAGE synergy of Electricity and Kraken; needs both. Electricity-led: arcs to 3 more at FULL strength, and every 4th shot is overcharged for 2×. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off LIVE CURRENT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Electricity and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets that are shielded; +14% otherwise if marked."
+  },
+  {
+   "key": "electricity|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "electricity",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Arc Lure",
+   "cost": 300,
+   "dmg": 98,
+   "cd": 0.7,
+   "range": 4.8,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "electricity",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "chain",
+     "n": 3,
+     "r": 2.5,
+     "m": 0.6
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "stun": [
+      0.35,
+      0.35
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "arcs · 35% stun"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Electricity and Kraken; needs both. Electricity-led: arcs to 3 more creeps and slows them all 20%, with a 35% chance to stun its mark 0.35s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off LIVE CURRENT by itself. SETUP: a creep it hits takes +15% from your Electricity and Kraken towers for 2.5s."
+  },
+  {
    "key": "gravity|100",
    "synergy": true,
    "needs": "ice",
@@ -17658,6 +18674,91 @@
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Gravity and Wood; needs both. Gravity-led: it pulses around itself; crushes: +4% of each creep's current health on top of the hit (capped at 3× the hit). From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off DENSE FOREST by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Gravity and Wood towers within 2.2 cells deal +10%."
   },
   {
+   "key": "gravity|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "gravity",
+   "partner": "kraken",
+   "role": "control",
+   "name": "Trench Well",
+   "cost": 300,
+   "dmg": 206,
+   "cd": 1.3,
+   "range": 4,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "gravity",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "pulse",
+     "n": 6,
+     "m": 0.6
+    },
+    "main": {
+     "stun": [
+      0.5,
+      1
+     ],
+     "push": [
+      0.8,
+      0.35
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "kraken",
+     "action": "holdArea",
+     "duration": 0.35,
+     "radius": 1.3,
+     "max": 2,
+     "desc": "Kraken-marked ground targets trigger a short stun on the target and up to two nearby ground enemies; each must pass hold immunity."
+    },
+    "short": "slams · shoves back"
+   },
+   "desc": "CONTROL synergy of Gravity and Kraken; needs both. Gravity-led: pulses around itself and slams its mark down for 0.5s, with a 35% chance to shove it 0.8 cells back. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off CRUSHING DEPTH by itself. SETUP: a creep it hits takes +15% from your Gravity and Kraken towers for 2.5s. PAIR SIGNATURE: Kraken-marked ground targets trigger a short stun on the target and up to two nearby ground enemies; each must pass hold immunity."
+  },
+  {
+   "key": "gravity|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "gravity",
+   "partner": "kraken",
+   "role": "damage",
+   "specialist": true,
+   "name": "Crushing Depth Engine",
+   "cost": 340,
+   "dmg": 269,
+   "cd": 1.3,
+   "range": 4,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "gravity",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "pulse",
+     "n": 6,
+     "m": 0.6
+    },
+    "main": {
+     "curHp": 0.04
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "+4% current HP"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Gravity and Kraken; needs both. Gravity-led: it pulses around itself; crushes: +4% of each creep's current health on top of the hit (capped at 3× the hit). From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off CRUSHING DEPTH by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Gravity and Kraken towers within 2.2 cells deal +10%."
+  },
+  {
    "key": "beam|100",
    "synergy": true,
    "needs": "ice",
@@ -19197,6 +20298,92 @@
     "short": "line slows 25%"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Beam and Wood; needs both. Beam-led: slows everything along its line 25%, and its mark takes 10% more damage. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off SUNSHAFT by itself. SETUP: a creep it hits takes +15% from your Beam and Wood towers for 2.5s."
+  },
+  {
+   "key": "beam|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "beam",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Lighthouse Lens",
+   "cost": 340,
+   "dmg": 107,
+   "cd": 0.5,
+   "range": 9,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "beam",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 3,
+     "m": 0.5
+    },
+    "main": {
+     "focus": [
+      0.1,
+      0.6
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "exposed",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets with active exposure; +14% otherwise if marked."
+    },
+    "short": "ramps to +60%"
+   },
+   "desc": "DAMAGE synergy of Beam and Kraken; needs both. Beam-led: it runs through a line; each hit on the same creep ramps +10%, to +60%. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off LIGHTHOUSE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Beam and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets with active exposure; +14% otherwise if marked."
+  },
+  {
+   "key": "beam|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "beam",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Deepwater Ray",
+   "cost": 300,
+   "dmg": 66,
+   "cd": 0.5,
+   "range": 9,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "beam",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 3,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      25,
+      1
+     ],
+     "expose": [
+      0.1,
+      1.5
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "line slows 25%"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Beam and Kraken; needs both. Beam-led: slows everything along its line 25%, and its mark takes 10% more damage. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off LIGHTHOUSE by itself. SETUP: a creep it hits takes +15% from your Beam and Kraken towers for 2.5s."
   },
   {
    "key": "ninja|100",
@@ -20761,6 +21948,93 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Ninja and Wood; needs both. Ninja-led: it pulses around itself; hamstrings everything in reach: slowed 35% for 2s, with a 25% chance to stun its mark 0.3s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off BAMBOO STRIKE by itself. SETUP: a creep it hits takes +15% from your Ninja and Wood towers for 2.5s."
   },
   {
+   "key": "ninja|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "ninja",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Tide Assassin",
+   "cost": 340,
+   "dmg": 157,
+   "cd": 0.6,
+   "range": 2.4,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "ninja",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "pulse",
+     "n": 4,
+     "m": 0.7
+    },
+    "main": {
+     "crit": [
+      0.35,
+      2.5
+     ],
+     "execute": 0.12
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "controlled",
+     "bonus": 0.3,
+     "desc": "+30% direct damage to Kraken-marked targets that are slowed, held or in the air; +15% otherwise if marked."
+    },
+    "short": "35% crit · executes"
+   },
+   "desc": "DAMAGE synergy of Ninja and Kraken; needs both. Ninja-led: it pulses around itself; a 35% chance to crit for 2.5×, and finishes a creep under 12% health outright (not bosses). From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off HARPOON by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Ninja and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +30% direct damage to Kraken-marked targets that are slowed, held or in the air; +15% otherwise if marked."
+  },
+  {
+   "key": "ninja|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "ninja",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Drowned Blade",
+   "cost": 300,
+   "dmg": 97,
+   "cd": 0.6,
+   "range": 2.4,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "ninja",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "pulse",
+     "n": 4,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      35,
+      2
+     ],
+     "stun": [
+      0.3,
+      0.25
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "hamstrings · stuns"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Ninja and Kraken; needs both. Ninja-led: it pulses around itself; hamstrings everything in reach: slowed 35% for 2s, with a 25% chance to stun its mark 0.3s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off HARPOON by itself. SETUP: a creep it hits takes +15% from your Ninja and Kraken towers for 2.5s."
+  },
+  {
    "key": "wind|100",
    "synergy": true,
    "needs": "ice",
@@ -22308,6 +23582,89 @@
     "short": "+80% vs air"
    },
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wind and Wood; needs both. Wind-led: it runs through a line; +80% against fliers. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off SEED DISPERSAL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wind and Wood towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "wind|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "wind",
+   "partner": "kraken",
+   "role": "control",
+   "name": "Tempest Siren",
+   "cost": 300,
+   "dmg": 164,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wind",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "slow": [
+      25,
+      2
+     ],
+     "push": [
+      1,
+      0.25
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "kraken",
+     "action": "shove",
+     "cells": 0.65,
+     "desc": "Pushes Kraken-marked ground enemies back 0.65 cells, excluding bosses."
+    },
+    "short": "slows · blows back"
+   },
+   "desc": "CONTROL synergy of Wind and Kraken; needs both. Wind-led: slows everything it passes 25% for 2s, with a 25% chance to blow its mark a cell back. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off WATERSPOUT by itself. SETUP: a creep it hits takes +15% from your Wind and Kraken towers for 2.5s. PAIR SIGNATURE: Pushes Kraken-marked ground enemies back 0.65 cells, excluding bosses."
+  },
+  {
+   "key": "wind|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "wind",
+   "partner": "kraken",
+   "role": "damage",
+   "specialist": true,
+   "name": "Spray Funnel",
+   "cost": 340,
+   "dmg": 214,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "wind",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.6
+    },
+    "main": {
+     "vsAir": 0.8
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "+80% vs air"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wind and Kraken; needs both. Wind-led: it runs through a line; +80% against fliers. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off WATERSPOUT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wind and Kraken towers within 2.2 cells deal +10%."
   },
   {
    "key": "water|100",
@@ -23920,6 +25277,92 @@
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Water and Wood; needs both. Water-led: bounces to 2 more creeps, with a 25% chance to crit for 2.5×. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off IRRIGATION by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Water and Wood towers within 2.2 cells deal +10%."
   },
   {
+   "key": "water|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "water",
+   "partner": "kraken",
+   "role": "control",
+   "name": "Whirlpool Font",
+   "cost": 300,
+   "dmg": 160,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 3,
+   "syn": {
+    "lead": "water",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "push": [
+      1,
+      0.2
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "kraken",
+     "action": "puddle",
+     "duration": 2.5,
+     "desc": "Kraken-marked ground targets leave a 2.5s puddle at their feet, slowing ground creeps and supporting Water towers."
+    },
+    "short": "soaks 30% · washes back"
+   },
+   "desc": "CONTROL synergy of Water and Kraken; needs both. Water-led: bounces to 2 more creeps and soaks them all (slowed 30% for 2s), with a 20% chance to wash its mark a cell back. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off UNDERTOW by itself. SETUP: a creep it hits takes +15% from your Water and Kraken towers for 2.5s. PAIR SIGNATURE: Kraken-marked ground targets leave a 2.5s puddle at their feet, slowing ground creeps and supporting Water towers."
+  },
+  {
+   "key": "water|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "water",
+   "partner": "kraken",
+   "role": "damage",
+   "specialist": true,
+   "name": "Brine Geyser",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 5,
+   "syn": {
+    "lead": "water",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "crit": [
+      0.25,
+      2.5
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "bounces · 25% crit"
+   },
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Water and Kraken; needs both. Water-led: bounces to 2 more creeps, with a 25% chance to crit for 2.5×. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off UNDERTOW by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Water and Kraken towers within 2.2 cells deal +10%."
+  },
+  {
    "key": "chaos|100",
    "synergy": true,
    "needs": "ice",
@@ -25512,6 +26955,93 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Chaos and Wood; needs both. Chaos-led: it bursts on its mark; confuses: everything it hits is slowed 15%, 3 in 10 are stunned 0.4s, and its mark may stumble back. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off OVERGROWTH by itself. SETUP: a creep it hits takes +15% from your Chaos and Wood towers for 2.5s."
   },
   {
+   "key": "chaos|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "chaos",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Deep One Idol",
+   "cost": 340,
+   "dmg": 204,
+   "cd": 0.9,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "chaos",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.3,
+     "m": 0.5
+    },
+    "main": {
+     "trueFrac": 0.4
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "wounded",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets below half health; +14% otherwise if marked."
+    },
+    "short": "+40% true damage"
+   },
+   "desc": "DAMAGE synergy of Chaos and Kraken; needs both. Chaos-led: it bursts on its mark; 40% of every hit again, straight through armour. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off THE DEEP by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Chaos and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets below half health; +14% otherwise if marked."
+  },
+  {
+   "key": "chaos|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "chaos",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Fathom Rift",
+   "cost": 300,
+   "dmg": 126,
+   "cd": 0.9,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 0,
+   "syn": {
+    "lead": "chaos",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.3,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      15,
+      1.5
+     ],
+     "stunAll": [
+      0.4,
+      0.3
+     ],
+     "push": [
+      0.5,
+      0.2
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "confuses · stuns 30%"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Chaos and Kraken; needs both. Chaos-led: it bursts on its mark; confuses: everything it hits is slowed 15%, 3 in 10 are stunned 0.4s, and its mark may stumble back. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off THE DEEP by itself. SETUP: a creep it hits takes +15% from your Chaos and Kraken towers for 2.5s."
+  },
+  {
    "key": "gem|100",
    "synergy": true,
    "needs": "ice",
@@ -26941,6 +28471,85 @@
     "short": "slows · 25% stun"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Gem and Wood; needs both. Gem-led: it one target; sapphire-cut: slows 25%, with a 25% chance to stun 0.3s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off JADE ROOT by itself. SETUP: a creep it hits takes +15% from your Gem and Wood towers for 2.5s."
+  },
+  {
+   "key": "gem|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "gem",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Black Pearl Cutter",
+   "cost": 340,
+   "dmg": 290,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "gem",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "double": 0.3
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "exposed",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets with active exposure; +14% otherwise if marked."
+    },
+    "short": "30% double"
+   },
+   "desc": "DAMAGE synergy of Gem and Kraken; needs both. Gem-led: it one target; a 30% chance to strike twice. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off BLACK PEARL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Gem and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets with active exposure; +14% otherwise if marked."
+  },
+  {
+   "key": "gem|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "gem",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Pearl Diver",
+   "cost": 300,
+   "dmg": 180,
+   "cd": 1,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "gem",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "single"
+    },
+    "main": {
+     "slow": [
+      25,
+      1.5
+     ],
+     "stun": [
+      0.3,
+      0.25
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "slows · 25% stun"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Gem and Kraken; needs both. Gem-led: it one target; sapphire-cut: slows 25%, with a 25% chance to stun 0.3s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off BLACK PEARL by itself. SETUP: a creep it hits takes +15% from your Gem and Kraken towers for 2.5s."
   },
   {
    "key": "light|100",
@@ -28379,6 +29988,89 @@
     "short": "dazzles fresh creeps"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Twilight and Wood; needs both. Twilight-led: dazzles: everything it passes is slowed 15%, and a creep over half health has a 50% chance to be stunned 0.35s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off PHOTOSYNTHESIS by itself. SETUP: a creep it hits takes +15% from your Twilight and Wood towers for 2.5s."
+  },
+  {
+   "key": "light|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "light",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Anglerfish Lamp",
+   "cost": 340,
+   "dmg": 238,
+   "cd": 1,
+   "range": 6,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "light",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.5
+    },
+    "main": {
+     "overHalf": 0.6
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "healthy",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets above half health; +14% otherwise if marked."
+    },
+    "short": "+60% vs fresh"
+   },
+   "desc": "DAMAGE synergy of Twilight and Kraken; needs both. Twilight-led: it runs through a line; +60% against a creep over half health. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off BIOLUMINESCENCE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Twilight and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets above half health; +14% otherwise if marked."
+  },
+  {
+   "key": "light|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "light",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Gloaming Beacon",
+   "cost": 300,
+   "dmg": 148,
+   "cd": 1,
+   "range": 6,
+   "special": "synergy",
+   "repTier": 0,
+   "syn": {
+    "lead": "light",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "pierce",
+     "behind": 2,
+     "m": 0.5
+    },
+    "main": {
+     "slow": [
+      15,
+      1.5
+     ],
+     "stunOver": [
+      0.35,
+      0.5
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "dazzles fresh creeps"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Twilight and Kraken; needs both. Twilight-led: dazzles: everything it passes is slowed 15%, and a creep over half health has a 50% chance to be stunned 0.35s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off BIOLUMINESCENCE by itself. SETUP: a creep it hits takes +15% from your Twilight and Kraken towers for 2.5s."
   },
   {
    "key": "sports|100",
@@ -29837,6 +31529,91 @@
     "short": "kicks back · strikes"
    },
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Sports and Wood; needs both. Sports-led: passes to 2 more creeps, a 30% chance to kick its mark a cell back, and when all 3 are hit they are stunned 0.4s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off BATTING PRACTICE by itself. SETUP: a creep it hits takes +15% from your Sports and Wood towers for 2.5s."
+  },
+  {
+   "key": "sports|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "sports",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Water Slide Cannon",
+   "cost": 340,
+   "dmg": 209,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 5,
+   "kitName": "Slam Dunker",
+   "syn": {
+    "lead": "sports",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "streak": [
+      0.06,
+      0.6
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "healthy",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets above half health; +14% otherwise if marked."
+    },
+    "short": "hot streak +60%"
+   },
+   "desc": "DAMAGE synergy of Sports and Kraken; needs both. Sports-led: passes to 2 more creeps, on a hot streak of +6% a hit, to +60%. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off CANNONBALL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Sports and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets above half health; +14% otherwise if marked."
+  },
+  {
+   "key": "sports|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "sports",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Cannonball Diver",
+   "cost": 300,
+   "dmg": 130,
+   "cd": 0.9,
+   "range": 5.5,
+   "special": "synergy",
+   "repTier": 2,
+   "kitName": "Striker",
+   "syn": {
+    "lead": "sports",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "push": [
+      1,
+      0.3
+     ],
+     "strike": 0.4
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "kicks back · strikes"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Sports and Kraken; needs both. Sports-led: passes to 2 more creeps, a 30% chance to kick its mark a cell back, and when all 3 are hit they are stunned 0.4s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off CANNONBALL by itself. SETUP: a creep it hits takes +15% from your Sports and Kraken towers for 2.5s."
   },
   {
    "key": "metal|100",
@@ -31332,6 +33109,94 @@
    "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Wood; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off IRONWOOD by itself. SETUP: a creep it hits takes +15% from your Metal and Wood towers for 2.5s."
   },
   {
+   "key": "metal|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "metal",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Anchor Forge",
+   "cost": 340,
+   "dmg": 232,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "armorPierce": 6,
+   "repTier": 4,
+   "syn": {
+    "lead": "metal",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "armorPierce": 6,
+     "crit": [
+      0.25,
+      2.2
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "shredded",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets with an active armor shred; +14% otherwise if marked."
+    },
+    "short": "pierces 6 · 25% crit"
+   },
+   "desc": "DAMAGE synergy of Metal and Kraken; needs both. Metal-led: bounces to 2 more creeps, ignores 6 armour, and has a 25% chance to crit for 2.2×. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off ANCHOR by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Metal and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets with an active armor shred; +14% otherwise if marked."
+  },
+  {
+   "key": "metal|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "metal",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Chain Harpoon",
+   "cost": 300,
+   "dmg": 144,
+   "cd": 1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 2,
+   "syn": {
+    "lead": "metal",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "bounce",
+     "n": 2,
+     "m": 0.7
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "shred": [
+      0.2,
+      3
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "bounces · rends armour"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Metal and Kraken; needs both. Metal-led: bounces to 2 more creeps and slows them all 20%, and its mark loses 20% of its armour for 3s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off ANCHOR by itself. SETUP: a creep it hits takes +15% from your Metal and Kraken towers for 2.5s."
+  },
+  {
    "key": "wood|100",
    "synergy": true,
    "needs": "ice",
@@ -32752,6 +34617,2240 @@
     "short": "seeds 30%/s"
    },
    "desc": "SPECIALIST — alternate role. DAMAGE synergy of Wood and Metal; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off IRONWOOD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Metal towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "wood|120",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "wood",
+   "partner": "kraken",
+   "role": "damage",
+   "name": "Mangrove Root",
+   "cost": 340,
+   "dmg": 249,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 4,
+   "syn": {
+    "lead": "wood",
+    "partner": "kraken",
+    "role": "damage",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "burn": [
+      0.3,
+      4
+     ]
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "kraken",
+     "qualifier": "controlled",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Kraken-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+    },
+    "short": "seeds 30%/s"
+   },
+   "desc": "DAMAGE synergy of Wood and Kraken; needs both. Wood-led: it bursts on its mark; plants a seed in everything it hits that deals 30% of the hit a second for 4s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off KELP FOREST by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Wood and Kraken towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Kraken-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+  },
+  {
+   "key": "wood|220",
+   "synergy": true,
+   "needs": "kraken",
+   "lead": "wood",
+   "partner": "kraken",
+   "role": "control",
+   "specialist": true,
+   "name": "Shipwreck Mast",
+   "cost": 300,
+   "dmg": 154,
+   "cd": 1.1,
+   "range": 5,
+   "special": "synergy",
+   "repTier": 1,
+   "syn": {
+    "lead": "wood",
+    "partner": "kraken",
+    "role": "control",
+    "shape": {
+     "kind": "splash",
+     "r": 1.5,
+     "m": 0.55
+    },
+    "main": {
+     "slow": [
+      20,
+      1.5
+     ],
+     "rootEvery": 3,
+     "root": 1.2
+    },
+    "minor": {
+     "tossEvery": 5,
+     "toss": 0.5
+    },
+    "short": "slows · roots every 3rd"
+   },
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Wood and Kraken; needs both. Wood-led: it bursts on its mark; slows everything it hits 20%, and every 3rd hit roots its mark for 1.2s. From Kraken: an arm under the board: every 5th hit flicks its mark into the air for 0.5s, where every arm hits it 35% harder. Marks every creep with both elements, so it sets off KELP FOREST by itself. SETUP: a creep it hits takes +15% from your Wood and Kraken towers for 2.5s."
+  },
+  {
+   "key": "kraken|100",
+   "synergy": true,
+   "needs": "ice",
+   "lead": "kraken",
+   "partner": "ice",
+   "role": "damage",
+   "name": "Rime Tentacle",
+   "cost": 340,
+   "dmg": 536,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "ice",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "slow": [
+      15,
+      1.5
+     ]
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "ice",
+     "qualifier": "frozen",
+     "bonus": 0.3,
+     "desc": "+30% direct damage to frozen Ice-marked targets; +15% otherwise if marked."
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "116,208,255",
+   "belly": "#233e4d",
+   "desc": "DAMAGE synergy of Kraken and Ice; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Ice: a 15% chill. Marks every creep with both elements, so it sets off PACK ICE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Ice towers within 2.2 cells deal +10%. PAIR SIGNATURE: +30% direct damage to frozen Ice-marked targets; +15% otherwise if marked."
+  },
+  {
+   "key": "kraken|200",
+   "synergy": true,
+   "needs": "ice",
+   "lead": "kraken",
+   "partner": "ice",
+   "role": "control",
+   "specialist": true,
+   "name": "Glacier Grip",
+   "cost": 300,
+   "dmg": 333,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "ice",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "slow": [
+      15,
+      1.5
+     ]
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "116,208,255",
+   "belly": "#233e4d",
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Kraken and Ice; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Ice: a 15% chill. Marks every creep with both elements, so it sets off PACK ICE by itself. SETUP: a creep it hits takes +15% from your Kraken and Ice towers for 2.5s."
+  },
+  {
+   "key": "kraken|101",
+   "synergy": true,
+   "needs": "fire",
+   "lead": "kraken",
+   "partner": "fire",
+   "role": "control",
+   "name": "Boiling Arm",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "fire",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "burn": [
+      0.12,
+      3
+     ]
+    },
+    "pairRule": {
+     "when": "burn",
+     "action": "slow",
+     "pct": 40,
+     "duration": 2,
+     "desc": "A burning target under the tip is slowed 40% for 2s."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "255,111,49",
+   "belly": "#4d210f",
+   "desc": "CONTROL synergy of Kraken and Fire; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Fire: a 12%-a-second burn. Marks every creep with both elements, so it sets off BOILING SEA by itself. SETUP: a creep it hits takes +15% from your Kraken and Fire towers for 2.5s. PAIR SIGNATURE: A burning target under the tip is slowed 40% for 2s."
+  },
+  {
+   "key": "kraken|201",
+   "synergy": true,
+   "needs": "fire",
+   "lead": "kraken",
+   "partner": "fire",
+   "role": "damage",
+   "specialist": true,
+   "name": "Scald Lash",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "fire",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "burn": [
+      0.12,
+      3
+     ]
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "255,111,49",
+   "belly": "#4d210f",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Fire; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Fire: a 12%-a-second burn. Marks every creep with both elements, so it sets off BOILING SEA by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Fire towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|102",
+   "synergy": true,
+   "needs": "earth",
+   "lead": "kraken",
+   "partner": "earth",
+   "role": "control",
+   "name": "Fault Tentacle",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "earth",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "stun": [
+      0.3,
+      0.12
+     ]
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "earth",
+     "action": "fracture",
+     "pct": 0.16,
+     "slowPct": 35,
+     "duration": 2.5,
+     "desc": "Earth-marked ground targets under the tip lose 16% armor and are slowed 35% for 2.5s."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "226,163,80",
+   "belly": "#443118",
+   "desc": "CONTROL synergy of Kraken and Earth; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Earth: a 12% chance to stun 0.3s. Marks every creep with both elements, so it sets off SINKHOLE by itself. SETUP: a creep it hits takes +15% from your Kraken and Earth towers for 2.5s. PAIR SIGNATURE: Earth-marked ground targets under the tip lose 16% armor and are slowed 35% for 2.5s."
+  },
+  {
+   "key": "kraken|202",
+   "synergy": true,
+   "needs": "earth",
+   "lead": "kraken",
+   "partner": "earth",
+   "role": "damage",
+   "specialist": true,
+   "name": "Trench Crusher",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "earth",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "stun": [
+      0.3,
+      0.12
+     ]
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "226,163,80",
+   "belly": "#443118",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Earth; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Earth: a 12% chance to stun 0.3s. Marks every creep with both elements, so it sets off SINKHOLE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Earth towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|103",
+   "synergy": true,
+   "needs": "tech",
+   "lead": "kraken",
+   "partner": "tech",
+   "role": "control",
+   "name": "Depth Charger",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "armorPierce": 4,
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "tech",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "armorPierce": 4
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "tech",
+     "action": "holdArea",
+     "duration": 0.35,
+     "radius": 1.3,
+     "max": 2,
+     "desc": "A Tech-marked ground target under the tip and up to two nearby ground enemies are stunned 0.35s; each must pass hold immunity."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "152,172,255",
+   "belly": "#2e344d",
+   "desc": "CONTROL synergy of Kraken and Tech; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Tech: ignores 4 armour. Marks every creep with both elements, so it sets off DEPTH CHARGE by itself. SETUP: a creep it hits takes +15% from your Kraken and Tech towers for 2.5s. PAIR SIGNATURE: A Tech-marked ground target under the tip and up to two nearby ground enemies are stunned 0.35s; each must pass hold immunity."
+  },
+  {
+   "key": "kraken|203",
+   "synergy": true,
+   "needs": "tech",
+   "lead": "kraken",
+   "partner": "tech",
+   "role": "damage",
+   "specialist": true,
+   "name": "Sonar Lash",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "armorPierce": 4,
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "tech",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "armorPierce": 4
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "152,172,255",
+   "belly": "#2e344d",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Tech; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Tech: ignores 4 armour. Marks every creep with both elements, so it sets off DEPTH CHARGE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Tech towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|104",
+   "synergy": true,
+   "needs": "crystal",
+   "lead": "kraken",
+   "partner": "crystal",
+   "role": "control",
+   "name": "Coral Arm",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "crystal",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "expose": [
+      0.1,
+      2
+     ]
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "crystal",
+     "action": "shredArea",
+     "pct": 0.16,
+     "duration": 2.5,
+     "radius": 1.25,
+     "max": 2,
+     "desc": "A Crystal-marked ground target under the tip and up to two nearby ground enemies lose 16% armor for 2.5s."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "207,157,255",
+   "belly": "#3e2f4d",
+   "desc": "CONTROL synergy of Kraken and Crystal; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Crystal: refraction: its mark takes 10% more from every tower for 2s. Marks every creep with both elements, so it sets off CORAL BLOOM by itself. SETUP: a creep it hits takes +15% from your Kraken and Crystal towers for 2.5s. PAIR SIGNATURE: A Crystal-marked ground target under the tip and up to two nearby ground enemies lose 16% armor for 2.5s."
+  },
+  {
+   "key": "kraken|204",
+   "synergy": true,
+   "needs": "crystal",
+   "lead": "kraken",
+   "partner": "crystal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Reef Splitter",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "crystal",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "expose": [
+      0.1,
+      2
+     ]
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "207,157,255",
+   "belly": "#3e2f4d",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Crystal; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Crystal: refraction: its mark takes 10% more from every tower for 2s. Marks every creep with both elements, so it sets off CORAL BLOOM by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Crystal towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|105",
+   "synergy": true,
+   "needs": "poison",
+   "lead": "kraken",
+   "partner": "poison",
+   "role": "control",
+   "name": "Venom Tentacle",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "poison",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "venom": 0.12
+    },
+    "pairRule": {
+     "when": "poisoned",
+     "action": "slowArea",
+     "pct": 35,
+     "duration": 2,
+     "radius": 1.5,
+     "max": 4,
+     "desc": "A poisoned ground target under the tip bursts an ink cloud, slowing it and up to four nearby ground enemies 35% for 2s."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "159,228,60",
+   "belly": "#304412",
+   "desc": "CONTROL synergy of Kraken and Poison; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Poison: a light venom. Marks every creep with both elements, so it sets off INK CLOUD by itself. SETUP: a creep it hits takes +15% from your Kraken and Poison towers for 2.5s. PAIR SIGNATURE: A poisoned ground target under the tip bursts an ink cloud, slowing it and up to four nearby ground enemies 35% for 2s."
+  },
+  {
+   "key": "kraken|205",
+   "synergy": true,
+   "needs": "poison",
+   "lead": "kraken",
+   "partner": "poison",
+   "role": "damage",
+   "specialist": true,
+   "name": "Ink Stinger",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "poison",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "venom": 0.12
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "159,228,60",
+   "belly": "#304412",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Poison; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Poison: a light venom. Marks every creep with both elements, so it sets off INK CLOUD by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Poison towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|106",
+   "synergy": true,
+   "needs": "stone",
+   "lead": "kraken",
+   "partner": "stone",
+   "role": "control",
+   "name": "Reef Breaker",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "stone",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "crack": [
+      0.06,
+      0.3,
+      4
+     ]
+    },
+    "pairRule": {
+     "when": "stone",
+     "action": "fracture",
+     "pct": 0.16,
+     "slowPct": 35,
+     "duration": 2.5,
+     "desc": "Stone-marked ground targets under the tip lose 16% armor and are slowed 35% for 2.5s."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "188,198,218",
+   "belly": "#383b41",
+   "desc": "CONTROL synergy of Kraken and Stone; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Stone: every hit cracks 6% more of its armour, up to 30%, for 4s. Marks every creep with both elements, so it sets off REEF by itself. SETUP: a creep it hits takes +15% from your Kraken and Stone towers for 2.5s. PAIR SIGNATURE: Stone-marked ground targets under the tip lose 16% armor and are slowed 35% for 2.5s."
+  },
+  {
+   "key": "kraken|206",
+   "synergy": true,
+   "needs": "stone",
+   "lead": "kraken",
+   "partner": "stone",
+   "role": "damage",
+   "specialist": true,
+   "name": "Barnacle Arm",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "stone",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "crack": [
+      0.06,
+      0.3,
+      4
+     ]
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "188,198,218",
+   "belly": "#383b41",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Stone; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Stone: every hit cracks 6% more of its armour, up to 30%, for 4s. Marks every creep with both elements, so it sets off REEF by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Stone towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|107",
+   "synergy": true,
+   "needs": "electricity",
+   "lead": "kraken",
+   "partner": "electricity",
+   "role": "control",
+   "name": "Galvanic Arm",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "electricity",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "arc": [
+      0.3,
+      2.2
+     ]
+    },
+    "pairRule": {
+     "when": "electric",
+     "action": "stagger",
+     "duration": 0.5,
+     "pct": 45,
+     "desc": "An electrically marked ground target under the tip is held for 0.5s; bosses and hold-immune targets are slowed 45% for 1s instead."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "245,233,63",
+   "belly": "#4a4613",
+   "desc": "CONTROL synergy of Kraken and Electricity; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Electricity: arcs 30% to one more creep. Marks every creep with both elements, so it sets off LIVE CURRENT by itself. SETUP: a creep it hits takes +15% from your Kraken and Electricity towers for 2.5s. PAIR SIGNATURE: An electrically marked ground target under the tip is held for 0.5s; bosses and hold-immune targets are slowed 45% for 1s instead."
+  },
+  {
+   "key": "kraken|207",
+   "synergy": true,
+   "needs": "electricity",
+   "lead": "kraken",
+   "partner": "electricity",
+   "role": "damage",
+   "specialist": true,
+   "name": "Eel Lash",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "electricity",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "arc": [
+      0.3,
+      2.2
+     ]
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "245,233,63",
+   "belly": "#4a4613",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Electricity; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Electricity: arcs 30% to one more creep. Marks every creep with both elements, so it sets off LIVE CURRENT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Electricity towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|108",
+   "synergy": true,
+   "needs": "gravity",
+   "lead": "kraken",
+   "partner": "gravity",
+   "role": "damage",
+   "name": "Abyssal Grip",
+   "cost": 340,
+   "dmg": 536,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "gravity",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "push": [
+      0.6,
+      0.15
+     ]
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "gravity",
+     "qualifier": "controlled",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Gravity-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "220,148,228",
+   "belly": "#422c44",
+   "desc": "DAMAGE synergy of Kraken and Gravity; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Gravity: a 15% chance to shove it 0.6 cells back. Marks every creep with both elements, so it sets off CRUSHING DEPTH by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Gravity towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Gravity-marked targets that are slowed, held or in the air; +14% otherwise if marked."
+  },
+  {
+   "key": "kraken|208",
+   "synergy": true,
+   "needs": "gravity",
+   "lead": "kraken",
+   "partner": "gravity",
+   "role": "control",
+   "specialist": true,
+   "name": "Pressure Arm",
+   "cost": 300,
+   "dmg": 333,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "gravity",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "push": [
+      0.6,
+      0.15
+     ]
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "220,148,228",
+   "belly": "#422c44",
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Kraken and Gravity; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Gravity: a 15% chance to shove it 0.6 cells back. Marks every creep with both elements, so it sets off CRUSHING DEPTH by itself. SETUP: a creep it hits takes +15% from your Kraken and Gravity towers for 2.5s."
+  },
+  {
+   "key": "kraken|109",
+   "synergy": true,
+   "needs": "beam",
+   "lead": "kraken",
+   "partner": "beam",
+   "role": "control",
+   "name": "Lantern Arm",
+   "cost": 300,
+   "dmg": 336,
+   "cd": 2.4,
+   "range": 5,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "beam",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "range": 1
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "beam",
+     "action": "exposeArea",
+     "pct": 0.12,
+     "duration": 2,
+     "radius": 1.4,
+     "max": 3,
+     "airAllowed": true,
+     "desc": "A Beam-marked target under the tip and up to three nearby enemies including air receive 12% exposure for 2s."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 5,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "79,230,194",
+   "belly": "#18453a",
+   "desc": "CONTROL synergy of Kraken and Beam; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Beam: +1 range. Marks every creep with both elements, so it sets off LIGHTHOUSE by itself. SETUP: a creep it hits takes +15% from your Kraken and Beam towers for 2.5s. PAIR SIGNATURE: A Beam-marked target under the tip and up to three nearby enemies including air receive 12% exposure for 2s."
+  },
+  {
+   "key": "kraken|209",
+   "synergy": true,
+   "needs": "beam",
+   "lead": "kraken",
+   "partner": "beam",
+   "role": "damage",
+   "specialist": true,
+   "name": "Glare Lash",
+   "cost": 340,
+   "dmg": 438,
+   "cd": 2.4,
+   "range": 5,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "beam",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "range": 1
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 5,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "79,230,194",
+   "belly": "#18453a",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Beam; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Beam: +1 range. Marks every creep with both elements, so it sets off LIGHTHOUSE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Beam towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|110",
+   "synergy": true,
+   "needs": "ninja",
+   "lead": "kraken",
+   "partner": "ninja",
+   "role": "control",
+   "name": "Garrote Arm",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "ninja",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "deathMark": [
+      3,
+      0.5
+     ]
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "ninja",
+     "action": "expose",
+     "pct": 0.12,
+     "duration": 2,
+     "desc": "A Ninja-marked target under the tip takes 12% more damage for 2s."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "238,241,248",
+   "belly": "#47484a",
+   "desc": "CONTROL synergy of Kraken and Ninja; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Ninja: marked for death: every 3rd hit on the same creep deals +50%. Marks every creep with both elements, so it sets off HARPOON by itself. SETUP: a creep it hits takes +15% from your Kraken and Ninja towers for 2.5s. PAIR SIGNATURE: A Ninja-marked target under the tip takes 12% more damage for 2s."
+  },
+  {
+   "key": "kraken|210",
+   "synergy": true,
+   "needs": "ninja",
+   "lead": "kraken",
+   "partner": "ninja",
+   "role": "damage",
+   "specialist": true,
+   "name": "Shadow Sucker",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "ninja",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "deathMark": [
+      3,
+      0.5
+     ]
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "238,241,248",
+   "belly": "#47484a",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Ninja; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Ninja: marked for death: every 3rd hit on the same creep deals +50%. Marks every creep with both elements, so it sets off HARPOON by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Ninja towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|111",
+   "synergy": true,
+   "needs": "wind",
+   "lead": "kraken",
+   "partner": "wind",
+   "role": "damage",
+   "name": "Waterspout Arm",
+   "cost": 340,
+   "dmg": 536,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "wind",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "slow": [
+      10,
+      1.5
+     ],
+     "vsAir": 0.25
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "wind",
+     "qualifier": "air",
+     "bonus": 0.3,
+     "desc": "+30% direct damage to Wind-marked air units; +15% to marked ground units."
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "166,236,217",
+   "belly": "#324741",
+   "desc": "DAMAGE synergy of Kraken and Wind; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Wind: a 10% slow and +25% against fliers. Marks every creep with both elements, so it sets off WATERSPOUT by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Wind towers within 2.2 cells deal +10%. PAIR SIGNATURE: +30% direct damage to Wind-marked air units; +15% to marked ground units."
+  },
+  {
+   "key": "kraken|211",
+   "synergy": true,
+   "needs": "wind",
+   "lead": "kraken",
+   "partner": "wind",
+   "role": "control",
+   "specialist": true,
+   "name": "Squall Lash",
+   "cost": 300,
+   "dmg": 333,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "wind",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "slow": [
+      10,
+      1.5
+     ],
+     "vsAir": 0.25
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "166,236,217",
+   "belly": "#324741",
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Kraken and Wind; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Wind: a 10% slow and +25% against fliers. Marks every creep with both elements, so it sets off WATERSPOUT by itself. SETUP: a creep it hits takes +15% from your Kraken and Wind towers for 2.5s."
+  },
+  {
+   "key": "kraken|112",
+   "synergy": true,
+   "needs": "water",
+   "lead": "kraken",
+   "partner": "water",
+   "role": "damage",
+   "name": "Maelstrom Arm",
+   "cost": 340,
+   "dmg": 536,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "water",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "puddle": 3
+    },
+    "pairRule": {
+     "when": "pairMarked",
+     "mark": "water",
+     "qualifier": "wounded",
+     "bonus": 0.28,
+     "desc": "+28% direct damage to Water-marked targets below half health; +14% otherwise if marked."
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "69,185,237",
+   "belly": "#153847",
+   "desc": "DAMAGE synergy of Kraken and Water; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Water: leaves a puddle under its mark for 3s (ground creeps wade through it 25% slower, and a Water tower standing in one reaches further). Marks every creep with both elements, so it sets off UNDERTOW by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Water towers within 2.2 cells deal +10%. PAIR SIGNATURE: +28% direct damage to Water-marked targets below half health; +14% otherwise if marked."
+  },
+  {
+   "key": "kraken|212",
+   "synergy": true,
+   "needs": "water",
+   "lead": "kraken",
+   "partner": "water",
+   "role": "control",
+   "specialist": true,
+   "name": "Riptide Lash",
+   "cost": 300,
+   "dmg": 333,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "water",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "puddle": 3
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "69,185,237",
+   "belly": "#153847",
+   "desc": "SPECIALIST — alternate role. CONTROL synergy of Kraken and Water; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Water: leaves a puddle under its mark for 3s (ground creeps wade through it 25% slower, and a Water tower standing in one reaches further). Marks every creep with both elements, so it sets off UNDERTOW by itself. SETUP: a creep it hits takes +15% from your Kraken and Water towers for 2.5s."
+  },
+  {
+   "key": "kraken|113",
+   "synergy": true,
+   "needs": "chaos",
+   "lead": "kraken",
+   "partner": "chaos",
+   "role": "control",
+   "name": "Abyss Arm",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "chaos",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "trueFrac": 0.2
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "chaos",
+     "action": "stasis",
+     "duration": 0.5,
+     "desc": "A Chaos-marked ground target under the tip enters stasis for 0.5s, excluding bosses and hold-immune enemies."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "185,140,255",
+   "belly": "#382a4d",
+   "desc": "CONTROL synergy of Kraken and Chaos; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Chaos: 20% of the hit through armour. Marks every creep with both elements, so it sets off THE DEEP by itself. SETUP: a creep it hits takes +15% from your Kraken and Chaos towers for 2.5s. PAIR SIGNATURE: A Chaos-marked ground target under the tip enters stasis for 0.5s, excluding bosses and hold-immune enemies."
+  },
+  {
+   "key": "kraken|213",
+   "synergy": true,
+   "needs": "chaos",
+   "lead": "kraken",
+   "partner": "chaos",
+   "role": "damage",
+   "specialist": true,
+   "name": "Leviathan Lash",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "chaos",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "trueFrac": 0.2
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "185,140,255",
+   "belly": "#382a4d",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Chaos; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Chaos: 20% of the hit through armour. Marks every creep with both elements, so it sets off THE DEEP by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Chaos towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|114",
+   "synergy": true,
+   "needs": "gem",
+   "lead": "kraken",
+   "partner": "gem",
+   "role": "control",
+   "name": "Pearl Grasper",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "gem",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "bounty": 2
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "gem",
+     "action": "exposeArea",
+     "pct": 0.12,
+     "duration": 2,
+     "radius": 1.4,
+     "max": 3,
+     "desc": "A Gem-marked ground target under the tip and up to three nearby ground enemies receive 12% exposure for 2s."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "98,219,181",
+   "belly": "#1d4236",
+   "desc": "CONTROL synergy of Kraken and Gem; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Gem: kills pay 2 extra gold. Marks every creep with both elements, so it sets off BLACK PEARL by itself. SETUP: a creep it hits takes +15% from your Kraken and Gem towers for 2.5s. PAIR SIGNATURE: A Gem-marked ground target under the tip and up to three nearby ground enemies receive 12% exposure for 2s."
+  },
+  {
+   "key": "kraken|214",
+   "synergy": true,
+   "needs": "gem",
+   "lead": "kraken",
+   "partner": "gem",
+   "role": "damage",
+   "specialist": true,
+   "name": "Nacre Arm",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "gem",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "bounty": 2
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "98,219,181",
+   "belly": "#1d4236",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Gem; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Gem: kills pay 2 extra gold. Marks every creep with both elements, so it sets off BLACK PEARL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Gem towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|116",
+   "synergy": true,
+   "needs": "light",
+   "lead": "kraken",
+   "partner": "light",
+   "role": "control",
+   "name": "Glowing Arm",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "light",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "overHalf": 0.25
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "light",
+     "action": "expose",
+     "pct": 0.12,
+     "duration": 2,
+     "desc": "A Twilight-marked target under the tip takes 12% more damage for 2s."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "255,181,111",
+   "belly": "#4d3621",
+   "desc": "CONTROL synergy of Kraken and Twilight; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Twilight: +25% against fresh creeps. Marks every creep with both elements, so it sets off BIOLUMINESCENCE by itself. SETUP: a creep it hits takes +15% from your Kraken and Twilight towers for 2.5s. PAIR SIGNATURE: A Twilight-marked target under the tip takes 12% more damage for 2s."
+  },
+  {
+   "key": "kraken|216",
+   "synergy": true,
+   "needs": "light",
+   "lead": "kraken",
+   "partner": "light",
+   "role": "damage",
+   "specialist": true,
+   "name": "Lure Lash",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "light",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "overHalf": 0.25
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "255,181,111",
+   "belly": "#4d3621",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Twilight; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Twilight: +25% against fresh creeps. Marks every creep with both elements, so it sets off BIOLUMINESCENCE by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Twilight towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|117",
+   "synergy": true,
+   "needs": "sports",
+   "lead": "kraken",
+   "partner": "sports",
+   "role": "control",
+   "name": "Slam Dunk Arm",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "sports",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "streak": [
+      0.03,
+      0.3
+     ]
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "sports",
+     "action": "shove",
+     "cells": 0.65,
+     "desc": "The tip throws a Sports-marked ground enemy back 0.65 cells, excluding bosses."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "255,100,112",
+   "belly": "#4d1e22",
+   "desc": "CONTROL synergy of Kraken and Sports; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off CANNONBALL by itself. SETUP: a creep it hits takes +15% from your Kraken and Sports towers for 2.5s. PAIR SIGNATURE: The tip throws a Sports-marked ground enemy back 0.65 cells, excluding bosses."
+  },
+  {
+   "key": "kraken|217",
+   "synergy": true,
+   "needs": "sports",
+   "lead": "kraken",
+   "partner": "sports",
+   "role": "damage",
+   "specialist": true,
+   "name": "Tug-of-War Arm",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "sports",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "streak": [
+      0.03,
+      0.3
+     ]
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "255,100,112",
+   "belly": "#4d1e22",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Sports; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Sports: a hot streak of +3% a hit, to +30%. Marks every creep with both elements, so it sets off CANNONBALL by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Sports towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|118",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "kraken",
+   "partner": "metal",
+   "role": "control",
+   "name": "Anchor Arm",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "metal",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "metal",
+     "action": "shred",
+     "pct": 0.15,
+     "duration": 3,
+     "desc": "A Metal-marked target under the tip loses 15% armor for 3s; strongest shred wins."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "243,156,200",
+   "belly": "#492f3c",
+   "desc": "CONTROL synergy of Kraken and Metal; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off ANCHOR by itself. SETUP: a creep it hits takes +15% from your Kraken and Metal towers for 2.5s. PAIR SIGNATURE: A Metal-marked target under the tip loses 15% armor for 3s; strongest shred wins."
+  },
+  {
+   "key": "kraken|218",
+   "synergy": true,
+   "needs": "metal",
+   "lead": "kraken",
+   "partner": "metal",
+   "role": "damage",
+   "specialist": true,
+   "name": "Chain Lash",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "metal",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "expose": [
+      0.12,
+      2
+     ]
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "243,156,200",
+   "belly": "#492f3c",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Metal; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Metal: gilding: its mark takes 12% more from every tower for 2s. Marks every creep with both elements, so it sets off ANCHOR by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Metal towers within 2.2 cells deal +10%."
+  },
+  {
+   "key": "kraken|119",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "kraken",
+   "partner": "wood",
+   "role": "control",
+   "name": "Kelp Arm",
+   "cost": 300,
+   "dmg": 370,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 1,
+   "syn": {
+    "lead": "kraken",
+    "partner": "wood",
+    "role": "control",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "slow": [
+      30,
+      2
+     ],
+     "rootEvery": 3,
+     "root": 1,
+     "rootN": 3
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "pairRule": {
+     "when": "marked",
+     "mark": "wood",
+     "action": "hold",
+     "duration": 0.55,
+     "desc": "The tip holds a Wood-marked ground target for 0.55s, subject to hold immunity."
+    },
+    "short": "lane slam · slows · holds"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "98,201,110",
+   "belly": "#1d3c21",
+   "desc": "CONTROL synergy of Kraken and Wood; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: everything under it is slowed 30% for 2s, the tip throws ground creeps into the air, and every 3rd slam holds up to 3 creeps at the tip for 1s. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off KELP FOREST by itself. SETUP: a creep it hits takes +15% from your Kraken and Wood towers for 2.5s. PAIR SIGNATURE: The tip holds a Wood-marked ground target for 0.55s, subject to hold immunity."
+  },
+  {
+   "key": "kraken|219",
+   "synergy": true,
+   "needs": "wood",
+   "lead": "kraken",
+   "partner": "wood",
+   "role": "damage",
+   "specialist": true,
+   "name": "Driftwood Lash",
+   "cost": 340,
+   "dmg": 482,
+   "cd": 2.4,
+   "range": 4,
+   "special": "krakenslap",
+   "repTier": 4,
+   "syn": {
+    "lead": "kraken",
+    "partner": "wood",
+    "role": "damage",
+    "shape": {
+     "kind": "lane",
+     "reach": 4,
+     "tipLen": 1,
+     "tipMult": 1.5,
+     "windup": 0.45,
+     "up": 0.8,
+     "upH": 1.8,
+     "halfW": 0.6
+    },
+    "main": {
+     "underHalf": 0.5
+    },
+    "minor": {
+     "burn": [
+      0.1,
+      4
+     ]
+    },
+    "short": "lane slam · +50% under half"
+   },
+   "reach": 4,
+   "windup": 0.45,
+   "tipLen": 1,
+   "tipMult": 1.5,
+   "up": 0.8,
+   "upH": 1.8,
+   "halfW": 0.6,
+   "tint": "98,201,110",
+   "belly": "#1d3c21",
+   "desc": "SPECIALIST — alternate role. DAMAGE synergy of Kraken and Wood; needs both. Kraken-led: an arm that drops into the lane beside it and fills 4 cells: the tip hits 1.5× and throws ground creeps into the air, and it deals +50% to a creep below half health. From Wood: a seed worth 10% of the hit a second for 4s. Marks every creep with both elements, so it sets off KELP FOREST by itself. FOLLOW-THROUGH: +35% on a slowed, stunned, frozen or rooted creep. RALLY: your Kraken and Wood towers within 2.2 cells deal +10%."
   }
  ]
 }

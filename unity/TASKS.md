@@ -18,7 +18,7 @@ Tasks marked *(Claude)* are the orchestrator's: usually a new golden file or spe
   - `SpecPaths.Root`, which finds `unity/spec` by walking up from the test assembly.
 - **Accept:**
   - CI `unity-port` workflow runs `dotnet test unity/Core.Tests` and it passes.
-  - A smoke test loads `unity/spec/manifest.json` and asserts `synergy == 684`, `sends == 46`, `waves == 25`, `reactions == 171`. (46 since the Siege Drake, `45e3df1`; it was 45 when U0.1 was written. 684 and 171 since Light and Dark became Twilight on 2026-12-19; they were 760 and 190.)
+  - A smoke test loads `unity/spec/manifest.json` and asserts `synergy == 760`, `sends == 46`, `waves == 25`, `reactions == 190`. (46 since the Siege Drake, `45e3df1`; it was 45 when U0.1 was written. 760 and 190 since Kraken joined the combo system on 2027-01-02; they were 684 and 171 from 2026-12-19, when Light and Dark became Twilight.)
 
 ### U0.2 Unity project skeleton
 - **Depends:** U0.1
@@ -167,8 +167,8 @@ Claude adds `spec/golden/sim-*.json`: fixed seed, fixed build script, fixed send
 - U4.2 Levels, upgrades, attunement and the Bulwark
 - U4.3 All 46 sends, shrines, lumber, attackers
 - U4.4 Creep roles: air, runner, regen, shield, warden, swarm, juggernaut, deathheal, boss
-- U4.5 All 171 reactions, data-driven where the JS is (Kraken, `noCombos:true`, has none of its own; while Water is in the match its slam leaves a Water mark)
-- U4.6 Synergy: all 684 towers from `synergy.json` (kits, partner touches, pair signatures, rally, setup, follow-through). Skip any race with `noCombos:true` when pairing
+- U4.5 All 190 reactions, data-driven where the JS is. Kraken's 19 are all built from the shared parts (`fx`); an arm marks as Kraken through `elementHit` like any other tower
+- U4.6 Synergy: all 760 towers from `synergy.json` (kits, partner touches, pair signatures, rally, setup, follow-through). The 38 Kraken-led ones are arms: shape `lane`, `special:'krakenslap'`, driven by the `kraken` module, and a slam is one strike (`synergyStrike`) on everything under the arm with the creep at the tip as its mark. Kraken's partner touch is a toss (`tossEvery`, `toss`)
 - U4.7 Full rival AI (difficulties)
 
 ## U5: Game shell *(refined after Gate A)*
